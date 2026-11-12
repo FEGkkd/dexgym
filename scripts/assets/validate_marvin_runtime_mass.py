@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import torch
-from dexgym.assets.marvin_wuji.robot_cfg import NO_HAND_CONTACT_USD, PACKAGED_USD, make_robot_cfg
+from dexgym.assets.marvin_wuji.robot_cfg import PACKAGED_USD, make_robot_cfg
 from isaaclab.app import launch_simulation
 from isaaclab.scene import InteractiveScene, InteractiveSceneCfg
 from isaaclab.sim import SimulationCfg, SimulationContext
@@ -61,7 +61,7 @@ def validate(full_usd: Path, no_hand_usd: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full-usd", type=Path, default=PACKAGED_USD)
-    parser.add_argument("--no-hand-usd", type=Path, default=NO_HAND_CONTACT_USD)
+    parser.add_argument("--no-hand-usd", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     result = validate(args.full_usd, args.no_hand_usd)

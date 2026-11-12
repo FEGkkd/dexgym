@@ -1,6 +1,5 @@
 """The experimental Newton profile must stay tied to the pinned source drives."""
 
-import os
 
 import mujoco
 import pytest
@@ -11,13 +10,12 @@ from dexgym.assets.marvin_wuji.controller import (
     USD_ANGULAR_GAIN_TO_SI,
     match_mujoco_arm_gains_in_memory,
 )
-from dexgym.assets.marvin_wuji.robot_cfg import resolve_source_mjcf
+from dexgym.assets.marvin_wuji.build_hand2_2 import ARM_SOURCE
+from dexgym.assets.marvin_wuji.robot_cfg import PACKAGED_MJCF
 
 
 def test_arm_tracking_profile_matches_pinned_xml():
-    if not os.environ.get("DEXGYM_MARVIN_MJCF"):
-        pytest.skip("Set DEXGYM_MARVIN_MJCF for external source controller contract")
-    model = mujoco.MjModel.from_xml_path(str(resolve_source_mjcf()))
+    model = mujoco.MjModel.from_xml_path(str(ARM_SOURCE))
     assert len(ARM_JOINT_NAMES) == 14
     for index, name in enumerate(ARM_JOINT_NAMES):
         joint = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_JOINT, name)
@@ -28,13 +26,17 @@ def test_arm_tracking_profile_matches_pinned_xml():
 
 
 def test_matched_mujoco_gains_leave_effort_limits_and_xml_untouched():
-    if not os.environ.get("DEXGYM_MARVIN_MJCF"):
-        pytest.skip("Set DEXGYM_MARVIN_MJCF for external source controller contract")
     import hashlib
 
-    source = resolve_source_mjcf()
+    source = PACKAGED_MJCF
     digest_before = hashlib.sha256(source.read_bytes()).hexdigest()
     model = mujoco.MjModel.from_xml_path(str(source))
+    # Exercise the historical controller without packaging a second 54-DoF model.
+    for i, name in enumerate(ARM_JOINT_NAMES):
+        actuator = model.actuator(name + "_position").id
+        kp, kd = ARM_KP_SOURCE[i % 7], ARM_KD_SOURCE[i % 7]
+        model.actuator_gainprm[actuator, 0] = kp
+        model.actuator_biasprm[actuator, :3] = [0.0, -kp, -kd]
     limits_before = model.actuator_forcerange.copy()
     result = match_mujoco_arm_gains_in_memory(model, damping_scale_source=0.5)
     assert result["source_xml_unchanged"]

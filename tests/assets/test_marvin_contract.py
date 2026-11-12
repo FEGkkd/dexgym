@@ -11,8 +11,8 @@ from dexgym.assets.marvin_wuji.frames import angular_distance_deg, wxyz_to_xyzw
 from dexgym.assets.marvin_wuji.joint_mapping import inspect_joint_contract, qpos_to_newton
 from dexgym.assets.marvin_wuji.robot_cfg import (
     JOINT_ORDER,
-    NO_HAND_CONTACT_USD,
     PACKAGED_KEYFRAMES,
+    PACKAGED_MJCF,
     PACKAGED_USD,
     SOURCE_SHA256,
     make_robot_cfg,
@@ -27,11 +27,8 @@ def test_quaternion_convention_and_sign():
 
 def test_packaged_usd_is_validated_asset():
     assert PACKAGED_USD.is_file()
-    assert NO_HAND_CONTACT_USD.is_file()
     cfg = make_robot_cfg()
     assert cfg.spawn.usd_path == str(PACKAGED_USD.resolve())
-    assert make_robot_cfg(hand_contacts=False).spawn.usd_path == str(NO_HAND_CONTACT_USD.resolve())
-    assert make_robot_cfg(hand_contacts=True).spawn.usd_path == str(PACKAGED_USD.resolve())
     assert tuple(cfg.joint_ordering) == JOINT_ORDER
     keyframes = json.loads(PACKAGED_KEYFRAMES.read_text())
     assert keyframes["source_sha256"] == SOURCE_SHA256
@@ -60,3 +57,18 @@ def test_external_source_joint_contract():
         qpos_to_newton(np.arange(54), contract, reversed_names),
         np.array([contract.qpos_by_name[name] for name in reversed_names]),
     )
+
+
+def test_packaged_response_calibration_matches_all_54_servos():
+    import hashlib
+
+    from dexgym.tasks.direct.marvin54_tracking.model import drive_parameters
+
+    profile = json.loads((PACKAGED_MJCF.parents[2] / "response_alignment.json").read_text())
+    assert hashlib.sha256(PACKAGED_MJCF.read_bytes()).hexdigest() == profile["model_sha256"]
+    model = mujoco.MjModel.from_xml_path(str(PACKAGED_MJCF))
+    params = drive_parameters(model, profile["joint_names"])
+    assert len(params) == 54
+    np.testing.assert_allclose([d["kp"] for d in params.values()], profile["kp"], rtol=1e-10)
+    np.testing.assert_allclose([d["kd"] for d in params.values()], profile["kd"], rtol=1e-10)
+    assert np.all(model.body_gravcomp[model.body_mass > 0] == 1)

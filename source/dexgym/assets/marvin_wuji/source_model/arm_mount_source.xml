@@ -1,0 +1,214 @@
+<mujoco model="marvin_m6_dual_arm_mounts">
+  <compiler angle="radian" autolimits="true" balanceinertia="true" meshdir="assets" />
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" cone="elliptic" impratio="10" jacobian="sparse" solver="Newton" iterations="50" tolerance="1e-10" />
+  <visual>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.7 0.7 0.7" specular="0.25 0.25 0.25" />
+    <rgba haze="0.15 0.18 0.22 1" />
+    <global azimuth="-90" elevation="-16" offwidth="1280" offheight="960" />
+  </visual>
+  <default>
+    <joint limited="true" />
+    <geom condim="4" friction="0.9 0.08 0.002" />
+    <default class="collision">
+      <geom group="3" rgba="0.2 0.45 0.8 0" contype="1" conaffinity="1" density="0" />
+    </default>
+  </default>
+  <asset>
+    <texture name="floor_tex" type="2d" builtin="checker" rgb1="0.18 0.20 0.22" rgb2="0.28 0.30 0.32" width="512" height="512" />
+    <material name="floor_mat" texture="floor_tex" texrepeat="8 8" reflectance="0.15" roughness="0.8" />
+    <material name="arm_white" rgba="0.86 0.88 0.90 1" specular="0.45" shininess="0.35" />
+    <material name="arm_silver" rgba="0.55 0.58 0.62 1" specular="0.65" shininess="0.55" />
+    <material name="aluminum" rgba="0.62 0.65 0.68 1" specular="0.55" shininess="0.45" />
+    <material name="steel" rgba="0.16 0.18 0.21 1" specular="0.4" shininess="0.35" />
+    <material name="rubber" rgba="0.045 0.05 0.055 1" roughness="0.95" />
+    <mesh name="Base_L" file="left/Base_L.STL" />
+    <mesh name="Link1_L" file="left/Link1_L.STL" />
+    <mesh name="Link2_L" file="left/Link2_L.STL" />
+    <mesh name="Link3_L" file="left/Link3_L.STL" />
+    <mesh name="Link4_L" file="left/Link4_L.STL" />
+    <mesh name="Link5_L" file="left/Link5_L.STL" />
+    <mesh name="Link6_L" file="left/Link6_L.STL" />
+    <mesh name="Link7_L" file="left/Link7_L.STL" />
+    <mesh name="Base_R" file="right/Base_R.STL" />
+    <mesh name="Link1_R" file="right/Link1_R.STL" />
+    <mesh name="Link2_R" file="right/Link2_R.STL" />
+    <mesh name="Link3_R" file="right/Link3_R.STL" />
+    <mesh name="Link4_R" file="right/Link4_R.STL" />
+    <mesh name="Link5_R" file="right/Link5_R.STL" />
+    <mesh name="Link6_R" file="right/Link6_R.STL" />
+    <mesh name="Link7_R" file="right/Link7_R.STL" />
+  </asset>
+  <worldbody>
+    <light name="key" pos="0 -1.2 2.7" dir="0 0.35 -1" diffuse="0.8 0.8 0.8" castshadow="true" />
+    <light name="fill" pos="1.8 1.2 2.0" dir="-0.6 -0.25 -1" diffuse="0.45 0.48 0.52" castshadow="false" />
+    <geom name="floor" type="plane" size="3 3 0.05" material="floor_mat" contype="1" conaffinity="1" />
+    <camera name="front" pos="0 -3.2 1.45" xyaxes="1 0 0 0 0.15 0.989" />
+    <camera name="front_top" pos="0 -2.2 2.5" xyaxes="1 0 0 0 0.508 0.861" />
+    <camera name="home_front_top" pos="0 -1.5 1.8" xyaxes="1 0 0 0 0.633 0.774" />
+    <camera name="left_wrist_front_top" pos="0.96 -0.9 1.7" xyaxes="1 0 0 0 0.447 0.894" />
+    <camera name="right_wrist_front_top" pos="-0.96 -0.9 1.7" xyaxes="1 0 0 0 0.447 0.894" />
+    <camera name="three_quarter" pos="2.3 -2.6 1.75" xyaxes="0.75 0.66 0 -0.20 0.23 0.95" />
+    <body name="pedestal" quat="0 0 0 1">
+      <geom name="outrigger_1" type="box" pos="0.2 0.2 0.045" euler="0 0 0.7853981633974483" size="0.30 0.052 0.022" material="steel" contype="1" conaffinity="1" />
+      <geom name="foot_1" type="cylinder" pos="0.4 0.4 0.028" size="0.055 0.028" material="rubber" contype="1" conaffinity="1" />
+      <geom name="outrigger_2" type="box" pos="0.2 -0.2 0.045" euler="0 0 -0.7853981633974483" size="0.30 0.052 0.022" material="steel" contype="1" conaffinity="1" />
+      <geom name="foot_2" type="cylinder" pos="0.4 -0.4 0.028" size="0.055 0.028" material="rubber" contype="1" conaffinity="1" />
+      <geom name="outrigger_3" type="box" pos="-0.2 0.2 0.045" euler="0 0 -0.7853981633974483" size="0.30 0.052 0.022" material="steel" contype="1" conaffinity="1" />
+      <geom name="foot_3" type="cylinder" pos="-0.4 0.4 0.028" size="0.055 0.028" material="rubber" contype="1" conaffinity="1" />
+      <geom name="outrigger_4" type="box" pos="-0.2 -0.2 0.045" euler="0 0 0.7853981633974483" size="0.30 0.052 0.022" material="steel" contype="1" conaffinity="1" />
+      <geom name="foot_4" type="cylinder" pos="-0.4 -0.4 0.028" size="0.055 0.028" material="rubber" contype="1" conaffinity="1" />
+      <geom name="base_plate" type="box" pos="0 0 0.075" size="0.18 0.16 0.025" material="steel" contype="1" conaffinity="1" />
+      <geom name="column" type="box" pos="0 0 0.615" size="0.055 0.055 0.505" material="aluminum" contype="1" conaffinity="1" />
+      <geom type="box" pos="0.056 0 0.615" size="0.002 0.022 0.4848" rgba="0.18 0.20 0.22 1" contype="0" conaffinity="0" />
+      <geom type="box" pos="-0.056 0 0.615" size="0.002 0.022 0.4848" rgba="0.18 0.20 0.22 1" contype="0" conaffinity="0" />
+      <geom type="box" pos="0 0.056 0.615" size="0.022 0.002 0.4848" rgba="0.18 0.20 0.22 1" contype="0" conaffinity="0" />
+      <geom type="box" pos="0 -0.056 0.615" size="0.022 0.002 0.4848" rgba="0.18 0.20 0.22 1" contype="0" conaffinity="0" />
+      <geom name="top_housing" type="box" pos="0 0 1.185" size="0.085 0.075 0.065" material="aluminum" contype="1" conaffinity="1" />
+      <body name="center_mount" pos="0 0 1.25">
+        <geom name="cross_mount" type="box" size="0.09 0.067 0.062" material="aluminum" contype="1" conaffinity="1" />
+        <geom name="left_black_ring" type="cylinder" pos="0.078 0 0" quat="0.707106781 0 0.707106781 0" size="0.060 0.012" material="steel" contype="1" conaffinity="1" />
+        <geom name="right_black_ring" type="cylinder" pos="-0.078 0 0" quat="0.707106781 0 0.707106781 0" size="0.060 0.012" material="steel" contype="1" conaffinity="1" />
+        <geom name="left_flange" type="cylinder" pos="0.090 0 0" quat="0.707106781 0 0.707106781 0" size="0.052 0.012" material="arm_silver" contype="1" conaffinity="1" />
+        <geom name="right_flange" type="cylinder" pos="-0.090 0 0" quat="0.707106781 0 0.707106781 0" size="0.052 0.012" material="arm_silver" contype="1" conaffinity="1" />
+        <body name="Base_L" pos="-0.09 0 0" quat="0.5 -0.5 -0.5 0.5">
+          <geom name="Base_L_visual" type="mesh" mesh="Base_L" material="arm_silver" group="1" contype="0" conaffinity="0" />
+          <geom name="Base_L_collision" class="collision" type="cylinder" size="0.058 0.048" pos="0 0 0.036" />
+          <body name="Link1_L" pos="0 0 0.1745" quat="1 0 0 0">
+            <joint name="Joint1_L" type="hinge" axis="0 0 1" range="-3.1067 3.1067" damping="3.0" armature="0.08" frictionloss="0.1" />
+            <inertial pos="0.00002347 0.00557150 -0.03075998" mass="1.9705" fullinertia="0.00492293 0.00526513 0.00188107 5.5e-06 1.93e-06 0.00033232" />
+            <geom name="Link1_L_visual" type="mesh" mesh="Link1_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+            <geom name="Link1_L_collision" class="collision" type="capsule" size="0.052" fromto="0 0 -0.070 0 0 0.035" />
+            <body name="Link2_L" pos="0 0 0" quat="0.707105483 0.70710808 0 0">
+              <joint name="Joint2_L" type="hinge" axis="0 0 1" range="-2.0944 2.0944" damping="3.0" armature="0.08" frictionloss="0.1" />
+              <inertial pos="0.00013483 0.06170460 0.00950639" mass="2.24398" fullinertia="0.01194933 0.00361581 0.01098356 3.36e-06 9.1e-07 -0.00132804" />
+              <geom name="Link2_L_visual" type="mesh" mesh="Link2_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+              <geom name="Link2_L_collision" class="collision" type="capsule" size="0.055" fromto="0 0.015 0 0 0.125 0" />
+              <body name="Link3_L" pos="0 0.287 0" quat="0.707105483 -0.70710808 0 0">
+                <joint name="Joint3_L" type="hinge" axis="0 0 1" range="-3.1067 3.1067" damping="2.0" armature="0.05" frictionloss="0.1" />
+                <inertial pos="0.00968562 0.00246599 -0.04627302" mass="1.9242" fullinertia="0.00718224 0.00762563 0.00178597 4.413e-05 0.00089552 0.00022096" />
+                <geom name="Link3_L_visual" type="mesh" mesh="Link3_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+                <geom name="Link3_L_collision" class="collision" type="capsule" size="0.050" fromto="0.010 0 -0.115 0.010 0 0.020" />
+                <body name="Link4_L" pos="0.018 0 0" quat="-2.59734347e-06 2.59735301e-06 -0.70710808 0.707105483">
+                  <joint name="Joint4_L" type="hinge" axis="0 0 1" range="-2.5307 1.0472" damping="1.6" armature="0.04" frictionloss="0.1" />
+                  <inertial pos="0.00850411 -0.04718223 0.00941509" mass="1.6085" fullinertia="0.0058048 0.00223807 0.0053306 -0.00066669 -0.00012722 0.00070523" />
+                  <geom name="Link4_L_visual" type="mesh" mesh="Link4_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+                  <geom name="Link4_L_collision" class="collision" type="capsule" size="0.052" fromto="0 -0.095 0 0 0.020 0" />
+                  <body name="Link5_L" pos="0.018 -0.314 0" quat="-0.707105483 -0.70710808 -2.59735301e-06 -2.59734347e-06">
+                    <joint name="Joint5_L" type="hinge" axis="0 0 1" range="-3.1067 3.1067" damping="1.0" armature="0.02" frictionloss="0.1" />
+                    <inertial pos="0.00051127 0.00101064 -0.11271739" mass="2.0883" fullinertia="0.00626603 0.00564387 0.00243632 4.009e-05 5.338e-05 -6.193e-05" />
+                    <geom name="Link5_L_visual" type="mesh" mesh="Link5_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+                    <geom name="Link5_L_collision" class="collision" type="capsule" size="0.044" fromto="0 0 -0.170 0 0 0" />
+                    <body name="Link6_L" pos="0 0 0" quat="0.499998163 0.5 -0.5 0.500001837">
+                      <joint name="Joint6_L" type="hinge" axis="0 0 -1" range="-1.0472 1.0472" damping="0.6" armature="0.015" frictionloss="0.1" />
+                      <inertial pos="0.00032659 0.00531336 -0.00030182" mass="0.72496" fullinertia="0.0004604 0.00051716 0.00042521 1.89e-06 8.3e-07 -3.46e-06" />
+                      <geom name="Link6_L_visual" type="mesh" mesh="Link6_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+                      <geom name="Link6_L_collision" class="collision" type="capsule" size="0.038" fromto="0 -0.015 0 0 0.018 0" />
+                      <body name="Link7_L" pos="0 0 0" quat="0.499998163 0.5 -0.5 0.500001837">
+                        <joint name="Joint7_L" type="hinge" axis="0 0 -1" range="-1.5708 1.5708" damping="0.4" armature="0.01" frictionloss="0.1" />
+                        <inertial pos="-0.00009108 -0.03153255 0.00889371" mass="0.68606" fullinertia="0.00173687 0.00089035 0.00139406 -3.45e-06 -1.16e-06 0.0003068" />
+                        <geom name="Link7_L_visual" type="mesh" mesh="Link7_L" material="arm_white" group="1" contype="0" conaffinity="0" />
+                        <geom name="Link7_L_collision" class="collision" type="capsule" size="0.041" fromto="0 -0.070 0 0 0.015 0" />
+                        <body name="TCP_Link_L" pos="0 -0.095 0" quat="0.499998163 0.5 -0.5 0.500001837">
+                          <site name="tcp_L" type="sphere" size="0.012" rgba="0.95 0.15 0.1 1" group="4" quat="0 0 0 1" />
+                          <site name="tcp_axis_L" type="cylinder" pos="0 0 0.025" size="0.004 0.025" rgba="0.1 0.8 0.2 1" group="4" />
+                          <body name="l_mount" pos="0 0 0" quat="0 0 1 0">
+                            </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+        <body name="Base_R" pos="0.09 0 0" quat="0.5 0.5 0.5 0.5">
+          <geom name="Base_R_visual" type="mesh" mesh="Base_R" material="arm_silver" group="1" contype="0" conaffinity="0" />
+          <geom name="Base_R_collision" class="collision" type="cylinder" size="0.058 0.048" pos="0 0 0.036" />
+          <body name="Link1_R" pos="0 0 0.1745" quat="1 0 0 0">
+            <joint name="Joint1_R" type="hinge" axis="0 0 1" range="-3.1067 3.1067" damping="3.0" armature="0.08" frictionloss="0.1" />
+            <inertial pos="0.00002347 0.00557150 -0.03075998" mass="1.9705" fullinertia="0.00492293 0.00526513 0.00188107 5.5e-06 1.93e-06 0.00033232" />
+            <geom name="Link1_R_visual" type="mesh" mesh="Link1_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+            <geom name="Link1_R_collision" class="collision" type="capsule" size="0.052" fromto="0 0 -0.070 0 0 0.035" />
+            <body name="Link2_R" pos="0 0 0" quat="0.707105483 0.70710808 0 0">
+              <joint name="Joint2_R" type="hinge" axis="0 0 1" range="-2.0944 2.0944" damping="3.0" armature="0.08" frictionloss="0.1" />
+              <inertial pos="0.00013483 0.06170460 0.00950639" mass="2.24398" fullinertia="0.01194933 0.00361581 0.01098356 3.36e-06 9.1e-07 -0.00132804" />
+              <geom name="Link2_R_visual" type="mesh" mesh="Link2_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+              <geom name="Link2_R_collision" class="collision" type="capsule" size="0.055" fromto="0 0.015 0 0 0.125 0" />
+              <body name="Link3_R" pos="0 0.287 0" quat="0.707105483 -0.70710808 0 0">
+                <joint name="Joint3_R" type="hinge" axis="0 0 1" range="-3.1067 3.1067" damping="2.0" armature="0.05" frictionloss="0.1" />
+                <inertial pos="0.00968562 0.00246599 -0.04627302" mass="1.9242" fullinertia="0.00718224 0.00762563 0.00178597 4.413e-05 0.00089552 0.00022096" />
+                <geom name="Link3_R_visual" type="mesh" mesh="Link3_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+                <geom name="Link3_R_collision" class="collision" type="capsule" size="0.050" fromto="0.010 0 -0.115 0.010 0 0.020" />
+                <body name="Link4_R" pos="0.018 0 0" quat="-2.59734347e-06 2.59735301e-06 -0.70710808 0.707105483">
+                  <joint name="Joint4_R" type="hinge" axis="0 0 1" range="-2.5307 1.0472" damping="1.6" armature="0.04" frictionloss="0.1" />
+                  <inertial pos="0.00850411 -0.04718223 0.00941509" mass="1.6085" fullinertia="0.0058048 0.00223807 0.0053306 -0.00066669 -0.00012722 0.00070523" />
+                  <geom name="Link4_R_visual" type="mesh" mesh="Link4_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+                  <geom name="Link4_R_collision" class="collision" type="capsule" size="0.052" fromto="0 -0.095 0 0 0.020 0" />
+                  <body name="Link5_R" pos="0.018 -0.314 0" quat="-0.707105483 -0.70710808 -2.59735301e-06 -2.59734347e-06">
+                    <joint name="Joint5_R" type="hinge" axis="0 0 1" range="-3.1067 3.1067" damping="1.0" armature="0.02" frictionloss="0.1" />
+                    <inertial pos="-0.00051127 -0.00101064 -0.11271739" mass="2.0883" fullinertia="0.00626603 0.00564387 0.00243632 4.009e-05 -5.338e-05 6.193e-05" />
+                    <geom name="Link5_R_visual" type="mesh" mesh="Link5_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+                    <geom name="Link5_R_collision" class="collision" type="capsule" size="0.044" fromto="0 0 -0.170 0 0 0" />
+                    <body name="Link6_R" pos="0 0 0" quat="0.499998163 0.5 -0.5 0.500001837">
+                      <joint name="Joint6_R" type="hinge" axis="0 0 -1" range="-1.0472 1.0472" damping="0.6" armature="0.015" frictionloss="0.1" />
+                      <inertial pos="0.00032659 -0.00531336 0.00030182" mass="0.72496" fullinertia="0.0004604 0.00051716 0.00042521 -1.89e-06 -8.3e-07 -3.46e-06" />
+                      <geom name="Link6_R_visual" type="mesh" mesh="Link6_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+                      <geom name="Link6_R_collision" class="collision" type="capsule" size="0.038" fromto="0 -0.015 0 0 0.018 0" />
+                      <body name="Link7_R" pos="0 0 0" quat="0.499998163 0.5 -0.5 0.500001837">
+                        <joint name="Joint7_R" type="hinge" axis="0 0 -1" range="-1.5708 1.5708" damping="0.4" armature="0.01" frictionloss="0.1" />
+                        <inertial pos="-0.00009108 -0.03153255 0.00889371" mass="0.68606" fullinertia="0.00173687 0.00089035 0.00139406 -3.45e-06 -1.16e-06 0.0003068" />
+                        <geom name="Link7_R_visual" type="mesh" mesh="Link7_R" material="arm_white" group="1" contype="0" conaffinity="0" />
+                        <geom name="Link7_R_collision" class="collision" type="capsule" size="0.041" fromto="0 -0.070 0 0 0.015 0" />
+                        <body name="TCP_Link_R" pos="0 -0.095 0" quat="0.499998163 0.5 -0.5 0.500001837">
+                          <site name="tcp_R" type="sphere" size="0.012" rgba="0.95 0.15 0.1 1" group="4" quat="0 0 0 1" />
+                          <site name="tcp_axis_R" type="cylinder" pos="0 0 0.025" size="0.004 0.025" rgba="0.1 0.8 0.2 1" group="4" />
+                          <body name="r_mount" pos="0 0 0" quat="0 0 1 0">
+                            </body>
+                        </body>
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="Base_L" body2="Link1_L" />
+    <exclude body1="Link1_L" body2="Link2_L" />
+    <exclude body1="Link2_L" body2="Link3_L" />
+    <exclude body1="Link3_L" body2="Link4_L" />
+    <exclude body1="Link4_L" body2="Link5_L" />
+    <exclude body1="Link5_L" body2="Link6_L" />
+    <exclude body1="Link6_L" body2="Link7_L" />
+    <exclude body1="Link5_L" body2="Link7_L" />
+    <exclude body1="Base_R" body2="Link1_R" />
+    <exclude body1="Link1_R" body2="Link2_R" />
+    <exclude body1="Link2_R" body2="Link3_R" />
+    <exclude body1="Link3_R" body2="Link4_R" />
+    <exclude body1="Link4_R" body2="Link5_R" />
+    <exclude body1="Link5_R" body2="Link6_R" />
+    <exclude body1="Link6_R" body2="Link7_R" />
+    <exclude body1="Link5_R" body2="Link7_R" />
+  </contact>
+  <actuator>
+    <position name="Joint1_L_position" joint="Joint1_L" kp="400" kv="45" ctrlrange="-3.1067 3.1067" forcerange="-108 108" />
+    <position name="Joint2_L_position" joint="Joint2_L" kp="400" kv="45" ctrlrange="-2.0944 2.0944" forcerange="-108 108" />
+    <position name="Joint3_L_position" joint="Joint3_L" kp="440" kv="40" ctrlrange="-3.1067 3.1067" forcerange="-66 66" />
+    <position name="Joint4_L_position" joint="Joint4_L" kp="340" kv="34" ctrlrange="-2.5307 1.0472" forcerange="-66 66" />
+    <position name="Joint5_L_position" joint="Joint5_L" kp="200" kv="23" ctrlrange="-3.1067 3.1067" forcerange="-18 18" />
+    <position name="Joint6_L_position" joint="Joint6_L" kp="120" kv="16" ctrlrange="-1.0472 1.0472" forcerange="-18 18" />
+    <position name="Joint7_L_position" joint="Joint7_L" kp="85" kv="12" ctrlrange="-1.5708 1.5708" forcerange="-18 18" />
+    <position name="Joint1_R_position" joint="Joint1_R" kp="400" kv="45" ctrlrange="-3.1067 3.1067" forcerange="-108 108" />
+    <position name="Joint2_R_position" joint="Joint2_R" kp="400" kv="45" ctrlrange="-2.0944 2.0944" forcerange="-108 108" />
+    <position name="Joint3_R_position" joint="Joint3_R" kp="440" kv="40" ctrlrange="-3.1067 3.1067" forcerange="-66 66" />
+    <position name="Joint4_R_position" joint="Joint4_R" kp="340" kv="34" ctrlrange="-2.5307 1.0472" forcerange="-66 66" />
+    <position name="Joint5_R_position" joint="Joint5_R" kp="200" kv="23" ctrlrange="-3.1067 3.1067" forcerange="-18 18" />
+    <position name="Joint6_R_position" joint="Joint6_R" kp="120" kv="16" ctrlrange="-1.0472 1.0472" forcerange="-18 18" />
+    <position name="Joint7_R_position" joint="Joint7_R" kp="85" kv="12" ctrlrange="-1.5708 1.5708" forcerange="-18 18" />
+  </actuator>
+</mujoco>

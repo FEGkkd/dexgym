@@ -1,4 +1,4 @@
-> Historical Beta2 report. The current default asset is Hand2.2; see [the 2026-11-11 upgrade](marvin_hand22_upgrade_20261111.md). These controller/asset measurements do not describe the new default.
+> Historical Beta2 report from 2026-11-04. The current runtime uses the [response-aligned Hand2.2 asset](marvin54_response_alignment.md).
 
 # Marvin/Wuji: Newton asset without hand contacts
 
@@ -24,22 +24,14 @@ their visual references remain. The **33 arm/support collision shapes stay
 enabled**. No rigid-body, joint, drive, mass or inertial attribute is authored
 in the override.
 
-The override can be regenerated without overwriting the packaged file:
+For a temporary contact diagnostic on the current Hand2.2 asset, use:
 
 ```bash
-uv run --no-sync python scripts/assets/disable_marvin_hand_contacts.py \
-  --output artifacts/marvin_wuji/dual_arm_marvin_no_hand_contacts.usda
+bash scripts/supermimic/host.sh scripts/assets/disable_marvin_hand_contacts.py \
+  --output /tmp/marvin_no_hand_contacts.usda
 ```
 
-The generator rejects an unexpected collision inventory and refuses to
-overwrite an existing output. For normal Newton use:
-
-```python
-from dexgym.assets.marvin_wuji.robot_cfg import make_robot_cfg
-
-robot_cfg = make_robot_cfg()                    # no hand contact, default
-full_contact_cfg = make_robot_cfg(hand_contacts=True)  # original asset
-```
+Pass the resulting path explicitly to `make_robot_cfg(usd_path=...)`.
 
 ## Actual validation
 

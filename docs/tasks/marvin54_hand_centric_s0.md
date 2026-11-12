@@ -71,16 +71,16 @@ The preview Critic receives the full hand goal window and the remaining
 reference steps. With the current reward and discount, bootstrap values and
 Critic targets have an upper bound of 954.
 
-The following command uses the 54 DoF aligned MJCF and the localized training
-manifest on the Ubuntu host. Choose a fresh output path for each run.
+The following command uses the packaged response-aligned 54 DoF MJCF and the
+rebound training manifest on the Ubuntu host. Choose a fresh output path for each run.
 
 ```bash
 cd "$HOME/dexgym"
 root="$HOME/dexgym_data/marvin54_hand_centric_s0_20261112"
-model="$HOME/dexgym_data/marvin54_aris_single_clip_20261112/deploy/dual_arm_marvin.xml"
-run="$root/s0_standard_run"
+library="$HOME/dexgym_data/marvin54_response_alignment_20261112/motion_library"
+run="$root/s0_response_aligned_run"
 bash scripts/supermimic/host.sh -m dexgym.tasks.direct.marvin54_s0.train \
-  --backend newton --model "$model" --library "$root/localized_library/train.json" \
+  --backend newton --library "$library/train.json" \
   --output "$run" --seed 42 --num-envs 4096 --iterations 5000 --wm-only-iters 500 \
   --wm-batches 4 --wm-batch 1024 --actor-batch 192 --actor-lr 2e-5 \
   --buffer-steps 96 --exploration 0.10 --direct-tip-feedback --jacobian-feedback \

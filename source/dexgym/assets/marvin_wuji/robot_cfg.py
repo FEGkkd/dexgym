@@ -15,11 +15,8 @@ SOURCE_SHA256 = _METADATA["source_sha256"]
 SOURCE_COMMIT = "5d4c345842f197bffeae7d7e08c4c3718230f9e0"  # Arm source only.
 SOURCE_RELATIVE_PATH = "src/whole_body_mujoco_driver/model/dual_arm_marvin.xml"
 PACKAGED_USD = GENERATED / "usd" / "dual_arm_marvin.usda"
-NO_HAND_CONTACT_USD = GENERATED / "usd" / "dual_arm_marvin_no_hand_contacts.usda"
 PACKAGED_KEYFRAMES = GENERATED / "metadata.json"
 PACKAGED_MJCF = GENERATED / "dual_arm_marvin.xml"
-LEGACY_MJCF = ASSET_ROOT / "source_model" / "dual_arm_marvin.xml"
-LEGACY_USD = ASSET_ROOT / "usd" / "dual_arm_marvin.usda"
 
 
 def _hand_joint_order(side: str) -> tuple[str, ...]:
@@ -57,15 +54,13 @@ def resolve_source_mjcf(path: str | Path | None = None) -> Path:
 def make_robot_cfg(
     usd_path: str | Path | None = None,
     prim_path: str = "{ENV_REGEX_NS}/Robot",
-    *,
-    hand_contacts: bool = True,
 ) -> ArticulationCfg:
     """Load Hand2.2 on Marvin arms, with explicit SI position-drive parameters.
 
     All 54 drives come from the composed MJCF, avoiding legacy USD degree/radian
-    gain scaling. Hand contact is enabled; callers can explicitly disable it.
+    gain scaling. The packaged training asset has hand contact enabled.
     """
-    usd = Path(usd_path or (PACKAGED_USD if hand_contacts else NO_HAND_CONTACT_USD)).expanduser().resolve()
+    usd = Path(usd_path or PACKAGED_USD).expanduser().resolve()
     if not usd.is_file():
         raise FileNotFoundError(usd)
     return ArticulationCfg(

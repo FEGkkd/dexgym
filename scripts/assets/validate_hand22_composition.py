@@ -6,17 +6,20 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
-from dexgym.assets.marvin_wuji.build_hand2_2 import ROOT
-from dexgym.assets.marvin_wuji.robot_cfg import LEGACY_MJCF, PACKAGED_MJCF
+from dexgym.assets.marvin_wuji.build_hand2_2 import ARM_SOURCE, ROOT
+from dexgym.assets.marvin_wuji.robot_cfg import PACKAGED_MJCF
 from dexgym.assets.wuji_hand2_cube import ROOT as CUBE_ROOT
 from dexgym.assets.wuji_hand2_cube.source_model import WUJI_HAND2_TASK_NAMES
 
 
 def validate():
     dual = mujoco.MjModel.from_xml_path(str(PACKAGED_MJCF))
-    old = mujoco.MjModel.from_xml_path(str(LEGACY_MJCF))
+    old = mujoco.MjModel.from_xml_path(str(ARM_SOURCE))
     cube = mujoco.MjModel.from_xml_path(str(CUBE_ROOT / "generated/hand2_cube_rig.xml"))
     left = mujoco.MjModel.from_xml_path(str(ROOT / "hand2_2/official/mjcf/left.xml"))
+    profile = json.loads((ROOT / "response_alignment.json").read_text())
+    calibrated_gains = dict(zip(profile["joint_names"], zip(profile["kp"], profile["kd"], strict=True),
+                                strict=True))
     errors = {}
     checks = 0
 
@@ -37,7 +40,7 @@ def validate():
             d = dual.jnt_dofadr[j]
             a = int(np.flatnonzero(dual.actuator_trnid[:, 0] == j)[0])
             check("hand_range", dual.jnt_range[j], cube.jnt_range[cj])
-            check("hand_kp_kd", dual.actuator_biasprm[a, 1:3], cube.actuator_biasprm[ca, 1:3])
+            check("hand_kp_kd", -dual.actuator_biasprm[a, 1:3], calibrated_gains[name])
             check("hand_effort", dual.actuator_forcerange[a], cube.actuator_forcerange[ca])
             check("hand_total_effort", dual.jnt_actfrcrange[j], cube.jnt_actfrcrange[cj])
             check("hand_armature", dual.dof_armature[d], cube.dof_armature[cube.jnt_dofadr[cj]])

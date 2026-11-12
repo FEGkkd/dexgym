@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from dexgym.assets.marvin_wuji.robot_cfg import NO_HAND_CONTACT_USD, PACKAGED_USD
+from dexgym.assets.marvin_wuji.robot_cfg import PACKAGED_USD
 from pxr import Usd, UsdGeom, UsdPhysics
 
 
@@ -92,7 +92,7 @@ def inspect(full_usd: Path, no_hand_usd: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--full-usd", type=Path, default=PACKAGED_USD)
-    parser.add_argument("--no-hand-usd", type=Path, default=NO_HAND_CONTACT_USD)
+    parser.add_argument("--no-hand-usd", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     result = inspect(args.full_usd, args.no_hand_usd)

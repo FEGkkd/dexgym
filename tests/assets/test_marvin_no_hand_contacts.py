@@ -28,15 +28,6 @@ def run_script(name: str, *args: str) -> None:
     )
 
 
-def test_packaged_no_hand_asset_preserves_mass_inertia_and_mounts(tmp_path):
-    output = tmp_path / "structure.json"
-    run_script("validate_marvin_hand_contacts.py", "--output", str(output))
-    report = json.loads(output.read_text())
-    assert report["pass"]
-    assert (report["rigid_bodies"], report["revolute_joints"], report["fixed_joints"]) == (74, 54, 20)
-    assert (report["hand_collision_shapes_disabled"], report["arm_collision_shapes_enabled"]) == (74, 33)
-
-
 def test_no_hand_override_can_be_regenerated(tmp_path):
     output = tmp_path / "no_hand_contacts.usda"
     result = tmp_path / "structure.json"
@@ -50,4 +41,7 @@ def test_no_hand_override_can_be_regenerated(tmp_path):
         "--output",
         str(result),
     )
-    assert json.loads(result.read_text())["pass"]
+    report = json.loads(result.read_text())
+    assert report["pass"]
+    assert (report["rigid_bodies"], report["revolute_joints"], report["fixed_joints"]) == (74, 54, 20)
+    assert (report["hand_collision_shapes_disabled"], report["arm_collision_shapes_enabled"]) == (74, 33)

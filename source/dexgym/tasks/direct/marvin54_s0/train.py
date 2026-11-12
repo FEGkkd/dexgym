@@ -21,7 +21,7 @@ from .task import HandGoalLibrary, TASK_ID
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--model", type=Path, help="Defaults to the calibrated packaged Marvin MJCF.")
     parser.add_argument("--library", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--backend", choices=("newton", "warp"), default="newton")
@@ -93,9 +93,10 @@ def main():
     torch.set_num_threads(1)
     torch.set_float32_matmul_precision("high")
     device = "cuda:0"
-    if args.backend == "newton":
-        from dexgym.assets.marvin_wuji.robot_cfg import PACKAGED_MJCF
+    from dexgym.assets.marvin_wuji.robot_cfg import PACKAGED_MJCF
 
+    args.model = args.model or PACKAGED_MJCF
+    if args.backend == "newton":
         from ..marvin54_tracking.model import validate_drive_only_model
 
         validate_drive_only_model(PACKAGED_MJCF, args.model)

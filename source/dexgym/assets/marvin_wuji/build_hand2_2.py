@@ -25,7 +25,7 @@ from dexgym.assets.wuji_hand2_cube.source_model import WUJI_HAND2_TASK_NAMES, _g
 
 ROOT = Path(__file__).parent
 OUT = ROOT / "hand2_2/generated"
-LEGACY = ROOT / "source_model/dual_arm_marvin.xml"
+ARM_SOURCE = ROOT / "source_model/arm_mount_source.xml"
 
 
 def numbers(v):
@@ -77,7 +77,7 @@ def build_xml():
     OUT.mkdir(parents=True, exist_ok=True)
     meshes = OUT / "meshes"
     meshes.mkdir(exist_ok=True)
-    root = ET.parse(LEGACY).getroot()
+    root = ET.parse(ARM_SOURCE).getroot()
     root.set("model", "marvin_m6_dual_arm_wujihand2_2")
     root.find("compiler").set("meshdir", "meshes")
     assets = root.find("asset")
@@ -85,18 +85,10 @@ def build_xml():
         if mesh.get("name").startswith(("l_", "r_")):
             assets.remove(mesh)
         else:
-            src = LEGACY.parent / "assets" / mesh.get("file")
+            src = ARM_SOURCE.parent / "assets" / mesh.get("file")
             filename = mesh.get("name") + ".STL"
             shutil.copyfile(src, meshes / filename)
             mesh.set("file", filename)
-    elem = root.find("sensor")
-    if elem is not None:
-        root.remove(elem)
-    for section, attrs in [("actuator", ("joint",)), ("contact", ("body1", "body2"))]:
-        elem = root.find(section)
-        for node in list(elem):
-            if any(node.get(a, "").startswith(("l_", "r_")) for a in attrs):
-                elem.remove(node)
     mapping = {v: k for kind in ("body", "joint", "site", "actuator") for k, v in WUJI_HAND2_TASK_NAMES[kind].items()}
     for side, spec in prepared_hands().items():
         short = "r" if side == "right" else "l"
@@ -192,6 +184,30 @@ def build_xml():
         )
 
     acts[:] = sorted(list(acts), key=order)
+    keyframes = json.loads((ROOT / "source_keyframes.json").read_text())["keyframes"]
+    keyframe = ET.SubElement(root, "keyframe")
+    for name, q in keyframes.items():
+        ctrl = q[:7] + q[27:34] + q[7:27] + q[34:]
+        ET.SubElement(
+            keyframe, "key", name=name,
+            qpos=" ".join(format(value, ".9g") for value in q),
+            ctrl=" ".join(format(value, ".9g") for value in ctrl),
+        )
+
+    calibration = json.loads((ROOT / "response_alignment.json").read_text())
+    gains = dict(zip(calibration["joint_names"], zip(calibration["kp"], calibration["kd"], strict=True),
+                     strict=True))
+    for actuator in acts:
+        kp, kd = (format(x, ".12g") for x in gains.pop(actuator.get("joint")))
+        if actuator.tag == "position":
+            actuator.set("kp", kp)
+            actuator.set("kv", kd)
+        else:
+            actuator.set("gainprm", kp)
+            actuator.set("biasprm", f"0 -{kp} -{kd}")
+    if gains:
+        raise ValueError(f"Unused calibrated gains: {sorted(gains)}")
+
     ET.indent(root)
     dest = OUT / "dual_arm_marvin.xml"
     ET.ElementTree(root).write(dest, encoding="unicode")
@@ -200,6 +216,8 @@ def build_xml():
     # inference by the USD importer changes their mass distribution.
     for node in root.findall(".//body"):
         b = m.body(node.get("name")).id
+        if m.body_mass[b] > 0:
+            node.set("gravcomp", "1")
         if node.find("inertial") is None and m.body_mass[b] > 0:
             node.insert(
                 0,
@@ -261,28 +279,17 @@ def export_usd(path, importer_root):
             if p.IsA(UsdGeom.Mesh) and p.HasAPI(UsdPhysics.CollisionAPI):
                 p.AddAppliedSchema("NewtonMeshCollisionAPI")
                 p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(32768)
+        model = mujoco.MjModel.from_xml_path(str(path))
+        gravity = {model.body(i).name: model.body_gravcomp[i] for i in range(1, model.nbody)
+                   if model.body_mass[i] > 0}
+        for prim in stage.Traverse():
+            name = prim.GetName()
+            if name in gravity and prim.HasAPI(UsdPhysics.RigidBodyAPI):
+                prim.CreateAttribute("mjc:gravcomp", Sdf.ValueTypeNames.Float).Set(float(gravity[name]))
         stage.GetRootLayer().Save()
         target = OUT / "usd"
         target.mkdir(exist_ok=True)
         shutil.copytree(Path(result.usd_path).parent, target, dirs_exist_ok=True)
-    base = OUT / "usd/dual_arm_marvin.usda"
-    overlay = OUT / "usd/dual_arm_marvin_no_hand_contacts.usda"
-    if overlay.exists():
-        overlay.unlink()
-    stage = Usd.Stage.CreateNew(str(overlay))
-    stage.GetRootLayer().subLayerPaths = ["dual_arm_marvin.usda"]
-    stage.SetDefaultPrim(stage.GetPrimAtPath(Usd.Stage.Open(str(base)).GetDefaultPrim().GetPath()))
-    original = Usd.Stage.Open(str(base))
-    UsdGeom.SetStageUpAxis(stage, UsdGeom.GetStageUpAxis(original))
-    UsdGeom.SetStageMetersPerUnit(stage, UsdGeom.GetStageMetersPerUnit(original))
-    stage.SetMetadata("kilogramsPerUnit", original.GetMetadata("kilogramsPerUnit"))
-    disabled = 0
-    for p in stage.Traverse():
-        if p.HasAPI(UsdPhysics.CollisionAPI) and any(x in str(p.GetPath()).split("/") for x in ("l_mount", "r_mount")):
-            UsdPhysics.CollisionAPI(p).CreateCollisionEnabledAttr(False)
-            disabled += 1
-    stage.GetRootLayer().Save()
-    print(json.dumps({"usd": str(base), "disabled_in_optional_overlay": disabled}))
 
 
 def main():

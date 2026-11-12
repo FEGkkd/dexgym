@@ -8,7 +8,7 @@ import mujoco
 import numpy as np
 import torch
 from dexgym.assets.marvin_wuji.joint_mapping import inspect_joint_contract, qpos_to_newton
-from dexgym.assets.marvin_wuji.robot_cfg import NO_HAND_CONTACT_USD, make_robot_cfg, resolve_source_mjcf
+from dexgym.assets.marvin_wuji.robot_cfg import make_robot_cfg, resolve_source_mjcf
 from isaaclab.app import launch_simulation
 from isaaclab.scene import InteractiveScene, InteractiveSceneCfg
 from isaaclab.sim import SimulationCfg, SimulationContext
@@ -112,7 +112,7 @@ def validate(mjcf: Path, usd: Path) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mjcf")
-    parser.add_argument("--usd", type=Path, default=NO_HAND_CONTACT_USD)
+    parser.add_argument("--usd", type=Path, required=True)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     result = validate(resolve_source_mjcf(args.mjcf), args.usd)

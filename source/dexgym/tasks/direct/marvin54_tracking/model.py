@@ -1,4 +1,4 @@
-"""Pair the real-aligned Marvin arm servos with the packaged Hand2.2 model."""
+"""Load and validate Marvin M6 + Hand2.2 position servos."""
 
 import argparse
 import hashlib
@@ -50,14 +50,18 @@ def drive_parameters(model, names):
 
 
 def validate_drive_only_model(base_xml, aligned_xml):
-    """An alternate MJCF may change only the 14 arm position servos and mesh path."""
+    """Accept servo and gravity-compensation changes with identical robot geometry."""
     original, aligned = [ET.parse(path).getroot() for path in (base_xml, aligned_xml)]
     for tree in (original, aligned):
         tree.find("compiler").attrib.pop("meshdir", None)
-        for actuator in tree.findall("./actuator/position"):
+        for body in tree.findall(".//body"):
+            body.attrib.pop("gravcomp", None)
+        for actuator in tree.find("actuator"):
+            fields = ("kp", "kv") if actuator.tag == "position" else ("gainprm", "biasprm")
             if actuator.get("joint") in ARM_JOINTS:
-                for field in ("kp", "kv", "forcerange", "ctrlrange"):
-                    actuator.attrib.pop(field, None)
+                fields += ("forcerange", "ctrlrange")
+            for field in fields:
+                actuator.attrib.pop(field, None)
     if ET.canonicalize(ET.tostring(original), strip_text=True) != ET.canonicalize(
         ET.tostring(aligned), strip_text=True
     ):
