@@ -1,0 +1,5460 @@
+{
+  "candidate_config": {
+    "action_noise": 0.0,
+    "actor_bootstrap_weight": 1.0,
+    "actor_lr": null,
+    "amp": false,
+    "buffer_steps": 32,
+    "compile": false,
+    "compile_policy": false,
+    "contact_depth_weight": 0.0,
+    "contact_partial_intervals": false,
+    "contact_weight": 0.1,
+    "control_error_features": false,
+    "critic_epochs": 5,
+    "critic_minibatches": 4,
+    "failure_clip": 0.1,
+    "failure_head": true,
+    "failure_warmup_iters": 300,
+    "final_state_weight": 1.0,
+    "gamma": 0.99,
+    "holdout_fraction": 0.1,
+    "horizon": 8,
+    "imagination_start_reserve": null,
+    "isolate_wm_init": false,
+    "kinematic_loss_weight": 0.0,
+    "lam": 0.95,
+    "log_interval": 50,
+    "lr": 0.0002,
+    "lr_decay_iters": 250000,
+    "lr_final_ratio": 0.03,
+    "max_iterations": 1,
+    "max_step_reward": null,
+    "optimizer": "adam",
+    "pi_batch": 1024,
+    "profile_training": false,
+    "save_interval": 1000,
+    "seed": 49,
+    "utd": 0.4,
+    "warmup_steps": 20,
+    "wm_batch": 2048,
+    "wm_batches": 10,
+    "wm_failure_frac": 0.25,
+    "wm_failure_horizon": 16,
+    "wm_hidden": [
+      128,
+      128,
+      128
+    ],
+    "wm_only_iters": 500,
+    "wm_window": 8
+  },
+  "candidate_reward": {
+    "finite_nonzero_actor_and_action_gradients": true,
+    "illegal_reward_zero": true,
+    "independent_target_preference": true,
+    "nominal_mutation_invariance": true,
+    "nonzero_action_gradient_channels": 54,
+    "residual_stability_and_clearance": true,
+    "separate_position_orientation_masks": true,
+    "world_tip_mask": true
+  },
+  "canonical_joint_count": 54,
+  "causal_history_frames": 5,
+  "checkpoint_task_id": "wholebody-s05-pretraining-intent-candidate",
+  "cpu_elapsed_seconds": 6.64194424400921,
+  "device": "cpu",
+  "model_sha256": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+  "mujoco_version": "3.13.0",
+  "optimizer_updates": 0,
+  "physical_profile_sha256": "2a61a720dbf83c3094805830922dc9f95c93c678d8c84ad82d8d9d61492f6b4a",
+  "physical_transitions": 269,
+  "physics_hz": 500,
+  "policy_hz": 50,
+  "production_bank_admission_denied": true,
+  "qualification": {
+    "G-B": "NOT_QUALIFIED",
+    "G-C0": "NOT_QUALIFIED"
+  },
+  "residual_limits_degrees": {
+    "arm": 8,
+    "hand": 5
+  },
+  "resources": {
+    "estimated_1800_by_1024_replay_bytes_at_candidate_schema": 20103782400,
+    "estimated_wm_1280x3_fp32_parameter_gradient_adam_bytes": 63960976,
+    "gpu_estimate_excludes": [
+      "activations",
+      "allocator overhead",
+      "MuJoCo Warp",
+      "other networks"
+    ],
+    "gpu_run": false,
+    "measured_linux_peak_rss_bytes": 2108456960
+  },
+  "scope": "DIAGNOSTIC_ONLY_PRETRAINING_INTERFACE_SYNTHETIC",
+  "signed_asset_manifest_sha256": "92c44cabe65b278ab8261c2659c2cfa8c670fad07fd7d3a640e8629bc5c06a0d",
+  "substeps_per_policy_tick": 10,
+  "synthetic_disk_manifest_sha256": "dfa9339024dd35f778d4a4acc99ecbf17904b15debaddd6c7032a937af3c7803",
+  "torch_version": "2.10.0+cu128",
+  "trace_sha256": "9fd367936672bccd51fe1a2c0c0382735edec86876e1387a72722568c2bf24f6",
+  "training_qualified": false,
+  "v1_b_signed_all_axis_physical_probes": {
+    "action_pulses_pass": true,
+    "axis_pulses": [
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004988312721252441,
+          "min_response_rad": 0.0001590251922607422
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004987597465515137,
+          "min_response_rad": 0.00014543533325195312
+        },
+        "joint": "Joint1_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004988670349121094,
+          "min_response_rad": 0.00021541118621826172
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004988551139831543,
+          "min_response_rad": 0.0002124309539794922
+        },
+        "joint": "Joint2_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004978537559509277,
+          "min_response_rad": 0.000316619873046875
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004978656768798828,
+          "min_response_rad": 0.0003172159194946289
+        },
+        "joint": "Joint3_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981637001037598,
+          "min_response_rad": 0.0002989768981933594
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981637001037598,
+          "min_response_rad": 0.00025773048400878906
+        },
+        "joint": "Joint4_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.0049811601638793945,
+          "min_response_rad": 0.0004062652587890625
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981040954589844,
+          "min_response_rad": 0.00039756298065185547
+        },
+        "joint": "Joint5_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.0049810647033154964,
+          "min_response_rad": 0.00027695149765349925
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981065634638071,
+          "min_response_rad": 0.0002719890617299825
+        },
+        "joint": "Joint6_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981128498911858,
+          "min_response_rad": 0.0001660967100178823
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.0049811191856861115,
+          "min_response_rad": 0.0003174341982230544
+        },
+        "joint": "Joint7_L"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004987597465515137,
+          "min_response_rad": 0.00014543533325195312
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004988312721252441,
+          "min_response_rad": 0.0001590251922607422
+        },
+        "joint": "Joint1_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.0049887895584106445,
+          "min_response_rad": 0.00021529197692871094
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004988551139831543,
+          "min_response_rad": 0.0002124309539794922
+        },
+        "joint": "Joint2_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004978656768798828,
+          "min_response_rad": 0.0003173351287841797
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004978537559509277,
+          "min_response_rad": 0.0003165006637573242
+        },
+        "joint": "Joint3_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981637001037598,
+          "min_response_rad": 0.0002989768981933594
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981517791748047,
+          "min_response_rad": 0.00025784969329833984
+        },
+        "joint": "Joint4_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.0049811601638793945,
+          "min_response_rad": 0.0003974437713623047
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.0049811601638793945,
+          "min_response_rad": 0.00040650367736816406
+        },
+        "joint": "Joint5_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981065168976784,
+          "min_response_rad": 0.00027688464615494013
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981065634638071,
+          "min_response_rad": 0.00027205899823457
+        },
+        "joint": "Joint6_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.00498112291097641,
+          "min_response_rad": 0.00031741976272314787
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004981129430234432,
+          "min_response_rad": 0.0001661057467572391
+        },
+        "joint": "Joint7_R"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0011097830720245838
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0011097821407020092
+        },
+        "joint": "l_thumb_cmc_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015484627801924944
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015484134200960398
+        },
+        "joint": "l_thumb_cmc_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015544790076091886
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015544785419479012
+        },
+        "joint": "l_thumb_mcp"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014845317928120494
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014845319092273712
+        },
+        "joint": "l_thumb_ip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010855975560843945
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010856455191969872
+        },
+        "joint": "l_index_finger_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0013714984524995089
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0013714986853301525
+        },
+        "joint": "l_index_finger_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015368858585134149
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015368852764368057
+        },
+        "joint": "l_index_finger_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014924512943252921
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014924511779099703
+        },
+        "joint": "l_index_finger_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001065670046955347
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001065719872713089
+        },
+        "joint": "l_middle_finger_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014328283723443747
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014328283723443747
+        },
+        "joint": "l_middle_finger_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014959934633225203
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014959925319999456
+        },
+        "joint": "l_middle_finger_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015342433471232653
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015342431142926216
+        },
+        "joint": "l_middle_finger_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010431623086333275
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010432093404233456
+        },
+        "joint": "l_ring_finger_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015101965982466936
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015101962490007281
+        },
+        "joint": "l_ring_finger_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015791289042681456
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015791282057762146
+        },
+        "joint": "l_ring_finger_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014773148577660322
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014773148577660322
+        },
+        "joint": "l_ring_finger_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.000957774929702282
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0009578024037182331
+        },
+        "joint": "l_pinky_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014807935804128647
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014807929983362556
+        },
+        "joint": "l_pinky_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015892459778115153
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015892453957349062
+        },
+        "joint": "l_pinky_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.00148932880256325
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014893286861479282
+        },
+        "joint": "l_pinky_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001109781675040722
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0011097807437181473
+        },
+        "joint": "r_thumb_cmc_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001548459753394127
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001548410626128316
+        },
+        "joint": "r_thumb_cmc_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015544779598712921
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015544776106253266
+        },
+        "joint": "r_thumb_mcp"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014845315599814057
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014845315599814057
+        },
+        "joint": "r_thumb_ip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010856003500521183
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001085648313164711
+        },
+        "joint": "r_index_finger_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0013715014792978764
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.00137150171212852
+        },
+        "joint": "r_index_finger_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015368867898359895
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001536886440590024
+        },
+        "joint": "r_index_finger_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001492451410740614
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014924512943252921
+        },
+        "joint": "r_index_finger_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010656723752617836
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010657222010195255
+        },
+        "joint": "r_middle_finger_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014328326797112823
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014328325632959604
+        },
+        "joint": "r_middle_finger_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001495994278229773
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.001495993696153164
+        },
+        "joint": "r_middle_finger_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015342433471232653
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015342432307079434
+        },
+        "joint": "r_middle_finger_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010431637056171894
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0010432107374072075
+        },
+        "joint": "r_ring_finger_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015102019533514977
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015102016041055322
+        },
+        "joint": "r_ring_finger_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015791298355907202
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015791289042681456
+        },
+        "joint": "r_ring_finger_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014773150905966759
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014773148577660322
+        },
+        "joint": "r_ring_finger_dip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.000957774929702282
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0009578019380569458
+        },
+        "joint": "r_pinky_mcp_flex"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014807961415499449
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0014807957923039794
+        },
+        "joint": "r_pinky_mcp_abd"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015892460942268372
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.0015892453957349062
+        },
+        "joint": "r_pinky_pip"
+      },
+      {
+        "-1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.00148932880256325
+        },
+        "1": {
+          "hard_events": [
+            0
+          ],
+          "min_actual_substeps": 10,
+          "min_ctrl_response_rad": 0.004363323096185923,
+          "min_response_rad": 0.00148932880256325
+        },
+        "joint": "r_pinky_dip"
+      }
+    ],
+    "b0_zero_parity_pass": true,
+    "device": "cpu",
+    "guard": {
+      "clearance_m": 0.0005,
+      "coupling_limit_rad": 1.928588823453734,
+      "max_steps_rad": [
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.027000000700354576,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612,
+        0.10000000149011612
+      ],
+      "max_sweep_depth": 7
+    },
+    "hold_physics_substeps": 10,
+    "hold_reward_range": [
+      0.9514163732528687,
+      0.9514163732528687
+    ],
+    "invalid_action_fallback_pass": true,
+    "model": {
+      "assets": {
+        "dual_arm_marvin.xml": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "meshes/Base_L.STL": "c69fe56485ec9fbbe59b6de581abc0001d2ebbd8a9e6d31951ea1de6ba45571e",
+        "meshes/Base_R.STL": "c69fe56485ec9fbbe59b6de581abc0001d2ebbd8a9e6d31951ea1de6ba45571e",
+        "meshes/Link1_L.STL": "86854ac8c4f17dac5116b6e9a4d036bca1ccf5d4b9ed04cb8285a7d006cfde28",
+        "meshes/Link1_R.STL": "86854ac8c4f17dac5116b6e9a4d036bca1ccf5d4b9ed04cb8285a7d006cfde28",
+        "meshes/Link2_L.STL": "4776a6a2086ddc61b1643aff93386e545baccef2751db29d863fe027a76f325e",
+        "meshes/Link2_R.STL": "53eb9fc69c939d2ebd4f32c1df341c1c42bc3d9d0911db0c9fcee70aa2701b34",
+        "meshes/Link3_L.STL": "d58f1039bd3eb2ccc1a1959b89d2de7ae714344ad8cb8b78ef97b92dcd317d26",
+        "meshes/Link3_R.STL": "122456d8fc3e81694f352fc1f29d0bc19066f7f3d7572857a1be1e7c030dec9c",
+        "meshes/Link4_L.STL": "77f18566339f38acac1785fae517b05ff1e5247b95404ce26536d215bbed9cd7",
+        "meshes/Link4_R.STL": "77f18566339f38acac1785fae517b05ff1e5247b95404ce26536d215bbed9cd7",
+        "meshes/Link5_L.STL": "573f15ee62b0a9b2d62aceeb756800fd86969a685535e91416b73d51f1c57613",
+        "meshes/Link5_R.STL": "2de51a340695c89b2fd58b1171dfacc4d85aa4e6cd50879e021a2d0bde8599a8",
+        "meshes/Link6_L.STL": "b6b7570d8ebf1d2acb01baf8941b892f5a5f72aaa05503ab8340da8a2a7b2c13",
+        "meshes/Link6_R.STL": "49722d14b9ac34a84a41c95f49bd0b2a8859d4a05f66b247822bf36b0a703cd5",
+        "meshes/Link7_L.STL": "7c81b774b7ad8d0258140c31292270b894cf6c95bf0b669c01110ea3348827a4",
+        "meshes/Link7_R.STL": "727310e0a39d0d513357e139cdb52db6a787b53549b7c49a4847095928c595f2",
+        "meshes/l_index_finger_distal.STL": "47630a76817e938ec60141a1f100cf022394d9d2db7d96bb3ca6c258356e6574",
+        "meshes/l_index_finger_middle.STL": "5af2f99b93fb63669ce398a0bb8bded708e167dfbe95c4e1e9e484fc560f2560",
+        "meshes/l_index_finger_proximal.STL": "89e49d06793eedd081e59fadded28badd027a6f99b7bfe6554ebc2e7ed01e142",
+        "meshes/l_index_finger_proximal_abd.STL": "78f4806eec50b94779e2e987de7e6bab5ad7ea3d6e8a964a883993f7728a37ea",
+        "meshes/l_index_finger_tip_sensor_frame.STL": "4961c77d85083321feae6fdd4134084c7ac40b438cb416f74b29a77b20f14a71",
+        "meshes/l_middle_finger_distal.STL": "47630a76817e938ec60141a1f100cf022394d9d2db7d96bb3ca6c258356e6574",
+        "meshes/l_middle_finger_middle.STL": "b3bb4726751b29238baa84d5dfd4120c0567a3589674b4bf873ddb47bc520a4b",
+        "meshes/l_middle_finger_proximal.STL": "8eea0513ad131808b5d214199aa92aca987eb63285abcb819864f71697072f88",
+        "meshes/l_middle_finger_proximal_abd.STL": "78f372e549967c39eb564b34ed6d04cd54217d16d9ca05b1563ee8cb6ef6e240",
+        "meshes/l_middle_finger_tip_sensor_frame.STL": "4961c77d85083321feae6fdd4134084c7ac40b438cb416f74b29a77b20f14a71",
+        "meshes/l_mount.STL": "db56d3547765b5a679698bbe2c0444ced492449e6ed9f5720fe78da33e94465a",
+        "meshes/l_pinky_distal.STL": "19f4f22a89dcd60f7655ac9cd7c43d4f0ec696065ca9bcf36573de0106ab9675",
+        "meshes/l_pinky_middle.STL": "63061786518fd016e4a1430866811423ca1bf1bd7f1c25c0b1afdbbd127a1882",
+        "meshes/l_pinky_proximal.STL": "41939a3da70824bc50821eb2f20734a2f32228ddd85c646f6676a1bc66ad1813",
+        "meshes/l_pinky_proximal_abd.STL": "25fc27d8ec8dfd75b3bbc43d154de3cd16c16d3f232684099a11e604232a5224",
+        "meshes/l_pinky_tip_sensor_frame.STL": "b85eff25ea1c9df6cf8f10e2eaecea7bda2836435fe99df37d1f96823e4a3da7",
+        "meshes/l_ring_finger_distal.STL": "b149433ff04d032efb86b9ab600ba55a45717b7629aa392a70ec346841e52d7d",
+        "meshes/l_ring_finger_middle.STL": "65969a58aba7af89f847e2c431de67066a4d7728e53ac71ef74c97c04ebd228d",
+        "meshes/l_ring_finger_proximal.STL": "b8962bc4ac95acb90b75ce883274a19c8884ee74b924d09fd961d0ce8847cae9",
+        "meshes/l_ring_finger_proximal_abd.STL": "9b7aab081a9d1cc29f24891417d6ab03ee36f4a716a632528ec777963553fff9",
+        "meshes/l_ring_finger_tip_sensor_frame.STL": "cf69841d299dc170d3303aec327929a859f7bc2a91514165f13a2eb5fe43ca85",
+        "meshes/l_thumb_distal.STL": "0d89c323bf1608b2ee42b003286e4707cdfe267b7ff65db437b336ade758749c",
+        "meshes/l_thumb_middle.STL": "3a84286a4de13ad95771fcc43a277ece2a0c5bcf2476ea04f2292f8a022c70d0",
+        "meshes/l_thumb_proximal.STL": "5144d8ab958dcacbd70b12d413624ab5c74faab5fb3406502c1aa45f931802d0",
+        "meshes/l_thumb_proximal_abd.STL": "539f4df7100751ecf3463138023fb78535fc1114e73dccba2c1f3262e7ce13e7",
+        "meshes/l_thumb_tip_sensor_frame.STL": "e0b34bb387e3217b3f2dedf37c0980fb92693e0de617be613fb3e9dcb692a1db",
+        "meshes/l_wrist.STL": "cc3944120241f19effa9a95a7edb9b2cfd00f2796305d78c05b563962d6f5361",
+        "meshes/r_index_finger_distal.STL": "7b11dd372a4a155e2bf1305c7d3cf0bacfbfd526f6659c467ccf35efd7553b7d",
+        "meshes/r_index_finger_middle.STL": "9ba4bd6449d5c60255c1bbe1cdf3ec1bd7f9f0413f45f9ee20ca1e97165b5a93",
+        "meshes/r_index_finger_proximal.STL": "d07ffb4a0f107d53837b068ee3aafd30b58a2775271beabc26911ac8d4288ef3",
+        "meshes/r_index_finger_proximal_abd.STL": "373722f52678f818a311d7c5a4ec6ac711038cfbf36536c082325f9315853cb5",
+        "meshes/r_index_finger_tip_sensor_frame.STL": "d5a13c52478576aa461d9739957bcf4612b359be58e449bb199a9ad01cb75cb6",
+        "meshes/r_middle_finger_distal.STL": "7b11dd372a4a155e2bf1305c7d3cf0bacfbfd526f6659c467ccf35efd7553b7d",
+        "meshes/r_middle_finger_middle.STL": "5f88e7c641888fdc7fbae7c3b613b691b8ae4fc35af473b2daf40bead9198178",
+        "meshes/r_middle_finger_proximal.STL": "039bee058e2e24fa083c77c7512d30782aecced1654897c6b9fd7b3b68866f6c",
+        "meshes/r_middle_finger_proximal_abd.STL": "91e3f149f9cabc198b903881661db428fa17860af7f79b5f0a4e8ff555616d6e",
+        "meshes/r_middle_finger_tip_sensor_frame.STL": "d5a13c52478576aa461d9739957bcf4612b359be58e449bb199a9ad01cb75cb6",
+        "meshes/r_mount.STL": "302c1a168417f2c84abc30a148ff6ce364ce6621340f15190c8f53cfe50d6268",
+        "meshes/r_pinky_distal.STL": "6832e7482d550cec79298ac1c1a304fcfc64ce0e3c925948d04e62a6242b9dae",
+        "meshes/r_pinky_middle.STL": "609cc6cef5df1bd4a92ec8a889c670643a45f8fc559d124622b96ebc77f76122",
+        "meshes/r_pinky_proximal.STL": "c88defaf8c670dc4a12a489e653ee4732a79a32780046dbe3fe6d98d1a686680",
+        "meshes/r_pinky_proximal_abd.STL": "0d9493bc1a62162c89a1be7673d8d91ebc9f20383847d66e46ac35a3645f9701",
+        "meshes/r_pinky_tip_sensor_frame.STL": "22f19f242d73f10231f420ce91ef5ba4dd6d53d2b9c7a15e68b5da0ba1f7a359",
+        "meshes/r_ring_finger_distal.STL": "7b11dd372a4a155e2bf1305c7d3cf0bacfbfd526f6659c467ccf35efd7553b7d",
+        "meshes/r_ring_finger_middle.STL": "6fbcf92b159a2d9e3b097f459ac5df73577cda5ca2b62020284de287f49323e4",
+        "meshes/r_ring_finger_proximal.STL": "da1870bfe85621550c6081c944b91e4dafc7721a73f46be6a77f0c15dd0b214a",
+        "meshes/r_ring_finger_proximal_abd.STL": "df3787ff168f4c0fa21c77296fe34418240e8c8d357c1ede99c96cf2f89d32f0",
+        "meshes/r_ring_finger_tip_sensor_frame.STL": "d5a13c52478576aa461d9739957bcf4612b359be58e449bb199a9ad01cb75cb6",
+        "meshes/r_thumb_distal.STL": "273878b0f78e35ffd5e3ad416cb4c79368c6fc43a886ec047760c5f21a55b04d",
+        "meshes/r_thumb_middle.STL": "a04ebd10f24534121672721011c95d26a0c8f734ee65481c49b962fd0b573ea7",
+        "meshes/r_thumb_proximal.STL": "e3e9e7c1266c6d3e38287b074e38162bf508626de14d54e995e40e1d56d7247e",
+        "meshes/r_thumb_proximal_abd.STL": "2aaafd9ba420bf2b40d2e262f8328ba4937e647021a0ea188aa3620bde0d135a",
+        "meshes/r_thumb_tip_sensor_frame.STL": "4bb06fa7ee605b72a21f62debe43fe711e57da3fcc45c89ab2644ee476b0a4af",
+        "meshes/r_wrist.STL": "ece3f36af8ed61079d0061dd9d9b11e5eae76ce9640287d0975c1522f8731fc6"
+      },
+      "control_substeps": 10,
+      "drive": {
+        "Joint1_L": {
+          "actuator_id": 0,
+          "effort": 108.0,
+          "kd": 45.0,
+          "kp": 400.0
+        },
+        "Joint1_R": {
+          "actuator_id": 7,
+          "effort": 108.0,
+          "kd": 45.0,
+          "kp": 400.0
+        },
+        "Joint2_L": {
+          "actuator_id": 1,
+          "effort": 108.0,
+          "kd": 45.0,
+          "kp": 400.0
+        },
+        "Joint2_R": {
+          "actuator_id": 8,
+          "effort": 108.0,
+          "kd": 45.0,
+          "kp": 400.0
+        },
+        "Joint3_L": {
+          "actuator_id": 2,
+          "effort": 66.0,
+          "kd": 40.0,
+          "kp": 440.0
+        },
+        "Joint3_R": {
+          "actuator_id": 9,
+          "effort": 66.0,
+          "kd": 40.0,
+          "kp": 440.0
+        },
+        "Joint4_L": {
+          "actuator_id": 3,
+          "effort": 66.0,
+          "kd": 34.0,
+          "kp": 340.0
+        },
+        "Joint4_R": {
+          "actuator_id": 10,
+          "effort": 66.0,
+          "kd": 34.0,
+          "kp": 340.0
+        },
+        "Joint5_L": {
+          "actuator_id": 4,
+          "effort": 18.0,
+          "kd": 23.0,
+          "kp": 200.0
+        },
+        "Joint5_R": {
+          "actuator_id": 11,
+          "effort": 18.0,
+          "kd": 23.0,
+          "kp": 200.0
+        },
+        "Joint6_L": {
+          "actuator_id": 5,
+          "effort": 18.0,
+          "kd": 16.0,
+          "kp": 120.0
+        },
+        "Joint6_R": {
+          "actuator_id": 12,
+          "effort": 18.0,
+          "kd": 16.0,
+          "kp": 120.0
+        },
+        "Joint7_L": {
+          "actuator_id": 6,
+          "effort": 18.0,
+          "kd": 12.0,
+          "kp": 85.0
+        },
+        "Joint7_R": {
+          "actuator_id": 13,
+          "effort": 18.0,
+          "kd": 12.0,
+          "kp": 85.0
+        },
+        "l_index_finger_dip": {
+          "actuator_id": 21,
+          "effort": 0.3,
+          "kd": 0.020508,
+          "kp": 0.656424
+        },
+        "l_index_finger_mcp_abd": {
+          "actuator_id": 19,
+          "effort": 0.38,
+          "kd": 0.027239,
+          "kp": 0.88946
+        },
+        "l_index_finger_mcp_flex": {
+          "actuator_id": 18,
+          "effort": 1.05,
+          "kd": 0.047402,
+          "kp": 1.34521
+        },
+        "l_index_finger_pip": {
+          "actuator_id": 20,
+          "effort": 0.31,
+          "kd": 0.024489,
+          "kp": 0.779361
+        },
+        "l_middle_finger_dip": {
+          "actuator_id": 25,
+          "effort": 0.29,
+          "kd": 0.022366,
+          "kp": 0.710314
+        },
+        "l_middle_finger_mcp_abd": {
+          "actuator_id": 23,
+          "effort": 0.39,
+          "kd": 0.027846,
+          "kp": 0.942641
+        },
+        "l_middle_finger_mcp_flex": {
+          "actuator_id": 22,
+          "effort": 1.06,
+          "kd": 0.045699,
+          "kp": 1.29931
+        },
+        "l_middle_finger_pip": {
+          "actuator_id": 24,
+          "effort": 0.32,
+          "kd": 0.023408,
+          "kp": 0.73725
+        },
+        "l_pinky_dip": {
+          "actuator_id": 33,
+          "effort": 0.3,
+          "kd": 0.020611,
+          "kp": 0.656704
+        },
+        "l_pinky_mcp_abd": {
+          "actuator_id": 31,
+          "effort": 0.36,
+          "kd": 0.026593,
+          "kp": 0.910201
+        },
+        "l_pinky_mcp_flex": {
+          "actuator_id": 30,
+          "effort": 0.87,
+          "kd": 0.043816,
+          "kp": 1.10292
+        },
+        "l_pinky_pip": {
+          "actuator_id": 32,
+          "effort": 0.28,
+          "kd": 0.027476,
+          "kp": 0.861968
+        },
+        "l_ring_finger_dip": {
+          "actuator_id": 29,
+          "effort": 0.3,
+          "kd": 0.020448,
+          "kp": 0.648064
+        },
+        "l_ring_finger_mcp_abd": {
+          "actuator_id": 27,
+          "effort": 0.41,
+          "kd": 0.028704,
+          "kp": 1.01333
+        },
+        "l_ring_finger_mcp_flex": {
+          "actuator_id": 26,
+          "effort": 1.02,
+          "kd": 0.046209,
+          "kp": 1.27689
+        },
+        "l_ring_finger_pip": {
+          "actuator_id": 28,
+          "effort": 0.28,
+          "kd": 0.027436,
+          "kp": 0.859159
+        },
+        "l_thumb_cmc_abd": {
+          "actuator_id": 15,
+          "effort": 0.83,
+          "kd": 0.062838,
+          "kp": 2.19882
+        },
+        "l_thumb_cmc_flex": {
+          "actuator_id": 14,
+          "effort": 1.02,
+          "kd": 0.04769,
+          "kp": 1.35499
+        },
+        "l_thumb_ip": {
+          "actuator_id": 17,
+          "effort": 0.21,
+          "kd": 0.020457,
+          "kp": 0.654026
+        },
+        "l_thumb_mcp": {
+          "actuator_id": 16,
+          "effort": 0.35,
+          "kd": 0.027982,
+          "kp": 0.886467
+        },
+        "r_index_finger_dip": {
+          "actuator_id": 41,
+          "effort": 0.3,
+          "kd": 0.020508,
+          "kp": 0.656424
+        },
+        "r_index_finger_mcp_abd": {
+          "actuator_id": 39,
+          "effort": 0.38,
+          "kd": 0.027239,
+          "kp": 0.88946
+        },
+        "r_index_finger_mcp_flex": {
+          "actuator_id": 38,
+          "effort": 1.05,
+          "kd": 0.047402,
+          "kp": 1.34521
+        },
+        "r_index_finger_pip": {
+          "actuator_id": 40,
+          "effort": 0.31,
+          "kd": 0.024489,
+          "kp": 0.779361
+        },
+        "r_middle_finger_dip": {
+          "actuator_id": 45,
+          "effort": 0.29,
+          "kd": 0.022366,
+          "kp": 0.710314
+        },
+        "r_middle_finger_mcp_abd": {
+          "actuator_id": 43,
+          "effort": 0.39,
+          "kd": 0.027846,
+          "kp": 0.942641
+        },
+        "r_middle_finger_mcp_flex": {
+          "actuator_id": 42,
+          "effort": 1.06,
+          "kd": 0.045699,
+          "kp": 1.29931
+        },
+        "r_middle_finger_pip": {
+          "actuator_id": 44,
+          "effort": 0.32,
+          "kd": 0.023408,
+          "kp": 0.73725
+        },
+        "r_pinky_dip": {
+          "actuator_id": 53,
+          "effort": 0.3,
+          "kd": 0.020611,
+          "kp": 0.656704
+        },
+        "r_pinky_mcp_abd": {
+          "actuator_id": 51,
+          "effort": 0.36,
+          "kd": 0.026593,
+          "kp": 0.910201
+        },
+        "r_pinky_mcp_flex": {
+          "actuator_id": 50,
+          "effort": 0.87,
+          "kd": 0.043816,
+          "kp": 1.10292
+        },
+        "r_pinky_pip": {
+          "actuator_id": 52,
+          "effort": 0.28,
+          "kd": 0.027476,
+          "kp": 0.861968
+        },
+        "r_ring_finger_dip": {
+          "actuator_id": 49,
+          "effort": 0.3,
+          "kd": 0.020448,
+          "kp": 0.648064
+        },
+        "r_ring_finger_mcp_abd": {
+          "actuator_id": 47,
+          "effort": 0.41,
+          "kd": 0.028704,
+          "kp": 1.01333
+        },
+        "r_ring_finger_mcp_flex": {
+          "actuator_id": 46,
+          "effort": 1.02,
+          "kd": 0.046209,
+          "kp": 1.27689
+        },
+        "r_ring_finger_pip": {
+          "actuator_id": 48,
+          "effort": 0.28,
+          "kd": 0.027436,
+          "kp": 0.859159
+        },
+        "r_thumb_cmc_abd": {
+          "actuator_id": 35,
+          "effort": 0.83,
+          "kd": 0.062838,
+          "kp": 2.19882
+        },
+        "r_thumb_cmc_flex": {
+          "actuator_id": 34,
+          "effort": 1.02,
+          "kd": 0.04769,
+          "kp": 1.35499
+        },
+        "r_thumb_ip": {
+          "actuator_id": 37,
+          "effort": 0.21,
+          "kd": 0.020457,
+          "kp": 0.654026
+        },
+        "r_thumb_mcp": {
+          "actuator_id": 36,
+          "effort": 0.35,
+          "kd": 0.027982,
+          "kp": 0.886467
+        }
+      },
+      "filters_s": [
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.016,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gravity_multiplier": 1.0,
+      "joints": [
+        "Joint1_L",
+        "Joint2_L",
+        "Joint3_L",
+        "Joint4_L",
+        "Joint5_L",
+        "Joint6_L",
+        "Joint7_L",
+        "Joint1_R",
+        "Joint2_R",
+        "Joint3_R",
+        "Joint4_R",
+        "Joint5_R",
+        "Joint6_R",
+        "Joint7_R",
+        "l_thumb_cmc_flex",
+        "l_thumb_cmc_abd",
+        "l_thumb_mcp",
+        "l_thumb_ip",
+        "l_index_finger_mcp_flex",
+        "l_index_finger_mcp_abd",
+        "l_index_finger_pip",
+        "l_index_finger_dip",
+        "l_middle_finger_mcp_flex",
+        "l_middle_finger_mcp_abd",
+        "l_middle_finger_pip",
+        "l_middle_finger_dip",
+        "l_ring_finger_mcp_flex",
+        "l_ring_finger_mcp_abd",
+        "l_ring_finger_pip",
+        "l_ring_finger_dip",
+        "l_pinky_mcp_flex",
+        "l_pinky_mcp_abd",
+        "l_pinky_pip",
+        "l_pinky_dip",
+        "r_thumb_cmc_flex",
+        "r_thumb_cmc_abd",
+        "r_thumb_mcp",
+        "r_thumb_ip",
+        "r_index_finger_mcp_flex",
+        "r_index_finger_mcp_abd",
+        "r_index_finger_pip",
+        "r_index_finger_dip",
+        "r_middle_finger_mcp_flex",
+        "r_middle_finger_mcp_abd",
+        "r_middle_finger_pip",
+        "r_middle_finger_dip",
+        "r_ring_finger_mcp_flex",
+        "r_ring_finger_mcp_abd",
+        "r_ring_finger_pip",
+        "r_ring_finger_dip",
+        "r_pinky_mcp_flex",
+        "r_pinky_mcp_abd",
+        "r_pinky_pip",
+        "r_pinky_dip"
+      ],
+      "mujoco": "3.13.0",
+      "opt_gravity": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "physics_dt": 0.002,
+      "qpos_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "qvel_ids": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53
+      ],
+      "sha256": "2a61a720dbf83c3094805830922dc9f95c93c678d8c84ad82d8d9d61492f6b4a"
+    },
+    "parallel_envs": 1,
+    "pass": true,
+    "pre_reset_trace_pass": true,
+    "real_transitions": 113,
+    "scope": "simulation-only signed-model smoke; synthetic independent target fixture",
+    "seconds": 2.2585376579954755,
+    "target": "static fixture generated from signed home pose",
+    "valid_hold_transitions": 1
+  },
+  "v1_b_zero_residual": {
+    "actor_observation_shape": [
+      2,
+      8625
+    ],
+    "b0_b54_exact_parity": true,
+    "episode_ticks": 16,
+    "episodes_per_mode": 2,
+    "extreme_residual_projection": true,
+    "matched_dynamic_transitions": 32,
+    "nan_lane_fallback_and_batch_isolation": true,
+    "physical_transitions": 68,
+    "reset_history_and_pre_reset_feedback": true
+  },
+  "v1_c0_replay": {
+    "allocated_replay_bytes": 698048,
+    "causal_window_horizon": 8,
+    "fit_normalizer_rows": 20,
+    "future_frame_mutation_invariance": true,
+    "physical_transitions": 40,
+    "synthetic_root_roles_disjoint": true,
+    "temporary_checkpoint_bytes": 25877473,
+    "temporary_checkpoint_format_version": 1
+  },
+  "v1_c0_untrained_prediction_cases": {
+    "dual_arm_coordination": {
+      "horizons": {
+        "1": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.6887772679328918,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6887772679328918,
+                "p95": 0.6887772679328918,
+                "p99": 0.6887772679328918
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.6090298891067505,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6090298891067505,
+                "p95": 0.6090298891067505,
+                "p99": 0.6090298891067505
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 1.3106563091278076,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3106563091278076,
+                "p95": 1.3106563091278076,
+                "p99": 1.3106563091278076
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 1.3640720844268799,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3640720844268799,
+                "p95": 1.3640720844268799,
+                "p99": 1.3640720844268799
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.5663507580757141,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5663507580757141,
+                "p95": 0.5663507580757141,
+                "p99": 0.5663507580757141
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4598519802093506,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.4598519802093506,
+                "p95": 0.4598519802093506,
+                "p99": 0.4598519802093506
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.06975255161523819,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.06975255161523819,
+                "p95": 0.06975255161523819,
+                "p99": 0.06975255161523819
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.2847716510295868,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2847716510295868,
+                "p95": 0.2847716510295868,
+                "p99": 0.2847716510295868
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "4": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.473452091217041,
+                "p50": 1.473452091217041,
+                "p95": 1.473452091217041,
+                "p99": 1.473452091217041
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.5165350437164307,
+                "p50": 1.5165350437164307,
+                "p95": 1.5165350437164307,
+                "p99": 1.5165350437164307
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.181440830230713,
+                "p50": 3.181440830230713,
+                "p95": 3.181440830230713,
+                "p99": 3.181440830230713
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.6425940990448,
+                "p50": 3.6425940990448,
+                "p95": 3.6425940990448,
+                "p99": 3.6425940990448
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4344450235366821,
+                "p50": 1.4344450235366821,
+                "p95": 1.4344450235366821,
+                "p99": 1.4344450235366821
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.11643330007791519,
+                "p50": 0.11643330007791519,
+                "p95": 0.11643330007791519,
+                "p99": 0.11643330007791519
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.03864187002182007,
+                "p50": 0.03864187002182007,
+                "p95": 0.03864187002182007,
+                "p99": 0.03864187002182007
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.4280129075050354,
+                "p50": 0.4280129075050354,
+                "p95": 0.4280129075050354,
+                "p99": 0.4280129075050354
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.473452091217041,
+                "p50": 1.473452091217041,
+                "p95": 1.473452091217041,
+                "p99": 1.473452091217041
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.5165350437164307,
+                "p50": 1.5165350437164307,
+                "p95": 1.5165350437164307,
+                "p99": 1.5165350437164307
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.181440830230713,
+                "p50": 3.181440830230713,
+                "p95": 3.181440830230713,
+                "p99": 3.181440830230713
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.6425940990448,
+                "p50": 3.6425940990448,
+                "p95": 3.6425940990448,
+                "p99": 3.6425940990448
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4344450235366821,
+                "p50": 1.4344450235366821,
+                "p95": 1.4344450235366821,
+                "p99": 1.4344450235366821
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.11643330007791519,
+                "p50": 0.11643330007791519,
+                "p95": 0.11643330007791519,
+                "p99": 0.11643330007791519
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.03864187002182007,
+                "p50": 0.03864187002182007,
+                "p95": 0.03864187002182007,
+                "p99": 0.03864187002182007
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.4280129075050354,
+                "p50": 0.4280129075050354,
+                "p95": 0.4280129075050354,
+                "p99": 0.4280129075050354
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 3.1111984252929688,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1111984252929688,
+                "p95": 3.1111984252929688,
+                "p99": 3.1111984252929688
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 2.669436454772949,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.669436454772949,
+                "p95": 2.669436454772949,
+                "p99": 2.669436454772949
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 5.2035813331604,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.2035813331604,
+                "p95": 5.2035813331604,
+                "p99": 5.2035813331604
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.952534198760986,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.952534198760986,
+                "p95": 5.952534198760986,
+                "p99": 5.952534198760986
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 2.2686550617218018,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.2686550617218018,
+                "p95": 2.2686550617218018,
+                "p99": 2.2686550617218018
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.12228386104106903,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.12228386104106903,
+                "p95": 0.12228386104106903,
+                "p99": 0.12228386104106903
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.2784161865711212,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2784161865711212,
+                "p95": 0.2784161865711212,
+                "p99": 0.2784161865711212
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.0986958742141724,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.0986958742141724,
+                "p95": 1.0986958742141724,
+                "p99": 1.0986958742141724
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "8": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5332597494125366,
+                "p50": 1.5332597494125366,
+                "p95": 1.5332597494125366,
+                "p99": 1.5332597494125366
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.9369151592254639,
+                "p50": 1.9369151592254639,
+                "p95": 1.9369151592254639,
+                "p99": 1.9369151592254639
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.269512176513672,
+                "p50": 3.269512176513672,
+                "p95": 3.269512176513672,
+                "p99": 3.269512176513672
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 6.694425106048584,
+                "p50": 6.694425106048584,
+                "p95": 6.694425106048584,
+                "p99": 6.694425106048584
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4991497993469238,
+                "p50": 1.4991497993469238,
+                "p95": 1.4991497993469238,
+                "p99": 1.4991497993469238
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.05609804391860962,
+                "p50": 0.05609804391860962,
+                "p95": 0.05609804391860962,
+                "p99": 0.05609804391860962
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.2896561026573181,
+                "p50": 0.2896561026573181,
+                "p95": 0.2896561026573181,
+                "p99": 0.2896561026573181
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.751856803894043,
+                "p50": 2.751856803894043,
+                "p95": 2.751856803894043,
+                "p99": 2.751856803894043
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5332597494125366,
+                "p50": 1.5332597494125366,
+                "p95": 1.5332597494125366,
+                "p99": 1.5332597494125366
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.9369151592254639,
+                "p50": 1.9369151592254639,
+                "p95": 1.9369151592254639,
+                "p99": 1.9369151592254639
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.269512176513672,
+                "p50": 3.269512176513672,
+                "p95": 3.269512176513672,
+                "p99": 3.269512176513672
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 6.694425106048584,
+                "p50": 6.694425106048584,
+                "p95": 6.694425106048584,
+                "p99": 6.694425106048584
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4991497993469238,
+                "p50": 1.4991497993469238,
+                "p95": 1.4991497993469238,
+                "p99": 1.4991497993469238
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.05609804391860962,
+                "p50": 0.05609804391860962,
+                "p95": 0.05609804391860962,
+                "p99": 0.05609804391860962
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.2896561026573181,
+                "p50": 0.2896561026573181,
+                "p95": 0.2896561026573181,
+                "p99": 0.2896561026573181
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.751856803894043,
+                "p50": 2.751856803894043,
+                "p95": 2.751856803894043,
+                "p99": 2.751856803894043
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 4.855252742767334,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.855252742767334,
+                "p95": 4.855252742767334,
+                "p99": 4.855252742767334
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 5.019078731536865,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.019078731536865,
+                "p95": 5.019078731536865,
+                "p99": 5.019078731536865
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 7.336670875549316,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.336670875549316,
+                "p95": 7.336670875549316,
+                "p99": 7.336670875549316
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 11.1001615524292,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 11.1001615524292,
+                "p95": 11.1001615524292,
+                "p99": 11.1001615524292
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 3.155378818511963,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.155378818511963,
+                "p95": 3.155378818511963,
+                "p99": 3.155378818511963
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.10703112185001373,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.10703112185001373,
+                "p95": 0.10703112185001373,
+                "p99": 0.10703112185001373
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.6126316785812378,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6126316785812378,
+                "p95": 0.6126316785812378,
+                "p99": 0.6126316785812378
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 3.1446714401245117,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1446714401245117,
+                "p95": 3.1446714401245117,
+                "p99": 3.1446714401245117
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        }
+      },
+      "max_measured_difference_from_static_rad": 0.005437135696411133,
+      "max_measured_nominal_gap_rad": 0.026165099814534187,
+      "physical_transitions": 8,
+      "servo_replay_float32_allowance_rad": 1.509078742856218e-06,
+      "servo_substep_max_error_rad_against_fp64": 0.0,
+      "source_role": "synthetic_interface_case"
+    },
+    "dynamic_tracking": {
+      "horizons": {
+        "1": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.6887772679328918,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6887772679328918,
+                "p95": 0.6887772679328918,
+                "p99": 0.6887772679328918
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.6090298891067505,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6090298891067505,
+                "p95": 0.6090298891067505,
+                "p99": 0.6090298891067505
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 1.3106563091278076,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3106563091278076,
+                "p95": 1.3106563091278076,
+                "p99": 1.3106563091278076
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 1.3640720844268799,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3640720844268799,
+                "p95": 1.3640720844268799,
+                "p99": 1.3640720844268799
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.5663507580757141,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5663507580757141,
+                "p95": 0.5663507580757141,
+                "p99": 0.5663507580757141
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4598519802093506,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.4598519802093506,
+                "p95": 0.4598519802093506,
+                "p99": 0.4598519802093506
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.06975255161523819,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.06975255161523819,
+                "p95": 0.06975255161523819,
+                "p99": 0.06975255161523819
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.2847716510295868,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2847716510295868,
+                "p95": 0.2847716510295868,
+                "p99": 0.2847716510295868
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "4": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.495406985282898,
+                "p50": 1.495406985282898,
+                "p95": 1.495406985282898,
+                "p99": 1.495406985282898
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.938032865524292,
+                "p50": 1.938032865524292,
+                "p95": 1.938032865524292,
+                "p99": 1.938032865524292
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.274427652359009,
+                "p50": 3.274427652359009,
+                "p95": 3.274427652359009,
+                "p99": 3.274427652359009
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.6425940990448,
+                "p50": 3.6425940990448,
+                "p95": 3.6425940990448,
+                "p99": 3.6425940990448
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4753894805908203,
+                "p50": 1.4753894805908203,
+                "p95": 1.4753894805908203,
+                "p99": 1.4753894805908203
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.1333157867193222,
+                "p50": 0.1333157867193222,
+                "p95": 0.1333157867193222,
+                "p99": 0.1333157867193222
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.03864065557718277,
+                "p50": 0.03864065557718277,
+                "p95": 0.03864065557718277,
+                "p99": 0.03864065557718277
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.4280129075050354,
+                "p50": 0.4280129075050354,
+                "p95": 0.4280129075050354,
+                "p99": 0.4280129075050354
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.495406985282898,
+                "p50": 1.495406985282898,
+                "p95": 1.495406985282898,
+                "p99": 1.495406985282898
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.938032865524292,
+                "p50": 1.938032865524292,
+                "p95": 1.938032865524292,
+                "p99": 1.938032865524292
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.274427652359009,
+                "p50": 3.274427652359009,
+                "p95": 3.274427652359009,
+                "p99": 3.274427652359009
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.6425940990448,
+                "p50": 3.6425940990448,
+                "p95": 3.6425940990448,
+                "p99": 3.6425940990448
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4753894805908203,
+                "p50": 1.4753894805908203,
+                "p95": 1.4753894805908203,
+                "p99": 1.4753894805908203
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.1333157867193222,
+                "p50": 0.1333157867193222,
+                "p95": 0.1333157867193222,
+                "p99": 0.1333157867193222
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.03864065557718277,
+                "p50": 0.03864065557718277,
+                "p95": 0.03864065557718277,
+                "p99": 0.03864065557718277
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.4280129075050354,
+                "p50": 0.4280129075050354,
+                "p95": 0.4280129075050354,
+                "p99": 0.4280129075050354
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 3.1494414806365967,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1494414806365967,
+                "p95": 3.1494414806365967,
+                "p99": 3.1494414806365967
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 3.0222933292388916,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.0222933292388916,
+                "p95": 3.0222933292388916,
+                "p99": 3.0222933292388916
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 5.295961380004883,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.295961380004883,
+                "p95": 5.295961380004883,
+                "p99": 5.295961380004883
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.605072975158691,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.605072975158691,
+                "p95": 5.605072975158691,
+                "p99": 5.605072975158691
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 2.309758186340332,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.309758186340332,
+                "p95": 2.309758186340332,
+                "p99": 2.309758186340332
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.14097850024700165,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.14097850024700165,
+                "p95": 0.14097850024700165,
+                "p99": 0.14097850024700165
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.27824169397354126,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.27824169397354126,
+                "p95": 0.27824169397354126,
+                "p99": 0.27824169397354126
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.1410225629806519,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.1410225629806519,
+                "p95": 1.1410225629806519,
+                "p99": 1.1410225629806519
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "8": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5671409368515015,
+                "p50": 1.5671409368515015,
+                "p95": 1.5671409368515015,
+                "p99": 1.5671409368515015
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 5.024142265319824,
+                "p50": 5.024142265319824,
+                "p95": 5.024142265319824,
+                "p99": 5.024142265319824
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.3290295600891113,
+                "p50": 3.3290295600891113,
+                "p95": 3.3290295600891113,
+                "p99": 3.3290295600891113
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 6.694425106048584,
+                "p50": 6.694425106048584,
+                "p95": 6.694425106048584,
+                "p99": 6.694425106048584
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.527116060256958,
+                "p50": 1.527116060256958,
+                "p95": 1.527116060256958,
+                "p99": 1.527116060256958
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.05609775707125664,
+                "p50": 0.05609775707125664,
+                "p95": 0.05609775707125664,
+                "p99": 0.05609775707125664
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.2896561026573181,
+                "p50": 0.2896561026573181,
+                "p95": 0.2896561026573181,
+                "p99": 0.2896561026573181
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.751856803894043,
+                "p50": 2.751856803894043,
+                "p95": 2.751856803894043,
+                "p99": 2.751856803894043
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5671409368515015,
+                "p50": 1.5671409368515015,
+                "p95": 1.5671409368515015,
+                "p99": 1.5671409368515015
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 5.024142265319824,
+                "p50": 5.024142265319824,
+                "p95": 5.024142265319824,
+                "p99": 5.024142265319824
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.3290295600891113,
+                "p50": 3.3290295600891113,
+                "p95": 3.3290295600891113,
+                "p99": 3.3290295600891113
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 6.694425106048584,
+                "p50": 6.694425106048584,
+                "p95": 6.694425106048584,
+                "p99": 6.694425106048584
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.527116060256958,
+                "p50": 1.527116060256958,
+                "p95": 1.527116060256958,
+                "p99": 1.527116060256958
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.05609775707125664,
+                "p50": 0.05609775707125664,
+                "p95": 0.05609775707125664,
+                "p99": 0.05609775707125664
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.2896561026573181,
+                "p50": 0.2896561026573181,
+                "p95": 0.2896561026573181,
+                "p99": 0.2896561026573181
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.751856803894043,
+                "p50": 2.751856803894043,
+                "p95": 2.751856803894043,
+                "p99": 2.751856803894043
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 4.8945536613464355,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.8945536613464355,
+                "p95": 4.8945536613464355,
+                "p99": 4.8945536613464355
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 7.423765182495117,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.423765182495117,
+                "p95": 7.423765182495117,
+                "p99": 7.423765182495117
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 7.395462512969971,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.395462512969971,
+                "p95": 7.395462512969971,
+                "p99": 7.395462512969971
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 9.2273588180542,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 9.2273588180542,
+                "p95": 9.2273588180542,
+                "p99": 9.2273588180542
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 3.1826226711273193,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1826226711273193,
+                "p95": 3.1826226711273193,
+                "p99": 3.1826226711273193
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.10702706128358841,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.10702706128358841,
+                "p95": 0.10702706128358841,
+                "p99": 0.10702706128358841
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.5573532581329346,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5573532581329346,
+                "p95": 0.5573532581329346,
+                "p99": 0.5573532581329346
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.7480225563049316,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.7480225563049316,
+                "p95": 2.7480225563049316,
+                "p99": 2.7480225563049316
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        }
+      },
+      "max_measured_difference_from_static_rad": 0.005437135696411133,
+      "max_measured_nominal_gap_rad": 0.027225801721215248,
+      "physical_transitions": 8,
+      "servo_replay_float32_allowance_rad": 1.509078742856218e-06,
+      "servo_substep_max_error_rad_against_fp64": 0.0,
+      "source_role": "synthetic_interface_case"
+    },
+    "hand_motion": {
+      "horizons": {
+        "1": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.6887772679328918,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6887772679328918,
+                "p95": 0.6887772679328918,
+                "p99": 0.6887772679328918
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.6090298891067505,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6090298891067505,
+                "p95": 0.6090298891067505,
+                "p99": 0.6090298891067505
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 1.3106563091278076,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3106563091278076,
+                "p95": 1.3106563091278076,
+                "p99": 1.3106563091278076
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 1.3640720844268799,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3640720844268799,
+                "p95": 1.3640720844268799,
+                "p99": 1.3640720844268799
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.5663507580757141,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5663507580757141,
+                "p95": 0.5663507580757141,
+                "p99": 0.5663507580757141
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4598519802093506,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.4598519802093506,
+                "p95": 0.4598519802093506,
+                "p99": 0.4598519802093506
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.06975255161523819,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.06975255161523819,
+                "p95": 0.06975255161523819,
+                "p99": 0.06975255161523819
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.2847716510295868,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2847716510295868,
+                "p95": 0.2847716510295868,
+                "p99": 0.2847716510295868
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "4": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5820797681808472,
+                "p50": 1.5820797681808472,
+                "p95": 1.5820797681808472,
+                "p99": 1.5820797681808472
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.5518025159835815,
+                "p50": 1.5518025159835815,
+                "p95": 1.5518025159835815,
+                "p99": 1.5518025159835815
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.274451494216919,
+                "p50": 3.274451494216919,
+                "p95": 3.274451494216919,
+                "p99": 3.274451494216919
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.240370512008667,
+                "p50": 3.240370512008667,
+                "p95": 3.240370512008667,
+                "p99": 3.240370512008667
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4754012823104858,
+                "p50": 1.4754012823104858,
+                "p95": 1.4754012823104858,
+                "p99": 1.4754012823104858
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.18895183503627777,
+                "p50": 0.18895183503627777,
+                "p95": 0.18895183503627777,
+                "p99": 0.18895183503627777
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.0037896360736340284,
+                "p50": 0.0037896360736340284,
+                "p95": 0.0037896360736340284,
+                "p99": 0.0037896360736340284
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.020865904167294502,
+                "p50": 0.020865904167294502,
+                "p95": 0.020865904167294502,
+                "p99": 0.020865904167294502
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5820797681808472,
+                "p50": 1.5820797681808472,
+                "p95": 1.5820797681808472,
+                "p99": 1.5820797681808472
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.5518025159835815,
+                "p50": 1.5518025159835815,
+                "p95": 1.5518025159835815,
+                "p99": 1.5518025159835815
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.274451494216919,
+                "p50": 3.274451494216919,
+                "p95": 3.274451494216919,
+                "p99": 3.274451494216919
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.240370512008667,
+                "p50": 3.240370512008667,
+                "p95": 3.240370512008667,
+                "p99": 3.240370512008667
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4754012823104858,
+                "p50": 1.4754012823104858,
+                "p95": 1.4754012823104858,
+                "p99": 1.4754012823104858
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.18895183503627777,
+                "p50": 0.18895183503627777,
+                "p95": 0.18895183503627777,
+                "p99": 0.18895183503627777
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.0037896360736340284,
+                "p50": 0.0037896360736340284,
+                "p95": 0.0037896360736340284,
+                "p99": 0.0037896360736340284
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.020865904167294502,
+                "p50": 0.020865904167294502,
+                "p95": 0.020865904167294502,
+                "p99": 0.020865904167294502
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 3.1462509632110596,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1462509632110596,
+                "p95": 3.1462509632110596,
+                "p99": 3.1462509632110596
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 2.566621780395508,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.566621780395508,
+                "p95": 2.566621780395508,
+                "p99": 2.566621780395508
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 5.2959818840026855,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.2959818840026855,
+                "p95": 5.2959818840026855,
+                "p99": 5.2959818840026855
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.605051040649414,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.605051040649414,
+                "p95": 5.605051040649414,
+                "p99": 5.605051040649414
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 2.309758424758911,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.309758424758911,
+                "p95": 2.309758424758911,
+                "p99": 2.309758424758911
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.18907050788402557,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.18907050788402557,
+                "p95": 0.18907050788402557,
+                "p99": 0.18907050788402557
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.27825242280960083,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.27825242280960083,
+                "p95": 0.27825242280960083,
+                "p99": 0.27825242280960083
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.1410800218582153,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.1410800218582153,
+                "p95": 1.1410800218582153,
+                "p99": 1.1410800218582153
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "8": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.7602825164794922,
+                "p50": 1.7602825164794922,
+                "p95": 1.7602825164794922,
+                "p99": 1.7602825164794922
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.7531812191009521,
+                "p50": 1.7531812191009521,
+                "p95": 1.7531812191009521,
+                "p99": 1.7531812191009521
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.329028606414795,
+                "p50": 3.329028606414795,
+                "p95": 3.329028606414795,
+                "p99": 3.329028606414795
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.317180633544922,
+                "p50": 3.317180633544922,
+                "p95": 3.317180633544922,
+                "p99": 3.317180633544922
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5271265506744385,
+                "p50": 1.5271265506744385,
+                "p95": 1.5271265506744385,
+                "p99": 1.5271265506744385
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.014361262321472168,
+                "p50": 0.014361262321472168,
+                "p95": 0.014361262321472168,
+                "p99": 0.014361262321472168
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.0016763857565820217,
+                "p50": 0.0016763857565820217,
+                "p95": 0.0016763857565820217,
+                "p99": 0.0016763857565820217
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.005809694994240999,
+                "p50": 0.005809694994240999,
+                "p95": 0.005809694994240999,
+                "p99": 0.005809694994240999
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.7602825164794922,
+                "p50": 1.7602825164794922,
+                "p95": 1.7602825164794922,
+                "p99": 1.7602825164794922
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.7531812191009521,
+                "p50": 1.7531812191009521,
+                "p95": 1.7531812191009521,
+                "p99": 1.7531812191009521
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.329028606414795,
+                "p50": 3.329028606414795,
+                "p95": 3.329028606414795,
+                "p99": 3.329028606414795
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.317180633544922,
+                "p50": 3.317180633544922,
+                "p95": 3.317180633544922,
+                "p99": 3.317180633544922
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5271265506744385,
+                "p50": 1.5271265506744385,
+                "p95": 1.5271265506744385,
+                "p99": 1.5271265506744385
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.014361262321472168,
+                "p50": 0.014361262321472168,
+                "p95": 0.014361262321472168,
+                "p99": 0.014361262321472168
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.0016763857565820217,
+                "p50": 0.0016763857565820217,
+                "p95": 0.0016763857565820217,
+                "p99": 0.0016763857565820217
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.005809694994240999,
+                "p50": 0.005809694994240999,
+                "p95": 0.005809694994240999,
+                "p99": 0.005809694994240999
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 4.856925010681152,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.856925010681152,
+                "p95": 4.856925010681152,
+                "p99": 4.856925010681152
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 4.969410419464111,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.969410419464111,
+                "p95": 4.969410419464111,
+                "p99": 4.969410419464111
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 7.395462989807129,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.395462989807129,
+                "p95": 7.395462989807129,
+                "p99": 7.395462989807129
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 8.204834938049316,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 8.204834938049316,
+                "p95": 8.204834938049316,
+                "p99": 8.204834938049316
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 3.182622194290161,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.182622194290161,
+                "p95": 3.182622194290161,
+                "p99": 3.182622194290161
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.1070251539349556,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.1070251539349556,
+                "p95": 0.1070251539349556,
+                "p99": 0.1070251539349556
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.5573464035987854,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5573464035987854,
+                "p95": 0.5573464035987854,
+                "p99": 0.5573464035987854
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.2911977767944336,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.2911977767944336,
+                "p95": 2.2911977767944336,
+                "p99": 2.2911977767944336
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        }
+      },
+      "max_measured_difference_from_static_rad": 0.017330612987279892,
+      "max_measured_nominal_gap_rad": 0.027226008474826813,
+      "physical_transitions": 8,
+      "servo_replay_float32_allowance_rad": 1.509078742856218e-06,
+      "servo_substep_max_error_rad_against_fp64": 0.0,
+      "source_role": "synthetic_interface_case"
+    },
+    "held_out_composition": {
+      "horizons": {
+        "1": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.27073630690574646,
+                "p50": 0.27073630690574646,
+                "p95": 0.27073630690574646,
+                "p99": 0.27073630690574646
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.30270442366600037,
+                "p50": 0.30270442366600037,
+                "p95": 0.30270442366600037,
+                "p99": 0.30270442366600037
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8190003037452698,
+                "p50": 0.8190003037452698,
+                "p95": 0.8190003037452698,
+                "p99": 0.8190003037452698
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7795445919036865,
+                "p50": 0.7795445919036865,
+                "p95": 0.7795445919036865,
+                "p99": 0.7795445919036865
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3624725043773651,
+                "p50": 0.3624725043773651,
+                "p95": 0.3624725043773651,
+                "p99": 0.3624725043773651
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4646346867084503,
+                "p50": 0.4646346867084503,
+                "p95": 0.4646346867084503,
+                "p99": 0.4646346867084503
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.006848480552434921,
+                "p50": 0.006848480552434921,
+                "p95": 0.006848480552434921,
+                "p99": 0.006848480552434921
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.05834165960550308,
+                "p50": 0.05834165960550308,
+                "p95": 0.05834165960550308,
+                "p99": 0.05834165960550308
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.27073630690574646,
+                "p50": 0.27073630690574646,
+                "p95": 0.27073630690574646,
+                "p99": 0.27073630690574646
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.30270442366600037,
+                "p50": 0.30270442366600037,
+                "p95": 0.30270442366600037,
+                "p99": 0.30270442366600037
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8190003037452698,
+                "p50": 0.8190003037452698,
+                "p95": 0.8190003037452698,
+                "p99": 0.8190003037452698
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7795445919036865,
+                "p50": 0.7795445919036865,
+                "p95": 0.7795445919036865,
+                "p99": 0.7795445919036865
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3624725043773651,
+                "p50": 0.3624725043773651,
+                "p95": 0.3624725043773651,
+                "p99": 0.3624725043773651
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4646346867084503,
+                "p50": 0.4646346867084503,
+                "p95": 0.4646346867084503,
+                "p99": 0.4646346867084503
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.006848480552434921,
+                "p50": 0.006848480552434921,
+                "p95": 0.006848480552434921,
+                "p99": 0.006848480552434921
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.05834165960550308,
+                "p50": 0.05834165960550308,
+                "p95": 0.05834165960550308,
+                "p99": 0.05834165960550308
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.6908849477767944,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6908849477767944,
+                "p95": 0.6908849477767944,
+                "p99": 0.6908849477767944
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.6466987729072571,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6466987729072571,
+                "p95": 0.6466987729072571,
+                "p99": 0.6466987729072571
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 1.3042941093444824,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3042941093444824,
+                "p95": 1.3042941093444824,
+                "p99": 1.3042941093444824
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 1.3706908226013184,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3706908226013184,
+                "p95": 1.3706908226013184,
+                "p99": 1.3706908226013184
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.5635702013969421,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5635702013969421,
+                "p95": 0.5635702013969421,
+                "p99": 0.5635702013969421
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4637882709503174,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.4637882709503174,
+                "p95": 0.4637882709503174,
+                "p99": 0.4637882709503174
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.06961880624294281,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.06961880624294281,
+                "p95": 0.06961880624294281,
+                "p99": 0.06961880624294281
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.2725754678249359,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2725754678249359,
+                "p95": 0.2725754678249359,
+                "p99": 0.2725754678249359
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "4": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.948743224143982,
+                "p50": 1.948743224143982,
+                "p95": 1.948743224143982,
+                "p99": 1.948743224143982
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 2.9802918434143066,
+                "p50": 2.9802918434143066,
+                "p95": 2.9802918434143066,
+                "p99": 2.9802918434143066
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.816033124923706,
+                "p50": 3.816033124923706,
+                "p95": 3.816033124923706,
+                "p99": 3.816033124923706
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.87003493309021,
+                "p50": 3.87003493309021,
+                "p95": 3.87003493309021,
+                "p99": 3.87003493309021
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.7717911005020142,
+                "p50": 1.7717911005020142,
+                "p95": 1.7717911005020142,
+                "p99": 1.7717911005020142
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.2271907925605774,
+                "p50": 0.2271907925605774,
+                "p95": 0.2271907925605774,
+                "p99": 0.2271907925605774
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.10605980455875397,
+                "p50": 0.10605980455875397,
+                "p95": 0.10605980455875397,
+                "p99": 0.10605980455875397
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.7097331881523132,
+                "p50": 0.7097331881523132,
+                "p95": 0.7097331881523132,
+                "p99": 0.7097331881523132
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.948743224143982,
+                "p50": 1.948743224143982,
+                "p95": 1.948743224143982,
+                "p99": 1.948743224143982
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 2.9802918434143066,
+                "p50": 2.9802918434143066,
+                "p95": 2.9802918434143066,
+                "p99": 2.9802918434143066
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.816033124923706,
+                "p50": 3.816033124923706,
+                "p95": 3.816033124923706,
+                "p99": 3.816033124923706
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.87003493309021,
+                "p50": 3.87003493309021,
+                "p95": 3.87003493309021,
+                "p99": 3.87003493309021
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.7717911005020142,
+                "p50": 1.7717911005020142,
+                "p95": 1.7717911005020142,
+                "p99": 1.7717911005020142
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.2271907925605774,
+                "p50": 0.2271907925605774,
+                "p95": 0.2271907925605774,
+                "p99": 0.2271907925605774
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.10605980455875397,
+                "p50": 0.10605980455875397,
+                "p95": 0.10605980455875397,
+                "p99": 0.10605980455875397
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.7097331881523132,
+                "p50": 0.7097331881523132,
+                "p95": 0.7097331881523132,
+                "p99": 0.7097331881523132
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 3.134303092956543,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.134303092956543,
+                "p95": 3.134303092956543,
+                "p99": 3.134303092956543
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 3.585989475250244,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.585989475250244,
+                "p95": 3.585989475250244,
+                "p99": 3.585989475250244
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 5.22664213180542,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.22664213180542,
+                "p95": 5.22664213180542,
+                "p99": 5.22664213180542
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 6.121155738830566,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 6.121155738830566,
+                "p95": 6.121155738830566,
+                "p99": 6.121155738830566
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 2.351379871368408,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.351379871368408,
+                "p95": 2.351379871368408,
+                "p99": 2.351379871368408
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.22575610876083374,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.22575610876083374,
+                "p95": 0.22575610876083374,
+                "p99": 0.22575610876083374
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.29500851035118103,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.29500851035118103,
+                "p95": 0.29500851035118103,
+                "p99": 0.29500851035118103
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.9184628129005432,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.9184628129005432,
+                "p95": 0.9184628129005432,
+                "p99": 0.9184628129005432
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 1.1920928955078125e-07,
+            "p50": 1.1920928955078125e-07,
+            "p95": 1.1920928955078125e-07,
+            "p99": 1.1920928955078125e-07
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "8": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.9856716394424438,
+                "p50": 1.9856716394424438,
+                "p95": 1.9856716394424438,
+                "p99": 1.9856716394424438
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 6.059839248657227,
+                "p50": 6.059839248657227,
+                "p95": 6.059839248657227,
+                "p99": 6.059839248657227
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.880584478378296,
+                "p50": 3.880584478378296,
+                "p95": 3.880584478378296,
+                "p99": 3.880584478378296
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.466394424438477,
+                "p50": 5.466394424438477,
+                "p95": 5.466394424438477,
+                "p99": 5.466394424438477
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.8045645952224731,
+                "p50": 1.8045645952224731,
+                "p95": 1.8045645952224731,
+                "p99": 1.8045645952224731
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.13685190677642822,
+                "p50": 0.13685190677642822,
+                "p95": 0.13685190677642822,
+                "p99": 0.13685190677642822
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.30520471930503845,
+                "p50": 0.30520471930503845,
+                "p95": 0.30520471930503845,
+                "p99": 0.30520471930503845
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.0039703845977783,
+                "p50": 2.0039703845977783,
+                "p95": 2.0039703845977783,
+                "p99": 2.0039703845977783
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.9856716394424438,
+                "p50": 1.9856716394424438,
+                "p95": 1.9856716394424438,
+                "p99": 1.9856716394424438
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 6.059839248657227,
+                "p50": 6.059839248657227,
+                "p95": 6.059839248657227,
+                "p99": 6.059839248657227
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.880584478378296,
+                "p50": 3.880584478378296,
+                "p95": 3.880584478378296,
+                "p99": 3.880584478378296
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.466394424438477,
+                "p50": 5.466394424438477,
+                "p95": 5.466394424438477,
+                "p99": 5.466394424438477
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.8045645952224731,
+                "p50": 1.8045645952224731,
+                "p95": 1.8045645952224731,
+                "p99": 1.8045645952224731
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.13685190677642822,
+                "p50": 0.13685190677642822,
+                "p95": 0.13685190677642822,
+                "p99": 0.13685190677642822
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.30520471930503845,
+                "p50": 0.30520471930503845,
+                "p95": 0.30520471930503845,
+                "p99": 0.30520471930503845
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.0039703845977783,
+                "p50": 2.0039703845977783,
+                "p95": 2.0039703845977783,
+                "p99": 2.0039703845977783
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 4.910907745361328,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.910907745361328,
+                "p95": 4.910907745361328,
+                "p99": 4.910907745361328
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 6.389577865600586,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 6.389577865600586,
+                "p95": 6.389577865600586,
+                "p99": 6.389577865600586
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 7.426537036895752,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.426537036895752,
+                "p95": 7.426537036895752,
+                "p99": 7.426537036895752
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 9.448512077331543,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 9.448512077331543,
+                "p95": 9.448512077331543,
+                "p99": 9.448512077331543
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 3.1952288150787354,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1952288150787354,
+                "p95": 3.1952288150787354,
+                "p99": 3.1952288150787354
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.20346008241176605,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.20346008241176605,
+                "p95": 0.20346008241176605,
+                "p99": 0.20346008241176605
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.5804004073143005,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5804004073143005,
+                "p95": 0.5804004073143005,
+                "p99": 0.5804004073143005
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.005680799484253,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.005680799484253,
+                "p95": 2.005680799484253,
+                "p99": 2.005680799484253
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 2.384185791015625e-07,
+            "p50": 2.384185791015625e-07,
+            "p95": 2.384185791015625e-07,
+            "p99": 2.384185791015625e-07
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        }
+      },
+      "max_measured_difference_from_static_rad": 0.00917072780430317,
+      "max_measured_nominal_gap_rad": 0.029493294656276703,
+      "physical_transitions": 8,
+      "servo_replay_float32_allowance_rad": 1.509078742856218e-06,
+      "servo_substep_max_error_rad_against_fp64": 0.0,
+      "source_role": "synthetic_external_holdout"
+    },
+    "residual_response": {
+      "horizons": {
+        "1": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.27450841665267944,
+                "p50": 0.27450841665267944,
+                "p95": 0.27450841665267944,
+                "p99": 0.27450841665267944
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.3304125964641571,
+                "p50": 0.3304125964641571,
+                "p95": 0.3304125964641571,
+                "p99": 0.3304125964641571
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8231147527694702,
+                "p50": 0.8231147527694702,
+                "p95": 0.8231147527694702,
+                "p99": 0.8231147527694702
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7841620445251465,
+                "p50": 0.7841620445251465,
+                "p95": 0.7841620445251465,
+                "p99": 0.7841620445251465
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3642263114452362,
+                "p50": 0.3642263114452362,
+                "p95": 0.3642263114452362,
+                "p99": 0.3642263114452362
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4672229588031769,
+                "p50": 0.4672229588031769,
+                "p95": 0.4672229588031769,
+                "p99": 0.4672229588031769
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.007702195551246405,
+                "p50": 0.007702195551246405,
+                "p95": 0.007702195551246405,
+                "p99": 0.007702195551246405
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.0708070620894432,
+                "p50": 0.0708070620894432,
+                "p95": 0.0708070620894432,
+                "p99": 0.0708070620894432
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.27450841665267944,
+                "p50": 0.27450841665267944,
+                "p95": 0.27450841665267944,
+                "p99": 0.27450841665267944
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.3304125964641571,
+                "p50": 0.3304125964641571,
+                "p95": 0.3304125964641571,
+                "p99": 0.3304125964641571
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8231147527694702,
+                "p50": 0.8231147527694702,
+                "p95": 0.8231147527694702,
+                "p99": 0.8231147527694702
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7841620445251465,
+                "p50": 0.7841620445251465,
+                "p95": 0.7841620445251465,
+                "p99": 0.7841620445251465
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3642263114452362,
+                "p50": 0.3642263114452362,
+                "p95": 0.3642263114452362,
+                "p99": 0.3642263114452362
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4672229588031769,
+                "p50": 0.4672229588031769,
+                "p95": 0.4672229588031769,
+                "p99": 0.4672229588031769
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.007702195551246405,
+                "p50": 0.007702195551246405,
+                "p95": 0.007702195551246405,
+                "p99": 0.007702195551246405
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.0708070620894432,
+                "p50": 0.0708070620894432,
+                "p95": 0.0708070620894432,
+                "p99": 0.0708070620894432
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.690270721912384,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.690270721912384,
+                "p95": 0.690270721912384,
+                "p99": 0.690270721912384
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.6534639000892639,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6534639000892639,
+                "p95": 0.6534639000892639,
+                "p99": 0.6534639000892639
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 1.3285350799560547,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3285350799560547,
+                "p95": 1.3285350799560547,
+                "p99": 1.3285350799560547
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 1.341291904449463,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.341291904449463,
+                "p95": 1.341291904449463,
+                "p99": 1.341291904449463
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.5742464065551758,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5742464065551758,
+                "p95": 0.5742464065551758,
+                "p99": 0.5742464065551758
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.47407376766204834,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.47407376766204834,
+                "p95": 0.47407376766204834,
+                "p99": 0.47407376766204834
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.07030433416366577,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.07030433416366577,
+                "p95": 0.07030433416366577,
+                "p99": 0.07030433416366577
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.3086441457271576,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.3086441457271576,
+                "p95": 0.3086441457271576,
+                "p99": 0.3086441457271576
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "4": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5542839765548706,
+                "p50": 1.5542839765548706,
+                "p95": 1.5542839765548706,
+                "p99": 1.5542839765548706
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 3.3066110610961914,
+                "p50": 3.3066110610961914,
+                "p95": 3.3066110610961914,
+                "p99": 3.3066110610961914
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.3491532802581787,
+                "p50": 3.3491532802581787,
+                "p95": 3.3491532802581787,
+                "p99": 3.3491532802581787
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 4.077392578125,
+                "p50": 4.077392578125,
+                "p95": 4.077392578125,
+                "p99": 4.077392578125
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5088303089141846,
+                "p50": 1.5088303089141846,
+                "p95": 1.5088303089141846,
+                "p99": 1.5088303089141846
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.13912814855575562,
+                "p50": 0.13912814855575562,
+                "p95": 0.13912814855575562,
+                "p99": 0.13912814855575562
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.08723654597997665,
+                "p50": 0.08723654597997665,
+                "p95": 0.08723654597997665,
+                "p99": 0.08723654597997665
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.8408800363540649,
+                "p50": 0.8408800363540649,
+                "p95": 0.8408800363540649,
+                "p99": 0.8408800363540649
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5542839765548706,
+                "p50": 1.5542839765548706,
+                "p95": 1.5542839765548706,
+                "p99": 1.5542839765548706
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 3.3066110610961914,
+                "p50": 3.3066110610961914,
+                "p95": 3.3066110610961914,
+                "p99": 3.3066110610961914
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.3491532802581787,
+                "p50": 3.3491532802581787,
+                "p95": 3.3491532802581787,
+                "p99": 3.3491532802581787
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 4.077392578125,
+                "p50": 4.077392578125,
+                "p95": 4.077392578125,
+                "p99": 4.077392578125
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5088303089141846,
+                "p50": 1.5088303089141846,
+                "p95": 1.5088303089141846,
+                "p99": 1.5088303089141846
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.13912814855575562,
+                "p50": 0.13912814855575562,
+                "p95": 0.13912814855575562,
+                "p99": 0.13912814855575562
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.08723654597997665,
+                "p50": 0.08723654597997665,
+                "p95": 0.08723654597997665,
+                "p99": 0.08723654597997665
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.8408800363540649,
+                "p50": 0.8408800363540649,
+                "p95": 0.8408800363540649,
+                "p99": 0.8408800363540649
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 3.1857399940490723,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1857399940490723,
+                "p95": 3.1857399940490723,
+                "p99": 3.1857399940490723
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 4.403334140777588,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.403334140777588,
+                "p95": 4.403334140777588,
+                "p99": 4.403334140777588
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 5.370241641998291,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.370241641998291,
+                "p95": 5.370241641998291,
+                "p99": 5.370241641998291
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.371335029602051,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.371335029602051,
+                "p95": 5.371335029602051,
+                "p99": 5.371335029602051
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 2.3432199954986572,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.3432199954986572,
+                "p95": 2.3432199954986572,
+                "p99": 2.3432199954986572
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.1400807797908783,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.1400807797908783,
+                "p95": 0.1400807797908783,
+                "p99": 0.1400807797908783
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.2961186170578003,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2961186170578003,
+                "p95": 0.2961186170578003,
+                "p99": 0.2961186170578003
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.572110652923584,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.572110652923584,
+                "p95": 1.572110652923584,
+                "p99": 1.572110652923584
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "8": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.6068792343139648,
+                "p50": 1.6068792343139648,
+                "p95": 1.6068792343139648,
+                "p99": 1.6068792343139648
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 6.229086875915527,
+                "p50": 6.229086875915527,
+                "p95": 6.229086875915527,
+                "p99": 6.229086875915527
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.363995313644409,
+                "p50": 3.363995313644409,
+                "p95": 3.363995313644409,
+                "p99": 3.363995313644409
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.724313735961914,
+                "p50": 5.724313735961914,
+                "p95": 5.724313735961914,
+                "p99": 5.724313735961914
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5419765710830688,
+                "p50": 1.5419765710830688,
+                "p95": 1.5419765710830688,
+                "p99": 1.5419765710830688
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.018714580684900284,
+                "p50": 0.018714580684900284,
+                "p95": 0.018714580684900284,
+                "p99": 0.018714580684900284
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.20350322127342224,
+                "p50": 0.20350322127342224,
+                "p95": 0.20350322127342224,
+                "p99": 0.20350322127342224
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.905007004737854,
+                "p50": 1.905007004737854,
+                "p95": 1.905007004737854,
+                "p99": 1.905007004737854
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.6068792343139648,
+                "p50": 1.6068792343139648,
+                "p95": 1.6068792343139648,
+                "p99": 1.6068792343139648
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 6.229086875915527,
+                "p50": 6.229086875915527,
+                "p95": 6.229086875915527,
+                "p99": 6.229086875915527
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.363995313644409,
+                "p50": 3.363995313644409,
+                "p95": 3.363995313644409,
+                "p99": 3.363995313644409
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.724313735961914,
+                "p50": 5.724313735961914,
+                "p95": 5.724313735961914,
+                "p99": 5.724313735961914
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5419765710830688,
+                "p50": 1.5419765710830688,
+                "p95": 1.5419765710830688,
+                "p99": 1.5419765710830688
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.018714580684900284,
+                "p50": 0.018714580684900284,
+                "p95": 0.018714580684900284,
+                "p99": 0.018714580684900284
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.20350322127342224,
+                "p50": 0.20350322127342224,
+                "p95": 0.20350322127342224,
+                "p99": 0.20350322127342224
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.905007004737854,
+                "p50": 1.905007004737854,
+                "p95": 1.905007004737854,
+                "p99": 1.905007004737854
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 4.866112232208252,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.866112232208252,
+                "p95": 4.866112232208252,
+                "p99": 4.866112232208252
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 8.615276336669922,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 8.615276336669922,
+                "p95": 8.615276336669922,
+                "p99": 8.615276336669922
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 7.363851547241211,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.363851547241211,
+                "p95": 7.363851547241211,
+                "p99": 7.363851547241211
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 8.284751892089844,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 8.284751892089844,
+                "p95": 8.284751892089844,
+                "p99": 8.284751892089844
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 3.1685140132904053,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1685140132904053,
+                "p95": 3.1685140132904053,
+                "p99": 3.1685140132904053
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.10702387988567352,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.10702387988567352,
+                "p95": 0.10702387988567352,
+                "p99": 0.10702387988567352
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.6044012308120728,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6044012308120728,
+                "p95": 0.6044012308120728,
+                "p99": 0.6044012308120728
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 3.280987024307251,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.280987024307251,
+                "p95": 3.280987024307251,
+                "p99": 3.280987024307251
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 1.1920928955078125e-07,
+            "p50": 1.1920928955078125e-07,
+            "p95": 1.1920928955078125e-07,
+            "p99": 1.1920928955078125e-07
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        }
+      },
+      "max_measured_difference_from_static_rad": 0.003713369369506836,
+      "max_measured_nominal_gap_rad": 0.027421915903687477,
+      "physical_transitions": 8,
+      "servo_replay_float32_allowance_rad": 1.509078742856218e-06,
+      "servo_substep_max_error_rad_against_fp64": 0.0,
+      "source_role": "synthetic_interface_case"
+    },
+    "static_hold": {
+      "horizons": {
+        "1": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.26783519983291626,
+                "p50": 0.26783519983291626,
+                "p95": 0.26783519983291626,
+                "p99": 0.26783519983291626
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.2610718011856079,
+                "p50": 0.2610718011856079,
+                "p95": 0.2610718011856079,
+                "p99": 0.2610718011856079
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 0.8051141500473022,
+                "p50": 0.8051141500473022,
+                "p95": 0.8051141500473022,
+                "p99": 0.8051141500473022
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 0.7695587873458862,
+                "p50": 0.7695587873458862,
+                "p95": 0.7695587873458862,
+                "p99": 0.7695587873458862
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.3563319742679596,
+                "p50": 0.3563319742679596,
+                "p95": 0.3563319742679596,
+                "p99": 0.3563319742679596
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4530031383037567,
+                "p50": 0.4530031383037567,
+                "p95": 0.4530031383037567,
+                "p99": 0.4530031383037567
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003795517375692725,
+                "p50": 0.003795517375692725,
+                "p95": 0.003795517375692725,
+                "p99": 0.003795517375692725
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.02249262109398842,
+                "p50": 0.02249262109398842,
+                "p95": 0.02249262109398842,
+                "p99": 0.02249262109398842
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 0.6887772679328918,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6887772679328918,
+                "p95": 0.6887772679328918,
+                "p99": 0.6887772679328918
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 0.6090298891067505,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.6090298891067505,
+                "p95": 0.6090298891067505,
+                "p99": 0.6090298891067505
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 1.3106563091278076,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3106563091278076,
+                "p95": 1.3106563091278076,
+                "p99": 1.3106563091278076
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 1.3640720844268799,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.3640720844268799,
+                "p95": 1.3640720844268799,
+                "p99": 1.3640720844268799
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 0.5663507580757141,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5663507580757141,
+                "p95": 0.5663507580757141,
+                "p99": 0.5663507580757141
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.4598519802093506,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.4598519802093506,
+                "p95": 0.4598519802093506,
+                "p99": 0.4598519802093506
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.06975255161523819,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.06975255161523819,
+                "p95": 0.06975255161523819,
+                "p99": 0.06975255161523819
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.2847716510295868,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.2847716510295868,
+                "p95": 0.2847716510295868,
+                "p99": 0.2847716510295868
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "4": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.4955464601516724,
+                "p50": 1.4955464601516724,
+                "p95": 1.4955464601516724,
+                "p99": 1.4955464601516724
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.4850780963897705,
+                "p50": 1.4850780963897705,
+                "p95": 1.4850780963897705,
+                "p99": 1.4850780963897705
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.274427652359009,
+                "p50": 3.274427652359009,
+                "p95": 3.274427652359009,
+                "p99": 3.274427652359009
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.2404298782348633,
+                "p50": 3.2404298782348633,
+                "p95": 3.2404298782348633,
+                "p99": 3.2404298782348633
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4754011631011963,
+                "p50": 1.4754011631011963,
+                "p95": 1.4754011631011963,
+                "p99": 1.4754011631011963
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.13331684470176697,
+                "p50": 0.13331684470176697,
+                "p95": 0.13331684470176697,
+                "p99": 0.13331684470176697
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003782282816246152,
+                "p50": 0.003782282816246152,
+                "p95": 0.003782282816246152,
+                "p99": 0.003782282816246152
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.020806333050131798,
+                "p50": 0.020806333050131798,
+                "p95": 0.020806333050131798,
+                "p99": 0.020806333050131798
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.4955464601516724,
+                "p50": 1.4955464601516724,
+                "p95": 1.4955464601516724,
+                "p99": 1.4955464601516724
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.4850780963897705,
+                "p50": 1.4850780963897705,
+                "p95": 1.4850780963897705,
+                "p99": 1.4850780963897705
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.274427652359009,
+                "p50": 3.274427652359009,
+                "p95": 3.274427652359009,
+                "p99": 3.274427652359009
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.2404298782348633,
+                "p50": 3.2404298782348633,
+                "p95": 3.2404298782348633,
+                "p99": 3.2404298782348633
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.4754011631011963,
+                "p50": 1.4754011631011963,
+                "p95": 1.4754011631011963,
+                "p99": 1.4754011631011963
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.13331684470176697,
+                "p50": 0.13331684470176697,
+                "p95": 0.13331684470176697,
+                "p99": 0.13331684470176697
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.003782282816246152,
+                "p50": 0.003782282816246152,
+                "p95": 0.003782282816246152,
+                "p99": 0.003782282816246152
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.020806333050131798,
+                "p50": 0.020806333050131798,
+                "p95": 0.020806333050131798,
+                "p99": 0.020806333050131798
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 3.1494414806365967,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1494414806365967,
+                "p95": 3.1494414806365967,
+                "p99": 3.1494414806365967
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 2.6464123725891113,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.6464123725891113,
+                "p95": 2.6464123725891113,
+                "p99": 2.6464123725891113
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 5.295961380004883,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.295961380004883,
+                "p95": 5.295961380004883,
+                "p99": 5.295961380004883
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 5.605072975158691,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 5.605072975158691,
+                "p95": 5.605072975158691,
+                "p99": 5.605072975158691
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 2.309758186340332,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.309758186340332,
+                "p95": 2.309758186340332,
+                "p99": 2.309758186340332
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.14097850024700165,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.14097850024700165,
+                "p95": 0.14097850024700165,
+                "p99": 0.14097850024700165
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.27824169397354126,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.27824169397354126,
+                "p95": 0.27824169397354126,
+                "p99": 0.27824169397354126
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 1.1410225629806519,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 1.1410225629806519,
+                "p95": 1.1410225629806519,
+                "p99": 1.1410225629806519
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        },
+        "8": {
+          "comparisons": {
+            "constant_velocity": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5671600103378296,
+                "p50": 1.5671600103378296,
+                "p95": 1.5671600103378296,
+                "p99": 1.5671600103378296
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.5230400562286377,
+                "p50": 1.5230400562286377,
+                "p95": 1.5230400562286377,
+                "p99": 1.5230400562286377
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.3290295600891113,
+                "p50": 3.3290295600891113,
+                "p95": 3.3290295600891113,
+                "p99": 3.3290295600891113
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.317180633544922,
+                "p50": 3.317180633544922,
+                "p95": 3.317180633544922,
+                "p99": 3.317180633544922
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5271270275115967,
+                "p50": 1.5271270275115967,
+                "p95": 1.5271270275115967,
+                "p99": 1.5271270275115967
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.014361568726599216,
+                "p50": 0.014361568726599216,
+                "p95": 0.014361568726599216,
+                "p99": 0.014361568726599216
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.0016763657331466675,
+                "p50": 0.0016763657331466675,
+                "p95": 0.0016763657331466675,
+                "p99": 0.0016763657331466675
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.005807172041386366,
+                "p50": 0.005807172041386366,
+                "p95": 0.005807172041386366,
+                "p99": 0.005807172041386366
+              }
+            },
+            "persistent": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 1.5671600103378296,
+                "p50": 1.5671600103378296,
+                "p95": 1.5671600103378296,
+                "p99": 1.5671600103378296
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 1.5230400562286377,
+                "p50": 1.5230400562286377,
+                "p95": 1.5230400562286377,
+                "p99": 1.5230400562286377
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 3.3290295600891113,
+                "p50": 3.3290295600891113,
+                "p95": 3.3290295600891113,
+                "p99": 3.3290295600891113
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 3.317180633544922,
+                "p50": 3.317180633544922,
+                "p95": 3.317180633544922,
+                "p99": 3.317180633544922
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 1.5271270275115967,
+                "p50": 1.5271270275115967,
+                "p95": 1.5271270275115967,
+                "p99": 1.5271270275115967
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.014361568726599216,
+                "p50": 0.014361568726599216,
+                "p95": 0.014361568726599216,
+                "p99": 0.014361568726599216
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.0016763657331466675,
+                "p50": 0.0016763657331466675,
+                "p95": 0.0016763657331466675,
+                "p99": 0.0016763657331466675
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 0.005807172041386366,
+                "p50": 0.005807172041386366,
+                "p95": 0.005807172041386366,
+                "p99": 0.005807172041386366
+              }
+            },
+            "wm": {
+              "active_pinch_max_mm": {
+                "count_finite": 1,
+                "max": 4.8945536613464355,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.8945536613464355,
+                "p95": 4.8945536613464355,
+                "p99": 4.8945536613464355
+              },
+              "cross_max_mm": {
+                "count_finite": 1,
+                "max": 4.969521999359131,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 4.969521999359131,
+                "p95": 4.969521999359131,
+                "p99": 4.969521999359131
+              },
+              "local_max_mm": {
+                "count_finite": 1,
+                "max": 7.395462512969971,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 7.395462512969971,
+                "p95": 7.395462512969971,
+                "p99": 7.395462512969971
+              },
+              "max_ten_tip_mm": {
+                "count_finite": 1,
+                "max": 8.204873085021973,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 8.204873085021973,
+                "p95": 8.204873085021973,
+                "p99": 8.204873085021973
+              },
+              "q_max_deg": {
+                "count_finite": 1,
+                "max": 3.1826226711273193,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 3.1826226711273193,
+                "p95": 3.1826226711273193,
+                "p99": 3.1826226711273193
+              },
+              "qd_max_rad_s": {
+                "count_finite": 1,
+                "max": 0.10702706128358841,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.10702706128358841,
+                "p95": 0.10702706128358841,
+                "p99": 0.10702706128358841
+              },
+              "wrist_max_degrees": {
+                "count_finite": 1,
+                "max": 0.5573532581329346,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 0.5573532581329346,
+                "p95": 0.5573532581329346,
+                "p99": 0.5573532581329346
+              },
+              "wrist_max_mm": {
+                "count_finite": 1,
+                "max": 2.2912654876708984,
+                "nonfinite_on_supported_cases": 0,
+                "p50": 2.2912654876708984,
+                "p95": 2.2912654876708984,
+                "p99": 2.2912654876708984
+              }
+            }
+          },
+          "completed_cases": 1,
+          "max_servo_mean_error_rad": {
+            "count_finite": 1,
+            "max": 0.0,
+            "p50": 0.0,
+            "p95": 0.0,
+            "p99": 0.0
+          },
+          "planned_cases": 1,
+          "unscored_cases": 0
+        }
+      },
+      "max_measured_difference_from_static_rad": 0.0,
+      "max_measured_nominal_gap_rad": 0.02722601406276226,
+      "physical_transitions": 8,
+      "servo_replay_float32_allowance_rad": 1.509078742856218e-06,
+      "servo_substep_max_error_rad_against_fp64": 0.0,
+      "source_role": "synthetic_interface_case"
+    }
+  },
+  "world_model_parameters": 104953
+}

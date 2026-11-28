@@ -114,11 +114,11 @@ def combine_intervals(items):
 class GroupedLockstep(Lockstep):
     """Keep signed START intact and opt into grouped admission for history only."""
 
-    def __init__(self, robot, nominal, *, hold_escalation=False):
+    def __init__(self, robot, nominal, *, hold_escalation=False, hold_depth=HOLD_MAX_DEPTH):
         super().__init__(robot, nominal)
         self.indices = verified_groups(robot)
         self.recovery = np.full(4, RECOVERY_SUBCYCLES, dtype=np.int16)
-        self.hold_engine = (SweptEnvelopeV2(robot, max_queries=PROOF["max_queries"], max_depth=HOLD_MAX_DEPTH)
+        self.hold_engine = (SweptEnvelopeV2(robot, max_queries=PROOF["max_queries"], max_depth=hold_depth)
                             if hold_escalation else None)
 
     def _checked_proof(self, desired, measured):
@@ -149,7 +149,7 @@ class GroupedLockstep(Lockstep):
         deeper, details = self._proof(desired, measured, engine=self.hold_engine)
         return deeper, {**details, "elapsed_ns": monotonic_ns() - start,
                         "original_hold_proof": decision.name, "original_hold_metrics": metrics,
-                        "escalation_max_depth": HOLD_MAX_DEPTH}
+                        "escalation_max_depth": self.hold_engine.max_depth}
 
     def _physical_steps(self):
         samples, samples_v, results = [], [], []

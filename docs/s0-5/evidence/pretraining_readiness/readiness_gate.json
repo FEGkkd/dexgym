@@ -1,0 +1,290 @@
+{
+  "schema": "S05_PRETRAINING_READINESS_GATE",
+  "status": "PRETRAINING_BLOCKED",
+  "scope": "MUJOCO_SIMULATION_ONLY",
+  "generated_date": "2026-11-29",
+  "training_authorized": false,
+  "hardware_authorized": false,
+  "anatomical_wrist_palm": "UNKNOWN",
+  "wrist_scoring_convention": "WRIST_PROXY_ONLY",
+  "design_sha256": {
+    "DCR-010": "2bd003b71581d3bea83030564eaac5e4f7279d950804431e7a3a82f1a3ca1e8a",
+    "DCR-011": "a903f7732ebba9db5b866eb41ed282e1730b639bc28895aa18111cdf7923c83b"
+  },
+  "data_contract_approval": {
+    "DCR-010": "PENDING_HUMAN_REVIEW",
+    "DCR-011": "PENDING_HUMAN_REVIEW"
+  },
+  "baseline": {
+    "dexgym_s0_5": "a2d65dee869345795d3f5f31112f3724ac3dd231",
+    "whole_body_teleop_phase1": "6d0b0b5b2601618f1b0052d93ef2403eea9b064a"
+  },
+  "original_hmb_splits": {
+    "Train": {
+      "roots": 24,
+      "partitions": 228,
+      "planned": 86338,
+      "joint_valid": 85382,
+      "five_candidates": 82559
+    },
+    "Validation": {
+      "roots": 8,
+      "partitions": 80,
+      "planned": 30275,
+      "joint_valid": 29150,
+      "five_candidates": 28237
+    }
+  },
+  "formal_coverage": null,
+  "formal_rmb_built": false,
+  "six_train_pilot_started": false,
+  "optimizer_updates": 0,
+  "coverage_threshold_percent": {
+    "active_54dof": 85,
+    "eligible_five": 70
+  },
+  "unresolved_training_blockers": [
+    "UNAPPROVED_DCR_010_AND_011",
+    "FIXED_START_UNQUALIFIED",
+    "INCOMPLETE_54DOF_EXECUTION",
+    "DYNAMIC_HAND_FEASIBILITY",
+    "SIGNED_MODEL_RELEASE",
+    "QUALIFIED_32_ROOT_RMB_AND_SPLIT_COVERAGE",
+    "PHYSICAL_WARP_ENVIRONMENT_AND_C0_DATA_ADMISSION",
+    "INDEPENDENT_TRAINING_GATE"
+  ],
+  "gates": {
+    "G0": {
+      "name": "Data Provenance",
+      "status": "PASS",
+      "qualification": "HMB_SOURCE_ONLY",
+      "reason": "原始 HMB 的 224 份来源摘要、308 个分区、32 母源及原分母全部重新核验。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/hmb-audit.json",
+          "sha256": "e4409eb966df31fca91ade268a1bfac828c8d50db78a00df30f6444a5b46633e",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G1": {
+      "name": "Native Teleop Parity",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "第 5 根完整 MANUS 事件与原生 Wuji 输出已逐值核验。跨根调度、Marvin 完整执行和原生驱动动态等价未取得正式资格。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/root05-diagnostic-yaw-r03/receipt.json",
+          "sha256": "d9ff25089e352f11a90cad83383a5c8321ebb3996523c39fccad99c38f92a1e5",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/review-native-yaw-r03.json",
+          "sha256": "8f80c85a840686b574e54f18733773db96e801625e6695da004d99f925f9f738",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G2": {
+      "name": "START & Intent",
+      "status": "FAIL",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "固定旋转 START 未达。历史诊断偏航只能提供单根候选证据，两个 DCR 均待审。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/fixed-r03/receipt.json",
+          "sha256": "6bb3d0bdb8671ee058094619e4180058978001ad851f12b1c64c5fe8593209e4",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/yaw-depth32/start.json",
+          "sha256": "b914d7f14eabbb62c59db958d83ac79491a7142762f6660797c7d55d7e41cc45",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G3": {
+      "name": "Hand Geometry",
+      "status": "FAIL",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "形态候选的动态移动近似支持不足，4,722 拍仅获保持证明。监督目标不得用候选执行回推。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/dynamic-r03/summary.json",
+          "sha256": "838ccc6776de03021a4977fe7ca29040037773131e5231c416429264b1b090ea",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/review-dynamic.json",
+          "sha256": "f469f887840e70a18d0ffb2af55f25bb7e7680c78507fc920bffe8ebbad3c01a",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G4": {
+      "name": "Robot Model",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "CPU 各阶段使用同一签名模型，两个模型 54 轴双向扰动通过。替代 Teleop 手部桥接掩码关闭，候选模型及正式训练资产待批准。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/model-audit-r03.json.gz",
+          "sha256": "7f1ecef940af5cd694d478b280fa5e07ce36d8358cb97f19aeb2bce51737ca79",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G5": {
+      "name": "Full-Body Execution",
+      "status": "FAIL",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "第 5 根只观测到 2,071 个物理子步。随后保持候选未证，余下时轴标为未执行。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/yaw-depth32/receipt.json",
+          "sha256": "c27f2f119216bd26fc3ffe0f391c326acd8c975ecc9a0e7c5f8aa0ab33c5258c",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/review-native-depth32.json",
+          "sha256": "6ca447e3e8c1385050074e39cfb8d4435713a5974613c4198220e936bfe29889",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G6": {
+      "name": "Safety & Physics",
+      "status": "FAIL",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "执行前缀无观测接触和穿透，后续保持包络未能在运行预算内取得证明。高预算的只读复算没有执行权限。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/yaw-depth32/receipt.json",
+          "sha256": "c27f2f119216bd26fc3ffe0f391c326acd8c975ecc9a0e7c5f8aa0ab33c5258c",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/terminal-depth32-proof.json",
+          "sha256": "6c46204488c82a6f2451ec3554b8074272a53a373def490228880e7b041cf6c8",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G7": {
+      "name": "RMB Quality",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "隔离账本及因果规则得到复核。正式 32 根 RMB 和可用训练窗口未生成。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/yaw-depth32/receipt.json",
+          "sha256": "c27f2f119216bd26fc3ffe0f391c326acd8c975ecc9a0e7c5f8aa0ab33c5258c",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/review-native-depth32.json",
+          "sha256": "6ca447e3e8c1385050074e39cfb8d4435713a5974613c4198220e936bfe29889",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G8": {
+      "name": "Coverage",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "原 85%／70% 分 split 冻结门槛未计算正式分子。第 5 根诊断结果为 143/4794 与 138/4708。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/yaw-depth32/receipt.json",
+          "sha256": "c27f2f119216bd26fc3ffe0f391c326acd8c975ecc9a0e7c5f8aa0ab33c5258c",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/hmb-audit.json",
+          "sha256": "e4409eb966df31fca91ade268a1bfac828c8d50db78a00df30f6444a5b46633e",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G9": {
+      "name": "Train/Val Isolation",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "原始 HMB 经核验无父源和输入哈希交叉。正式 RMB 的派生与训练采样隔离待核验。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/hmb-audit.json",
+          "sha256": "e4409eb966df31fca91ade268a1bfac828c8d50db78a00df30f6444a5b46633e",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/hmb-gestures.json",
+          "sha256": "607dee0ab6a8f530b51a649aad1064ad801e51e0d8452f1bcc68a1e61f12354d",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G10": {
+      "name": "Reward",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "隔离候选验证了 mask、独立目标和梯度接口。正式 Reward 未改变，正式目标 DCR 待审。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/rl-r03/interface_report.json",
+          "sha256": "bce504e2794aabd16bd67489da36a97019d1f7b8a6ac6dcae0b949e87a603e8f",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G11": {
+      "name": "Environment",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "合成 B0/B54 与 CPU MuJoCo 环境已复核。合格 RMB、CPU/Warp 对等及任务资源匹配待验证。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/rl-r03/interface_report.json",
+          "sha256": "bce504e2794aabd16bd67489da36a97019d1f7b8a6ac6dcae0b949e87a603e8f",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/regressions-r04.log",
+          "sha256": "aa46b592ebb7811cfc04acdf101d6f44275672630919ad4d4aecba7d62b98e17",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G12": {
+      "name": "World Model",
+      "status": "UNKNOWN",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "实际合成 transition 的 1、4、8 步接口已验证，优化器更新为零。正式 C0 数据和动力学资格待验证。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/rl-r03/interface_report.json",
+          "sha256": "bce504e2794aabd16bd67489da36a97019d1f7b8a6ac6dcae0b949e87a603e8f",
+          "kind": "RUN"
+        },
+        {
+          "path": "docs/s0-5/evidence/pretraining_readiness/rl-r03/synthetic_physical_wm_trace.npz",
+          "sha256": "9fd367936672bccd51fe1a2c0c0382735edec86876e1387a72722568c2bf24f6",
+          "kind": "RUN"
+        }
+      ]
+    },
+    "G13": {
+      "name": "Independent Review",
+      "status": "FAIL",
+      "qualification": "DIAGNOSTIC_ONLY",
+      "reason": "独立审查确认现有 START、全根执行和正式数据准入阻断。",
+      "evidence": [
+        {
+          "path": "docs/s0-5/reports/S05_PRETRAINING_READINESS_independent_review.md",
+          "sha256": "c067d2e6c158ed8ed380036732410b072bf0d548febaabe470bba76a46e85f43",
+          "kind": "REVIEW"
+        }
+      ]
+    }
+  }
+}

@@ -32,7 +32,7 @@ def target_frame(task, q, tick, *, generation=0, permit=True):
                        torch.full((n,), tick * 20_000_000, dtype=torch.long, device=q.device))
 
 
-def make_task(robot, environments, profile, mode, device):
+def make_task(robot, environments, profile, mode, device, *, task_type=ResidualTask):
     if device == "cpu":
         physics = CpuServo(robot, environments, profile)
     else:
@@ -43,7 +43,7 @@ def make_task(robot, environments, profile, mode, device):
     # ownership and tolerance review remain separate from this smoke.
     step = [.027] * 14 + [.10] * 40
     guard = SafetyProjection(robot, device=device, max_step=step)
-    task = ResidualTask(robot, physics, guard, mode=mode)
+    task = task_type(robot, physics, guard, mode=mode)
     home = torch.as_tensor(robot.home, device=device, dtype=torch.float32)[None].repeat(environments, 1)
     ids = torch.arange(environments, device=device)
 

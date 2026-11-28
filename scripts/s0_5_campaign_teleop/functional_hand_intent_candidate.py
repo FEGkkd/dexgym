@@ -165,7 +165,7 @@ class FunctionalFit:
             jac[k] = -18 * normal @ (second - first)[:, self.robot.v_indices[indices]]
         return error, jac
 
-    def solve(self, goals, sides, seed, *, clearance=False):
+    def solve(self, goals, sides, seed, *, clearance=False, max_evaluations=MAX_FIT_EVALUATIONS):
         indices = np.concatenate([np.arange(14 + 20 * side, 34 + 20 * side) for side in sides])
         fixed = self.robot.home.copy()
         low, high = self.robot.bounds[indices].T
@@ -189,7 +189,7 @@ class FunctionalFit:
 
         result = least_squares(lambda x: evaluate(x)[0], np.clip(seed[indices], low, high),
                                jac=lambda x: evaluate(x)[1], bounds=(low, high), x_scale="jac",
-                               ftol=1e-5, xtol=1e-5, gtol=1e-7, max_nfev=MAX_FIT_EVALUATIONS)
+                               ftol=1e-5, xtol=1e-5, gtol=1e-7, max_nfev=max_evaluations)
         fixed[indices] = result.x
         return fixed, {"evaluations": result.nfev, "status": result.status, "objective_m2": float(2 * result.cost),
                        "clearance_penalty_in_search": clearance}

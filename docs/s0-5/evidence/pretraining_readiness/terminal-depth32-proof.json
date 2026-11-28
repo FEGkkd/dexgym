@@ -1,0 +1,82 @@
+{
+  "clearance_m": 0.0005,
+  "control_ns": 4942001000,
+  "interpretation": "The envelope may contain joint combinations not observed in MuJoCo.",
+  "ledger_sha256": "8b056b3f22b80decf44f4f27162560a1b63efe72eb86bde7c81efd0192ef7335",
+  "model_sha256": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+  "physical_substeps": 0,
+  "result": [
+    {
+      "depth_limit": 24,
+      "elapsed_ns": 15743671,
+      "geometry_pairs": {
+        "2425": [
+          "r_finger1_tip_sensor_col",
+          "r_finger2_tip_sensor_col"
+        ]
+      },
+      "metrics": {
+        "cache_hit": false,
+        "cache_kind": null,
+        "max_depth": 24,
+        "min_sample_gap_m": 0.0006793455260427333,
+        "queries": 491,
+        "root_queries": 1,
+        "sampled_clearance_violation": null,
+        "termination": "MAX_SUBDIVISION_DEPTH",
+        "unresolved_pair_indices": [
+          2425
+        ],
+        "witness_pair_index": null
+      },
+      "result": "SWEEP_UNPROVEN"
+    },
+    {
+      "depth_limit": 32,
+      "elapsed_ns": 23972819,
+      "geometry_pairs": {
+        "2425": [
+          "r_finger1_tip_sensor_col",
+          "r_finger2_tip_sensor_col"
+        ]
+      },
+      "metrics": {
+        "cache_hit": false,
+        "cache_kind": null,
+        "max_depth": 32,
+        "min_sample_gap_m": 0.0005835420711034161,
+        "queries": 734,
+        "root_queries": 1,
+        "sampled_clearance_violation": null,
+        "termination": "MAX_SUBDIVISION_DEPTH",
+        "unresolved_pair_indices": [
+          2425
+        ],
+        "witness_pair_index": null
+      },
+      "result": "SWEEP_UNPROVEN"
+    },
+    {
+      "depth_limit": 40,
+      "elapsed_ns": 30112820,
+      "geometry_pairs": {},
+      "metrics": {
+        "cache_hit": false,
+        "cache_kind": null,
+        "max_depth": 36,
+        "min_sample_gap_m": 0.0005596162898913507,
+        "queries": 944,
+        "root_queries": 1,
+        "sampled_clearance_violation": null,
+        "termination": "PERMIT",
+        "unresolved_pair_indices": [],
+        "witness_pair_index": null
+      },
+      "result": "PERMIT"
+    }
+  ],
+  "run_receipt_sha256": "c27f2f119216bd26fc3ffe0f391c326acd8c975ecc9a0e7c5f8aa0ab33c5258c",
+  "scope": "READ_ONLY_DIAGNOSTIC",
+  "substep": 1,
+  "tick_ns": 4940000000
+}

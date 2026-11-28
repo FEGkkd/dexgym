@@ -89,11 +89,14 @@ def _triple(actual, target, actual_mask, target_mask, scale):
     ))
 
 
-def _pose_triplet(actual_p, actual_r, goal_p, goal_r, a_mask, g_mask):
+def _pose_triplet(actual_p, actual_r, goal_p, goal_r, a_mask, g_mask, g_rotation_mask):
     a = pose9(actual_p / .1, actual_r)
     g = pose9(goal_p / .1, goal_r)
     delta = error6(actual_p / .1, actual_r, goal_p / .1, goal_r)
-    return _masked(a, a_mask), _masked(g, g_mask), _masked(delta, a_mask & g_mask)
+    return (_masked(a, a_mask),
+            torch.cat((_masked(g[..., :3], g_mask), _masked(g[..., 3:], g_rotation_mask)), dim=-1),
+            torch.cat((_masked(delta[..., :3], a_mask & g_mask),
+                       _masked(delta[..., 3:], a_mask & g_rotation_mask)), dim=-1))
 
 
 def _velocity_triple(actual, goal, a_mask, g_mask):
@@ -119,6 +122,9 @@ class ObservationBuilder(nn.Module):
         self.compact = compact
         self.frame_dim = 1428 if compact else OBSERVATION_FRAME
 
+    def target_pose_masks(self, masks):
+        return masks.wrist, masks.wrist, masks.relative, masks.relative
+
     def forward(self, feedback: Feedback, target: TargetFrame, memory: CommandMemory) -> Tensor:
         q_mask, qd_mask = feedback.valid.unbind(-1)
         n_mask, nd_mask = target.nominal_valid.unbind(-1)
@@ -133,7 +139,9 @@ class ObservationBuilder(nn.Module):
         )
         actual, goal = feedback.geometry, target.geometry
         a_valid, g_valid = feedback.geometry_mask, target.geometry_mask
-        wrist = _pose_triplet(actual.wrist, actual.rotation, goal.wrist, goal.rotation, a_valid.wrist, g_valid.wrist)
+        wrist_position, wrist_rotation, relative_position, relative_rotation = self.target_pose_masks(g_valid)
+        wrist = _pose_triplet(actual.wrist, actual.rotation, goal.wrist, goal.rotation, a_valid.wrist,
+                              wrist_position, wrist_rotation)
         wrist_velocity, tip_velocity = _velocity_triple(feedback.velocity, target.velocity,
                                                        feedback.velocity_mask, target.velocity_mask)
         tips = _triple(actual.tips, goal.tips, a_valid.tips, g_valid.tips, .1)
@@ -142,7 +150,7 @@ class ObservationBuilder(nn.Module):
         cross = _triple(actual.cross, goal.cross, a_valid.cross, g_valid.cross, .1)
         ap, ar = actual.relative
         gp, gr = goal.relative
-        relative = _pose_triplet(ap, ar, gp, gr, a_valid.relative, g_valid.relative)
+        relative = _pose_triplet(ap, ar, gp, gr, a_valid.relative, relative_position, relative_rotation)
         age = torch.cat((target.age_seconds, feedback.age_seconds[:, None]), dim=-1)
         known = torch.cat((target.age_known, feedback.age_known[:, None]), dim=-1)
         quality = (

@@ -68,6 +68,9 @@ class Pending(NamedTuple):
 
 
 class ResidualTask:
+    observation_builder = ObservationBuilder
+    reward_model = GeometryReward
+
     def __init__(self, robot, backend, guard, *, mode="B54", compact=False):
         if mode not in AXES:
             raise ValueError(f"Unknown residual comparison {mode!r}")
@@ -76,9 +79,9 @@ class ResidualTask:
         self.physics = backend
         self.guard = guard
         self.geometry = ResidualKinematics(robot).to(self.device)
-        self.builder = ObservationBuilder(compact=compact).to(self.device)
+        self.builder = self.observation_builder(compact=compact).to(self.device)
         self.history = CausalHistory(self.num_envs, self.builder.frame_dim, self.device)
-        self.reward = GeometryReward(clearance=guard.sweep.clearance)
+        self.reward = self.reward_model(clearance=guard.sweep.clearance)
         self.sim_context = context(robot, backend.profile, self.device)[None].expand(self.num_envs, -1)
         self.open_axes = torch.arange(JOINTS, device=self.device) < AXES[mode]
         self.previous_issued = backend.state()[:, :JOINTS].clone()

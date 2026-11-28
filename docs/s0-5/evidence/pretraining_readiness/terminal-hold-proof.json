@@ -1,0 +1,57 @@
+{
+  "clearance_m": 0.0005,
+  "control_ns": 4934001000,
+  "interpretation": "The envelope may contain joint combinations not observed in MuJoCo.",
+  "ledger_sha256": "70d9ca1ad18726f2409b3ae388197d689cc295f8c149418d7f4effb6b08f122d",
+  "model_sha256": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+  "physical_substeps": 0,
+  "result": [
+    {
+      "depth_limit": 24,
+      "elapsed_ns": 9307253,
+      "geometry_pairs": {
+        "2425": [
+          "r_finger1_tip_sensor_col",
+          "r_finger2_tip_sensor_col"
+        ]
+      },
+      "metrics": {
+        "cache_hit": false,
+        "cache_kind": null,
+        "max_depth": 24,
+        "min_sample_gap_m": 0.0006753054153736467,
+        "queries": 282,
+        "root_queries": 1,
+        "sampled_clearance_violation": null,
+        "termination": "MAX_SUBDIVISION_DEPTH",
+        "unresolved_pair_indices": [
+          2425
+        ],
+        "witness_pair_index": null
+      },
+      "result": "SWEEP_UNPROVEN"
+    },
+    {
+      "depth_limit": 32,
+      "elapsed_ns": 11736602,
+      "geometry_pairs": {},
+      "metrics": {
+        "cache_hit": false,
+        "cache_kind": null,
+        "max_depth": 26,
+        "min_sample_gap_m": 0.0006534772522401708,
+        "queries": 356,
+        "root_queries": 1,
+        "sampled_clearance_violation": null,
+        "termination": "PERMIT",
+        "unresolved_pair_indices": [],
+        "witness_pair_index": null
+      },
+      "result": "PERMIT"
+    }
+  ],
+  "run_receipt_sha256": "1b5f899e9401917100a391829ae01b3dd4e58116a8a2e08db066db4e3117c77c",
+  "scope": "READ_ONLY_DIAGNOSTIC",
+  "substep": 7,
+  "tick_ns": 4920000000
+}

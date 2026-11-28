@@ -1,0 +1,3101 @@
+{
+  "gesture_audit": {
+    "rules": {
+      "asymmetric_hands": "Mean absolute left-right difference across the four corresponding curls is at least 0.30.",
+      "fist": "Mean non-thumb curl is at least 0.60 and every non-thumb curl is at least 0.45.",
+      "natural_open": "All four non-thumb fingers have curl at most 0.25.",
+      "one_finger_flexion": "One non-thumb curl is at least 0.60 and every other non-thumb curl is at most 0.30.",
+      "rapid_repeated_open_close": "Five alternating stable open/fist runs on the same hand, with at most 0.50 s between the onset of successive runs. Missing valid observations break a sequence.",
+      "spread": "All four curls at most 0.35, index-little tip span at least 1.35 times proximal span, and at least 25 degrees between their proximal-to-tip chords.",
+      "thumb_index_pinch": "Thumb-index gap at most 20 mm and at least 5 mm smaller than every other thumb gap.",
+      "thumb_middle_pinch": "Thumb-middle gap at most 20 mm and at least 5 mm smaller than every other thumb gap."
+    },
+    "scope": "READ_ONLY_FIXED_50HZ_SOURCE_PROXIES",
+    "selection_or_fitting_authority": false,
+    "splits": {
+      "Train": {
+        "capture:1bc59d07cb650ee219d5adbf": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 224,
+              "runs": 0
+            }
+          }
+        },
+        "capture:2151546f1c0b35e04218a1bb": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 177,
+              "pose_supported": 4437,
+              "runs": 14
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1934,
+              "pose_supported": 4450,
+              "runs": 31
+            },
+            "right": {
+              "matching_ticks": 2020,
+              "pose_supported": 4441,
+              "runs": 27
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 335,
+              "pose_supported": 4450,
+              "runs": 14
+            },
+            "right": {
+              "matching_ticks": 61,
+              "pose_supported": 4441,
+              "runs": 3
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 197,
+              "pose_supported": 4450,
+              "runs": 6
+            },
+            "right": {
+              "matching_ticks": 92,
+              "pose_supported": 4441,
+              "runs": 4
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 160,
+              "pose_supported": 4450,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 98,
+              "pose_supported": 4441,
+              "runs": 4
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 1246,
+              "pose_supported": 4450,
+              "runs": 28
+            },
+            "right": {
+              "matching_ticks": 1636,
+              "pose_supported": 4441,
+              "runs": 30
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 18,
+              "pose_supported": 4450,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4441,
+              "runs": 0
+            }
+          }
+        },
+        "capture:2edc372773190c61446b634c": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 230,
+              "pose_supported": 3219,
+              "runs": 4
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3222,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 30,
+              "pose_supported": 3219,
+              "runs": 1
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3222,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3219,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3222,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3219,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 319,
+              "pose_supported": 3222,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3219,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3222,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3219,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3222,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3219,
+              "runs": 0
+            }
+          }
+        },
+        "capture:3118754b1d9742a2718048e2": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 316,
+              "pose_supported": 4648,
+              "runs": 6
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 56,
+              "pose_supported": 4664,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4648,
+              "runs": 0
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 1380,
+              "pose_supported": 4664,
+              "runs": 18
+            },
+            "right": {
+              "matching_ticks": 2550,
+              "pose_supported": 4648,
+              "runs": 25
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4664,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4648,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4664,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4648,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4664,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4648,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4664,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4648,
+              "runs": 0
+            }
+          }
+        },
+        "capture:378ae16c5078ff3880ede8d9": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 1307,
+              "pose_supported": 3805,
+              "runs": 26
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 657,
+              "pose_supported": 3817,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 2432,
+              "pose_supported": 3805,
+              "runs": 22
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 633,
+              "pose_supported": 3817,
+              "runs": 13
+            },
+            "right": {
+              "matching_ticks": 159,
+              "pose_supported": 3805,
+              "runs": 5
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3817,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3805,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 124,
+              "pose_supported": 3817,
+              "runs": 3
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3805,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 852,
+              "pose_supported": 3817,
+              "runs": 14
+            },
+            "right": {
+              "matching_ticks": 941,
+              "pose_supported": 3805,
+              "runs": 14
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3817,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3805,
+              "runs": 0
+            }
+          }
+        },
+        "capture:406fe87c6799120301158f3a": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 375,
+              "pose_supported": 2288,
+              "runs": 16
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 704,
+              "pose_supported": 2291,
+              "runs": 10
+            },
+            "right": {
+              "matching_ticks": 951,
+              "pose_supported": 2288,
+              "runs": 12
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 505,
+              "pose_supported": 2291,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 120,
+              "pose_supported": 2288,
+              "runs": 4
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2291,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2288,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 763,
+              "pose_supported": 2291,
+              "runs": 14
+            },
+            "right": {
+              "matching_ticks": 62,
+              "pose_supported": 2288,
+              "runs": 2
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 432,
+              "pose_supported": 2291,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 401,
+              "pose_supported": 2288,
+              "runs": 10
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2291,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2288,
+              "runs": 0
+            }
+          }
+        },
+        "capture:5460d9dca502d3924632a907": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 342,
+              "pose_supported": 3326,
+              "runs": 15
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 388,
+              "pose_supported": 3326,
+              "runs": 8
+            },
+            "right": {
+              "matching_ticks": 445,
+              "pose_supported": 3326,
+              "runs": 10
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 223,
+              "pose_supported": 3326,
+              "runs": 10
+            },
+            "right": {
+              "matching_ticks": 472,
+              "pose_supported": 3326,
+              "runs": 10
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 348,
+              "pose_supported": 3326,
+              "runs": 9
+            },
+            "right": {
+              "matching_ticks": 120,
+              "pose_supported": 3326,
+              "runs": 9
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 105,
+              "pose_supported": 3326,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 131,
+              "pose_supported": 3326,
+              "runs": 5
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 683,
+              "pose_supported": 3326,
+              "runs": 19
+            },
+            "right": {
+              "matching_ticks": 528,
+              "pose_supported": 3326,
+              "runs": 14
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 112,
+              "pose_supported": 3326,
+              "runs": 6
+            },
+            "right": {
+              "matching_ticks": 98,
+              "pose_supported": 3326,
+              "runs": 6
+            }
+          }
+        },
+        "capture:54911698b12e5b40cd8bfe65": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 923,
+              "pose_supported": 3701,
+              "runs": 26
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 472,
+              "pose_supported": 3705,
+              "runs": 8
+            },
+            "right": {
+              "matching_ticks": 536,
+              "pose_supported": 3701,
+              "runs": 10
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 465,
+              "pose_supported": 3705,
+              "runs": 13
+            },
+            "right": {
+              "matching_ticks": 372,
+              "pose_supported": 3701,
+              "runs": 15
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 235,
+              "pose_supported": 3705,
+              "runs": 14
+            },
+            "right": {
+              "matching_ticks": 378,
+              "pose_supported": 3701,
+              "runs": 21
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 294,
+              "pose_supported": 3705,
+              "runs": 14
+            },
+            "right": {
+              "matching_ticks": 292,
+              "pose_supported": 3701,
+              "runs": 15
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 380,
+              "pose_supported": 3705,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 300,
+              "pose_supported": 3701,
+              "runs": 13
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3705,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3701,
+              "runs": 0
+            }
+          }
+        },
+        "capture:57223e1ea4fd73f5aa16c512": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 456,
+              "pose_supported": 2810,
+              "runs": 11
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 213,
+              "pose_supported": 2810,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 28,
+              "pose_supported": 2810,
+              "runs": 2
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 4,
+              "pose_supported": 2810,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 92,
+              "pose_supported": 2810,
+              "runs": 5
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 9,
+              "pose_supported": 2810,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 243,
+              "pose_supported": 2810,
+              "runs": 18
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 107,
+              "pose_supported": 2810,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 1,
+              "pose_supported": 2810,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 14,
+              "pose_supported": 2810,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2810,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2810,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2810,
+              "runs": 0
+            }
+          }
+        },
+        "capture:6154b09c32ffe84771d612f1": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 1089,
+              "pose_supported": 2597,
+              "runs": 33
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 496,
+              "pose_supported": 2597,
+              "runs": 16
+            },
+            "right": {
+              "matching_ticks": 787,
+              "pose_supported": 2597,
+              "runs": 20
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 334,
+              "pose_supported": 2597,
+              "runs": 12
+            },
+            "right": {
+              "matching_ticks": 223,
+              "pose_supported": 2597,
+              "runs": 12
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 268,
+              "pose_supported": 2597,
+              "runs": 17
+            },
+            "right": {
+              "matching_ticks": 39,
+              "pose_supported": 2597,
+              "runs": 6
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 558,
+              "pose_supported": 2597,
+              "runs": 19
+            },
+            "right": {
+              "matching_ticks": 189,
+              "pose_supported": 2597,
+              "runs": 11
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 19,
+              "pose_supported": 2597,
+              "runs": 3
+            },
+            "right": {
+              "matching_ticks": 8,
+              "pose_supported": 2597,
+              "runs": 2
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2597,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2597,
+              "runs": 0
+            }
+          }
+        },
+        "capture:6b3b94ebe706970ec08979e9": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 33,
+              "pose_supported": 3759,
+              "runs": 1
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 22,
+              "pose_supported": 3774,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3759,
+              "runs": 0
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 52,
+              "pose_supported": 3774,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 23,
+              "pose_supported": 3759,
+              "runs": 3
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3774,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3759,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 91,
+              "pose_supported": 3774,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3759,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3774,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3759,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3774,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3759,
+              "runs": 0
+            }
+          }
+        },
+        "capture:6fb07249fb5b858f8269a562": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 42,
+              "pose_supported": 3792,
+              "runs": 1
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 117,
+              "pose_supported": 3811,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 36,
+              "pose_supported": 3794,
+              "runs": 2
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 561,
+              "pose_supported": 3811,
+              "runs": 6
+            },
+            "right": {
+              "matching_ticks": 1271,
+              "pose_supported": 3794,
+              "runs": 9
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3811,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3794,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3811,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 46,
+              "pose_supported": 3794,
+              "runs": 2
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3811,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3794,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3811,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3794,
+              "runs": 0
+            }
+          }
+        },
+        "capture:7df0193e6cf8cf09cd304b77": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 506,
+              "pose_supported": 2743,
+              "runs": 6
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 130,
+              "pose_supported": 2746,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 188,
+              "pose_supported": 2743,
+              "runs": 3
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 1437,
+              "pose_supported": 2746,
+              "runs": 14
+            },
+            "right": {
+              "matching_ticks": 1210,
+              "pose_supported": 2743,
+              "runs": 12
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 54,
+              "pose_supported": 2746,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2743,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2746,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 314,
+              "pose_supported": 2743,
+              "runs": 8
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 92,
+              "pose_supported": 2746,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 102,
+              "pose_supported": 2743,
+              "runs": 3
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 1,
+              "pose_supported": 2746,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2743,
+              "runs": 0
+            }
+          }
+        },
+        "capture:84d149ff204d06f24ac72ebc": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 628,
+              "pose_supported": 4602,
+              "runs": 19
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1791,
+              "pose_supported": 4604,
+              "runs": 16
+            },
+            "right": {
+              "matching_ticks": 1943,
+              "pose_supported": 4602,
+              "runs": 21
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 377,
+              "pose_supported": 4604,
+              "runs": 9
+            },
+            "right": {
+              "matching_ticks": 100,
+              "pose_supported": 4602,
+              "runs": 4
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 141,
+              "pose_supported": 4604,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 9,
+              "pose_supported": 4602,
+              "runs": 1
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 489,
+              "pose_supported": 4604,
+              "runs": 12
+            },
+            "right": {
+              "matching_ticks": 31,
+              "pose_supported": 4602,
+              "runs": 2
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 914,
+              "pose_supported": 4604,
+              "runs": 20
+            },
+            "right": {
+              "matching_ticks": 1428,
+              "pose_supported": 4602,
+              "runs": 22
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 275,
+              "pose_supported": 4604,
+              "runs": 5
+            },
+            "right": {
+              "matching_ticks": 101,
+              "pose_supported": 4602,
+              "runs": 2
+            }
+          }
+        },
+        "capture:8c85b5bd93595270f134bf72": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 323,
+              "pose_supported": 2502,
+              "runs": 8
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2504,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2503,
+              "runs": 0
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2504,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2503,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 12,
+              "pose_supported": 2504,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 1,
+              "pose_supported": 2503,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 162,
+              "pose_supported": 2504,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2503,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 538,
+              "pose_supported": 2504,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 374,
+              "pose_supported": 2503,
+              "runs": 6
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 599,
+              "pose_supported": 2504,
+              "runs": 9
+            },
+            "right": {
+              "matching_ticks": 322,
+              "pose_supported": 2503,
+              "runs": 4
+            }
+          }
+        },
+        "capture:982b9b5f7d882e16937303ce": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 0,
+              "pose_supported": 4964,
+              "runs": 0
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 508,
+              "pose_supported": 4979,
+              "runs": 3
+            },
+            "right": {
+              "matching_ticks": 277,
+              "pose_supported": 4965,
+              "runs": 3
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 2288,
+              "pose_supported": 4979,
+              "runs": 3
+            },
+            "right": {
+              "matching_ticks": 830,
+              "pose_supported": 4965,
+              "runs": 9
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4979,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4965,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4979,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4965,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4979,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4965,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4979,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4965,
+              "runs": 0
+            }
+          }
+        },
+        "capture:9e230fc5926c7a9444ebdd09": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 1738,
+              "pose_supported": 3900,
+              "runs": 21
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1343,
+              "pose_supported": 3901,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 2244,
+              "pose_supported": 3900,
+              "runs": 10
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 514,
+              "pose_supported": 3901,
+              "runs": 9
+            },
+            "right": {
+              "matching_ticks": 187,
+              "pose_supported": 3900,
+              "runs": 2
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3901,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3900,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 1217,
+              "pose_supported": 3901,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 64,
+              "pose_supported": 3900,
+              "runs": 1
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 80,
+              "pose_supported": 3901,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 956,
+              "pose_supported": 3900,
+              "runs": 11
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 1,
+              "pose_supported": 3901,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3900,
+              "runs": 0
+            }
+          }
+        },
+        "capture:a94a53f04dab331aad3f21f4": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 662,
+              "pose_supported": 4387,
+              "runs": 22
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1609,
+              "pose_supported": 4405,
+              "runs": 28
+            },
+            "right": {
+              "matching_ticks": 1532,
+              "pose_supported": 4396,
+              "runs": 31
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 128,
+              "pose_supported": 4405,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 128,
+              "pose_supported": 4396,
+              "runs": 5
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 38,
+              "pose_supported": 4405,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 32,
+              "pose_supported": 4396,
+              "runs": 2
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 89,
+              "pose_supported": 4405,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 133,
+              "pose_supported": 4396,
+              "runs": 5
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 462,
+              "pose_supported": 4405,
+              "runs": 20
+            },
+            "right": {
+              "matching_ticks": 401,
+              "pose_supported": 4396,
+              "runs": 17
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 16,
+              "pose_supported": 4405,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4396,
+              "runs": 0
+            }
+          }
+        },
+        "capture:b63bc72d2e8b2ee395e966f6": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 1152,
+              "pose_supported": 4838,
+              "runs": 17
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 534,
+              "pose_supported": 4841,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 337,
+              "pose_supported": 4838,
+              "runs": 9
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 429,
+              "pose_supported": 4841,
+              "runs": 8
+            },
+            "right": {
+              "matching_ticks": 111,
+              "pose_supported": 4838,
+              "runs": 6
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 659,
+              "pose_supported": 4841,
+              "runs": 8
+            },
+            "right": {
+              "matching_ticks": 694,
+              "pose_supported": 4838,
+              "runs": 13
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 481,
+              "pose_supported": 4841,
+              "runs": 13
+            },
+            "right": {
+              "matching_ticks": 52,
+              "pose_supported": 4838,
+              "runs": 3
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 162,
+              "pose_supported": 4841,
+              "runs": 5
+            },
+            "right": {
+              "matching_ticks": 141,
+              "pose_supported": 4838,
+              "runs": 3
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 2,
+              "pose_supported": 4841,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 5,
+              "pose_supported": 4838,
+              "runs": 0
+            }
+          }
+        },
+        "capture:b70297470e5e9fc8d030706e": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 477,
+              "pose_supported": 2361,
+              "runs": 4
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 103,
+              "pose_supported": 2361,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 195,
+              "pose_supported": 2361,
+              "runs": 2
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 1715,
+              "pose_supported": 2361,
+              "runs": 7
+            },
+            "right": {
+              "matching_ticks": 1167,
+              "pose_supported": 2361,
+              "runs": 2
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2361,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2361,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 1107,
+              "pose_supported": 2361,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2361,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 105,
+              "pose_supported": 2361,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2361,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2361,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2361,
+              "runs": 0
+            }
+          }
+        },
+        "capture:b87d55215a7b4038f575c980": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 55,
+              "pose_supported": 3494,
+              "runs": 1
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 580,
+              "pose_supported": 3498,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 102,
+              "pose_supported": 3494,
+              "runs": 2
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3498,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3494,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3498,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3494,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 77,
+              "pose_supported": 3498,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3494,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3498,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3494,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3498,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3494,
+              "runs": 0
+            }
+          }
+        },
+        "capture:bb5de955239eef5b1d2905ef": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 182,
+              "pose_supported": 4697,
+              "runs": 3
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 217,
+              "pose_supported": 4709,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 20,
+              "pose_supported": 4697,
+              "runs": 1
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 1280,
+              "pose_supported": 4709,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 1075,
+              "pose_supported": 4697,
+              "runs": 3
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4709,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4697,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 45,
+              "pose_supported": 4709,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 22,
+              "pose_supported": 4697,
+              "runs": 1
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4709,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4697,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4709,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4697,
+              "runs": 0
+            }
+          }
+        },
+        "capture:e9111547768c345fe7e81e0e": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 0,
+              "pose_supported": 4548,
+              "runs": 0
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 500,
+              "pose_supported": 4580,
+              "runs": 5
+            },
+            "right": {
+              "matching_ticks": 1637,
+              "pose_supported": 4552,
+              "runs": 13
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4580,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4552,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4580,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4552,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4580,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4552,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4580,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4552,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4580,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4552,
+              "runs": 0
+            }
+          }
+        },
+        "capture:ec8bfe090a05041d139cf9f6": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 648,
+              "pose_supported": 4114,
+              "runs": 28
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 977,
+              "pose_supported": 4141,
+              "runs": 24
+            },
+            "right": {
+              "matching_ticks": 894,
+              "pose_supported": 4116,
+              "runs": 27
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 594,
+              "pose_supported": 4141,
+              "runs": 20
+            },
+            "right": {
+              "matching_ticks": 595,
+              "pose_supported": 4116,
+              "runs": 17
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 558,
+              "pose_supported": 4141,
+              "runs": 25
+            },
+            "right": {
+              "matching_ticks": 334,
+              "pose_supported": 4116,
+              "runs": 12
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 291,
+              "pose_supported": 4141,
+              "runs": 15
+            },
+            "right": {
+              "matching_ticks": 411,
+              "pose_supported": 4116,
+              "runs": 17
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 203,
+              "pose_supported": 4141,
+              "runs": 8
+            },
+            "right": {
+              "matching_ticks": 419,
+              "pose_supported": 4116,
+              "runs": 20
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 69,
+              "pose_supported": 4141,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 66,
+              "pose_supported": 4116,
+              "runs": 1
+            }
+          }
+        }
+      },
+      "Validation": {
+        "capture:359d7bf76d7a7d4677d6585e": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 85,
+              "pose_supported": 4079,
+              "runs": 2
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 2606,
+              "pose_supported": 4101,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 824,
+              "pose_supported": 4080,
+              "runs": 5
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4101,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 20,
+              "pose_supported": 4080,
+              "runs": 1
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4101,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4080,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4101,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4080,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 37,
+              "pose_supported": 4101,
+              "runs": 3
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4080,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4101,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4080,
+              "runs": 0
+            }
+          }
+        },
+        "capture:5bf13e82640cd2c5c35e4df1": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 24,
+              "pose_supported": 2218,
+              "runs": 1
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1772,
+              "pose_supported": 2218,
+              "runs": 5
+            },
+            "right": {
+              "matching_ticks": 1536,
+              "pose_supported": 2218,
+              "runs": 7
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 241,
+              "pose_supported": 2218,
+              "runs": 10
+            },
+            "right": {
+              "matching_ticks": 684,
+              "pose_supported": 2218,
+              "runs": 5
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 14,
+              "pose_supported": 2218,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 2218,
+              "runs": 0
+            }
+          }
+        },
+        "capture:803fa7655c2b3b01ed771c5b": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 399,
+              "pose_supported": 3293,
+              "runs": 7
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1023,
+              "pose_supported": 3294,
+              "runs": 13
+            },
+            "right": {
+              "matching_ticks": 1289,
+              "pose_supported": 3293,
+              "runs": 13
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 45,
+              "pose_supported": 3294,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3293,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3294,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3293,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 378,
+              "pose_supported": 3294,
+              "runs": 4
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3293,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 11,
+              "pose_supported": 3294,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3293,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3294,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3293,
+              "runs": 0
+            }
+          }
+        },
+        "capture:84d75398497941b2ac85b0f3": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 179,
+              "pose_supported": 3420,
+              "runs": 5
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 230,
+              "pose_supported": 3420,
+              "runs": 6
+            },
+            "right": {
+              "matching_ticks": 200,
+              "pose_supported": 3420,
+              "runs": 6
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 2578,
+              "pose_supported": 3420,
+              "runs": 13
+            },
+            "right": {
+              "matching_ticks": 2393,
+              "pose_supported": 3420,
+              "runs": 17
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 5,
+              "pose_supported": 3420,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 20,
+              "pose_supported": 3420,
+              "runs": 2
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 1499,
+              "pose_supported": 3420,
+              "runs": 15
+            },
+            "right": {
+              "matching_ticks": 259,
+              "pose_supported": 3420,
+              "runs": 7
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3420,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3420,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3420,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3420,
+              "runs": 0
+            }
+          }
+        },
+        "capture:a0cb71cb6806e10bbcf6cc7a": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 81,
+              "pose_supported": 4263,
+              "runs": 4
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4271,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 137,
+              "pose_supported": 4265,
+              "runs": 3
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4271,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4265,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4271,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4265,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4271,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4265,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4271,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4265,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4271,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4265,
+              "runs": 0
+            }
+          }
+        },
+        "capture:a34b6b9544d8f84e440282be": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 0,
+              "pose_supported": 3834,
+              "runs": 0
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 44,
+              "pose_supported": 3837,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 215,
+              "pose_supported": 3834,
+              "runs": 2
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 1800,
+              "pose_supported": 3837,
+              "runs": 6
+            },
+            "right": {
+              "matching_ticks": 1324,
+              "pose_supported": 3834,
+              "runs": 4
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3837,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 56,
+              "pose_supported": 3834,
+              "runs": 1
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 797,
+              "pose_supported": 3837,
+              "runs": 8
+            },
+            "right": {
+              "matching_ticks": 20,
+              "pose_supported": 3834,
+              "runs": 1
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3837,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3834,
+              "runs": 0
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3837,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3834,
+              "runs": 0
+            }
+          }
+        },
+        "capture:b0f31ba1d6c26e94ab2c7289": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 428,
+              "pose_supported": 4178,
+              "runs": 27
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1443,
+              "pose_supported": 4188,
+              "runs": 16
+            },
+            "right": {
+              "matching_ticks": 1718,
+              "pose_supported": 4179,
+              "runs": 29
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 220,
+              "pose_supported": 4188,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 226,
+              "pose_supported": 4179,
+              "runs": 8
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 6,
+              "pose_supported": 4188,
+              "runs": 1
+            },
+            "right": {
+              "matching_ticks": 2,
+              "pose_supported": 4179,
+              "runs": 0
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 116,
+              "pose_supported": 4188,
+              "runs": 6
+            },
+            "right": {
+              "matching_ticks": 176,
+              "pose_supported": 4179,
+              "runs": 6
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 703,
+              "pose_supported": 4188,
+              "runs": 11
+            },
+            "right": {
+              "matching_ticks": 820,
+              "pose_supported": 4179,
+              "runs": 12
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 4188,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 4179,
+              "runs": 0
+            }
+          }
+        },
+        "capture:d0e7ee58285307de8b1a4b93": {
+          "asymmetric_hands": {
+            "both": {
+              "matching_ticks": 945,
+              "pose_supported": 3990,
+              "runs": 24
+            }
+          },
+          "fist": {
+            "left": {
+              "matching_ticks": 1343,
+              "pose_supported": 3995,
+              "runs": 19
+            },
+            "right": {
+              "matching_ticks": 2346,
+              "pose_supported": 3990,
+              "runs": 31
+            }
+          },
+          "natural_open": {
+            "left": {
+              "matching_ticks": 253,
+              "pose_supported": 3995,
+              "runs": 10
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3990,
+              "runs": 0
+            }
+          },
+          "one_finger_flexion": {
+            "left": {
+              "matching_ticks": 20,
+              "pose_supported": 3995,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 22,
+              "pose_supported": 3990,
+              "runs": 1
+            }
+          },
+          "rapid_repeated_open_close": {
+            "left": {
+              "runs": 0
+            },
+            "right": {
+              "runs": 0
+            }
+          },
+          "spread": {
+            "left": {
+              "matching_ticks": 0,
+              "pose_supported": 3995,
+              "runs": 0
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3990,
+              "runs": 0
+            }
+          },
+          "thumb_index_pinch": {
+            "left": {
+              "matching_ticks": 539,
+              "pose_supported": 3995,
+              "runs": 15
+            },
+            "right": {
+              "matching_ticks": 787,
+              "pose_supported": 3990,
+              "runs": 15
+            }
+          },
+          "thumb_middle_pinch": {
+            "left": {
+              "matching_ticks": 9,
+              "pose_supported": 3995,
+              "runs": 2
+            },
+            "right": {
+              "matching_ticks": 0,
+              "pose_supported": 3990,
+              "runs": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "input_sha256": {
+    "config": "6aeaa203e39bea392bc20d5fceee26ea5f85752d219824f98f96b2c852846317",
+    "handoff": "cc1f21ead157e576113a184dba48a5d2596f4835ffdf53e554823cb67eb3fb97",
+    "hmb_index": "fecb0c31ee78c6d3ecc0923fe2101aba2f1b06bd7e878786839fe22d40f7cc1d",
+    "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+    "plan": "0f94b842e2558ec04da257aff94d469ae9b965968fff1a4593382fc2eea09404",
+    "reconstruction": "477cc0b64e967a7dfb9d3d2ceb2eaf27da42f1306d372cf8e42a06e1120f63d3",
+    "whitelist": "1228c92b5ffff81df9058878ab5f555dd933781934f2ca9cc6ff567bfa2dd93b"
+  },
+  "raw_asset_digests_checked": 224,
+  "registry_sha256": "6f3eab6521bdac42db8391ed76dbde84527eeeb754b3561d3509ca14584d663f",
+  "rmb_coverage_authority": false,
+  "scope": "ORIGINAL_HMB_READ_ONLY_AUDIT",
+  "splits": {
+    "Train": {
+      "by_root": {
+        "capture:1bc59d07cb650ee219d5adbf": {
+          "five_candidates": 210,
+          "joint_valid": 222,
+          "partitions": 1,
+          "planned": 227
+        },
+        "capture:2151546f1c0b35e04218a1bb": {
+          "five_candidates": 4202,
+          "joint_valid": 4409,
+          "partitions": 12,
+          "planned": 4458
+        },
+        "capture:2edc372773190c61446b634c": {
+          "five_candidates": 3151,
+          "joint_valid": 3216,
+          "partitions": 9,
+          "planned": 3226
+        },
+        "capture:3118754b1d9742a2718048e2": {
+          "five_candidates": 4378,
+          "joint_valid": 4610,
+          "partitions": 12,
+          "planned": 4734
+        },
+        "capture:378ae16c5078ff3880ede8d9": {
+          "five_candidates": 3654,
+          "joint_valid": 3785,
+          "partitions": 10,
+          "planned": 3820
+        },
+        "capture:406fe87c6799120301158f3a": {
+          "five_candidates": 2255,
+          "joint_valid": 2287,
+          "partitions": 6,
+          "planned": 2294
+        },
+        "capture:5460d9dca502d3924632a907": {
+          "five_candidates": 3257,
+          "joint_valid": 3319,
+          "partitions": 9,
+          "planned": 3329
+        },
+        "capture:54911698b12e5b40cd8bfe65": {
+          "five_candidates": 3561,
+          "joint_valid": 3683,
+          "partitions": 10,
+          "planned": 3708
+        },
+        "capture:57223e1ea4fd73f5aa16c512": {
+          "five_candidates": 2765,
+          "joint_valid": 2809,
+          "partitions": 8,
+          "planned": 2821
+        },
+        "capture:6154b09c32ffe84771d612f1": {
+          "five_candidates": 2554,
+          "joint_valid": 2595,
+          "partitions": 7,
+          "planned": 2604
+        },
+        "capture:6b3b94ebe706970ec08979e9": {
+          "five_candidates": 3596,
+          "joint_valid": 3747,
+          "partitions": 10,
+          "planned": 3850
+        },
+        "capture:6fb07249fb5b858f8269a562": {
+          "five_candidates": 3623,
+          "joint_valid": 3771,
+          "partitions": 10,
+          "planned": 3846
+        },
+        "capture:7df0193e6cf8cf09cd304b77": {
+          "five_candidates": 2631,
+          "joint_valid": 2727,
+          "partitions": 7,
+          "planned": 2749
+        },
+        "capture:84d149ff204d06f24ac72ebc": {
+          "five_candidates": 4517,
+          "joint_valid": 4595,
+          "partitions": 12,
+          "planned": 4612
+        },
+        "capture:8c85b5bd93595270f134bf72": {
+          "five_candidates": 2436,
+          "joint_valid": 2501,
+          "partitions": 7,
+          "planned": 2549
+        },
+        "capture:982b9b5f7d882e16937303ce": {
+          "five_candidates": 4711,
+          "joint_valid": 4929,
+          "partitions": 13,
+          "planned": 4996
+        },
+        "capture:9e230fc5926c7a9444ebdd09": {
+          "five_candidates": 3846,
+          "joint_valid": 3898,
+          "partitions": 10,
+          "planned": 3904
+        },
+        "capture:a94a53f04dab331aad3f21f4": {
+          "five_candidates": 4137,
+          "joint_valid": 4353,
+          "partitions": 12,
+          "planned": 4418
+        },
+        "capture:b63bc72d2e8b2ee395e966f6": {
+          "five_candidates": 4741,
+          "joint_valid": 4831,
+          "partitions": 13,
+          "planned": 4844
+        },
+        "capture:b70297470e5e9fc8d030706e": {
+          "five_candidates": 2337,
+          "joint_valid": 2361,
+          "partitions": 6,
+          "planned": 2365
+        },
+        "capture:b87d55215a7b4038f575c980": {
+          "five_candidates": 3421,
+          "joint_valid": 3487,
+          "partitions": 9,
+          "planned": 3539
+        },
+        "capture:bb5de955239eef5b1d2905ef": {
+          "five_candidates": 4471,
+          "joint_valid": 4664,
+          "partitions": 12,
+          "planned": 4712
+        },
+        "capture:e9111547768c345fe7e81e0e": {
+          "five_candidates": 4289,
+          "joint_valid": 4514,
+          "partitions": 12,
+          "planned": 4587
+        },
+        "capture:ec8bfe090a05041d139cf9f6": {
+          "five_candidates": 3816,
+          "joint_valid": 4069,
+          "partitions": 11,
+          "planned": 4146
+        }
+      },
+      "totals": {
+        "five_candidates": 82559,
+        "joint_valid": 85382,
+        "partitions": 228,
+        "planned": 86338,
+        "roots": 24
+      }
+    },
+    "Validation": {
+      "by_root": {
+        "capture:359d7bf76d7a7d4677d6585e": {
+          "five_candidates": 3856,
+          "joint_valid": 4048,
+          "partitions": 11,
+          "planned": 4105
+        },
+        "capture:5bf13e82640cd2c5c35e4df1": {
+          "five_candidates": 2183,
+          "joint_valid": 2217,
+          "partitions": 6,
+          "planned": 2275
+        },
+        "capture:803fa7655c2b3b01ed771c5b": {
+          "five_candidates": 3222,
+          "joint_valid": 3290,
+          "partitions": 10,
+          "planned": 3686
+        },
+        "capture:84d75398497941b2ac85b0f3": {
+          "five_candidates": 3374,
+          "joint_valid": 3420,
+          "partitions": 10,
+          "planned": 3683
+        },
+        "capture:a0cb71cb6806e10bbcf6cc7a": {
+          "five_candidates": 3991,
+          "joint_valid": 4221,
+          "partitions": 12,
+          "planned": 4496
+        },
+        "capture:a34b6b9544d8f84e440282be": {
+          "five_candidates": 3775,
+          "joint_valid": 3831,
+          "partitions": 10,
+          "planned": 3840
+        },
+        "capture:b0f31ba1d6c26e94ab2c7289": {
+          "five_candidates": 3997,
+          "joint_valid": 4154,
+          "partitions": 11,
+          "planned": 4192
+        },
+        "capture:d0e7ee58285307de8b1a4b93": {
+          "five_candidates": 3839,
+          "joint_valid": 3969,
+          "partitions": 10,
+          "planned": 3998
+        }
+      },
+      "totals": {
+        "five_candidates": 28237,
+        "joint_valid": 29150,
+        "partitions": 80,
+        "planned": 30275,
+        "roots": 8
+      }
+    }
+  },
+  "train_validation_raw_digest_overlap": 0,
+  "train_validation_root_overlap": 0
+}
