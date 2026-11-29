@@ -22,11 +22,13 @@ def _label_contacts(
     marks: wp.array2d(dtype=wp.int32),
 ):
     i = wp.tid()
-    if i < count[0] and distances[i] <= 0.0:
+    if i < count[0]:
         env = world[i]
         g = geometries[i]
         a, b = g[0], g[1]
-        if env >= 0 and env < marks.shape[0] and a >= 0 and b >= 0:
+        if env >= 0 and env < marks.shape[0] and not wp.isfinite(distances[i]):
+            wp.atomic_max(marks, env, 13, 1)
+        if distances[i] <= 0.0 and env >= 0 and env < marks.shape[0] and a >= 0 and b >= 0:
             fa, fb = finger[a], finger[b]
             if fa >= 0:
                 wp.atomic_max(marks, env, fa, 1)
@@ -73,7 +75,7 @@ class WarpServo(WarpPhysics):
             self.arm_target = wp.to_torch(target)
             self.filtered_arm = wp.to_torch(filtered)
             self.filtered_hand = torch.zeros((num_envs, 40), device=device)
-            self.contact_marks = wp.zeros((num_envs, 13), dtype=wp.int32)
+            self.contact_marks = wp.zeros((num_envs, 14), dtype=wp.int32)
             self.mark_tensor = wp.to_torch(self.contact_marks)
             d = self.data
             self.contact_args = [d.nacon, d.contact.worldid, d.contact.dist, d.contact.geom,
@@ -122,6 +124,7 @@ class WarpServo(WarpPhysics):
         events = torch.zeros_like(completed)
         active = allowed.clone()
         state = self.state()
+        sampled_check = getattr(guard, "sampled_state", None)
         for j in range(count):
             if not active.any():
                 break
@@ -152,13 +155,16 @@ class WarpServo(WarpPhysics):
                 for value in (post, step_servo, ctrl, torque, depth, overflow, marks):
                     value.record_stream(caller)
             actual = post[:, :JOINTS]
-            finite = torch.isfinite(post).all(-1) & torch.isfinite(torque).all(-1)
+            finite = (torch.isfinite(post).all(-1) & torch.isfinite(torque).all(-1)
+                      & torch.isfinite(depth) & (marks[:, 13] == 0))
             valid = guard.positions_valid(actual) & guard.velocities_valid(post[:, JOINTS:])
-            check = active & valid & (depth == 0.) & ~overflow
-            cleared = guard.permitted_paths(state[:, :JOINTS], actual, check)
-            # The measured signed clearance remains useful at actual contacts
-            # and stops, independently of whether the motion remains permitted.
-            subgap = guard.minimum_gaps(actual, active & torch.isfinite(actual).all(-1))
+            if sampled_check is None:
+                cleared = guard.permitted_paths(state[:, :JOINTS], actual, active & valid & (depth == 0.) & ~overflow)
+                subgap = guard.minimum_gaps(actual, active & torch.isfinite(actual).all(-1))
+            else:
+                subgap, sampled = sampled_check(actual, active & finite)
+                cleared = sampled & valid & ~overflow
+            cleared &= torch.isfinite(subgap)
             safe_force = (torque.abs() <= self.effort + 1e-4).all(-1)
             event = ((~cleared | ~safe_force).int() * Stop.PHYSICAL_CONSTRAINT
                      | (~finite).int() * Stop.BAD_FEEDBACK | overflow.int() * Stop.OVERFLOW)
@@ -169,7 +175,7 @@ class WarpServo(WarpPhysics):
             targets[:, j] = torch.where(step_mask, step_servo, 0.)
             controls[:, j] = torch.where(step_mask, ctrl, 0.)
             torques[:, j] = torch.where(step_mask, torque, 0.)
-            contacts = torch.where(step_mask, torch.maximum(contacts, marks), contacts)
+            contacts = torch.where(step_mask, torch.maximum(contacts, marks[:, :13]), contacts)
             peaks = torch.where(active, torch.maximum(peaks, depth), peaks)
             gap = torch.where(active, torch.minimum(gap, subgap), gap)
             active = active & (event == 0)

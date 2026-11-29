@@ -166,6 +166,7 @@ class DirectResidualTask(ResidualTask):
     """Reuse the existing B0/B14/B54 action, physical, independent guard and reset."""
 
     reward_model = DirectMotionReward
+    observation_type = DirectObservationBuilder
 
     def __init__(self, robot, backend, guard, *, calibration, mode="B54", compact=False):
         if compact:
@@ -174,7 +175,7 @@ class DirectResidualTask(ResidualTask):
         if mode == "B40":
             self.open_axes[:14] = False
         self.geometry = DirectKinematics(robot, calibration).to(self.device)
-        self.builder = DirectObservationBuilder().to(self.device)
+        self.builder = self.observation_type().to(self.device)
         self.history = CausalHistory(self.num_envs, self.builder.frame_dim, self.device)
         self.prior_geometry = self.geometry(self.previous_issued)
         self.observed_q = self.previous_issued.clone()

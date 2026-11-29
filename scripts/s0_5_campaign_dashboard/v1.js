@@ -80,8 +80,10 @@ function render(s) {
   const total = Number(gpu.memory_total_mib ?? gpu["memory.total"] ?? NaN);
   label("memory", Number.isFinite(used) ? `${fmt(used/1024)} / ${fmt(total/1024)} GiB` : "—");
   label("gpu-name", gpu.name || "等待读取 GPU");
-  label("transitions", fmt(metric.physics_transitions ?? metric.actual_transitions));
-  label("fps", Number.isFinite(metric.physics_fps) ? `${fmt(metric.physics_fps)} 拍 / 秒` : "等待实际采样");
+  const sampling = s.collection?.pid === run.pid ? s.collection : {};
+  label("transitions", fmt(metric.physics_transitions ?? metric.actual_transitions ?? sampling.complete_transitions));
+  label("fps", Number.isFinite(metric.physics_fps) ? `${fmt(metric.physics_fps)} 拍 / 秒` :
+    Number.isFinite(sampling.physics_substeps) ? `${fmt(sampling.physics_substeps)} 个已执行物理子步` : "等待实际采样");
   const val = s.evaluation.at(-1);
   const matched = val ? s.evaluation.filter(row => row.learner_iteration === val.learner_iteration) : [];
   pairs("validation", matched.length ? [["轮次", fmt(val.learner_iteration)], ...matched

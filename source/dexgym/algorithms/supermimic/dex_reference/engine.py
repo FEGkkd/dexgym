@@ -630,6 +630,9 @@ class SuperMimicEngine:
                     line = json.dumps(stats)
                     log.write(line + "\n")
                     print(line, flush=True)
+                    report = getattr(self, "on_logged_iteration", None)
+                    if report is not None:
+                        report(it + 1, stats)
                 if (it + 1) % self.cfg.save_interval == 0:
                     self.save(self.log_dir / f"model_{it + 1}.pt", it + 1)
         self.save(self.log_dir / "model_final.pt", self.cfg.max_iterations)

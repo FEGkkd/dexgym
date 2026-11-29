@@ -1,0 +1,24 @@
+{
+  "experiment": "S05-V1-B54-Generalist-4096Env-8000Iter",
+  "authorization_source": "Explicit project-user instruction titled S0-5 第一版正式仿真训练任务：4096 Environments × 8000 Iterations",
+  "simulation_experiment_authorized": true,
+  "backend": "MuJoCo Warp",
+  "environments": 4096,
+  "maximum_outer_iterations": 8000,
+  "candidate_overlay_sha256": "7e1e66f49cc959aa354ee28dff1fe51afb144ebcdcb5bb464bdf252290687e3b",
+  "original_formal_coverage_credit": false,
+  "independent_final_test_authorized": false,
+  "hardware_execution_authorized": false,
+  "arm_residual_deg": 8,
+  "hand_residual_deg": 5,
+  "physics_hz": 500,
+  "control_hz": 50,
+  "planned_substeps_per_interval": 10,
+  "validation_role": "Actual evaluation only, excluded from learning and fitted normalization",
+  "launch_dependencies": [
+    "Latest candidate identity",
+    "Full actual Warp 4096 checked preflight",
+    "Real executed sampling and optimizer probe",
+    "Independent World Model qualification before formal Actor updates"
+  ]
+}

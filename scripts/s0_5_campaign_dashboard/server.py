@@ -25,6 +25,7 @@ ACTUAL_EVALUATION = {"ACTUAL_MUJOCO", "ACTUAL_TELEOP_MUJOCO"}
 INPUTS = {
     "ledger": "ledger.json",
     "status": "dashboard/status.json",
+    "collection": "dashboard/collection_progress.json",
     "agents": "dashboard/agent_status.json",
     "data": "dashboard/data.json",
     "world_model": "dashboard/world_model.json",

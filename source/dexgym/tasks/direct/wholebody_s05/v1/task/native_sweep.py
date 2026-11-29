@@ -75,9 +75,13 @@ class NativeSweep:
     def minimum_gap(self, data, cap=GAP_REPORT_CAP_M):
         a, b, m = self.a, self.b, self.model
         broad = np.linalg.norm(data.geom_xpos[a] - data.geom_xpos[b], axis=-1) - self.radii
+        if not np.isfinite(broad).all():
+            return float("nan")
         minimum = cap
         for i in np.flatnonzero((broad <= cap) | self.has_plane):
             result = mujoco.mj_geomDistance(m, data, int(a[i]), int(b[i]), float(cap), None)
+            if not np.isfinite(result):
+                return float("nan")
             minimum = min(minimum, result)
         return minimum
 
