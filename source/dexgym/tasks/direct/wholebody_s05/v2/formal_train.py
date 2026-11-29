@@ -111,7 +111,7 @@ class CampaignEngine(FormalEngine):
         self.eval_runner = None
         best_path = args.output / "best-validation-receipt.json"
         self.best = read(best_path)["composite_p95_mm"] if args.resume and best_path.is_file() else None
-        super().__init__(task, cfg, args.output)
+        super().__init__(task, cfg, args.output, velocity_weight=args.wm_velocity_weight)
         if args.dashboard:
             self.env.report_collection = self.observe_collection
 
@@ -157,10 +157,13 @@ class CampaignEngine(FormalEngine):
         results = [self.eval_runner.run(self.actor, iteration, policy)
                    for policy in ("B0", "B54", "B14-mask", "B40-mask")]
         baseline, residual = results[:2]
-        accept = (residual["scored_frames"] >= baseline["scored_frames"]
+        learned = self.optimizer_steps["actor"]
+        accept = (learned > 0 and residual["scored_frames"] >= baseline["scored_frames"]
                   and residual["hard_failure_intervals"] <= baseline["hard_failure_intervals"])
         score = residual["world_fingertips_mm"]["worst_failed_composite"]["p95"]
         for row in results:
+            row["prior_actor_optimizer_steps"] = learned
+            row["training_scope"] = "TRAINED_ACTOR" if learned else "C0_UNTRAINED_ACTOR_REGRESSION"
             append(self.args.output / "evaluation_metrics.jsonl", row)
             if self.args.dashboard:
                 append(self.args.dashboard / "evaluation_metrics.jsonl", row)
@@ -186,6 +189,8 @@ class QualificationGate:
         if engine is None:
             return self.enabled
         if not self.enabled:
+            if engine.iteration < self.args.wm_only_through:
+                return False
             path = self.args.wm_review
             if self.args.probe:
                 return False
@@ -197,8 +202,9 @@ class QualificationGate:
                     or not self.args.resume
                     or receipt.get("checkpoint_sha256") != sha(self.args.resume)):
                 report = world_model_witness(engine)
-                json_file(self.args.output / "wm-qualification-numeric.json", report)
-                engine.save(self.args.output / "wm_0500_review.pt", engine.iteration + 1)
+                stem = f"wm_{engine.iteration + 1:04d}_review"
+                json_file(self.args.output / f"{stem}.json", report)
+                engine.save(self.args.output / f"{stem}.pt", engine.iteration + 1)
                 raise RuntimeError("C0 evidence requires independent held-out, gradient and watchdog qualification")
             self.enabled = True
         return True
@@ -229,7 +235,8 @@ def setup(args):
     guard = SampledProjection(model, "cuda:0", geometry)
     backend = WarpServo(model, args.envs, profile)
     task = FormalResidualTask(model, backend, guard, calibration=manifest["calibration"])
-    env = BalancedEnv(task, catalog, seed=SEED, holdout_envs=max(4, args.envs // 16))
+    env = BalancedEnv(task, catalog, seed=SEED, holdout_envs=max(4, args.envs // 16),
+                      static_fraction=args.fixed_target_fraction)
     evidence = {"model": sha(args.model), "train_catalog": sha(args.catalog / "manifest.json"),
                 "overlay": OVERLAY_SHA, "train_wm_holdout": list(held_roots),
                 "servo": identity["sha256"], "geometry_library": sha(args.library)}
@@ -249,6 +256,9 @@ def main():
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--preflight-receipt", type=Path)
     parser.add_argument("--validation", type=Path)
+    parser.add_argument("--wm-only-through", type=int, default=500)
+    parser.add_argument("--wm-velocity-weight", type=float, default=1.)
+    parser.add_argument("--fixed-target-fraction", type=float, default=0.)
     parser.add_argument("--probe", action="store_true")
     args = parser.parse_args()
     if not args.probe and args.envs != 4096:
@@ -266,12 +276,23 @@ def main():
                 or preflight.get("model") != sha(args.model)
                 or preflight.get("config_sha256") != config_identity()):
             parser.error("The actual 4096 end-to-end preflight evidence is missing or mismatched")
+    if (not 500 <= args.wm_only_through < ITERATIONS
+            or (args.wm_only_through != 500 and (args.probe or not args.resume))):
+        parser.error("A C0 extension must stay within the experiment budget and resume a real checkpoint")
+    if (not 1. <= args.wm_velocity_weight <= 2.
+            or (args.wm_velocity_weight != 1. and (args.probe or not args.resume))):
+        parser.error("A bounded velocity loss adjustment requires a real C0 resume checkpoint")
+    if not 0. <= args.fixed_target_fraction <= 1.:
+        parser.error("Fixed-target fraction must be in [0, 1]")
     args.output.mkdir(parents=True, exist_ok=args.resume is not None)
     cfg = config()
     adapter, evidence = setup(args)
     resolved = {"experiment": NAME, "num_envs": args.envs, "observation_dim": adapter.policy_dim,
                 "evidence": evidence, "supermimic": cfg.to_dict(), "training_actor_target": "SIMULATION_ONLY",
                 "replay_resume": "fresh physical replay and preserved network, optimizer and generator state",
+                "wm_only_through": args.wm_only_through,
+                "wm_velocity_weight": args.wm_velocity_weight,
+                "fit_fixed_target_fixture_fraction": args.fixed_target_fraction,
                 "candidate_hardware_authority": False, "pid": os.getpid(), "created_at": timestamp()}
     json_file(args.output / "resolved_config.json", resolved)
     engine = CampaignEngine(adapter, cfg, args)

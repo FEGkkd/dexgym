@@ -21,6 +21,47 @@ OVERLAY_SHA = "7e1e66f49cc959aa354ee28dff1fe51afb144ebcdcb5bb464bdf252290687e3b"
 SPLITS = {"Train": (24, 68935, 63057), "Validation": (8, 24684, 23300)}
 VELOCITY = ("wrist_linear_velocity", "wrist_angular_velocity", "world_tip_velocity")
 HUMAN = tuple("human_" + name + mask for name in (*GEOMETRY, *VELOCITY) for mask in ("", "_mask"))
+HOLD_TICKS = 64
+
+
+class FormalFrameCatalog(FrameCatalog):
+    """Index fixed-target fixtures without duplicating the archived motion arrays."""
+
+    def held_cursor(self, index):
+        return len(self.source) + index * HOLD_TICKS
+
+    def decode(self, cursor):
+        offset = cursor - len(self.source)
+        fixed = offset >= 0
+        row = torch.where(fixed, offset.div(HOLD_TICKS, rounding_mode="floor"), cursor)
+        return row, fixed, offset.remainder(HOLD_TICKS)
+
+    def intervals_remaining(self, cursor):
+        row, fixed, offset = self.decode(cursor)
+        return torch.where(fixed, HOLD_TICKS - offset, self.remaining[row])
+
+    def target(self, cursor):
+        row, fixed, offset = self.decode(cursor)
+        target = super().target(row)
+        if not fixed.any():
+            return target
+        active_history = fixed & offset.gt(0)
+        fixed_generation = (1 << 40) + row
+        velocity = GeometryVelocity(
+            *(torch.where(fixed.view(-1, *([1] * (v.ndim - 1))), 0., v) for v in target.velocity)
+        )
+        masks = VelocityMask(
+            torch.where(fixed[:, None], active_history[:, None], target.velocity_mask.wrist),
+            torch.where(fixed[:, None, None], active_history[:, None, None], target.velocity_mask.tips),
+        )
+        valid = torch.stack((target.nominal_valid[:, 0], torch.where(
+            fixed, active_history, target.nominal_valid[:, 1])), -1)
+        return target._replace(
+            nominal_velocity=torch.where(fixed[:, None], 0., target.nominal_velocity),
+            nominal_valid=valid, velocity=velocity, velocity_mask=masks,
+            generation=torch.where(fixed, fixed_generation, target.generation),
+            tick_ns=target.tick_ns + torch.where(fixed, offset * TICK_NS, 0),
+        )
 
 
 def read_json(path):
@@ -221,7 +262,9 @@ def load_catalog(path, device, *, split, holdout_roots=()):
         raise ValueError("World Model holdout must come from the Train catalog")
     held = tuple(i for i, key in enumerate(root_ids) if key in holdout_roots)
     fit = tuple(i for i in range(len(root_ids)) if i not in held)
-    catalog = FrameCatalog(frames, source, generation, field("remaining").long(), fit, held)
+    catalog = FormalFrameCatalog(frames, source, generation, field("remaining").long(), fit, held)
+    if len(source) * (HOLD_TICKS + 1) >= 2**24:
+        raise ValueError("Fixture cursor is not exactly representable in the engine's packed replay metadata")
     catalog.root_ids = root_ids
     catalog.moving = torch.linalg.vector_norm(vv.wrist_linear, dim=-1).amax(-1) >= .025
     catalog.moving |= torch.linalg.vector_norm(vv.tips, dim=-1).flatten(1).amax(-1) >= .04

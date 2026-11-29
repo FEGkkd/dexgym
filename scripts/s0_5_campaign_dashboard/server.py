@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 HERE = Path(__file__).resolve().parent
 MAX_JSON_BYTES = 2 * 1024 * 1024
 MAX_LOG_BYTES = 1024 * 1024
+MAX_PLOT_BYTES = 4 * 1024 * 1024
 MAX_RECORDS = 450
 FRESH_SECONDS = 60
 RESOURCE_REFRESH_SECONDS = 8
@@ -137,6 +138,21 @@ class CampaignReader:
         except (OSError, ValueError, UnicodeError, RecursionError):
             info["state"] = "UNREADABLE_OR_PARTIAL"
             return default, info
+
+    def c0_plot(self):
+        """Read the one generated C0 plot, bounded to this experiment root."""
+        for name in ("c0-latest.png", "c0-fixed-heldout.png"):
+            try:
+                path = (self.root / name).resolve(strict=True)
+                if not path.is_relative_to(self.root) or not path.is_file():
+                    continue
+                with path.open("rb") as f:
+                    data = f.read(MAX_PLOT_BYTES + 1)
+                if data.startswith(b"\x89PNG\r\n\x1a\n") and len(data) <= MAX_PLOT_BYTES:
+                    return data
+            except OSError:
+                continue
+        return None
 
     def snapshot(self):
         now = time.time()
@@ -278,6 +294,12 @@ def handler_for(reader, allowed_hosts):
             elif route in ASSETS:
                 filename, content_type = ASSETS[route]
                 self.reply(200, (HERE / filename).read_bytes(), content_type)
+            elif route == "/v1/c0-plot.png":
+                data = reader.c0_plot()
+                if data is None:
+                    self.reply(404, b"Plot unavailable.", "text/plain; charset=utf-8")
+                else:
+                    self.reply(200, data, "image/png")
             else:
                 self.reply(404, b"Not found.", "text/plain; charset=utf-8")
 

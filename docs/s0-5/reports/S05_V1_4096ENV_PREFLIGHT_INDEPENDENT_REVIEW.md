@@ -13,3 +13,11 @@
 | Validation 与训练角色隔离 | 原始跨 split 来源哈希独立。World Model 留出两个 Train 母源，验证库只从独立评估入口加载。 |
 
 审查初稿发出时，尚未看到最终运行凭据。Main Agent 随后执行复核并把证据固定到机器收据。本报告保留审查结论的范围。C0 完整质量、长期训练与最终验收仍需真实运行证据。[复核配对](../campaign/evidence/v1-4096-preflight/exact-parity-final.json) · [网络更新与恢复](../campaign/evidence/v1-4096-preflight/probe-opt-4096-final/optimizer_probe.json) · [启动前收据](../campaign/evidence/v1-4096-preflight/formal-preflight-receipt.json)
+
+## C0 最终独立复核
+
+Reviewer 复算了最终停止回执和检查点身份。1,101 次外层迭代、10,100,736 个物理转移、100,997,770 个物理子步和 3,303 次 World Model 更新与证据一致。失败事件位掩码计数相加等于实际转移数。正式 Actor 和 Critic 的优化器更新均为零。最新检查点 SHA 与静态、动作响应和两条闭环回执一致。
+
+两条闭环回执使用相同的 256 个起点，各步长的实际 HOLD 与失败前缀计数相同。八步比较中，加入采样准入前后，想象 HOLD 从 0 增至 87，实测 HOLD 为 87。回报正偏差 P95 从 0.3469 降至 0.1302，仍高于 0.1000。169 个实际完整执行的前缀，原八步回报偏差 P95 为 0.0179。一步实际关节速度误差和独立静止漂移分别为 0.2689 rad/s 和 4.066 mm，均超出门槛。持续动作方向的 54 个轴在 1／4／8 步均通过；各步长最少有效轴样本数分别为 45／45／44。
+
+独立复核结论为本次候选实验未达到 C0 技术资格。固定命令和同一初态的对照支持命令准入不一致的定位，预热延长和拟合改动也没有覆盖动态留出速度及静态漂移的失败。正式 Actor 更新仍受门禁限制。完整资格还需要受控邻指及臂手交互、实际边界证据、首轮 Actor 使用的检查点与归一化状态的绑定，以及后续训练中的持续真实闭环监视。[真值与计数](../campaign/evidence/v1-4096-c0/final-1101/c0-run-exit-1101.json) · [最终静态检查](../campaign/evidence/v1-4096-c0/final-1101/c0-heldout-static-1101.json) · [最终闭环配对](../campaign/evidence/v1-4096-c0/final-1101/c0-watchdog-sampled-admission-1101.json)

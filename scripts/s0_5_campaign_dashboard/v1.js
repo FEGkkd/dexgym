@@ -56,14 +56,21 @@ function render(s) {
   const metric = s.training.at(-1)?.metrics || {};
   const gpu = s.resources.gpu?.[0] || s.resources.gpus?.[0] || {};
   const current = info.phase_index ?? 0;
-  label("phase", info.phase_label || "等待读取运行状态");
+  label("phase", info.training_started && (metric.updates_actor ?? 0) === 0 && s.runtime.state === "TRAINING"
+    ? "C0 · World Model 训练" : info.phase_label || "等待读取运行状态");
   label("message", info.message || "");
   label("identity", run.run_id || s.ledger.campaign_id || "");
   label("connection", "已连接");
   label("freshness", wall(s.refreshed_at));
-  const iteration = s.training.at(-1)?.learner_iteration ?? info.iteration;
+  const sampling = s.collection?.pid === run.pid ? s.collection : {};
+  const activeIteration = sampling.outer_iteration_in_progress;
+  const iteration = Math.max(s.training.at(-1)?.learner_iteration ?? 0, info.iteration ?? 0,
+    Number.isInteger(activeIteration) ? activeIteration - 1 : 0);
   label("iteration-number", `${fmt(iteration)} / ${fmt(info.target_iterations ?? 8000)}`);
   byId("iterations").value = iteration ?? 0;
+  label("iteration-live", Number.isInteger(activeIteration)
+    ? `采样至第 ${fmt(activeIteration)} 轮 · ${fmt(sampling.control_batches)} 个控制批次 · ${fmt(sampling.world_model_optimizer_steps)} 次 World Model 更新`
+    : "");
   byId("stages").replaceChildren(...stages.map((name, i) => {
     const li = document.createElement("li");
     li.textContent = name;
@@ -79,17 +86,37 @@ function render(s) {
   const used = Number(gpu.memory_used_mib ?? gpu["memory.used"] ?? NaN);
   const total = Number(gpu.memory_total_mib ?? gpu["memory.total"] ?? NaN);
   label("memory", Number.isFinite(used) ? `${fmt(used/1024)} / ${fmt(total/1024)} GiB` : "—");
-  label("gpu-name", gpu.name || "等待读取 GPU");
-  const sampling = s.collection?.pid === run.pid ? s.collection : {};
-  label("transitions", fmt(metric.physics_transitions ?? metric.actual_transitions ?? sampling.complete_transitions));
-  label("fps", Number.isFinite(metric.physics_fps) ? `${fmt(metric.physics_fps)} 拍 / 秒` :
-    Number.isFinite(sampling.physics_substeps) ? `${fmt(sampling.physics_substeps)} 个已执行物理子步` : "等待实际采样");
+  const gpuProcess = s.resources.gpu_processes?.find(row => Number(row.pid) === run.pid);
+  const gpuProcessMemory = Number(gpuProcess?.used_gpu_memory ?? NaN);
+  label("gpu-name", (gpu.name || "等待读取 GPU") + (Number.isFinite(gpuProcessMemory)
+    ? ` · 本进程 ${fmt(gpuProcessMemory / 1024)} GiB` : ""));
+  label("transitions", fmt(sampling.complete_transitions ?? metric.physics_transitions ?? metric.actual_transitions));
+  label("fps", Number.isFinite(sampling.complete_transitions) ? "已完成的有效转移" :
+    Number.isFinite(metric.physics_fps) ? `${fmt(metric.physics_fps)} 拍 / 秒` : "等待实际采样");
   const val = s.evaluation.at(-1);
   const matched = val ? s.evaluation.filter(row => row.learner_iteration === val.learner_iteration) : [];
-  pairs("validation", matched.length ? [["轮次", fmt(val.learner_iteration)], ...matched
+  pairs("validation", matched.length ? [["轮次", fmt(val.learner_iteration)],
+    ["Actor 训练状态", (val.prior_actor_optimizer_steps ?? metric.updates_actor ?? 0) > 0 ? "已更新权重" : "C0 未训练 Actor"],
+    ...matched
     .filter(row => ["B0","B54","B14-mask","B40-mask"].includes(row.policy))
     .map(row => [row.policy, `腕 P95 ${fmt(row.metrics?.wrist_p95_mm)} mm · 十指 P95 ${fmt(row.metrics?.dynamic_p95_mm)} mm · 执行 ${fmt(row.metrics?.physical_completion_pct)}%`])]
     : [["状态","等待实际 MuJoCo 评估"]]);
+  const wm = s.world_model?.s05_v1;
+  byId("c0-figure").hidden = !wm?.plot_available;
+  if (wm?.plot_available) {
+    const image = byId("c0-image");
+    const plot = `/v1/c0-plot.png?v=${encodeURIComponent(wm.checkpoint)}`;
+    if (image.getAttribute("src") !== plot) image.src = plot;
+  }
+  pairs("wm-qualification", wm ? [
+    ["Checkpoint", wm.checkpoint],
+    ...wm.horizons.map(row => [`${row.steps} 步`, `十指 P95 ${fmt(row.tip_p95_mm)} mm · 关节速度 P95 ${fmt(row.qd_p95_rad_s)} rad/s`]),
+    ...(Number.isFinite(wm.stationary_tip_drift_p95_mm)
+      ? [["静止指尖漂移 P95", `${fmt(wm.stationary_tip_drift_p95_mm)} mm`]] : []),
+    ...(Number.isFinite(wm.eight_step_reward_gap_p95)
+      ? [["八步回报偏差 P95", fmt(wm.eight_step_reward_gap_p95)]] : []),
+    ["状态", wm.numeric_pass ? "已达到数值阈值 · 独立资格待核验" : "存在未达标数值 · 正式 Actor 暂停"],
+  ] : [["状态", "等待实际物理预测对照"]]);
   const capacities = new Map();
   for (const row of s.preflight || []) {
     if (Number.isInteger(row.n) && ["SIGNED_TASK_PREFLIGHT","WARP_REAL_INPUT_PHYSICS_PROBE"].includes(row.event)) {

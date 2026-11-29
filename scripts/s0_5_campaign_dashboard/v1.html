@@ -19,6 +19,7 @@
       <div class="meter">
         <label for="iterations">训练外层迭代 <strong id="iteration-number">— / 8000</strong></label>
         <progress id="iterations" max="8000" value="0"></progress>
+        <p id="iteration-live" class="note"></p>
       </div>
       <ol class="phases" aria-label="运行阶段" id="stages"></ol>
     </section>
@@ -43,6 +44,8 @@
       <section class="panel">
         <h2>最近一次 Validation</h2>
         <dl id="validation" class="pairs"><dt>状态</dt><dd>等待实际 MuJoCo 评估</dd></dl>
+        <h2>World Model 留出检查</h2>
+        <dl id="wm-qualification" class="pairs"><dt>状态</dt><dd>等待实际物理预测对照</dd></dl>
         <h2>候选库与容量预检</h2>
         <dl id="preflight" class="pairs"><dt>状态</dt><dd>等待读取实测记录</dd></dl>
         <h2>检查点</h2>
@@ -53,6 +56,10 @@
       <section class="panel"><h2>预检最近进展</h2><ol id="events" class="events"></ol></section>
       <section class="panel"><h2>最近日志</h2><pre id="log">等待运行日志</pre></section>
     </div>
+    <details class="panel fixed-evidence" id="c0-figure" hidden>
+      <summary>同一批 MuJoCo 留出窗口的 C0 对照图</summary>
+      <img id="c0-image" alt="左图为训练与 Train 留出损失。中图和右图分别比较各检查点的十指与关节速度预测 P95，以及对应技术门槛。" loading="lazy">
+    </details>
     <footer><span>只读 · 每 4 秒刷新</span><a href="/">Campaign 总览</a></footer>
   </main>
 </body>

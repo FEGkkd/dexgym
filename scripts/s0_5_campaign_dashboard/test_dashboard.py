@@ -74,6 +74,7 @@ class DashboardTests(unittest.TestCase):
                     ("GET", "/v1", "127.0.0.1", 200),
                     ("GET", "/v1.js", "127.0.0.1", 200),
                     ("GET", "/v1.css", "127.0.0.1", 200),
+                    ("GET", "/v1/c0-plot.png", "127.0.0.1", 404),
                     ("GET", "/api/snapshot", "127.0.0.1", 200),
                     ("GET", "/api/snapshot", "rebind.example", 403),
                     ("GET", "/%2e%2e/ledger.json", "127.0.0.1", 404),

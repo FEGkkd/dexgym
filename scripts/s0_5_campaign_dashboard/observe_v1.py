@@ -54,6 +54,8 @@ def follow(args):
         ordered = sorted((int(p.removeprefix("model_").removesuffix(".pt")), p)
                          for p in checkpoints if p.removeprefix("model_").removesuffix(".pt").isdigit())
         checkpoint_state = {"最新": ordered[-1][1]} if ordered else {}
+        if "model_best.pt" in checkpoints:
+            checkpoint_state["最佳 Validation"] = "model_best.pt"
         if "model_final.pt" in checkpoints:
             checkpoint_state["最终"] = "model_final.pt"
         checkpoint_update = ordered[-1][0] if ordered else 0
