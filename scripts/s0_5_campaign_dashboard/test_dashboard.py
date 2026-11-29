@@ -71,6 +71,9 @@ class DashboardTests(unittest.TestCase):
                 cases = [
                     ("GET", "/", "127.0.0.1", 200),
                     ("GET", "/dashboard.js", "127.0.0.1", 200),
+                    ("GET", "/v1", "127.0.0.1", 200),
+                    ("GET", "/v1.js", "127.0.0.1", 200),
+                    ("GET", "/v1.css", "127.0.0.1", 200),
                     ("GET", "/api/snapshot", "127.0.0.1", 200),
                     ("GET", "/api/snapshot", "rebind.example", 403),
                     ("GET", "/%2e%2e/ledger.json", "127.0.0.1", 404),

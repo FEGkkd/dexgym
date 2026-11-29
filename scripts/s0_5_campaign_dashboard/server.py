@@ -31,6 +31,7 @@ INPUTS = {
     "deployment": "dashboard/deployment.json",
     "events": "events.jsonl",
     "training": "dashboard/training_metrics.jsonl",
+    "preflight": "dashboard/preflight_metrics.jsonl",
     "evaluation": "dashboard/evaluation_metrics.jsonl",
     "reviews": "dashboard/iteration_history.jsonl",
 }
@@ -255,6 +256,9 @@ def nvidia_rows(executable, query, fields):
 
 POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 ASSETS = {"/": ("index.html", "text/html; charset=utf-8"),
+          "/v1": ("v1.html", "text/html; charset=utf-8"),
+          "/v1.css": ("v1.css", "text/css; charset=utf-8"),
+          "/v1.js": ("v1.js", "text/javascript; charset=utf-8"),
           "/dashboard.css": ("dashboard.css", "text/css; charset=utf-8"),
           "/dashboard.js": ("dashboard.js", "text/javascript; charset=utf-8")}
 

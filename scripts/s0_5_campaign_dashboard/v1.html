@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>S0-5 第一版仿真训练</title>
+  <link rel="stylesheet" href="/v1.css">
+  <script src="/v1.js" defer></script>
+</head>
+<body>
+  <header>
+    <div><p class="identity">S0-5 / B54</p><h1>第一版仿真训练</h1></div>
+    <div class="connection"><strong id="connection" role="status">连接中</strong><time id="freshness">正在读取 Ubuntu</time></div>
+  </header>
+  <main>
+    <section class="phase" aria-labelledby="phase">
+      <div><h2 id="phase">等待读取运行状态</h2><p id="message" role="status"></p></div>
+      <p id="identity" class="path"></p>
+      <div class="meter">
+        <label for="iterations">训练外层迭代 <strong id="iteration-number">— / 8000</strong></label>
+        <progress id="iterations" max="8000" value="0"></progress>
+      </div>
+      <ol class="phases" aria-label="运行阶段" id="stages"></ol>
+    </section>
+    <section class="readouts" aria-label="进程与资源">
+      <div><span>并行环境</span><strong id="envs">—</strong><small id="envs-detail">正式目标 4096</small></div>
+      <div><span>训练进程</span><strong id="pid">—</strong><small id="pid-detail">尚无正式进程</small></div>
+      <div><span>GPU 显存</span><strong id="memory">—</strong><small id="gpu-name">等待硬件采样</small></div>
+      <div><span>实际物理转移</span><strong id="transitions">—</strong><small id="fps">等待采样</small></div>
+    </section>
+    <div class="columns">
+      <section class="panel">
+        <h2>训练曲线</h2>
+        <label for="metric">指标</label>
+        <select id="metric">
+          <option value="reward">训练回报</option><option value="wm_loss">World Model Loss</option>
+          <option value="actor_loss">Actor Loss</option><option value="critic_loss">Critic Loss</option>
+          <option value="residual_saturation">残差饱和率</option>
+        </select>
+        <canvas id="chart" aria-label="实际训练曲线" role="img"></canvas>
+        <p id="series-note" class="note">等待训练指标落盘。</p>
+      </section>
+      <section class="panel">
+        <h2>最近一次 Validation</h2>
+        <dl id="validation" class="pairs"><dt>状态</dt><dd>等待实际 MuJoCo 评估</dd></dl>
+        <h2>候选库与容量预检</h2>
+        <dl id="preflight" class="pairs"><dt>状态</dt><dd>等待读取实测记录</dd></dl>
+        <h2>检查点</h2>
+        <dl id="checkpoints" class="pairs"><dt>状态</dt><dd>等待检查点落盘</dd></dl>
+      </section>
+    </div>
+    <div class="columns details">
+      <section class="panel"><h2>预检最近进展</h2><ol id="events" class="events"></ol></section>
+      <section class="panel"><h2>最近日志</h2><pre id="log">等待运行日志</pre></section>
+    </div>
+    <footer><span>只读 · 每 4 秒刷新</span><a href="/">Campaign 总览</a></footer>
+  </main>
+</body>
+</html>
