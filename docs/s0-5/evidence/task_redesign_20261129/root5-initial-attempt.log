@@ -1,0 +1,20 @@
++ stage12 capture:b63bc72d2e8b2ee395e966f6
++ local root=capture:b63bc72d2e8b2ee395e966f6 id=b63bc72d2e8b2ee395e966f6
++ local events=/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b63bc72d2e8b2ee395e966f6
++ '[' '!' -f /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b63bc72d2e8b2ee395e966f6/event-audit.json ']'
++ /home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python scripts/s0_5_campaign_teleop/build_causal_native_rmb.py --cohort /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json --hmb-products /home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products --hmb-manifest /home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json --root capture:b63bc72d2e8b2ee395e966f6 --events /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b63bc72d2e8b2ee395e966f6/manus-events.jsonl --event-audit /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b63bc72d2e8b2ee395e966f6/event-audit.json --model /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml --model-receipt docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json --frames /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt --teleop /home/ubuntu/dexgym_worktrees/teleop-sim0-study --bridge /dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so --marvin-config /home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg --wuji /home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so --wuji-bridge /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so --out /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/candidate/b63bc72d2e8b2ee395e966f6
+[2026-11-29T16:21:03 INFO  wuji_sdk] SDK log file: /home/ubuntu/.wuji/logs/sdk_2026-11-29.log
+[2026-11-29T16:21:03 INFO  wuji_sdk] Wuji SDK 2026.10.26 (04e1358a)
+[2026-11-29T16:21:03 INFO  wuji_sdk] wuji_shutdown called
+Traceback (most recent call last):
+  File "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py", line 554, in <module>
+    main()
+  File "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py", line 550, in main
+    run(parser.parse_args(argv))
+  File "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py", line 477, in run
+    raise ValueError("Native Wuji names and signed model joint order differ")
+ValueError: Native Wuji names and signed model joint order differ
++ return
++ rc=1
++ echo 1
++ exit 1

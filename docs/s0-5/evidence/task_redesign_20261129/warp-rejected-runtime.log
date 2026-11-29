@@ -1,0 +1,13 @@
++ /home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python -m dexgym.tasks.direct.wholebody_s05.v2.smoke --model /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml --bank /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/root5-r02/attempts/b63bc72d2e8b2ee395e966f6/reference/manifest.json --physical /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/root5-r02/attempts/b63bc72d2e8b2ee395e966f6/physical/manifest.json --bank /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/pilot-r02/attempts/1bc59d07cb650ee219d5adbf/reference/manifest.json --physical /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/pilot-r02/attempts/1bc59d07cb650ee219d5adbf/physical/manifest.json --output /home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/smoke-warp-r02 --device cuda:0
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/tasks/direct/wholebody_s05/v2/smoke.py", line 322, in <module>
+    main()
+  File "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/tasks/direct/wholebody_s05/v2/smoke.py", line 317, in main
+    result = run(args)
+             ^^^^^^^^^
+  File "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/tasks/direct/wholebody_s05/v2/smoke.py", line 221, in run
+    raise ValueError("Candidate sidecars were screened under a different signed Servo runtime")
+ValueError: Candidate sidecars were screened under a different signed Servo runtime
++ echo 1

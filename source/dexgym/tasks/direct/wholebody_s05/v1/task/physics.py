@@ -178,7 +178,10 @@ class CpuServo:
             self.filtered[i] = position
             mujoco.mj_forward(self.model, d)
 
-    def interval(self, command, allowed, guard, *, count=SUBSTEPS):
+    def _path_valid(self, guard, before, actual, gap):
+        return guard.sweep.permits(before, actual)
+
+    def interval(self, command, allowed, guard, *, count=SUBSTEPS, observe_substep=None):
         if not 1 <= count <= SUBSTEPS:
             raise ValueError("A physical interval is at most ten MuJoCo substeps")
         m = self.model
@@ -213,7 +216,8 @@ class CpuServo:
                 labels, depth = _contact_row(d, self.geom_side, self.geom_finger)
                 contacts[i] = np.maximum(contacts[i], labels)
                 peaks[i] = max(peaks[i], depth)
-                minimum[i] = min(minimum[i], guard.sweep.minimum_gap(d))
+                gap = guard.sweep.minimum_gap(d)
+                minimum[i] = min(minimum[i], gap)
                 completed[i] += 1
                 actual = d.qpos[self.robot.q_indices]
                 velocity = d.qvel[self.robot.v_indices]
@@ -223,12 +227,15 @@ class CpuServo:
                 measured = self._float(actual[None])
                 if (depth > 0 or not guard.positions_valid(measured)[0]
                         or not guard.velocities_valid(self._float(velocity[None]))[0]
-                        or not guard.sweep.permits(before, actual)):
+                        or not self._path_valid(guard, before, actual, gap)):
                     events[i] |= Stop.PHYSICAL_CONSTRAINT
                 if np.any(np.abs(torques[i, j]) > self.effort + 1e-4):
                     events[i] |= Stop.PHYSICAL_CONSTRAINT
                 if abs(d.time - time - PHYSICS_DT) > 1e-9:
                     events[i] |= Stop.TIMING
+                if observe_substep is not None:
+                    observe_substep(i, j, actual, velocity, targets[i, j], controls[i, j],
+                                    torques[i, j], labels, depth, gap, events[i])
                 if events[i]:
                     break
         return Interval(self.state(), self.servo(), self._float(targets), self._float(controls), self._float(torques),

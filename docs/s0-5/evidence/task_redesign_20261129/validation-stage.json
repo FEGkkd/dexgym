@@ -1,0 +1,1183 @@
+{
+  "formal_coverage_credit": false,
+  "frozen_input_sha256": {
+    "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+    "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+    "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+    "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+    "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+    "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+    "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+    "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+    "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+    "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+    "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+    "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+    "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+    "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+  },
+  "phase": "validation",
+  "planned_ticks": 30275,
+  "rows": [
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 1639,
+            "contact_substeps": 0,
+            "history_rows": 1494,
+            "penetration_substeps": 0,
+            "physics_substeps": 16414,
+            "qualified_segments": 61,
+            "rows_attempted": 1643
+          },
+          "denominators": {
+            "five_frame_ticks": 3374,
+            "joint_valid_ticks": 3420,
+            "planned_ticks": 3683
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 1,
+            "ACTUAL_LIMIT": 3,
+            "COMMAND_RATE": 30,
+            "COMPLETE": 1639,
+            "INPUT_INVALID": 263,
+            "NOMINAL_CLEARANCE": 367,
+            "NOMINAL_UNAVAILABLE": 1370,
+            "START_UNAVAILABLE": 10
+          },
+          "sha256": "ddb9e34e337c8c53d3a17eecddff7497740c566b893902b61cff92d22b8fe0a6"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 2040,
+            "start_active": 3669
+          },
+          "denominators": {
+            "five_frame_ticks": 3374,
+            "joint_valid_ticks": 3420,
+            "planned_ticks": 3683
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/reference/manifest.json",
+          "reasons": null,
+          "sha256": "c91024f5569c9002eb27939bd162a7364aed65d5eac0f1b1c3dc9418de215e72"
+        }
+      },
+      "partition_count": 10,
+      "planned_ticks": 3683,
+      "root": "capture:84d75398497941b2ac85b0f3",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:84d75398497941b2ac85b0f3",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/84d75398497941b2ac85b0f3"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:84d75398497941b2ac85b0f3",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/84d75398497941b2ac85b0f3/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/84d75398497941b2ac85b0f3/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "6eec13dcc23cf7f8cd0de92642a65a4a7a0719b905b2f2db092fe00af265ae57",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "efb5a868d8cfd1a87448fa369bc4f24be695ade71b73c79298b381de4ce9d1c6",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 43.008474217000185
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 2263,
+            "contact_substeps": 0,
+            "history_rows": 2185,
+            "penetration_substeps": 0,
+            "physics_substeps": 22630,
+            "qualified_segments": 20,
+            "rows_attempted": 2263
+          },
+          "denominators": {
+            "five_frame_ticks": 3222,
+            "joint_valid_ticks": 3290,
+            "planned_ticks": 3686
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/physical/manifest.json",
+          "reasons": {
+            "COMPLETE": 2263,
+            "INPUT_INVALID": 396,
+            "NOMINAL_CLEARANCE": 963,
+            "NOMINAL_UNAVAILABLE": 54,
+            "START_UNAVAILABLE": 10
+          },
+          "sha256": "bbcabbbc7640fe9bbd5038a65d77b03a11c8332354793150a0069f3420fadbc5"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 3226,
+            "start_active": 3673
+          },
+          "denominators": {
+            "five_frame_ticks": 3222,
+            "joint_valid_ticks": 3290,
+            "planned_ticks": 3686
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/reference/manifest.json",
+          "reasons": null,
+          "sha256": "78ffb5a001f411da635b7224477c275408b273bda616eae55f69c305a41c277a"
+        }
+      },
+      "partition_count": 10,
+      "planned_ticks": 3686,
+      "root": "capture:803fa7655c2b3b01ed771c5b",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:803fa7655c2b3b01ed771c5b",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/803fa7655c2b3b01ed771c5b"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:803fa7655c2b3b01ed771c5b",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/803fa7655c2b3b01ed771c5b/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/803fa7655c2b3b01ed771c5b/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "e096bc785d804def3a204128e74b0aaf9fbb567e17f33ab79a3874eec5a70be1",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "a5d85eced418cc08fb52a7f482f36829c6d07c5825f73025e4e2667be9465e2c",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 46.66273690998787
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 2701,
+            "contact_substeps": 0,
+            "history_rows": 2297,
+            "penetration_substeps": 0,
+            "physics_substeps": 27175,
+            "qualified_segments": 141,
+            "rows_attempted": 2731
+          },
+          "denominators": {
+            "five_frame_ticks": 3997,
+            "joint_valid_ticks": 4154,
+            "planned_ticks": 4192
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 30,
+            "COMMAND_RATE": 54,
+            "COMPLETE": 2701,
+            "INPUT_INVALID": 38,
+            "NOMINAL_CLEARANCE": 1176,
+            "NOMINAL_UNAVAILABLE": 169,
+            "START_UNAVAILABLE": 24
+          },
+          "sha256": "b555c6a0c0c25854fe377296df2713d033b10634843f7c0e9adaeac2113562bf"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 3961,
+            "start_active": 4164
+          },
+          "denominators": {
+            "five_frame_ticks": 3997,
+            "joint_valid_ticks": 4154,
+            "planned_ticks": 4192
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/reference/manifest.json",
+          "reasons": null,
+          "sha256": "a56698cc8021785a4a987ba57255446c53b2851d47e0551ba81e7e0c8659c346"
+        }
+      },
+      "partition_count": 11,
+      "planned_ticks": 4192,
+      "root": "capture:b0f31ba1d6c26e94ab2c7289",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:b0f31ba1d6c26e94ab2c7289",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b0f31ba1d6c26e94ab2c7289"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:b0f31ba1d6c26e94ab2c7289",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b0f31ba1d6c26e94ab2c7289/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/b0f31ba1d6c26e94ab2c7289/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "ab1404ce3ccd19e78f2579a5e8838fcfbad52a749149029a1c96a5d9bcfe28c8",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "6a969617fe39e8808fc74b3fb169c15889c8836414f6b035fcd253cb5cd97157",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 54.56917661000625
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 200,
+            "contact_substeps": 0,
+            "history_rows": 186,
+            "penetration_substeps": 0,
+            "physics_substeps": 2006,
+            "qualified_segments": 5,
+            "rows_attempted": 201
+          },
+          "denominators": {
+            "five_frame_ticks": 2183,
+            "joint_valid_ticks": 2217,
+            "planned_ticks": 2275
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 1,
+            "COMPLETE": 200,
+            "INPUT_INVALID": 58,
+            "NOMINAL_CLEARANCE": 91,
+            "NOMINAL_UNAVAILABLE": 1845,
+            "START_UNAVAILABLE": 80
+          },
+          "sha256": "13420385095d62704ed1a9e22de0a265b4bc661757a3d0b8c1096db0642a648d"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 292,
+            "start_active": 2192
+          },
+          "denominators": {
+            "five_frame_ticks": 2183,
+            "joint_valid_ticks": 2217,
+            "planned_ticks": 2275
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/reference/manifest.json",
+          "reasons": null,
+          "sha256": "50808fd6669f4157b876dfadd125aa7aa7603b5edad4ec08efa08f33a7e8525f"
+        }
+      },
+      "partition_count": 6,
+      "planned_ticks": 2275,
+      "root": "capture:5bf13e82640cd2c5c35e4df1",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:5bf13e82640cd2c5c35e4df1",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/5bf13e82640cd2c5c35e4df1"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:5bf13e82640cd2c5c35e4df1",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/5bf13e82640cd2c5c35e4df1/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/5bf13e82640cd2c5c35e4df1/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "b57fe0dc3c9cc376447da95c0be2080d4c7764aac13360492bd746c213ef454b",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "8a1b01706699eba6f0ccfba69e4c9e31671c7d2fff904fbf77075e82ceec1826",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 22.093129889981356
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 2737,
+            "contact_substeps": 0,
+            "history_rows": 2524,
+            "penetration_substeps": 0,
+            "physics_substeps": 27680,
+            "qualified_segments": 79,
+            "rows_attempted": 2789
+          },
+          "denominators": {
+            "five_frame_ticks": 3856,
+            "joint_valid_ticks": 4048,
+            "planned_ticks": 4105
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 52,
+            "COMMAND_RATE": 2,
+            "COMPLETE": 2737,
+            "INPUT_INVALID": 57,
+            "NOMINAL_CLEARANCE": 663,
+            "NOMINAL_UNAVAILABLE": 547,
+            "START_UNAVAILABLE": 47
+          },
+          "sha256": "8feed90f91d7b8add95b07cc998a7033aea7a4e44d004a86d18e30beeef9d61b"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 3454,
+            "start_active": 4053
+          },
+          "denominators": {
+            "five_frame_ticks": 3856,
+            "joint_valid_ticks": 4048,
+            "planned_ticks": 4105
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/reference/manifest.json",
+          "reasons": null,
+          "sha256": "26f3c5b86f18d274ec77343143076a1b604ccc4476fd7a5d1ddbb61ec571fef9"
+        }
+      },
+      "partition_count": 11,
+      "planned_ticks": 4105,
+      "root": "capture:359d7bf76d7a7d4677d6585e",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:359d7bf76d7a7d4677d6585e",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/359d7bf76d7a7d4677d6585e"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:359d7bf76d7a7d4677d6585e",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/359d7bf76d7a7d4677d6585e/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/359d7bf76d7a7d4677d6585e/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "241ffe248c0005e652fcc1f0fd88dbdcf49c36ccb02d058a2667a6ab9ac21f73",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "e5930ffa6dd8efda17f16e696fc9075ccb0228a0c9cad5561108093ce1216deb",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 55.32294031500351
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 3178,
+            "contact_substeps": 0,
+            "history_rows": 3057,
+            "penetration_substeps": 0,
+            "physics_substeps": 31851,
+            "qualified_segments": 36,
+            "rows_attempted": 3193
+          },
+          "denominators": {
+            "five_frame_ticks": 3775,
+            "joint_valid_ticks": 3831,
+            "planned_ticks": 3840
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 15,
+            "COMMAND_RATE": 2,
+            "COMPLETE": 3178,
+            "INPUT_INVALID": 9,
+            "NOMINAL_CLEARANCE": 300,
+            "NOMINAL_UNAVAILABLE": 284,
+            "START_UNAVAILABLE": 52
+          },
+          "sha256": "4f7af72b75ecfe94e0559e8fb2a4f533c78efe9751f71a5face4a46b6ac3de65"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 3495,
+            "start_active": 3784
+          },
+          "denominators": {
+            "five_frame_ticks": 3775,
+            "joint_valid_ticks": 3831,
+            "planned_ticks": 3840
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/reference/manifest.json",
+          "reasons": null,
+          "sha256": "5575f278ec5a8d9a7f32c8595b49b83367051de079dcbc2cf6e47f3a0ba76642"
+        }
+      },
+      "partition_count": 10,
+      "planned_ticks": 3840,
+      "root": "capture:a34b6b9544d8f84e440282be",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:a34b6b9544d8f84e440282be",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/a34b6b9544d8f84e440282be"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:a34b6b9544d8f84e440282be",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/a34b6b9544d8f84e440282be/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/a34b6b9544d8f84e440282be/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "8c7140e4cca25ed9532482661b85b2cb543489e360d1a58addd840307c121285",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "5c0c5f5ad563ee54cd30a689a492dee6aee89cd10fd8659217655e44465f902e",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 54.57195959400269
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 1514,
+            "contact_substeps": 0,
+            "history_rows": 1238,
+            "penetration_substeps": 0,
+            "physics_substeps": 15278,
+            "qualified_segments": 93,
+            "rows_attempted": 1539
+          },
+          "denominators": {
+            "five_frame_ticks": 3839,
+            "joint_valid_ticks": 3969,
+            "planned_ticks": 3998
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 25,
+            "COMMAND_RATE": 32,
+            "COMPLETE": 1514,
+            "INPUT_INVALID": 29,
+            "NOMINAL_CLEARANCE": 2359,
+            "NOMINAL_UNAVAILABLE": 29,
+            "START_UNAVAILABLE": 10
+          },
+          "sha256": "806e3641a3a16dbf81b7976179d34eb010cbe5ddb2ccf9a513091dd4fddbe681"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 3930,
+            "start_active": 3985
+          },
+          "denominators": {
+            "five_frame_ticks": 3839,
+            "joint_valid_ticks": 3969,
+            "planned_ticks": 3998
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/reference/manifest.json",
+          "reasons": null,
+          "sha256": "9df56e6579c095b18b80af23f56d348497dcf071d86b099f3ae2e41c7e0bfdf0"
+        }
+      },
+      "partition_count": 10,
+      "planned_ticks": 3998,
+      "root": "capture:d0e7ee58285307de8b1a4b93",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:d0e7ee58285307de8b1a4b93",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/d0e7ee58285307de8b1a4b93"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:d0e7ee58285307de8b1a4b93",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/d0e7ee58285307de8b1a4b93/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/d0e7ee58285307de8b1a4b93/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "13b3dc6de24c24b2955a1f41e1138008f63c4525ad8d8854bd0c433c91245283",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "96c45ebcd4092ccf578b7154afa3045e261f345a1617b5deb36a8e0753a2c952",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 44.659036297001876
+    },
+    {
+      "frozen_input_sha256": {
+        "bridge": "510b1f10620ac69aa277d85e3399921a9050521aee10b934b62502dbd09ee5d4",
+        "build_causal_native_rmb.py": "66a8659ce7c4daa40ea85ae0ec62a19097124317671561782740744038b51579",
+        "cohort": "7d6c4702229aefd0d564f76dfae5a2a7b62a0340b9c4cae43fea512cc2d531c2",
+        "frames": "a7225c31008b4088f86b2003ae326c9504ce969333acfd0fe0d2d2d68d425da4",
+        "hmb_manifest": "e63df2698feb812bc300593d9bf8d1ad3dcae1d2dc59aa4d3a3dfa96851d8074",
+        "human_motion_features.py": "3298e51f78984f992bdd091b7bd728b8dbe9aabb1ebd0374d26eeff3a2c835aa",
+        "marvin_config": "ce20b1a80974c3ed58cdac4973152625096c8ad93a779e5fd4108c26ce19bd52",
+        "model": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+        "model_receipt": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+        "parity_manus_events.py": "c808e11a4030ff7c66f8f1fe4593793b0b216bd23e5954d9f91450d72b6770e8",
+        "physics.py": "c19a2c4201b3357a3736cd77b4a8727cfd7426863c8119e693223052b08920d1",
+        "screen_causal_rmb_physics.py": "8a1b6e1ea50a34605bffda94e376f4f3d7d1f1d13c39da60d1afec254ac753fb",
+        "wuji": "1bdc160c6c27a9b1bfa727dfb7c33c8b01fbb5acbefc8cfdfa17b2fd84c75282",
+        "wuji_bridge": "f7201351ce4cd24656f21c0f78ee2bbfb26a9fd29203140ba5b6a80fff74ed93"
+      },
+      "manifests": {
+        "physical": {
+          "counts": {
+            "completed_rows": 3896,
+            "contact_substeps": 0,
+            "history_rows": 3643,
+            "penetration_substeps": 0,
+            "physics_substeps": 38976,
+            "qualified_segments": 68,
+            "rows_attempted": 3898
+          },
+          "denominators": {
+            "five_frame_ticks": 3991,
+            "joint_valid_ticks": 4221,
+            "planned_ticks": 4496
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/physical/manifest.json",
+          "reasons": {
+            "ACTUAL_CLEARANCE": 2,
+            "COMPLETE": 3896,
+            "INPUT_INVALID": 275,
+            "NOMINAL_CLEARANCE": 274,
+            "NOMINAL_UNAVAILABLE": 26,
+            "START_UNAVAILABLE": 23
+          },
+          "sha256": "e4cfdb30d005ea51aa8d76d6ae550bab7520499bad5ec4073eda483c8cd98d92"
+        },
+        "reference": {
+          "counts": {
+            "nominal_valid": 4172,
+            "start_active": 4469
+          },
+          "denominators": {
+            "five_frame_ticks": 3991,
+            "joint_valid_ticks": 4221,
+            "planned_ticks": 4496
+          },
+          "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/reference/manifest.json",
+          "reasons": null,
+          "sha256": "c62d4bee35b6c741c8c0c13730d5c10fcd2084c172dbe7413555c3c48deb368d"
+        }
+      },
+      "partition_count": 12,
+      "planned_ticks": 4496,
+      "root": "capture:a0cb71cb6806e10bbcf6cc7a",
+      "split": "Validation",
+      "status": "SCREENED_CANDIDATE",
+      "steps": [
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/parity_manus_events.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--root",
+            "capture:a0cb71cb6806e10bbcf6cc7a",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/a0cb71cb6806e10bbcf6cc7a"
+          ],
+          "exit": 0,
+          "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "name": "events",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/build_causal_native_rmb.py",
+            "--cohort",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/cohort.json",
+            "--hmb-products",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/products",
+            "--hmb-manifest",
+            "/home/ubuntu/dexgym_data/s0-5/p01/runs/P01-E-E1-20261126-3f90652/review-1/hmb_manifest.json",
+            "--root",
+            "capture:a0cb71cb6806e10bbcf6cc7a",
+            "--events",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/a0cb71cb6806e10bbcf6cc7a/manus-events.jsonl",
+            "--event-audit",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/events/a0cb71cb6806e10bbcf6cc7a/event-audit.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--frames",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/HOME-ANCHORED-DIAGNOSTIC-DCR009-01/plan/diagnostic_runtime_frames.txt",
+            "--teleop",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study",
+            "--bridge",
+            "/dev/shm/s05-resume-490770e/teleop-native-02/obj/libs05_teleop.so",
+            "--marvin-config",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/marvin_kinematics/config/ccs_m6_40.MvKDCfg",
+            "--wuji",
+            "/home/ubuntu/dexgym_worktrees/teleop-sim0-study/third_party/wuji_c_api/lib/libwuji_sdk_c.so",
+            "--wuji-bridge",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TELEOP-PARITY-ROOT05-01/wuji/build/libparity_wuji_probe.so",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/reference"
+          ],
+          "exit": 0,
+          "log_sha256": "06ed892b13f7bd9a40430f3c467490564f380e553458514b58d357b91aa27b9f",
+          "name": "reference",
+          "pid_scope": "synchronous_child"
+        },
+        {
+          "command": [
+            "/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/scripts/s0_5_campaign_teleop/screen_causal_rmb_physics.py",
+            "--candidate",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/reference/manifest.json",
+            "--model",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/source/dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+            "--model-receipt",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/dexgym/docs/s0-5/campaign/evidence/dcr009-stage-two/model_frame_receipt.json",
+            "--out",
+            "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/physical"
+          ],
+          "exit": 0,
+          "log_sha256": "af93eaf68083c17f88e5ba02a1dbd7cae62484578b31ab1984fb6ec0c248d369",
+          "name": "physical",
+          "pid_scope": "synchronous_child"
+        }
+      ],
+      "wall_seconds": 64.1126728770032
+    }
+  ],
+  "schema": "s05.direct_rmb_stage_receipt.v1",
+  "scope": "DIAGNOSTIC_ONLY",
+  "workers": 3
+}

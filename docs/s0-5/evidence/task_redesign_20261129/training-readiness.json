@@ -1,0 +1,61 @@
+{
+  "base_commit": "3372770d82e48cbd92fe6f7bf12f02c0020de0f9",
+  "candidate_bank_status": "ALL_32_SCREENED",
+  "candidate_counts": {
+    "Train": {
+      "five_frame_original_overlap": 45775,
+      "nominal_available": 71315,
+      "physical_sampled_complete": 51280,
+      "planned_ticks": 86338,
+      "roots": 24
+    },
+    "Validation": {
+      "five_frame_original_overlap": 16624,
+      "nominal_available": 24570,
+      "physical_sampled_complete": 18128,
+      "planned_ticks": 30275,
+      "roots": 8
+    }
+  },
+  "cohort_manifest_sha256": "1d0666926ec14b1ac4ad55b065fbd3b12f624196a14a7d8984178cc02864eb4f",
+  "formal_training_authorized": false,
+  "formal_training_status": "PRETRAINING_BLOCKED",
+  "hardware_execution_authorized": false,
+  "historical_formal_gate_share": [
+    0.85,
+    0.7
+  ],
+  "official_coverage_credit": false,
+  "optimizer_smoke": {
+    "cpu": {
+      "backend": "CpuServo",
+      "checkpoint_sha256": "59400f5145b86656be1e2792913e42085bf43901244f1f544c96ac4305232979",
+      "evidence_sha256": "6abe6dda926c35eda3f7cc5ff61a666899f4b45eab0ee499591f2cd1c233589c",
+      "optimizer_updates": {
+        "actor": 1,
+        "critic": 1,
+        "wm": 1
+      },
+      "physical_intervals": 56
+    },
+    "warp": {
+      "backend": "WarpServo",
+      "checkpoint_sha256": "f1bd58b2b3bd79eb58111f249e90d78bded5c3855d475d9d43b63a79404a4b72",
+      "evidence_sha256": "b5d608b6ab7384f0b81ce6e026fcc967b4500bb83b3264df0e37763a2bab1aa3",
+      "optimizer_updates": {
+        "actor": 1,
+        "critic": 1,
+        "wm": 1
+      },
+      "physical_intervals": 56
+    }
+  },
+  "remaining": [
+    "formal_candidate_coverage_and_continuous_safety_semantics",
+    "production_source_segment_and_duration_checks",
+    "independent_world_model_qualification",
+    "human_formal_approval"
+  ],
+  "schema": "s05.direct_candidate_training_readiness.v1",
+  "scope": "DIAGNOSTIC_ONLY"
+}
