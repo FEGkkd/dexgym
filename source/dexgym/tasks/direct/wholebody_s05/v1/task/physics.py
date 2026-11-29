@@ -181,6 +181,9 @@ class CpuServo:
     def _path_valid(self, guard, before, actual, gap):
         return guard.sweep.permits(before, actual)
 
+    def _contact_valid(self, data, depth):
+        return depth <= 0
+
     def interval(self, command, allowed, guard, *, count=SUBSTEPS, observe_substep=None):
         if not 1 <= count <= SUBSTEPS:
             raise ValueError("A physical interval is at most ten MuJoCo substeps")
@@ -225,7 +228,7 @@ class CpuServo:
                     events[i] |= Stop.BAD_FEEDBACK
                     break
                 measured = self._float(actual[None])
-                if (depth > 0 or not guard.positions_valid(measured)[0]
+                if (not self._contact_valid(d, depth) or not guard.positions_valid(measured)[0]
                         or not guard.velocities_valid(self._float(velocity[None]))[0]
                         or not self._path_valid(guard, before, actual, gap)):
                     events[i] |= Stop.PHYSICAL_CONSTRAINT

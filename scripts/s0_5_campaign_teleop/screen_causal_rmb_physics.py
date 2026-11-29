@@ -57,6 +57,9 @@ class SampledCandidateServo(CpuServo):
         self.sampled_clearance_m = robot.clearance_m if sampled_clearance_m is None else sampled_clearance_m
 
     def _path_valid(self, guard, before, actual, gap):
+        return self._gap_valid(gap)
+
+    def _gap_valid(self, gap):
         return np.isfinite(gap) and gap >= self.sampled_clearance_m
 
 
@@ -125,10 +128,12 @@ def output_arrays(ticks):
 
 
 class Screen:
+    servo_class = SampledCandidateServo
+
     def __init__(self, robot, *, sampled_clearance_m=None):
         self.robot = robot
         self.profile = ServoProfile()
-        self.servo = SampledCandidateServo(robot, 1, self.profile, sampled_clearance_m=sampled_clearance_m)
+        self.servo = self.servo_class(robot, 1, self.profile, sampled_clearance_m=sampled_clearance_m)
         self.sampled_clearance_m = self.servo.sampled_clearance_m
         if not np.isfinite(self.sampled_clearance_m) or self.sampled_clearance_m < 0:
             raise ValueError("Sampled MuJoCo clearance must be finite and nonnegative")
@@ -184,7 +189,7 @@ class Screen:
         values["q_issued"][i] = q
         result = Reason.COMPLETE
 
-        def observe(_, j, pos, vel, applied, ctrl, torque, contacts, depth, clearance, event):
+        def observe(env, j, pos, vel, applied, ctrl, torque, contacts, depth, clearance, event):
             nonlocal result
             for field, data in zip(STATE_FIELDS, (pos, vel, applied, ctrl, torque), strict=True):
                 values[f"{field}_substep"][i, j] = data
@@ -203,11 +208,11 @@ class Screen:
             self.counts["penetration_substeps"] += depth > 0
             if event & Stop.TIMING:
                 result = Reason.TIMING_ERROR
-            elif depth > 0:
+            elif not self.servo._contact_valid(self.servo.data[env], depth):
                 result = Reason.ACTUAL_CONTACT
             elif not np.isfinite(clearance):
                 result = Reason.FEEDBACK_INVALID
-            elif clearance < self.sampled_clearance_m:
+            elif not self.servo._gap_valid(clearance):
                 result = Reason.ACTUAL_CLEARANCE
             elif min(margin.min(), coupling.min()) < -2e-6:
                 result = Reason.ACTUAL_LIMIT
