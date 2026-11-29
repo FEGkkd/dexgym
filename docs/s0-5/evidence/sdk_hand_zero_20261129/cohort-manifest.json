@@ -1,0 +1,4148 @@
+{
+  "clearance_mm": 0.0,
+  "formal_coverage_credit": false,
+  "formal_training_qualified": false,
+  "hardware_authority": false,
+  "model_receipt_sha256": "1d67a6dad1831574af10a1fdf6349638097af6457e9d8527c9bd77e150e876fe",
+  "original_hmb_totals": {
+    "five_frame_candidates": 110796,
+    "joint_valid_ticks": 114532,
+    "partitions": 308,
+    "planned_ticks": 116613,
+    "roots": 32
+  },
+  "replayed_roots": 32,
+  "schema": "s05.post_sdk_hand_zero_cohort_candidate.v1",
+  "scope": "DIAGNOSTIC_ONLY",
+  "selected_roots": 32,
+  "signed_model_sha256": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+  "signed_split": {
+    "Train": 24,
+    "Validation": 8
+  },
+  "source_cohort": {
+    "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/export/candidate-cohort-manifest.json",
+    "sha256": "1d0666926ec14b1ac4ad55b065fbd3b12f624196a14a7d8984178cc02864eb4f"
+  },
+  "source_sha256": {
+    "reprocess_sdk_hand_zero.py": "bb67bcdbab691f5c66b5f266856670474cadf6ea9b2435a8c166cf2a394796ea",
+    "screen_causal_rmb_physics.py": "ea425d5f321d5c9c641d4f32d55a1be0ff7b166d709efb024ca163d7aa128255",
+    "sdk_hand_zero_projection.py": "75fd9a4109b81bf277e70fa32af3487915b76c9897c96c9326f3d52d0b572abf"
+  },
+  "splits": {
+    "Train": {
+      "parent_physical": {
+        "counts": {
+          "completed_rows": 51280,
+          "contact_substeps": 0,
+          "history_rows": 45779,
+          "penetration_substeps": 0,
+          "physics_substeps": 516473,
+          "qualified_segments": 2140,
+          "rows_attempted": 52751
+        },
+        "reasons": {
+          "ACTUAL_CLEARANCE": 274,
+          "ACTUAL_LIMIT": 1197,
+          "COMMAND_RATE": 1050,
+          "COMPLETE": 51280,
+          "INPUT_INVALID": 956,
+          "NOMINAL_CLEARANCE": 17514,
+          "NOMINAL_UNAVAILABLE": 13115,
+          "START_UNAVAILABLE": 952
+        }
+      },
+      "physical": {
+        "counts": {
+          "completed_rows": 57326,
+          "contact_substeps": 11401,
+          "history_intersect_original_candidates": 49502,
+          "history_rows": 49506,
+          "penetration_substeps": 11401,
+          "physics_substeps": 599267,
+          "qualified_segments": 3470,
+          "rows_attempted": 70054
+        },
+        "reasons": {
+          "ACTUAL_CONTACT": 11401,
+          "ACTUAL_LIMIT": 1327,
+          "COMMAND_RATE": 1199,
+          "COMPLETE": 57326,
+          "HAND_PROJECTION_UNRESOLVED": 62,
+          "INPUT_INVALID": 956,
+          "NOMINAL_UNAVAILABLE": 13115,
+          "START_UNAVAILABLE": 952
+        }
+      },
+      "planned_ticks": 86338,
+      "raw_zero_physical": {
+        "counts": {
+          "completed_rows": 52963,
+          "contact_substeps": 228,
+          "history_intersect_original_candidates": 47461,
+          "history_rows": 47465,
+          "penetration_substeps": 228,
+          "physics_substeps": 533152,
+          "qualified_segments": 2123,
+          "rows_attempted": 54454
+        },
+        "reasons": {
+          "ACTUAL_CONTACT": 228,
+          "ACTUAL_LIMIT": 1263,
+          "COMMAND_RATE": 1094,
+          "COMPLETE": 52963,
+          "INPUT_INVALID": 956,
+          "NOMINAL_CLEARANCE": 15767,
+          "NOMINAL_UNAVAILABLE": 13115,
+          "START_UNAVAILABLE": 952
+        }
+      },
+      "reference": {
+        "counts": {
+          "REPAIRED": 15705,
+          "UNAVAILABLE": 15023,
+          "UNCHANGED": 55548,
+          "UNRESOLVED": 62,
+          "original_nominal_rows": 71315,
+          "original_static_penetration_rows": 15767
+        },
+        "reasons": {}
+      },
+      "roots": [
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 212,
+                "contact_substeps": 0,
+                "history_rows": 200,
+                "penetration_substeps": 0,
+                "physics_substeps": 2120,
+                "qualified_segments": 3,
+                "rows_attempted": 212
+              },
+              "denominators": {
+                "five_frame_ticks": 210,
+                "joint_valid_ticks": 222,
+                "planned_ticks": 227
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/1bc59d07cb650ee219d5adbf/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 212,
+                "INPUT_INVALID": 5,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "e1cf31f83cb788a366282dc13672bf2d95db72f716dea851528e0c8c2756ecea"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 212,
+                "start_active": 214
+              },
+              "denominators": {
+                "five_frame_ticks": 210,
+                "joint_valid_ticks": 222,
+                "planned_ticks": 227
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/1bc59d07cb650ee219d5adbf/reference/manifest.json",
+              "reasons": null,
+              "sha256": "634023a0c990b3339410e24940e4353e0783edf33518eb1c6be63e5a1bdd7a10"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 212,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 200,
+                "history_rows": 200,
+                "penetration_substeps": 0,
+                "physics_substeps": 2120,
+                "qualified_segments": 3,
+                "rows_attempted": 212
+              },
+              "denominators": {
+                "five_frame_ticks": 210,
+                "joint_valid_ticks": 222,
+                "planned_ticks": 227
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/1bc59d07cb650ee219d5adbf/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 212,
+                "INPUT_INVALID": 5,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "fbcb81de4059d966f06933ab21bdae38d3eda2659810a0aa8dea5d88fb6abe06"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 212,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 200,
+                "history_rows": 200,
+                "penetration_substeps": 0,
+                "physics_substeps": 2120,
+                "qualified_segments": 3,
+                "rows_attempted": 212
+              },
+              "denominators": {
+                "five_frame_ticks": 210,
+                "joint_valid_ticks": 222,
+                "planned_ticks": 227
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/1bc59d07cb650ee219d5adbf/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 212,
+                "INPUT_INVALID": 5,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "934c946c683c7cd09876392a277880b109cf00c93c4a45bbac287ec6d0cabb57"
+            },
+            "reference": {
+              "counts": {
+                "UNAVAILABLE": 15,
+                "UNCHANGED": 212,
+                "original_nominal_rows": 212
+              },
+              "denominators": {
+                "five_frame_ticks": 210,
+                "joint_valid_ticks": 222,
+                "planned_ticks": 227
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/1bc59d07cb650ee219d5adbf/reference/manifest.json",
+              "reasons": null,
+              "sha256": "f36d5e8c4586e313cf5d5dc027d61f32c1a2f75626d7510cd60cf31b9d4f0e74"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/1bc59d07cb650ee219d5adbf/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 1,
+          "planned_ticks": 227,
+          "root": "capture:1bc59d07cb650ee219d5adbf",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 5.101894560008077
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1634,
+                "contact_substeps": 0,
+                "history_rows": 1290,
+                "penetration_substeps": 0,
+                "physics_substeps": 16375,
+                "qualified_segments": 119,
+                "rows_attempted": 1641
+              },
+              "denominators": {
+                "five_frame_ticks": 4202,
+                "joint_valid_ticks": 4409,
+                "planned_ticks": 4458
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/2151546f1c0b35e04218a1bb/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 7,
+                "COMMAND_RATE": 67,
+                "COMPLETE": 1634,
+                "INPUT_INVALID": 49,
+                "NOMINAL_CLEARANCE": 2588,
+                "NOMINAL_UNAVAILABLE": 103,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "42b0112d1e37b8dba49dbf8dde6151ec01d53d5e28c0657720361f6b6514654d"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4296,
+                "start_active": 4444
+              },
+              "denominators": {
+                "five_frame_ticks": 4202,
+                "joint_valid_ticks": 4409,
+                "planned_ticks": 4458
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/2151546f1c0b35e04218a1bb/reference/manifest.json",
+              "reasons": null,
+              "sha256": "47bada147b506c9bdcb203bb80616d9b137783b8e0953413e30fbde01ddcd19a"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 1922,
+                "contact_substeps": 2301,
+                "history_intersect_original_candidates": 1419,
+                "history_rows": 1419,
+                "penetration_substeps": 2301,
+                "physics_substeps": 22753,
+                "qualified_segments": 218,
+                "rows_attempted": 4223
+              },
+              "denominators": {
+                "five_frame_ticks": 4202,
+                "joint_valid_ticks": 4409,
+                "planned_ticks": 4458
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/2151546f1c0b35e04218a1bb/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 2301,
+                "COMMAND_RATE": 73,
+                "COMPLETE": 1922,
+                "INPUT_INVALID": 49,
+                "NOMINAL_UNAVAILABLE": 103,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "65dbb71c5ea88cae949d60e32b58f520e0d6a40df5055185ff04557532b59bde"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1712,
+                "contact_substeps": 14,
+                "history_intersect_original_candidates": 1357,
+                "history_rows": 1357,
+                "penetration_substeps": 14,
+                "physics_substeps": 17209,
+                "qualified_segments": 126,
+                "rows_attempted": 1726
+              },
+              "denominators": {
+                "five_frame_ticks": 4202,
+                "joint_valid_ticks": 4409,
+                "planned_ticks": 4458
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/2151546f1c0b35e04218a1bb/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 14,
+                "COMMAND_RATE": 69,
+                "COMPLETE": 1712,
+                "INPUT_INVALID": 49,
+                "NOMINAL_CLEARANCE": 2501,
+                "NOMINAL_UNAVAILABLE": 103,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "bab3502d0337ea6bd234c3e1644270842d2ed056ac5e88ca5e0a8608cbf1a9d5"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 2501,
+                "UNAVAILABLE": 162,
+                "UNCHANGED": 1795,
+                "original_nominal_rows": 4296,
+                "original_static_penetration_rows": 2501
+              },
+              "denominators": {
+                "five_frame_ticks": 4202,
+                "joint_valid_ticks": 4409,
+                "planned_ticks": 4458
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/2151546f1c0b35e04218a1bb/reference/manifest.json",
+              "reasons": null,
+              "sha256": "4e8883ea92809359d5f7c81b9a7bb00628a50cf1f40a84944e94172f05422389"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/2151546f1c0b35e04218a1bb/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4458,
+          "root": "capture:2151546f1c0b35e04218a1bb",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 112.41544347899617
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3111,
+                "contact_substeps": 0,
+                "history_rows": 3033,
+                "penetration_substeps": 0,
+                "physics_substeps": 31110,
+                "qualified_segments": 21,
+                "rows_attempted": 3111
+              },
+              "denominators": {
+                "five_frame_ticks": 3151,
+                "joint_valid_ticks": 3216,
+                "planned_ticks": 3226
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/2edc372773190c61446b634c/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3111,
+                "INPUT_INVALID": 10,
+                "NOMINAL_CLEARANCE": 35,
+                "NOMINAL_UNAVAILABLE": 18,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "4a41ba1db813a00be4404875d009c856575997856b97bf6aff746ea91229d7c9"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3146,
+                "start_active": 3171
+              },
+              "denominators": {
+                "five_frame_ticks": 3151,
+                "joint_valid_ticks": 3216,
+                "planned_ticks": 3226
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/2edc372773190c61446b634c/reference/manifest.json",
+              "reasons": null,
+              "sha256": "62d5112ac048cfe48ceab76a4458f44f6534fe9b868118e38d5c3fb54aa6c857"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3135,
+                "contact_substeps": 11,
+                "history_intersect_original_candidates": 3048,
+                "history_rows": 3048,
+                "penetration_substeps": 11,
+                "physics_substeps": 31404,
+                "qualified_segments": 29,
+                "rows_attempted": 3146
+              },
+              "denominators": {
+                "five_frame_ticks": 3151,
+                "joint_valid_ticks": 3216,
+                "planned_ticks": 3226
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/2edc372773190c61446b634c/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 11,
+                "COMPLETE": 3135,
+                "INPUT_INVALID": 10,
+                "NOMINAL_UNAVAILABLE": 18,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "f4ee86ef8b428bc6c251bcb66e3d6e7597b692a310af3f492057b39ecba00a3e"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3113,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 3039,
+                "history_rows": 3039,
+                "penetration_substeps": 0,
+                "physics_substeps": 31130,
+                "qualified_segments": 20,
+                "rows_attempted": 3113
+              },
+              "denominators": {
+                "five_frame_ticks": 3151,
+                "joint_valid_ticks": 3216,
+                "planned_ticks": 3226
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/2edc372773190c61446b634c/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3113,
+                "INPUT_INVALID": 10,
+                "NOMINAL_CLEARANCE": 33,
+                "NOMINAL_UNAVAILABLE": 18,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "df535821d841ee0debf06d0ed8d29ea5b3e045ffa49eae3dd58cbdbf3e64e2fb"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 33,
+                "UNAVAILABLE": 80,
+                "UNCHANGED": 3113,
+                "original_nominal_rows": 3146,
+                "original_static_penetration_rows": 33
+              },
+              "denominators": {
+                "five_frame_ticks": 3151,
+                "joint_valid_ticks": 3216,
+                "planned_ticks": 3226
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/2edc372773190c61446b634c/reference/manifest.json",
+              "reasons": null,
+              "sha256": "756c4dad068ed7dfc21696abc6af83cf5f8d7f37dac20d44b1a07ad1960106b8"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/2edc372773190c61446b634c/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 9,
+          "planned_ticks": 3226,
+          "root": "capture:2edc372773190c61446b634c",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 62.085072967020096
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 4512,
+                "contact_substeps": 0,
+                "history_rows": 4262,
+                "penetration_substeps": 0,
+                "physics_substeps": 45120,
+                "qualified_segments": 70,
+                "rows_attempted": 4512
+              },
+              "denominators": {
+                "five_frame_ticks": 4378,
+                "joint_valid_ticks": 4610,
+                "planned_ticks": 4734
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/3118754b1d9742a2718048e2/physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4512,
+                "INPUT_INVALID": 124,
+                "NOMINAL_UNAVAILABLE": 86,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "51537c3875ac80f4a9974dab16593451a276f990bacc274e5cff6cf01d186ce3"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4514,
+                "start_active": 4721
+              },
+              "denominators": {
+                "five_frame_ticks": 4378,
+                "joint_valid_ticks": 4610,
+                "planned_ticks": 4734
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/3118754b1d9742a2718048e2/reference/manifest.json",
+              "reasons": null,
+              "sha256": "870262ebe141fa1189865b620af14ae5c8e5d2e686bafba3c6f17656ec2a2f1b"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 4512,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 4262,
+                "history_rows": 4262,
+                "penetration_substeps": 0,
+                "physics_substeps": 45120,
+                "qualified_segments": 70,
+                "rows_attempted": 4512
+              },
+              "denominators": {
+                "five_frame_ticks": 4378,
+                "joint_valid_ticks": 4610,
+                "planned_ticks": 4734
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/3118754b1d9742a2718048e2/physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4512,
+                "INPUT_INVALID": 124,
+                "NOMINAL_UNAVAILABLE": 86,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "0302f273dd46ba573566c8a191fd8b20a8bf61191afafc3bf2b0fc5c7674e456"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 4512,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 4262,
+                "history_rows": 4262,
+                "penetration_substeps": 0,
+                "physics_substeps": 45120,
+                "qualified_segments": 70,
+                "rows_attempted": 4512
+              },
+              "denominators": {
+                "five_frame_ticks": 4378,
+                "joint_valid_ticks": 4610,
+                "planned_ticks": 4734
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/3118754b1d9742a2718048e2/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4512,
+                "INPUT_INVALID": 124,
+                "NOMINAL_UNAVAILABLE": 86,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "596551dc0209b2351e85ead22bbda3c0fe6ca1caf862284caa007a3a6cbad6cc"
+            },
+            "reference": {
+              "counts": {
+                "UNAVAILABLE": 220,
+                "UNCHANGED": 4514,
+                "original_nominal_rows": 4514
+              },
+              "denominators": {
+                "five_frame_ticks": 4378,
+                "joint_valid_ticks": 4610,
+                "planned_ticks": 4734
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/3118754b1d9742a2718048e2/reference/manifest.json",
+              "reasons": null,
+              "sha256": "7f57bfb6cd08e6ad2c25a7c1d778a1fd740c3855d0cddb306083f2a475a1b92b"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/3118754b1d9742a2718048e2/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4734,
+          "root": "capture:3118754b1d9742a2718048e2",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 99.94084660700173
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1437,
+                "contact_substeps": 0,
+                "history_rows": 1281,
+                "penetration_substeps": 0,
+                "physics_substeps": 14471,
+                "qualified_segments": 49,
+                "rows_attempted": 1454
+              },
+              "denominators": {
+                "five_frame_ticks": 3654,
+                "joint_valid_ticks": 3785,
+                "planned_ticks": 3820
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/378ae16c5078ff3880ede8d9/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 17,
+                "COMMAND_RATE": 10,
+                "COMPLETE": 1437,
+                "INPUT_INVALID": 35,
+                "NOMINAL_CLEARANCE": 2281,
+                "START_UNAVAILABLE": 40
+              },
+              "sha256": "703cbde1ee6da968019d129cbe41c2d0aefe56ad8f841aa6c568010ac1ce8c7c"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3745,
+                "start_active": 3777
+              },
+              "denominators": {
+                "five_frame_ticks": 3654,
+                "joint_valid_ticks": 3785,
+                "planned_ticks": 3820
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/378ae16c5078ff3880ede8d9/reference/manifest.json",
+              "reasons": null,
+              "sha256": "d4f8bbcecdeed55727e10798fa05d3ff66b157757f496a67d8f60e7cb158e730"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 2275,
+                "contact_substeps": 1451,
+                "history_intersect_original_candidates": 1742,
+                "history_rows": 1742,
+                "penetration_substeps": 1451,
+                "physics_substeps": 26788,
+                "qualified_segments": 299,
+                "rows_attempted": 3726
+              },
+              "denominators": {
+                "five_frame_ticks": 3654,
+                "joint_valid_ticks": 3785,
+                "planned_ticks": 3820
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/378ae16c5078ff3880ede8d9/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 1451,
+                "COMMAND_RATE": 19,
+                "COMPLETE": 2275,
+                "INPUT_INVALID": 35,
+                "START_UNAVAILABLE": 40
+              },
+              "sha256": "f7a72e986af67b9cfd0bf8f12e616db750caabf56b1d1b0accdf50f059b961a6"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1583,
+                "contact_substeps": 8,
+                "history_intersect_original_candidates": 1442,
+                "history_rows": 1442,
+                "penetration_substeps": 8,
+                "physics_substeps": 15882,
+                "qualified_segments": 43,
+                "rows_attempted": 1591
+              },
+              "denominators": {
+                "five_frame_ticks": 3654,
+                "joint_valid_ticks": 3785,
+                "planned_ticks": 3820
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/378ae16c5078ff3880ede8d9/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 8,
+                "COMMAND_RATE": 12,
+                "COMPLETE": 1583,
+                "INPUT_INVALID": 35,
+                "NOMINAL_CLEARANCE": 2142,
+                "START_UNAVAILABLE": 40
+              },
+              "sha256": "398a428d095240b5ab5b3e0eee303c8bccd112afae20ff44af7297b0b0b4bc32"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 2142,
+                "UNAVAILABLE": 75,
+                "UNCHANGED": 1603,
+                "original_nominal_rows": 3745,
+                "original_static_penetration_rows": 2142
+              },
+              "denominators": {
+                "five_frame_ticks": 3654,
+                "joint_valid_ticks": 3785,
+                "planned_ticks": 3820
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/378ae16c5078ff3880ede8d9/reference/manifest.json",
+              "reasons": null,
+              "sha256": "5dec8c695fa9e8413235967867856e77280fed0aff9f2935e6d957c8ef8ba19c"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/378ae16c5078ff3880ede8d9/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3820,
+          "root": "capture:378ae16c5078ff3880ede8d9",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 68.22806283200043
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 867,
+                "contact_substeps": 0,
+                "history_rows": 768,
+                "penetration_substeps": 0,
+                "physics_substeps": 8678,
+                "qualified_segments": 37,
+                "rows_attempted": 868
+              },
+              "denominators": {
+                "five_frame_ticks": 2255,
+                "joint_valid_ticks": 2287,
+                "planned_ticks": 2294
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/406fe87c6799120301158f3a/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 1,
+                "COMMAND_RATE": 19,
+                "COMPLETE": 867,
+                "INPUT_INVALID": 7,
+                "NOMINAL_CLEARANCE": 82,
+                "NOMINAL_UNAVAILABLE": 1308,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "d8505a97014054701f0947a55a1195c70ce9fbefa3c3a4675f556b066facd3ae"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 969,
+                "start_active": 2280
+              },
+              "denominators": {
+                "five_frame_ticks": 2255,
+                "joint_valid_ticks": 2287,
+                "planned_ticks": 2294
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/406fe87c6799120301158f3a/reference/manifest.json",
+              "reasons": null,
+              "sha256": "d6f4029fc858ebe85566cb39f9d1d595fe0f6fac502e52cccb6093c6f6d75f14"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 919,
+                "contact_substeps": 28,
+                "history_intersect_original_candidates": 817,
+                "history_rows": 817,
+                "penetration_substeps": 28,
+                "physics_substeps": 9251,
+                "qualified_segments": 40,
+                "rows_attempted": 947
+              },
+              "denominators": {
+                "five_frame_ticks": 2255,
+                "joint_valid_ticks": 2287,
+                "planned_ticks": 2294
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/406fe87c6799120301158f3a/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 28,
+                "COMMAND_RATE": 22,
+                "COMPLETE": 919,
+                "INPUT_INVALID": 7,
+                "NOMINAL_UNAVAILABLE": 1308,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "b25c23707387fa5b614df5c41efde0624b72e4f40483c491bd7176ef1372abe2"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 895,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 800,
+                "history_rows": 800,
+                "penetration_substeps": 0,
+                "physics_substeps": 8950,
+                "qualified_segments": 36,
+                "rows_attempted": 895
+              },
+              "denominators": {
+                "five_frame_ticks": 2255,
+                "joint_valid_ticks": 2287,
+                "planned_ticks": 2294
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/406fe87c6799120301158f3a/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 19,
+                "COMPLETE": 895,
+                "INPUT_INVALID": 7,
+                "NOMINAL_CLEARANCE": 55,
+                "NOMINAL_UNAVAILABLE": 1308,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "5ad7fb6f8664f0a8a88ba556fbe86c05c7b3a92f6aae7fdc9ee87c2a0587c52d"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 55,
+                "UNAVAILABLE": 1325,
+                "UNCHANGED": 914,
+                "original_nominal_rows": 969,
+                "original_static_penetration_rows": 55
+              },
+              "denominators": {
+                "five_frame_ticks": 2255,
+                "joint_valid_ticks": 2287,
+                "planned_ticks": 2294
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/406fe87c6799120301158f3a/reference/manifest.json",
+              "reasons": null,
+              "sha256": "973d39a38c8c9d7e08dea88fb0307bad3e4a7054fb2a07b920733e4d74478983"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/406fe87c6799120301158f3a/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 6,
+          "planned_ticks": 2294,
+          "root": "capture:406fe87c6799120301158f3a",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 18.219599856005516
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1349,
+                "contact_substeps": 0,
+                "history_rows": 828,
+                "penetration_substeps": 0,
+                "physics_substeps": 13823,
+                "qualified_segments": 245,
+                "rows_attempted": 1403
+              },
+              "denominators": {
+                "five_frame_ticks": 3257,
+                "joint_valid_ticks": 3319,
+                "planned_ticks": 3329
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/5460d9dca502d3924632a907/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 43,
+                "ACTUAL_LIMIT": 11,
+                "COMMAND_RATE": 167,
+                "COMPLETE": 1349,
+                "INPUT_INVALID": 10,
+                "NOMINAL_CLEARANCE": 1323,
+                "NOMINAL_UNAVAILABLE": 388,
+                "START_UNAVAILABLE": 38
+              },
+              "sha256": "f5c3416c027b78be7509fa32d847b0f5de5ea0e763121a677594927d464cc853"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 2893,
+                "start_active": 3288
+              },
+              "denominators": {
+                "five_frame_ticks": 3257,
+                "joint_valid_ticks": 3319,
+                "planned_ticks": 3329
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/5460d9dca502d3924632a907/reference/manifest.json",
+              "reasons": null,
+              "sha256": "a2eaaedf6a76fd7bdb0b8cde1999787f80f3a68bedefa1de7a65d36315f94b4b"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 1557,
+                "contact_substeps": 1142,
+                "history_intersect_original_candidates": 945,
+                "history_rows": 945,
+                "penetration_substeps": 1142,
+                "physics_substeps": 17394,
+                "qualified_segments": 288,
+                "rows_attempted": 2710
+              },
+              "denominators": {
+                "five_frame_ticks": 3257,
+                "joint_valid_ticks": 3319,
+                "planned_ticks": 3329
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/5460d9dca502d3924632a907/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 1142,
+                "ACTUAL_LIMIT": 11,
+                "COMMAND_RATE": 183,
+                "COMPLETE": 1557,
+                "INPUT_INVALID": 10,
+                "NOMINAL_UNAVAILABLE": 388,
+                "START_UNAVAILABLE": 38
+              },
+              "sha256": "3e7c8757c386fe6b617c50d20fff033c45141823ce8c96de2668f302cfd5e7cb"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1451,
+                "contact_substeps": 37,
+                "history_intersect_original_candidates": 901,
+                "history_rows": 901,
+                "penetration_substeps": 37,
+                "physics_substeps": 14786,
+                "qualified_segments": 249,
+                "rows_attempted": 1499
+              },
+              "denominators": {
+                "five_frame_ticks": 3257,
+                "joint_valid_ticks": 3319,
+                "planned_ticks": 3329
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/5460d9dca502d3924632a907/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 37,
+                "ACTUAL_LIMIT": 11,
+                "COMMAND_RATE": 171,
+                "COMPLETE": 1451,
+                "INPUT_INVALID": 10,
+                "NOMINAL_CLEARANCE": 1223,
+                "NOMINAL_UNAVAILABLE": 388,
+                "START_UNAVAILABLE": 38
+              },
+              "sha256": "353cee32640807c917f0d697ea154156098d6817c8fb74ea887dc11623b4b67f"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1223,
+                "UNAVAILABLE": 436,
+                "UNCHANGED": 1670,
+                "original_nominal_rows": 2893,
+                "original_static_penetration_rows": 1223
+              },
+              "denominators": {
+                "five_frame_ticks": 3257,
+                "joint_valid_ticks": 3319,
+                "planned_ticks": 3329
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/5460d9dca502d3924632a907/reference/manifest.json",
+              "reasons": null,
+              "sha256": "bee5f03c271cbac97a580b82062c83fc98bdfee324e08b57a8f41dee014efbfd"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/5460d9dca502d3924632a907/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 9,
+          "planned_ticks": 3329,
+          "root": "capture:5460d9dca502d3924632a907",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 84.99678490901715
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1492,
+                "contact_substeps": 0,
+                "history_rows": 865,
+                "penetration_substeps": 0,
+                "physics_substeps": 15947,
+                "qualified_segments": 324,
+                "rows_attempted": 2050
+              },
+              "denominators": {
+                "five_frame_ticks": 3561,
+                "joint_valid_ticks": 3683,
+                "planned_ticks": 3708
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/54911698b12e5b40cd8bfe65/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 13,
+                "ACTUAL_LIMIT": 545,
+                "COMMAND_RATE": 255,
+                "COMPLETE": 1492,
+                "INPUT_INVALID": 25,
+                "NOMINAL_CLEARANCE": 1249,
+                "NOMINAL_UNAVAILABLE": 49,
+                "START_UNAVAILABLE": 80
+              },
+              "sha256": "475f40b3361e0493a8b35126ab3392a04e881fad2ccd2e6a92ccec1945bf75d3"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3554,
+                "start_active": 3622
+              },
+              "denominators": {
+                "five_frame_ticks": 3561,
+                "joint_valid_ticks": 3683,
+                "planned_ticks": 3708
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/54911698b12e5b40cd8bfe65/reference/manifest.json",
+              "reasons": null,
+              "sha256": "789a52093524286217b752a315f609e100c0b56a4f51231e90849e853280f8ed"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 1766,
+                "contact_substeps": 839,
+                "history_intersect_original_candidates": 960,
+                "history_rows": 960,
+                "penetration_substeps": 839,
+                "physics_substeps": 20323,
+                "qualified_segments": 420,
+                "rows_attempted": 3195
+              },
+              "denominators": {
+                "five_frame_ticks": 3561,
+                "joint_valid_ticks": 3683,
+                "planned_ticks": 3708
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/54911698b12e5b40cd8bfe65/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 839,
+                "ACTUAL_LIMIT": 590,
+                "COMMAND_RATE": 297,
+                "COMPLETE": 1766,
+                "HAND_PROJECTION_UNRESOLVED": 62,
+                "INPUT_INVALID": 25,
+                "NOMINAL_UNAVAILABLE": 49,
+                "START_UNAVAILABLE": 80
+              },
+              "sha256": "e033a5aa3d268f728f3642a34513edfb0efdb52c015b26169d649eb2dafd60c2"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1544,
+                "contact_substeps": 46,
+                "history_intersect_original_candidates": 897,
+                "history_rows": 897,
+                "penetration_substeps": 46,
+                "physics_substeps": 16701,
+                "qualified_segments": 343,
+                "rows_attempted": 2164
+              },
+              "denominators": {
+                "five_frame_ticks": 3561,
+                "joint_valid_ticks": 3683,
+                "planned_ticks": 3708
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/54911698b12e5b40cd8bfe65/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 46,
+                "ACTUAL_LIMIT": 574,
+                "COMMAND_RATE": 269,
+                "COMPLETE": 1544,
+                "INPUT_INVALID": 25,
+                "NOMINAL_CLEARANCE": 1121,
+                "NOMINAL_UNAVAILABLE": 49,
+                "START_UNAVAILABLE": 80
+              },
+              "sha256": "06b7752c89a22f8d7b8bd469d9a7fb60217eb3d40608ee3f068d63418568d54c"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1059,
+                "UNAVAILABLE": 154,
+                "UNCHANGED": 2433,
+                "UNRESOLVED": 62,
+                "original_nominal_rows": 3554,
+                "original_static_penetration_rows": 1121
+              },
+              "denominators": {
+                "five_frame_ticks": 3561,
+                "joint_valid_ticks": 3683,
+                "planned_ticks": 3708
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/54911698b12e5b40cd8bfe65/reference/manifest.json",
+              "reasons": null,
+              "sha256": "709bf357c753210f4e9b8198f4414b294ceba54a3f221e5668e49a77d4fe4e44"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/54911698b12e5b40cd8bfe65/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3708,
+          "root": "capture:54911698b12e5b40cd8bfe65",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 89.21942899300484
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 413,
+                "contact_substeps": 0,
+                "history_rows": 325,
+                "penetration_substeps": 0,
+                "physics_substeps": 4627,
+                "qualified_segments": 42,
+                "rows_attempted": 820
+              },
+              "denominators": {
+                "five_frame_ticks": 2765,
+                "joint_valid_ticks": 2809,
+                "planned_ticks": 2821
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/57223e1ea4fd73f5aa16c512/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 2,
+                "ACTUAL_LIMIT": 405,
+                "COMMAND_RATE": 24,
+                "COMPLETE": 413,
+                "INPUT_INVALID": 12,
+                "NOMINAL_CLEARANCE": 217,
+                "NOMINAL_UNAVAILABLE": 1673,
+                "START_UNAVAILABLE": 75
+              },
+              "sha256": "012f1120d5ed9337eddf274dfa2abe858e46a964bc1893dd64e1565536c2865b"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 1061,
+                "start_active": 2742
+              },
+              "denominators": {
+                "five_frame_ticks": 2765,
+                "joint_valid_ticks": 2809,
+                "planned_ticks": 2821
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/57223e1ea4fd73f5aa16c512/reference/manifest.json",
+              "reasons": null,
+              "sha256": "6b7327dd8fa7f8d8c54df0cbbd9c0e1ba2f0e058c4bd67a6aa358a5a226c3e85"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 426,
+                "contact_substeps": 184,
+                "history_intersect_original_candidates": 326,
+                "history_rows": 326,
+                "penetration_substeps": 184,
+                "physics_substeps": 4988,
+                "qualified_segments": 49,
+                "rows_attempted": 1037
+              },
+              "denominators": {
+                "five_frame_ticks": 2765,
+                "joint_valid_ticks": 2809,
+                "planned_ticks": 2821
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/57223e1ea4fd73f5aa16c512/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 184,
+                "ACTUAL_LIMIT": 427,
+                "COMMAND_RATE": 24,
+                "COMPLETE": 426,
+                "INPUT_INVALID": 12,
+                "NOMINAL_UNAVAILABLE": 1673,
+                "START_UNAVAILABLE": 75
+              },
+              "sha256": "b9e0539bd20e8340391c0bee34a1b3fc285aaf3b4496d90c861c40047a205ace"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 426,
+                "contact_substeps": 5,
+                "history_intersect_original_candidates": 326,
+                "history_rows": 326,
+                "penetration_substeps": 5,
+                "physics_substeps": 4809,
+                "qualified_segments": 49,
+                "rows_attempted": 858
+              },
+              "denominators": {
+                "five_frame_ticks": 2765,
+                "joint_valid_ticks": 2809,
+                "planned_ticks": 2821
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/57223e1ea4fd73f5aa16c512/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 5,
+                "ACTUAL_LIMIT": 427,
+                "COMMAND_RATE": 24,
+                "COMPLETE": 426,
+                "INPUT_INVALID": 12,
+                "NOMINAL_CLEARANCE": 179,
+                "NOMINAL_UNAVAILABLE": 1673,
+                "START_UNAVAILABLE": 75
+              },
+              "sha256": "dd523da5f1544802c9e7eaff7c0718bf322cd72c5b92edde5dc569cffcc0103f"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 179,
+                "UNAVAILABLE": 1760,
+                "UNCHANGED": 882,
+                "original_nominal_rows": 1061,
+                "original_static_penetration_rows": 179
+              },
+              "denominators": {
+                "five_frame_ticks": 2765,
+                "joint_valid_ticks": 2809,
+                "planned_ticks": 2821
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/57223e1ea4fd73f5aa16c512/reference/manifest.json",
+              "reasons": null,
+              "sha256": "5e922bc0e13c0ceace62354ba097c1d7f28688419f2cd59adb3ff5ee716e080d"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/57223e1ea4fd73f5aa16c512/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 8,
+          "planned_ticks": 2821,
+          "root": "capture:57223e1ea4fd73f5aa16c512",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 11.226633957994636
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 139,
+                "contact_substeps": 0,
+                "history_rows": 120,
+                "penetration_substeps": 0,
+                "physics_substeps": 1390,
+                "qualified_segments": 8,
+                "rows_attempted": 139
+              },
+              "denominators": {
+                "five_frame_ticks": 2554,
+                "joint_valid_ticks": 2595,
+                "planned_ticks": 2604
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6154b09c32ffe84771d612f1/physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 4,
+                "COMPLETE": 139,
+                "INPUT_INVALID": 9,
+                "NOMINAL_UNAVAILABLE": 2425,
+                "START_UNAVAILABLE": 27
+              },
+              "sha256": "26b20dcc1f938ad4d8b0e29b99a43b494e011232bb2376bb39e525dfd91a21bc"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 143,
+                "start_active": 2574
+              },
+              "denominators": {
+                "five_frame_ticks": 2554,
+                "joint_valid_ticks": 2595,
+                "planned_ticks": 2604
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6154b09c32ffe84771d612f1/reference/manifest.json",
+              "reasons": null,
+              "sha256": "201a77a4fd411a4541910fefe9242762ce2dfd8dc8be51a0a0d989abbb7dce99"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 139,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 120,
+                "history_rows": 120,
+                "penetration_substeps": 0,
+                "physics_substeps": 1390,
+                "qualified_segments": 8,
+                "rows_attempted": 139
+              },
+              "denominators": {
+                "five_frame_ticks": 2554,
+                "joint_valid_ticks": 2595,
+                "planned_ticks": 2604
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6154b09c32ffe84771d612f1/physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 4,
+                "COMPLETE": 139,
+                "INPUT_INVALID": 9,
+                "NOMINAL_UNAVAILABLE": 2425,
+                "START_UNAVAILABLE": 27
+              },
+              "sha256": "155c26ccf08435f261794b825fcda9cb665417847f05ea0db74ba179b0172f7b"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 139,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 120,
+                "history_rows": 120,
+                "penetration_substeps": 0,
+                "physics_substeps": 1390,
+                "qualified_segments": 8,
+                "rows_attempted": 139
+              },
+              "denominators": {
+                "five_frame_ticks": 2554,
+                "joint_valid_ticks": 2595,
+                "planned_ticks": 2604
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6154b09c32ffe84771d612f1/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMMAND_RATE": 4,
+                "COMPLETE": 139,
+                "INPUT_INVALID": 9,
+                "NOMINAL_UNAVAILABLE": 2425,
+                "START_UNAVAILABLE": 27
+              },
+              "sha256": "cef2545578c3d15515b1f7c308f1bb8a31bea7942e79f216ee9725bed16c26aa"
+            },
+            "reference": {
+              "counts": {
+                "UNAVAILABLE": 2461,
+                "UNCHANGED": 143,
+                "original_nominal_rows": 143
+              },
+              "denominators": {
+                "five_frame_ticks": 2554,
+                "joint_valid_ticks": 2595,
+                "planned_ticks": 2604
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6154b09c32ffe84771d612f1/reference/manifest.json",
+              "reasons": null,
+              "sha256": "07932d7b42fffddb6ab094cd4917d033e94796a05c36674030252b25792fd7a7"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6154b09c32ffe84771d612f1/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 7,
+          "planned_ticks": 2604,
+          "root": "capture:6154b09c32ffe84771d612f1",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 2.9164751839998644
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3512,
+                "contact_substeps": 0,
+                "history_rows": 3350,
+                "penetration_substeps": 0,
+                "physics_substeps": 35177,
+                "qualified_segments": 46,
+                "rows_attempted": 3521
+              },
+              "denominators": {
+                "five_frame_ticks": 3596,
+                "joint_valid_ticks": 3747,
+                "planned_ticks": 3850
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6b3b94ebe706970ec08979e9/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 9,
+                "COMPLETE": 3512,
+                "INPUT_INVALID": 103,
+                "NOMINAL_CLEARANCE": 137,
+                "NOMINAL_UNAVAILABLE": 3,
+                "START_UNAVAILABLE": 86
+              },
+              "sha256": "faaef6cfe9da31e054decf01062f584ab0314ad80786e49bad06c76e60a0f316"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3658,
+                "start_active": 3759
+              },
+              "denominators": {
+                "five_frame_ticks": 3596,
+                "joint_valid_ticks": 3747,
+                "planned_ticks": 3850
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6b3b94ebe706970ec08979e9/reference/manifest.json",
+              "reasons": null,
+              "sha256": "56b23fbcae2b8a14c2c9fc61406e656b53f4bc73b359988f8d65415d16ee9a86"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3563,
+                "contact_substeps": 95,
+                "history_intersect_original_candidates": 3406,
+                "history_rows": 3406,
+                "penetration_substeps": 95,
+                "physics_substeps": 35774,
+                "qualified_segments": 45,
+                "rows_attempted": 3658
+              },
+              "denominators": {
+                "five_frame_ticks": 3596,
+                "joint_valid_ticks": 3747,
+                "planned_ticks": 3850
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6b3b94ebe706970ec08979e9/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 95,
+                "COMPLETE": 3563,
+                "INPUT_INVALID": 103,
+                "NOMINAL_UNAVAILABLE": 3,
+                "START_UNAVAILABLE": 86
+              },
+              "sha256": "d8015afd4030621f8e06976ecf9c5fd919f43c2151f6703ad47aa6fb340148dd"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3551,
+                "contact_substeps": 8,
+                "history_intersect_original_candidates": 3394,
+                "history_rows": 3394,
+                "penetration_substeps": 8,
+                "physics_substeps": 35557,
+                "qualified_segments": 45,
+                "rows_attempted": 3559
+              },
+              "denominators": {
+                "five_frame_ticks": 3596,
+                "joint_valid_ticks": 3747,
+                "planned_ticks": 3850
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6b3b94ebe706970ec08979e9/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 8,
+                "COMPLETE": 3551,
+                "INPUT_INVALID": 103,
+                "NOMINAL_CLEARANCE": 99,
+                "NOMINAL_UNAVAILABLE": 3,
+                "START_UNAVAILABLE": 86
+              },
+              "sha256": "5a7c326b7b6f28df5838029f157cca3f8afd362730afe9086d038eff7231ffdf"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 99,
+                "UNAVAILABLE": 192,
+                "UNCHANGED": 3559,
+                "original_nominal_rows": 3658,
+                "original_static_penetration_rows": 99
+              },
+              "denominators": {
+                "five_frame_ticks": 3596,
+                "joint_valid_ticks": 3747,
+                "planned_ticks": 3850
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6b3b94ebe706970ec08979e9/reference/manifest.json",
+              "reasons": null,
+              "sha256": "3a2873a5b7889c743497a19ef0ea37fdc59f2db7358322052bb3c3761863bc99"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6b3b94ebe706970ec08979e9/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3850,
+          "root": "capture:6b3b94ebe706970ec08979e9",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 65.43427834301838
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3123,
+                "contact_substeps": 0,
+                "history_rows": 2925,
+                "penetration_substeps": 0,
+                "physics_substeps": 31230,
+                "qualified_segments": 52,
+                "rows_attempted": 3123
+              },
+              "denominators": {
+                "five_frame_ticks": 3623,
+                "joint_valid_ticks": 3771,
+                "planned_ticks": 3846
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6fb07249fb5b858f8269a562/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3123,
+                "INPUT_INVALID": 75,
+                "NOMINAL_CLEARANCE": 12,
+                "NOMINAL_UNAVAILABLE": 625,
+                "START_UNAVAILABLE": 11
+              },
+              "sha256": "0956e2572d98e4157b38153653225a954a9d366a919d91f6848daaef66d2ddc0"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3135,
+                "start_active": 3832
+              },
+              "denominators": {
+                "five_frame_ticks": 3623,
+                "joint_valid_ticks": 3771,
+                "planned_ticks": 3846
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6fb07249fb5b858f8269a562/reference/manifest.json",
+              "reasons": null,
+              "sha256": "bf4f26c318a33c76653f21e8a4c2dc104fc32e694000677953db03d6996b8d53"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3135,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 2937,
+                "history_rows": 2937,
+                "penetration_substeps": 0,
+                "physics_substeps": 31350,
+                "qualified_segments": 52,
+                "rows_attempted": 3135
+              },
+              "denominators": {
+                "five_frame_ticks": 3623,
+                "joint_valid_ticks": 3771,
+                "planned_ticks": 3846
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6fb07249fb5b858f8269a562/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3135,
+                "INPUT_INVALID": 75,
+                "NOMINAL_UNAVAILABLE": 625,
+                "START_UNAVAILABLE": 11
+              },
+              "sha256": "6a9a74b892c20a2c5b1ae3126ebe764096f5be06e9a26769fa94ba378dc2818c"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3135,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 2937,
+                "history_rows": 2937,
+                "penetration_substeps": 0,
+                "physics_substeps": 31350,
+                "qualified_segments": 52,
+                "rows_attempted": 3135
+              },
+              "denominators": {
+                "five_frame_ticks": 3623,
+                "joint_valid_ticks": 3771,
+                "planned_ticks": 3846
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6fb07249fb5b858f8269a562/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3135,
+                "INPUT_INVALID": 75,
+                "NOMINAL_UNAVAILABLE": 625,
+                "START_UNAVAILABLE": 11
+              },
+              "sha256": "61a219fbf9d0b95533a70981643eefe8e0fb87d83fe36905f457ff36dffd078b"
+            },
+            "reference": {
+              "counts": {
+                "UNAVAILABLE": 711,
+                "UNCHANGED": 3135,
+                "original_nominal_rows": 3135
+              },
+              "denominators": {
+                "five_frame_ticks": 3623,
+                "joint_valid_ticks": 3771,
+                "planned_ticks": 3846
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/6fb07249fb5b858f8269a562/reference/manifest.json",
+              "reasons": null,
+              "sha256": "7dc4505c55b064799ce3dbb7fa961757f254b72b718b7ecf129315479df01309"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/6fb07249fb5b858f8269a562/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3846,
+          "root": "capture:6fb07249fb5b858f8269a562",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 64.18363149501965
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 756,
+                "contact_substeps": 0,
+                "history_rows": 644,
+                "penetration_substeps": 0,
+                "physics_substeps": 7634,
+                "qualified_segments": 46,
+                "rows_attempted": 768
+              },
+              "denominators": {
+                "five_frame_ticks": 2631,
+                "joint_valid_ticks": 2727,
+                "planned_ticks": 2749
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/7df0193e6cf8cf09cd304b77/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 11,
+                "ACTUAL_LIMIT": 1,
+                "COMMAND_RATE": 21,
+                "COMPLETE": 756,
+                "INPUT_INVALID": 22,
+                "NOMINAL_CLEARANCE": 644,
+                "NOMINAL_UNAVAILABLE": 1233,
+                "START_UNAVAILABLE": 61
+              },
+              "sha256": "3f81866d591f5f4ed8c3a9e41ef8d49744514010109d3bf861ec4ac2f2a4fd25"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 1433,
+                "start_active": 2685
+              },
+              "denominators": {
+                "five_frame_ticks": 2631,
+                "joint_valid_ticks": 2727,
+                "planned_ticks": 2749
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/7df0193e6cf8cf09cd304b77/reference/manifest.json",
+              "reasons": null,
+              "sha256": "c4bac6fc93f6a8723a91b4ae34cf49cae3ee07cbdc16a0c4c1ea4eabe599c129"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 914,
+                "contact_substeps": 493,
+                "history_intersect_original_candidates": 718,
+                "history_rows": 718,
+                "penetration_substeps": 493,
+                "physics_substeps": 10140,
+                "qualified_segments": 104,
+                "rows_attempted": 1408
+              },
+              "denominators": {
+                "five_frame_ticks": 2631,
+                "joint_valid_ticks": 2727,
+                "planned_ticks": 2749
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/7df0193e6cf8cf09cd304b77/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 493,
+                "ACTUAL_LIMIT": 1,
+                "COMMAND_RATE": 25,
+                "COMPLETE": 914,
+                "INPUT_INVALID": 22,
+                "NOMINAL_UNAVAILABLE": 1233,
+                "START_UNAVAILABLE": 61
+              },
+              "sha256": "034d6587fdbc8176ca753e3bd67bb60eb92a39a81c80fdb009f22c945d05cd16"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 818,
+                "contact_substeps": 8,
+                "history_intersect_original_candidates": 694,
+                "history_rows": 694,
+                "penetration_substeps": 8,
+                "physics_substeps": 8234,
+                "qualified_segments": 47,
+                "rows_attempted": 827
+              },
+              "denominators": {
+                "five_frame_ticks": 2631,
+                "joint_valid_ticks": 2727,
+                "planned_ticks": 2749
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/7df0193e6cf8cf09cd304b77/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 8,
+                "ACTUAL_LIMIT": 1,
+                "COMMAND_RATE": 21,
+                "COMPLETE": 818,
+                "INPUT_INVALID": 22,
+                "NOMINAL_CLEARANCE": 585,
+                "NOMINAL_UNAVAILABLE": 1233,
+                "START_UNAVAILABLE": 61
+              },
+              "sha256": "b533cc8a5807666701ed51fc5e2262f183fb3b89e827b7d1bd279eeb9d83105e"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 585,
+                "UNAVAILABLE": 1316,
+                "UNCHANGED": 848,
+                "original_nominal_rows": 1433,
+                "original_static_penetration_rows": 585
+              },
+              "denominators": {
+                "five_frame_ticks": 2631,
+                "joint_valid_ticks": 2727,
+                "planned_ticks": 2749
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/7df0193e6cf8cf09cd304b77/reference/manifest.json",
+              "reasons": null,
+              "sha256": "12432859af67eb858248202ceaaa641f3e2357d78ddc1aad33c75c82d96bfe29"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/7df0193e6cf8cf09cd304b77/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 7,
+          "planned_ticks": 2749,
+          "root": "capture:7df0193e6cf8cf09cd304b77",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 22.576210872008232
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2576,
+                "contact_substeps": 0,
+                "history_rows": 2376,
+                "penetration_substeps": 0,
+                "physics_substeps": 26007,
+                "qualified_segments": 85,
+                "rows_attempted": 2622
+              },
+              "denominators": {
+                "five_frame_ticks": 4517,
+                "joint_valid_ticks": 4595,
+                "planned_ticks": 4612
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/84d149ff204d06f24ac72ebc/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 46,
+                "COMMAND_RATE": 11,
+                "COMPLETE": 2576,
+                "INPUT_INVALID": 17,
+                "NOMINAL_CLEARANCE": 1799,
+                "NOMINAL_UNAVAILABLE": 153,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "6be8b497458e33a4246070c9a6974bcbaf77900e24a6954cc406b09de219713f"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4432,
+                "start_active": 4599
+              },
+              "denominators": {
+                "five_frame_ticks": 4517,
+                "joint_valid_ticks": 4595,
+                "planned_ticks": 4612
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/84d149ff204d06f24ac72ebc/reference/manifest.json",
+              "reasons": null,
+              "sha256": "905d587b81bba9694ea9fad96a0411bb8e6983a0ad680e8f7412c4054c19be80"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3052,
+                "contact_substeps": 1369,
+                "history_intersect_original_candidates": 2655,
+                "history_rows": 2659,
+                "penetration_substeps": 1369,
+                "physics_substeps": 32671,
+                "qualified_segments": 180,
+                "rows_attempted": 4421
+              },
+              "denominators": {
+                "five_frame_ticks": 4517,
+                "joint_valid_ticks": 4595,
+                "planned_ticks": 4612
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/84d149ff204d06f24ac72ebc/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 1369,
+                "COMMAND_RATE": 11,
+                "COMPLETE": 3052,
+                "INPUT_INVALID": 17,
+                "NOMINAL_UNAVAILABLE": 153,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "1f2b390f989242e14d0cdbdbd39a1629ed01fc2c06528ad5e04ea9df82027749"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 2697,
+                "contact_substeps": 20,
+                "history_intersect_original_candidates": 2485,
+                "history_rows": 2489,
+                "penetration_substeps": 20,
+                "physics_substeps": 27099,
+                "qualified_segments": 66,
+                "rows_attempted": 2717
+              },
+              "denominators": {
+                "five_frame_ticks": 4517,
+                "joint_valid_ticks": 4595,
+                "planned_ticks": 4612
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/84d149ff204d06f24ac72ebc/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 20,
+                "COMMAND_RATE": 11,
+                "COMPLETE": 2697,
+                "INPUT_INVALID": 17,
+                "NOMINAL_CLEARANCE": 1704,
+                "NOMINAL_UNAVAILABLE": 153,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "820723569b4d76e203908c3a903ab14357960f5962b6b14f947a7c259da5883b"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1704,
+                "UNAVAILABLE": 180,
+                "UNCHANGED": 2728,
+                "original_nominal_rows": 4432,
+                "original_static_penetration_rows": 1704
+              },
+              "denominators": {
+                "five_frame_ticks": 4517,
+                "joint_valid_ticks": 4595,
+                "planned_ticks": 4612
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/84d149ff204d06f24ac72ebc/reference/manifest.json",
+              "reasons": null,
+              "sha256": "a5ab18f7272e2b5ef0c4339ae6233ef3cedc3636494bf20ffd9560ccd849ec57"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/84d149ff204d06f24ac72ebc/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4612,
+          "root": "capture:84d149ff204d06f24ac72ebc",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 98.44261918900884
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 237,
+                "contact_substeps": 0,
+                "history_rows": 221,
+                "penetration_substeps": 0,
+                "physics_substeps": 2370,
+                "qualified_segments": 5,
+                "rows_attempted": 237
+              },
+              "denominators": {
+                "five_frame_ticks": 2436,
+                "joint_valid_ticks": 2501,
+                "planned_ticks": 2549
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/8c85b5bd93595270f134bf72/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 237,
+                "INPUT_INVALID": 48,
+                "NOMINAL_CLEARANCE": 72,
+                "NOMINAL_UNAVAILABLE": 2146,
+                "START_UNAVAILABLE": 46
+              },
+              "sha256": "f2a062bc0bbb22939857c2b098ebe8dae81a50e1b3bf3af1a8582e323a1bbfc6"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 309,
+                "start_active": 2500
+              },
+              "denominators": {
+                "five_frame_ticks": 2436,
+                "joint_valid_ticks": 2501,
+                "planned_ticks": 2549
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/8c85b5bd93595270f134bf72/reference/manifest.json",
+              "reasons": null,
+              "sha256": "6ba7115d672de7d6b7e93ca60a445eb4f64a09e05a302320d699895be64ee722"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 250,
+                "contact_substeps": 59,
+                "history_intersect_original_candidates": 222,
+                "history_rows": 222,
+                "penetration_substeps": 59,
+                "physics_substeps": 2627,
+                "qualified_segments": 14,
+                "rows_attempted": 309
+              },
+              "denominators": {
+                "five_frame_ticks": 2436,
+                "joint_valid_ticks": 2501,
+                "planned_ticks": 2549
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/8c85b5bd93595270f134bf72/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 59,
+                "COMPLETE": 250,
+                "INPUT_INVALID": 48,
+                "NOMINAL_UNAVAILABLE": 2146,
+                "START_UNAVAILABLE": 46
+              },
+              "sha256": "6ae694a74f1ace12ec5e3928ac861a2a8374e097f4cf6f2cdc251bc82baf1a4b"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 250,
+                "contact_substeps": 16,
+                "history_intersect_original_candidates": 222,
+                "history_rows": 222,
+                "penetration_substeps": 16,
+                "physics_substeps": 2584,
+                "qualified_segments": 14,
+                "rows_attempted": 266
+              },
+              "denominators": {
+                "five_frame_ticks": 2436,
+                "joint_valid_ticks": 2501,
+                "planned_ticks": 2549
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/8c85b5bd93595270f134bf72/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 16,
+                "COMPLETE": 250,
+                "INPUT_INVALID": 48,
+                "NOMINAL_CLEARANCE": 43,
+                "NOMINAL_UNAVAILABLE": 2146,
+                "START_UNAVAILABLE": 46
+              },
+              "sha256": "c9187d276659f970a6e18269fe885e5c622028d91f66de197b755aaaa6a48fb3"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 43,
+                "UNAVAILABLE": 2240,
+                "UNCHANGED": 266,
+                "original_nominal_rows": 309,
+                "original_static_penetration_rows": 43
+              },
+              "denominators": {
+                "five_frame_ticks": 2436,
+                "joint_valid_ticks": 2501,
+                "planned_ticks": 2549
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/8c85b5bd93595270f134bf72/reference/manifest.json",
+              "reasons": null,
+              "sha256": "49ffc24d721ce5da6a7c33b15d6cafc6a6b1e77933e8b509e746239534cf6e98"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/8c85b5bd93595270f134bf72/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 7,
+          "planned_ticks": 2549,
+          "root": "capture:8c85b5bd93595270f134bf72",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 6.6102355789917056
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 4382,
+                "contact_substeps": 0,
+                "history_rows": 4129,
+                "penetration_substeps": 0,
+                "physics_substeps": 43940,
+                "qualified_segments": 80,
+                "rows_attempted": 4398
+              },
+              "denominators": {
+                "five_frame_ticks": 4711,
+                "joint_valid_ticks": 4929,
+                "planned_ticks": 4996
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/982b9b5f7d882e16937303ce/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 16,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4382,
+                "INPUT_INVALID": 67,
+                "NOMINAL_CLEARANCE": 495,
+                "NOMINAL_UNAVAILABLE": 22,
+                "START_UNAVAILABLE": 12
+              },
+              "sha256": "84bb14ff3d858d4dbc1ab87a2c34ad3e953f467da2fed76ee3cce2864e9a7915"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4895,
+                "start_active": 4981
+              },
+              "denominators": {
+                "five_frame_ticks": 4711,
+                "joint_valid_ticks": 4929,
+                "planned_ticks": 4996
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/982b9b5f7d882e16937303ce/reference/manifest.json",
+              "reasons": null,
+              "sha256": "15b6fb633bfae99bdc5e1c334f2debd502d332e079ec226aae6f56540c2d2484"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 4727,
+                "contact_substeps": 165,
+                "history_intersect_original_candidates": 4302,
+                "history_rows": 4302,
+                "penetration_substeps": 165,
+                "physics_substeps": 47939,
+                "qualified_segments": 194,
+                "rows_attempted": 4892
+              },
+              "denominators": {
+                "five_frame_ticks": 4711,
+                "joint_valid_ticks": 4929,
+                "planned_ticks": 4996
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/982b9b5f7d882e16937303ce/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 165,
+                "COMMAND_RATE": 3,
+                "COMPLETE": 4727,
+                "INPUT_INVALID": 67,
+                "NOMINAL_UNAVAILABLE": 22,
+                "START_UNAVAILABLE": 12
+              },
+              "sha256": "6a5cd2eb33ed7c6442ee897d0f604250f9282f30d35519bafc85ace7f561841d"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 4444,
+                "contact_substeps": 2,
+                "history_intersect_original_candidates": 4217,
+                "history_rows": 4217,
+                "penetration_substeps": 2,
+                "physics_substeps": 44454,
+                "qualified_segments": 65,
+                "rows_attempted": 4446
+              },
+              "denominators": {
+                "five_frame_ticks": 4711,
+                "joint_valid_ticks": 4929,
+                "planned_ticks": 4996
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/982b9b5f7d882e16937303ce/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 2,
+                "COMMAND_RATE": 3,
+                "COMPLETE": 4444,
+                "INPUT_INVALID": 67,
+                "NOMINAL_CLEARANCE": 446,
+                "NOMINAL_UNAVAILABLE": 22,
+                "START_UNAVAILABLE": 12
+              },
+              "sha256": "e2a36a3dca8e7c453a965287f56e9f31612f6a0852c6f4e521273c110137d5cd"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 446,
+                "UNAVAILABLE": 101,
+                "UNCHANGED": 4449,
+                "original_nominal_rows": 4895,
+                "original_static_penetration_rows": 446
+              },
+              "denominators": {
+                "five_frame_ticks": 4711,
+                "joint_valid_ticks": 4929,
+                "planned_ticks": 4996
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/982b9b5f7d882e16937303ce/reference/manifest.json",
+              "reasons": null,
+              "sha256": "9d0006b1c01ede2b91004d6ddd5651499e6b2cafaf8e05fbb06a3d310c36f7f0"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/982b9b5f7d882e16937303ce/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 13,
+          "planned_ticks": 4996,
+          "root": "capture:982b9b5f7d882e16937303ce",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 90.40198965600575
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1758,
+                "contact_substeps": 0,
+                "history_rows": 1621,
+                "penetration_substeps": 0,
+                "physics_substeps": 17667,
+                "qualified_segments": 49,
+                "rows_attempted": 1772
+              },
+              "denominators": {
+                "five_frame_ticks": 3846,
+                "joint_valid_ticks": 3898,
+                "planned_ticks": 3904
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/9e230fc5926c7a9444ebdd09/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 14,
+                "COMMAND_RATE": 1,
+                "COMPLETE": 1758,
+                "INPUT_INVALID": 6,
+                "NOMINAL_CLEARANCE": 1230,
+                "NOMINAL_UNAVAILABLE": 874,
+                "START_UNAVAILABLE": 21
+              },
+              "sha256": "b3c6d6c01cc607e6ba72eb50bca74487231381cc009308af51abf5fb64fd6f70"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3003,
+                "start_active": 3880
+              },
+              "denominators": {
+                "five_frame_ticks": 3846,
+                "joint_valid_ticks": 3898,
+                "planned_ticks": 3904
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/9e230fc5926c7a9444ebdd09/reference/manifest.json",
+              "reasons": null,
+              "sha256": "f43e045e39910a8228b247337f9cdf22452070a85019b09f07e53f2532943941"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 2207,
+                "contact_substeps": 794,
+                "history_intersect_original_candidates": 1858,
+                "history_rows": 1858,
+                "penetration_substeps": 794,
+                "physics_substeps": 23919,
+                "qualified_segments": 172,
+                "rows_attempted": 3001
+              },
+              "denominators": {
+                "five_frame_ticks": 3846,
+                "joint_valid_ticks": 3898,
+                "planned_ticks": 3904
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/9e230fc5926c7a9444ebdd09/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 794,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 2207,
+                "INPUT_INVALID": 6,
+                "NOMINAL_UNAVAILABLE": 874,
+                "START_UNAVAILABLE": 21
+              },
+              "sha256": "4052ffff9740135d75ba755933946a7f5c4144ade99e012f597a1ea762eda719"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1998,
+                "contact_substeps": 28,
+                "history_intersect_original_candidates": 1821,
+                "history_rows": 1821,
+                "penetration_substeps": 28,
+                "physics_substeps": 20136,
+                "qualified_segments": 66,
+                "rows_attempted": 2026
+              },
+              "denominators": {
+                "five_frame_ticks": 3846,
+                "joint_valid_ticks": 3898,
+                "planned_ticks": 3904
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/9e230fc5926c7a9444ebdd09/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 28,
+                "COMMAND_RATE": 1,
+                "COMPLETE": 1998,
+                "INPUT_INVALID": 6,
+                "NOMINAL_CLEARANCE": 976,
+                "NOMINAL_UNAVAILABLE": 874,
+                "START_UNAVAILABLE": 21
+              },
+              "sha256": "046136a4132116939450fe8a0e074080e3450e730c2c73fc4bdfb861993a734d"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 976,
+                "UNAVAILABLE": 901,
+                "UNCHANGED": 2027,
+                "original_nominal_rows": 3003,
+                "original_static_penetration_rows": 976
+              },
+              "denominators": {
+                "five_frame_ticks": 3846,
+                "joint_valid_ticks": 3898,
+                "planned_ticks": 3904
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/9e230fc5926c7a9444ebdd09/reference/manifest.json",
+              "reasons": null,
+              "sha256": "bc026a570483a12103ed1940b7603f2f9a38cc8b1705f33559ca390e1fba133e"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/9e230fc5926c7a9444ebdd09/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3904,
+          "root": "capture:9e230fc5926c7a9444ebdd09",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 52.2595862110029
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2704,
+                "contact_substeps": 0,
+                "history_rows": 2120,
+                "penetration_substeps": 0,
+                "physics_substeps": 27311,
+                "qualified_segments": 201,
+                "rows_attempted": 2779
+              },
+              "denominators": {
+                "five_frame_ticks": 4137,
+                "joint_valid_ticks": 4353,
+                "planned_ticks": 4418
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/a94a53f04dab331aad3f21f4/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 35,
+                "ACTUAL_LIMIT": 40,
+                "COMMAND_RATE": 89,
+                "COMPLETE": 2704,
+                "INPUT_INVALID": 65,
+                "NOMINAL_CLEARANCE": 1397,
+                "START_UNAVAILABLE": 88
+              },
+              "sha256": "a22e34781d9d1dffdbf5ac69915277427e5d7328f954ff6f388e6e4351b1011e"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4265,
+                "start_active": 4319
+              },
+              "denominators": {
+                "five_frame_ticks": 4137,
+                "joint_valid_ticks": 4353,
+                "planned_ticks": 4418
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/a94a53f04dab331aad3f21f4/reference/manifest.json",
+              "reasons": null,
+              "sha256": "6440d5a6e4f18b7b057bde38c3d4df2ea7bdd68faad23ac776d9323b0a24900d"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3180,
+                "contact_substeps": 939,
+                "history_intersect_original_candidates": 2464,
+                "history_rows": 2464,
+                "penetration_substeps": 939,
+                "physics_substeps": 34434,
+                "qualified_segments": 319,
+                "rows_attempted": 4159
+              },
+              "denominators": {
+                "five_frame_ticks": 4137,
+                "joint_valid_ticks": 4353,
+                "planned_ticks": 4418
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a94a53f04dab331aad3f21f4/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 939,
+                "ACTUAL_LIMIT": 40,
+                "COMMAND_RATE": 106,
+                "COMPLETE": 3180,
+                "INPUT_INVALID": 65,
+                "START_UNAVAILABLE": 88
+              },
+              "sha256": "3440ca300f04150d7faf582a7c1a32942e65392290cb9ae1752b0062be19d762"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 2954,
+                "contact_substeps": 22,
+                "history_intersect_original_candidates": 2407,
+                "history_rows": 2407,
+                "penetration_substeps": 22,
+                "physics_substeps": 29761,
+                "qualified_segments": 186,
+                "rows_attempted": 3016
+              },
+              "denominators": {
+                "five_frame_ticks": 4137,
+                "joint_valid_ticks": 4353,
+                "planned_ticks": 4418
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a94a53f04dab331aad3f21f4/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 22,
+                "ACTUAL_LIMIT": 40,
+                "COMMAND_RATE": 97,
+                "COMPLETE": 2954,
+                "INPUT_INVALID": 65,
+                "NOMINAL_CLEARANCE": 1152,
+                "START_UNAVAILABLE": 88
+              },
+              "sha256": "3663c34652f653c1acc7d72463600c167401446e22d4f060f94c2d9496140de5"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1152,
+                "UNAVAILABLE": 153,
+                "UNCHANGED": 3113,
+                "original_nominal_rows": 4265,
+                "original_static_penetration_rows": 1152
+              },
+              "denominators": {
+                "five_frame_ticks": 4137,
+                "joint_valid_ticks": 4353,
+                "planned_ticks": 4418
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a94a53f04dab331aad3f21f4/reference/manifest.json",
+              "reasons": null,
+              "sha256": "93068fe2e9e5f3f4b4499cad0b819d171bf899320b4c9ec673e09c02caa930a4"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/a94a53f04dab331aad3f21f4/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4418,
+          "root": "capture:a94a53f04dab331aad3f21f4",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 77.75423823398887
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3248,
+                "contact_substeps": 0,
+                "history_rows": 2854,
+                "penetration_substeps": 0,
+                "physics_substeps": 32780,
+                "qualified_segments": 154,
+                "rows_attempted": 3339
+              },
+              "denominators": {
+                "five_frame_ticks": 4741,
+                "joint_valid_ticks": 4831,
+                "planned_ticks": 4844
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b63bc72d2e8b2ee395e966f6/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 18,
+                "ACTUAL_LIMIT": 73,
+                "COMMAND_RATE": 104,
+                "COMPLETE": 3248,
+                "INPUT_INVALID": 13,
+                "NOMINAL_CLEARANCE": 1175,
+                "NOMINAL_UNAVAILABLE": 176,
+                "START_UNAVAILABLE": 37
+              },
+              "sha256": "b42fb6475db7d829afc36cc68af75a6d932a297d806bed9af93d32d2c3ed126b"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4618,
+                "start_active": 4804
+              },
+              "denominators": {
+                "five_frame_ticks": 4741,
+                "joint_valid_ticks": 4831,
+                "planned_ticks": 4844
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b63bc72d2e8b2ee395e966f6/reference/manifest.json",
+              "reasons": null,
+              "sha256": "6941ddf2d342fcc20e1971600fbd00e673984bcd079c4f6a38355eee70ac3b77"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 4021,
+                "contact_substeps": 362,
+                "history_intersect_original_candidates": 3493,
+                "history_rows": 3493,
+                "penetration_substeps": 362,
+                "physics_substeps": 41351,
+                "qualified_segments": 223,
+                "rows_attempted": 4484
+              },
+              "denominators": {
+                "five_frame_ticks": 4741,
+                "joint_valid_ticks": 4831,
+                "planned_ticks": 4844
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b63bc72d2e8b2ee395e966f6/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 362,
+                "ACTUAL_LIMIT": 101,
+                "COMMAND_RATE": 134,
+                "COMPLETE": 4021,
+                "INPUT_INVALID": 13,
+                "NOMINAL_UNAVAILABLE": 176,
+                "START_UNAVAILABLE": 37
+              },
+              "sha256": "6ab859f487997367a72a48aa7507c0456dc1d968e6ec7126382286796ae0f88b"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3400,
+                "contact_substeps": 1,
+                "history_intersect_original_candidates": 3012,
+                "history_rows": 3012,
+                "penetration_substeps": 1,
+                "physics_substeps": 34186,
+                "qualified_segments": 151,
+                "rows_attempted": 3474
+              },
+              "denominators": {
+                "five_frame_ticks": 4741,
+                "joint_valid_ticks": 4831,
+                "planned_ticks": 4844
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b63bc72d2e8b2ee395e966f6/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 1,
+                "ACTUAL_LIMIT": 73,
+                "COMMAND_RATE": 109,
+                "COMPLETE": 3400,
+                "INPUT_INVALID": 13,
+                "NOMINAL_CLEARANCE": 1035,
+                "NOMINAL_UNAVAILABLE": 176,
+                "START_UNAVAILABLE": 37
+              },
+              "sha256": "a356ca7f5361e9f970e5c31a1b9cdcf9d47f2fd76122dfb55e3f0ac144320e89"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1035,
+                "UNAVAILABLE": 226,
+                "UNCHANGED": 3583,
+                "original_nominal_rows": 4618,
+                "original_static_penetration_rows": 1035
+              },
+              "denominators": {
+                "five_frame_ticks": 4741,
+                "joint_valid_ticks": 4831,
+                "planned_ticks": 4844
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b63bc72d2e8b2ee395e966f6/reference/manifest.json",
+              "reasons": null,
+              "sha256": "ac6830b52170218fd4f6dc38b28cf507b58fc8a631f6a89ea79dd4ee6b668315"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b63bc72d2e8b2ee395e966f6/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 13,
+          "planned_ticks": 4844,
+          "root": "capture:b63bc72d2e8b2ee395e966f6",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 93.72555073999683
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1129,
+                "contact_substeps": 0,
+                "history_rows": 1061,
+                "penetration_substeps": 0,
+                "physics_substeps": 11338,
+                "qualified_segments": 24,
+                "rows_attempted": 1138
+              },
+              "denominators": {
+                "five_frame_ticks": 2337,
+                "joint_valid_ticks": 2361,
+                "planned_ticks": 2365
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b70297470e5e9fc8d030706e/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 9,
+                "COMPLETE": 1129,
+                "INPUT_INVALID": 4,
+                "NOMINAL_CLEARANCE": 101,
+                "NOMINAL_UNAVAILABLE": 1063,
+                "START_UNAVAILABLE": 59
+              },
+              "sha256": "803cef6c4ada381bc99ae9127adbb8fb7275398d49935312bea8276e1a962cd8"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 1239,
+                "start_active": 2302
+              },
+              "denominators": {
+                "five_frame_ticks": 2337,
+                "joint_valid_ticks": 2361,
+                "planned_ticks": 2365
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b70297470e5e9fc8d030706e/reference/manifest.json",
+              "reasons": null,
+              "sha256": "42b28fe071776d58e23ab154031fab8d18248c6d3e744eedd96cc14cfb089036"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 1169,
+                "contact_substeps": 70,
+                "history_intersect_original_candidates": 1122,
+                "history_rows": 1122,
+                "penetration_substeps": 70,
+                "physics_substeps": 11838,
+                "qualified_segments": 16,
+                "rows_attempted": 1239
+              },
+              "denominators": {
+                "five_frame_ticks": 2337,
+                "joint_valid_ticks": 2361,
+                "planned_ticks": 2365
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b70297470e5e9fc8d030706e/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 70,
+                "COMPLETE": 1169,
+                "INPUT_INVALID": 4,
+                "NOMINAL_UNAVAILABLE": 1063,
+                "START_UNAVAILABLE": 59
+              },
+              "sha256": "ae0064355df511eae52b6bfb8853eb3c35e6a4aedaba85fb1e40c9c64db17a28"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1167,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 1122,
+                "history_rows": 1122,
+                "penetration_substeps": 0,
+                "physics_substeps": 11670,
+                "qualified_segments": 15,
+                "rows_attempted": 1167
+              },
+              "denominators": {
+                "five_frame_ticks": 2337,
+                "joint_valid_ticks": 2361,
+                "planned_ticks": 2365
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b70297470e5e9fc8d030706e/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 1167,
+                "INPUT_INVALID": 4,
+                "NOMINAL_CLEARANCE": 72,
+                "NOMINAL_UNAVAILABLE": 1063,
+                "START_UNAVAILABLE": 59
+              },
+              "sha256": "dab89d404c9c0b7be1a0fe2160e5bf02a26e88a80d87bf4ac84bd267672eb2da"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 72,
+                "UNAVAILABLE": 1126,
+                "UNCHANGED": 1167,
+                "original_nominal_rows": 1239,
+                "original_static_penetration_rows": 72
+              },
+              "denominators": {
+                "five_frame_ticks": 2337,
+                "joint_valid_ticks": 2361,
+                "planned_ticks": 2365
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b70297470e5e9fc8d030706e/reference/manifest.json",
+              "reasons": null,
+              "sha256": "5b19f82249c7996d16b980f77344a159121d299904a90bd594f6e8f3627bfe71"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b70297470e5e9fc8d030706e/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 6,
+          "planned_ticks": 2365,
+          "root": "capture:b70297470e5e9fc8d030706e",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 33.108981347002555
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3408,
+                "contact_substeps": 0,
+                "history_rows": 3321,
+                "penetration_substeps": 0,
+                "physics_substeps": 34109,
+                "qualified_segments": 26,
+                "rows_attempted": 3414
+              },
+              "denominators": {
+                "five_frame_ticks": 3421,
+                "joint_valid_ticks": 3487,
+                "planned_ticks": 3539
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b87d55215a7b4038f575c980/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 6,
+                "COMPLETE": 3408,
+                "INPUT_INVALID": 52,
+                "NOMINAL_CLEARANCE": 20,
+                "NOMINAL_UNAVAILABLE": 1,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "ef5370226ccac12b65c4b3ae655d0c93d6e817e0a343807580e29677a6a3f8fc"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3434,
+                "start_active": 3484
+              },
+              "denominators": {
+                "five_frame_ticks": 3421,
+                "joint_valid_ticks": 3487,
+                "planned_ticks": 3539
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b87d55215a7b4038f575c980/reference/manifest.json",
+              "reasons": null,
+              "sha256": "76a77fcac7133124375bf947084cdd71565e0efd9ce28c54746eaf87bef19e7d"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3434,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 3368,
+                "history_rows": 3368,
+                "penetration_substeps": 0,
+                "physics_substeps": 34340,
+                "qualified_segments": 17,
+                "rows_attempted": 3434
+              },
+              "denominators": {
+                "five_frame_ticks": 3421,
+                "joint_valid_ticks": 3487,
+                "planned_ticks": 3539
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b87d55215a7b4038f575c980/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3434,
+                "INPUT_INVALID": 52,
+                "NOMINAL_UNAVAILABLE": 1,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "390fff912d387f292eb090c2c9f4991537092f1cad630347b4178281fe34e832"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3434,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 3368,
+                "history_rows": 3368,
+                "penetration_substeps": 0,
+                "physics_substeps": 34340,
+                "qualified_segments": 17,
+                "rows_attempted": 3434
+              },
+              "denominators": {
+                "five_frame_ticks": 3421,
+                "joint_valid_ticks": 3487,
+                "planned_ticks": 3539
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b87d55215a7b4038f575c980/raw_zero_physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 3434,
+                "INPUT_INVALID": 52,
+                "NOMINAL_UNAVAILABLE": 1,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "a01ce4d2e654f2da6a13accdee6e87c7ba3246530c9c8be0c4cdbe2be8cf57dd"
+            },
+            "reference": {
+              "counts": {
+                "UNAVAILABLE": 105,
+                "UNCHANGED": 3434,
+                "original_nominal_rows": 3434
+              },
+              "denominators": {
+                "five_frame_ticks": 3421,
+                "joint_valid_ticks": 3487,
+                "planned_ticks": 3539
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b87d55215a7b4038f575c980/reference/manifest.json",
+              "reasons": null,
+              "sha256": "40e5aff8cb01dc80b64f9c96647388c9795de8146026ea4cbb0bc0b879cef5a9"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/b87d55215a7b4038f575c980/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 9,
+          "planned_ticks": 3539,
+          "root": "capture:b87d55215a7b4038f575c980",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 70.59112785497564
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 4492,
+                "contact_substeps": 0,
+                "history_rows": 4260,
+                "penetration_substeps": 0,
+                "physics_substeps": 44990,
+                "qualified_segments": 67,
+                "rows_attempted": 4508
+              },
+              "denominators": {
+                "five_frame_ticks": 4471,
+                "joint_valid_ticks": 4664,
+                "planned_ticks": 4712
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/bb5de955239eef5b1d2905ef/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 16,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4492,
+                "INPUT_INVALID": 48,
+                "NOMINAL_CLEARANCE": 130,
+                "NOMINAL_UNAVAILABLE": 14,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "b968ac3b625c7308fc63c7edf22e9ff1ed7ec6b4f856d6e4354e4d4ff51b4c91"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4640,
+                "start_active": 4699
+              },
+              "denominators": {
+                "five_frame_ticks": 4471,
+                "joint_valid_ticks": 4664,
+                "planned_ticks": 4712
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/bb5de955239eef5b1d2905ef/reference/manifest.json",
+              "reasons": null,
+              "sha256": "24c7b35fefcc3b8a5ebe71a50e6936797948f871b271b179255842af82d0af59"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 4546,
+                "contact_substeps": 92,
+                "history_intersect_original_candidates": 4333,
+                "history_rows": 4333,
+                "penetration_substeps": 92,
+                "physics_substeps": 45577,
+                "qualified_segments": 57,
+                "rows_attempted": 4638
+              },
+              "denominators": {
+                "five_frame_ticks": 4471,
+                "joint_valid_ticks": 4664,
+                "planned_ticks": 4712
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/bb5de955239eef5b1d2905ef/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 92,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4546,
+                "INPUT_INVALID": 48,
+                "NOMINAL_UNAVAILABLE": 14,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "39a5b19ba715738d8dd1e6c2e7a04a432ff0b6f8d7e5f5eba7709c07a11d675e"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 4545,
+                "contact_substeps": 5,
+                "history_intersect_original_candidates": 4332,
+                "history_rows": 4332,
+                "penetration_substeps": 5,
+                "physics_substeps": 45474,
+                "qualified_segments": 57,
+                "rows_attempted": 4550
+              },
+              "denominators": {
+                "five_frame_ticks": 4471,
+                "joint_valid_ticks": 4664,
+                "planned_ticks": 4712
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/bb5de955239eef5b1d2905ef/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 5,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 4545,
+                "INPUT_INVALID": 48,
+                "NOMINAL_CLEARANCE": 88,
+                "NOMINAL_UNAVAILABLE": 14,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "14d27d6a6f4878f8a42ab53063ee308ed338909a590ebbdb1f23a07daa1820f4"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 88,
+                "UNAVAILABLE": 72,
+                "UNCHANGED": 4552,
+                "original_nominal_rows": 4640,
+                "original_static_penetration_rows": 88
+              },
+              "denominators": {
+                "five_frame_ticks": 4471,
+                "joint_valid_ticks": 4664,
+                "planned_ticks": 4712
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/bb5de955239eef5b1d2905ef/reference/manifest.json",
+              "reasons": null,
+              "sha256": "65dba57219562af4eaa1be2f67d6b98f9c46a74b1cea9eac4907683ba5c050ef"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/bb5de955239eef5b1d2905ef/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4712,
+          "root": "capture:bb5de955239eef5b1d2905ef",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 116.06912084901705
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2706,
+                "contact_substeps": 0,
+                "history_rows": 2538,
+                "penetration_substeps": 0,
+                "physics_substeps": 27103,
+                "qualified_segments": 46,
+                "rows_attempted": 2714
+              },
+              "denominators": {
+                "five_frame_ticks": 4289,
+                "joint_valid_ticks": 4514,
+                "planned_ticks": 4587
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/e9111547768c345fe7e81e0e/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 8,
+                "COMPLETE": 2706,
+                "INPUT_INVALID": 73,
+                "NOMINAL_CLEARANCE": 1745,
+                "NOMINAL_UNAVAILABLE": 10,
+                "START_UNAVAILABLE": 45
+              },
+              "sha256": "c4e26bf581fa33d78c4171caef11b3ef1ac60b0b2c63a7c9dd8b81d98d693638"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4459,
+                "start_active": 4539
+              },
+              "denominators": {
+                "five_frame_ticks": 4289,
+                "joint_valid_ticks": 4514,
+                "planned_ticks": 4587
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/e9111547768c345fe7e81e0e/reference/manifest.json",
+              "reasons": null,
+              "sha256": "618368294eb70941d026dc2e0e597eb5280e497141e417a4331d5c2d5bc58f75"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 4015,
+                "contact_substeps": 444,
+                "history_intersect_original_candidates": 3336,
+                "history_rows": 3336,
+                "penetration_substeps": 444,
+                "physics_substeps": 41787,
+                "qualified_segments": 255,
+                "rows_attempted": 4459
+              },
+              "denominators": {
+                "five_frame_ticks": 4289,
+                "joint_valid_ticks": 4514,
+                "planned_ticks": 4587
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/e9111547768c345fe7e81e0e/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 444,
+                "COMPLETE": 4015,
+                "INPUT_INVALID": 73,
+                "NOMINAL_UNAVAILABLE": 10,
+                "START_UNAVAILABLE": 45
+              },
+              "sha256": "5344b14ac22c78102f689a048fa4ea770b3665fc2f7e59df8207c3d26e00dfbe"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 2828,
+                "contact_substeps": 3,
+                "history_intersect_original_candidates": 2677,
+                "history_rows": 2677,
+                "penetration_substeps": 3,
+                "physics_substeps": 28292,
+                "qualified_segments": 39,
+                "rows_attempted": 2831
+              },
+              "denominators": {
+                "five_frame_ticks": 4289,
+                "joint_valid_ticks": 4514,
+                "planned_ticks": 4587
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/e9111547768c345fe7e81e0e/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 3,
+                "COMPLETE": 2828,
+                "INPUT_INVALID": 73,
+                "NOMINAL_CLEARANCE": 1628,
+                "NOMINAL_UNAVAILABLE": 10,
+                "START_UNAVAILABLE": 45
+              },
+              "sha256": "bf2bae0dfe7f15f0062baa29566d148f373b95067059ce3466fdd825de61a693"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1628,
+                "UNAVAILABLE": 128,
+                "UNCHANGED": 2831,
+                "original_nominal_rows": 4459,
+                "original_static_penetration_rows": 1628
+              },
+              "denominators": {
+                "five_frame_ticks": 4289,
+                "joint_valid_ticks": 4514,
+                "planned_ticks": 4587
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/e9111547768c345fe7e81e0e/reference/manifest.json",
+              "reasons": null,
+              "sha256": "8ed9bdd40122a10acd31992447e13cd7cee234befd7d932dd0648593c3ee09ef"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/e9111547768c345fe7e81e0e/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4587,
+          "root": "capture:e9111547768c345fe7e81e0e",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 75.99837535599363
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2083,
+                "contact_substeps": 0,
+                "history_rows": 1387,
+                "penetration_substeps": 0,
+                "physics_substeps": 21156,
+                "qualified_segments": 341,
+                "rows_attempted": 2208
+              },
+              "denominators": {
+                "five_frame_ticks": 3816,
+                "joint_valid_ticks": 4069,
+                "planned_ticks": 4146
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/ec8bfe090a05041d139cf9f6/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 3,
+                "ACTUAL_LIMIT": 122,
+                "COMMAND_RATE": 272,
+                "COMPLETE": 2083,
+                "INPUT_INVALID": 77,
+                "NOMINAL_CLEARANCE": 782,
+                "NOMINAL_UNAVAILABLE": 745,
+                "START_UNAVAILABLE": 62
+              },
+              "sha256": "d2ba1005843970ecc736fd86d2f6479ef3fc336371a41e408400f9c5cd8ee8d5"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3262,
+                "start_active": 4077
+              },
+              "denominators": {
+                "five_frame_ticks": 3816,
+                "joint_valid_ticks": 4069,
+                "planned_ticks": 4146
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/ec8bfe090a05041d139cf9f6/reference/manifest.json",
+              "reasons": null,
+              "sha256": "7c58407abb5cdd46fbd4cd96bd9c17b40ad0677293cee875b0e8a50ad4fafb7f"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 2250,
+                "contact_substeps": 563,
+                "history_intersect_original_candidates": 1449,
+                "history_rows": 1449,
+                "penetration_substeps": 563,
+                "physics_substeps": 23989,
+                "qualified_segments": 398,
+                "rows_attempted": 2970
+              },
+              "denominators": {
+                "five_frame_ticks": 3816,
+                "joint_valid_ticks": 4069,
+                "planned_ticks": 4146
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/ec8bfe090a05041d139cf9f6/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 563,
+                "ACTUAL_LIMIT": 157,
+                "COMMAND_RATE": 292,
+                "COMPLETE": 2250,
+                "INPUT_INVALID": 77,
+                "NOMINAL_UNAVAILABLE": 745,
+                "START_UNAVAILABLE": 62
+              },
+              "sha256": "84903d42ffc5388bdc01cdeac17320ff38fc58c8a04c8eb7efadfe378fc61402"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 2155,
+                "contact_substeps": 5,
+                "history_intersect_original_candidates": 1429,
+                "history_rows": 1429,
+                "penetration_substeps": 5,
+                "physics_substeps": 21918,
+                "qualified_segments": 356,
+                "rows_attempted": 2297
+              },
+              "denominators": {
+                "five_frame_ticks": 3816,
+                "joint_valid_ticks": 4069,
+                "planned_ticks": 4146
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/ec8bfe090a05041d139cf9f6/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 5,
+                "ACTUAL_LIMIT": 137,
+                "COMMAND_RATE": 280,
+                "COMPLETE": 2155,
+                "INPUT_INVALID": 77,
+                "NOMINAL_CLEARANCE": 685,
+                "NOMINAL_UNAVAILABLE": 745,
+                "START_UNAVAILABLE": 62
+              },
+              "sha256": "7d9fa4f162f09aae8d1880b69ea0826a3c06944811125845e9c418b0defc456c"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 685,
+                "UNAVAILABLE": 884,
+                "UNCHANGED": 2577,
+                "original_nominal_rows": 3262,
+                "original_static_penetration_rows": 685
+              },
+              "denominators": {
+                "five_frame_ticks": 3816,
+                "joint_valid_ticks": 4069,
+                "planned_ticks": 4146
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/ec8bfe090a05041d139cf9f6/reference/manifest.json",
+              "reasons": null,
+              "sha256": "ba0698599a916c89bc7c54a50f1b822fa5c2ce7ed1157cf6eaef1fe9319199ab"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/train-r02/attempts/ec8bfe090a05041d139cf9f6/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 11,
+          "planned_ticks": 4146,
+          "root": "capture:ec8bfe090a05041d139cf9f6",
+          "split": "Train",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 51.925210677989526
+        }
+      ]
+    },
+    "Validation": {
+      "parent_physical": {
+        "counts": {
+          "completed_rows": 18128,
+          "contact_substeps": 0,
+          "history_rows": 16624,
+          "penetration_substeps": 0,
+          "physics_substeps": 182010,
+          "qualified_segments": 503,
+          "rows_attempted": 18257
+        },
+        "reasons": {
+          "ACTUAL_CLEARANCE": 126,
+          "ACTUAL_LIMIT": 3,
+          "COMMAND_RATE": 120,
+          "COMPLETE": 18128,
+          "INPUT_INVALID": 1125,
+          "NOMINAL_CLEARANCE": 6193,
+          "NOMINAL_UNAVAILABLE": 4324,
+          "START_UNAVAILABLE": 256
+        }
+      },
+      "physical": {
+        "counts": {
+          "completed_rows": 20829,
+          "contact_substeps": 3559,
+          "history_intersect_original_candidates": 18629,
+          "history_rows": 18629,
+          "penetration_substeps": 3559,
+          "physics_substeps": 218200,
+          "qualified_segments": 920,
+          "rows_attempted": 24391
+        },
+        "reasons": {
+          "ACTUAL_CONTACT": 3559,
+          "ACTUAL_LIMIT": 3,
+          "COMMAND_RATE": 139,
+          "COMPLETE": 20829,
+          "HAND_PROJECTION_UNRESOLVED": 40,
+          "INPUT_INVALID": 1125,
+          "NOMINAL_UNAVAILABLE": 4324,
+          "START_UNAVAILABLE": 256
+        }
+      },
+      "planned_ticks": 30275,
+      "raw_zero_physical": {
+        "counts": {
+          "completed_rows": 19682,
+          "contact_substeps": 116,
+          "history_intersect_original_candidates": 18127,
+          "history_rows": 18127,
+          "penetration_substeps": 116,
+          "physics_substeps": 197482,
+          "qualified_segments": 510,
+          "rows_attempted": 19801
+        },
+        "reasons": {
+          "ACTUAL_CONTACT": 116,
+          "ACTUAL_LIMIT": 3,
+          "COMMAND_RATE": 132,
+          "COMPLETE": 19682,
+          "INPUT_INVALID": 1125,
+          "NOMINAL_CLEARANCE": 4637,
+          "NOMINAL_UNAVAILABLE": 4324,
+          "START_UNAVAILABLE": 256
+        }
+      },
+      "reference": {
+        "counts": {
+          "REPAIRED": 4597,
+          "UNAVAILABLE": 5705,
+          "UNCHANGED": 19933,
+          "UNRESOLVED": 40,
+          "original_nominal_rows": 24570,
+          "original_static_penetration_rows": 4637
+        },
+        "reasons": {}
+      },
+      "roots": [
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2737,
+                "contact_substeps": 0,
+                "history_rows": 2524,
+                "penetration_substeps": 0,
+                "physics_substeps": 27680,
+                "qualified_segments": 79,
+                "rows_attempted": 2789
+              },
+              "denominators": {
+                "five_frame_ticks": 3856,
+                "joint_valid_ticks": 4048,
+                "planned_ticks": 4105
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 52,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 2737,
+                "INPUT_INVALID": 57,
+                "NOMINAL_CLEARANCE": 663,
+                "NOMINAL_UNAVAILABLE": 547,
+                "START_UNAVAILABLE": 47
+              },
+              "sha256": "8feed90f91d7b8add95b07cc998a7033aea7a4e44d004a86d18e30beeef9d61b"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3454,
+                "start_active": 4053
+              },
+              "denominators": {
+                "five_frame_ticks": 3856,
+                "joint_valid_ticks": 4048,
+                "planned_ticks": 4105
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/reference/manifest.json",
+              "reasons": null,
+              "sha256": "26f3c5b86f18d274ec77343143076a1b604ccc4476fd7a5d1ddbb61ec571fef9"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3270,
+                "contact_substeps": 182,
+                "history_intersect_original_candidates": 3023,
+                "history_rows": 3023,
+                "penetration_substeps": 182,
+                "physics_substeps": 33543,
+                "qualified_segments": 100,
+                "rows_attempted": 3452
+              },
+              "denominators": {
+                "five_frame_ticks": 3856,
+                "joint_valid_ticks": 4048,
+                "planned_ticks": 4105
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/359d7bf76d7a7d4677d6585e/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 182,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 3270,
+                "INPUT_INVALID": 57,
+                "NOMINAL_UNAVAILABLE": 547,
+                "START_UNAVAILABLE": 47
+              },
+              "sha256": "8cc48ed95ace79f6f9595698fd2e17a628e026a1275e88c92cb6ea96b730533b"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3242,
+                "contact_substeps": 42,
+                "history_intersect_original_candidates": 3022,
+                "history_rows": 3022,
+                "penetration_substeps": 42,
+                "physics_substeps": 32671,
+                "qualified_segments": 73,
+                "rows_attempted": 3284
+              },
+              "denominators": {
+                "five_frame_ticks": 3856,
+                "joint_valid_ticks": 4048,
+                "planned_ticks": 4105
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/359d7bf76d7a7d4677d6585e/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 42,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 3242,
+                "INPUT_INVALID": 57,
+                "NOMINAL_CLEARANCE": 168,
+                "NOMINAL_UNAVAILABLE": 547,
+                "START_UNAVAILABLE": 47
+              },
+              "sha256": "fc272a2e0c1da1fd0e286ae45c73f6ad16f2e898f544c15357acc3fcc0b9441a"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 168,
+                "UNAVAILABLE": 651,
+                "UNCHANGED": 3286,
+                "original_nominal_rows": 3454,
+                "original_static_penetration_rows": 168
+              },
+              "denominators": {
+                "five_frame_ticks": 3856,
+                "joint_valid_ticks": 4048,
+                "planned_ticks": 4105
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/359d7bf76d7a7d4677d6585e/reference/manifest.json",
+              "reasons": null,
+              "sha256": "41487159de08eec744623ec0102081e26d5f19901f0d80a06faab54afcf44d5d"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/359d7bf76d7a7d4677d6585e/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 11,
+          "planned_ticks": 4105,
+          "root": "capture:359d7bf76d7a7d4677d6585e",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 64.90762152400566
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 200,
+                "contact_substeps": 0,
+                "history_rows": 186,
+                "penetration_substeps": 0,
+                "physics_substeps": 2006,
+                "qualified_segments": 5,
+                "rows_attempted": 201
+              },
+              "denominators": {
+                "five_frame_ticks": 2183,
+                "joint_valid_ticks": 2217,
+                "planned_ticks": 2275
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 1,
+                "COMPLETE": 200,
+                "INPUT_INVALID": 58,
+                "NOMINAL_CLEARANCE": 91,
+                "NOMINAL_UNAVAILABLE": 1845,
+                "START_UNAVAILABLE": 80
+              },
+              "sha256": "13420385095d62704ed1a9e22de0a265b4bc661757a3d0b8c1096db0642a648d"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 292,
+                "start_active": 2192
+              },
+              "denominators": {
+                "five_frame_ticks": 2183,
+                "joint_valid_ticks": 2217,
+                "planned_ticks": 2275
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/reference/manifest.json",
+              "reasons": null,
+              "sha256": "50808fd6669f4157b876dfadd125aa7aa7603b5edad4ec08efa08f33a7e8525f"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 206,
+                "contact_substeps": 86,
+                "history_intersect_original_candidates": 193,
+                "history_rows": 193,
+                "penetration_substeps": 86,
+                "physics_substeps": 2160,
+                "qualified_segments": 4,
+                "rows_attempted": 292
+              },
+              "denominators": {
+                "five_frame_ticks": 2183,
+                "joint_valid_ticks": 2217,
+                "planned_ticks": 2275
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/5bf13e82640cd2c5c35e4df1/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 86,
+                "COMPLETE": 206,
+                "INPUT_INVALID": 58,
+                "NOMINAL_UNAVAILABLE": 1845,
+                "START_UNAVAILABLE": 80
+              },
+              "sha256": "ad12d4156408c1abc925e5a895c7c06a0718ef1de25fb000ef47fc2ca5eadd74"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 205,
+                "contact_substeps": 1,
+                "history_intersect_original_candidates": 192,
+                "history_rows": 192,
+                "penetration_substeps": 1,
+                "physics_substeps": 2059,
+                "qualified_segments": 4,
+                "rows_attempted": 206
+              },
+              "denominators": {
+                "five_frame_ticks": 2183,
+                "joint_valid_ticks": 2217,
+                "planned_ticks": 2275
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/5bf13e82640cd2c5c35e4df1/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 1,
+                "COMPLETE": 205,
+                "INPUT_INVALID": 58,
+                "NOMINAL_CLEARANCE": 86,
+                "NOMINAL_UNAVAILABLE": 1845,
+                "START_UNAVAILABLE": 80
+              },
+              "sha256": "1679d1302316c26fe5811185aff2f278f80cf6b8578213834c75e602f727d086"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 86,
+                "UNAVAILABLE": 1983,
+                "UNCHANGED": 206,
+                "original_nominal_rows": 292,
+                "original_static_penetration_rows": 86
+              },
+              "denominators": {
+                "five_frame_ticks": 2183,
+                "joint_valid_ticks": 2217,
+                "planned_ticks": 2275
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/5bf13e82640cd2c5c35e4df1/reference/manifest.json",
+              "reasons": null,
+              "sha256": "00de80699e82e8f1e00a40766bca2dcf695d006152ec6cb26c4b3e14259d61e2"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/5bf13e82640cd2c5c35e4df1/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 6,
+          "planned_ticks": 2275,
+          "root": "capture:5bf13e82640cd2c5c35e4df1",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 5.9973195729835425
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2263,
+                "contact_substeps": 0,
+                "history_rows": 2185,
+                "penetration_substeps": 0,
+                "physics_substeps": 22630,
+                "qualified_segments": 20,
+                "rows_attempted": 2263
+              },
+              "denominators": {
+                "five_frame_ticks": 3222,
+                "joint_valid_ticks": 3290,
+                "planned_ticks": 3686
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/physical/manifest.json",
+              "reasons": {
+                "COMPLETE": 2263,
+                "INPUT_INVALID": 396,
+                "NOMINAL_CLEARANCE": 963,
+                "NOMINAL_UNAVAILABLE": 54,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "bbcabbbc7640fe9bbd5038a65d77b03a11c8332354793150a0069f3420fadbc5"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3226,
+                "start_active": 3673
+              },
+              "denominators": {
+                "five_frame_ticks": 3222,
+                "joint_valid_ticks": 3290,
+                "planned_ticks": 3686
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/reference/manifest.json",
+              "reasons": null,
+              "sha256": "78ffb5a001f411da635b7224477c275408b273bda616eae55f69c305a41c277a"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 2896,
+                "contact_substeps": 305,
+                "history_intersect_original_candidates": 2544,
+                "history_rows": 2544,
+                "penetration_substeps": 305,
+                "physics_substeps": 30333,
+                "qualified_segments": 184,
+                "rows_attempted": 3201
+              },
+              "denominators": {
+                "five_frame_ticks": 3222,
+                "joint_valid_ticks": 3290,
+                "planned_ticks": 3686
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/803fa7655c2b3b01ed771c5b/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 305,
+                "COMPLETE": 2896,
+                "HAND_PROJECTION_UNRESOLVED": 25,
+                "INPUT_INVALID": 396,
+                "NOMINAL_UNAVAILABLE": 54,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "40bb439fa62647f72a4455b0993d74e778353321ff7e987a95455ac2e1985903"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 2547,
+                "contact_substeps": 2,
+                "history_intersect_original_candidates": 2467,
+                "history_rows": 2467,
+                "penetration_substeps": 2,
+                "physics_substeps": 25487,
+                "qualified_segments": 21,
+                "rows_attempted": 2549
+              },
+              "denominators": {
+                "five_frame_ticks": 3222,
+                "joint_valid_ticks": 3290,
+                "planned_ticks": 3686
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/803fa7655c2b3b01ed771c5b/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 2,
+                "COMPLETE": 2547,
+                "INPUT_INVALID": 396,
+                "NOMINAL_CLEARANCE": 677,
+                "NOMINAL_UNAVAILABLE": 54,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "0d2a20a0151408989345f92682729c2b1bb22b89a85f47a6f658bbd68fc97a35"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 652,
+                "UNAVAILABLE": 460,
+                "UNCHANGED": 2549,
+                "UNRESOLVED": 25,
+                "original_nominal_rows": 3226,
+                "original_static_penetration_rows": 677
+              },
+              "denominators": {
+                "five_frame_ticks": 3222,
+                "joint_valid_ticks": 3290,
+                "planned_ticks": 3686
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/803fa7655c2b3b01ed771c5b/reference/manifest.json",
+              "reasons": null,
+              "sha256": "d4f840a09c0982778b1efc2c65b2baaea7004f08d6e352d05fe0df41798a7962"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/803fa7655c2b3b01ed771c5b/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3686,
+          "root": "capture:803fa7655c2b3b01ed771c5b",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 105.49282208297518
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1639,
+                "contact_substeps": 0,
+                "history_rows": 1494,
+                "penetration_substeps": 0,
+                "physics_substeps": 16414,
+                "qualified_segments": 61,
+                "rows_attempted": 1643
+              },
+              "denominators": {
+                "five_frame_ticks": 3374,
+                "joint_valid_ticks": 3420,
+                "planned_ticks": 3683
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 1,
+                "ACTUAL_LIMIT": 3,
+                "COMMAND_RATE": 30,
+                "COMPLETE": 1639,
+                "INPUT_INVALID": 263,
+                "NOMINAL_CLEARANCE": 367,
+                "NOMINAL_UNAVAILABLE": 1370,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "ddb9e34e337c8c53d3a17eecddff7497740c566b893902b61cff92d22b8fe0a6"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 2040,
+                "start_active": 3669
+              },
+              "denominators": {
+                "five_frame_ticks": 3374,
+                "joint_valid_ticks": 3420,
+                "planned_ticks": 3683
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/reference/manifest.json",
+              "reasons": null,
+              "sha256": "c91024f5569c9002eb27939bd162a7364aed65d5eac0f1b1c3dc9418de215e72"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 1669,
+                "contact_substeps": 321,
+                "history_intersect_original_candidates": 1511,
+                "history_rows": 1511,
+                "penetration_substeps": 321,
+                "physics_substeps": 17056,
+                "qualified_segments": 66,
+                "rows_attempted": 1993
+              },
+              "denominators": {
+                "five_frame_ticks": 3374,
+                "joint_valid_ticks": 3420,
+                "planned_ticks": 3683
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/84d75398497941b2ac85b0f3/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 321,
+                "ACTUAL_LIMIT": 3,
+                "COMMAND_RATE": 37,
+                "COMPLETE": 1669,
+                "HAND_PROJECTION_UNRESOLVED": 10,
+                "INPUT_INVALID": 263,
+                "NOMINAL_UNAVAILABLE": 1370,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "87165d3497ebd3c227c63c642ac675e79e123cc1c9e02f4f185836bcc5f965fa"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1658,
+                "contact_substeps": 0,
+                "history_intersect_original_candidates": 1510,
+                "history_rows": 1510,
+                "penetration_substeps": 0,
+                "physics_substeps": 16595,
+                "qualified_segments": 62,
+                "rows_attempted": 1661
+              },
+              "denominators": {
+                "five_frame_ticks": 3374,
+                "joint_valid_ticks": 3420,
+                "planned_ticks": 3683
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/84d75398497941b2ac85b0f3/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_LIMIT": 3,
+                "COMMAND_RATE": 32,
+                "COMPLETE": 1658,
+                "INPUT_INVALID": 263,
+                "NOMINAL_CLEARANCE": 347,
+                "NOMINAL_UNAVAILABLE": 1370,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "b0865105e0d322a9a4d9ab41aa5fee8d884ca35134b608be4e895a80506d108d"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 337,
+                "UNAVAILABLE": 1643,
+                "UNCHANGED": 1693,
+                "UNRESOLVED": 10,
+                "original_nominal_rows": 2040,
+                "original_static_penetration_rows": 347
+              },
+              "denominators": {
+                "five_frame_ticks": 3374,
+                "joint_valid_ticks": 3420,
+                "planned_ticks": 3683
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/84d75398497941b2ac85b0f3/reference/manifest.json",
+              "reasons": null,
+              "sha256": "fb51f32eba3ac13f4dd9c7ee4a4f4865881aa95937c85b81a2a0e5ca32195fea"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/84d75398497941b2ac85b0f3/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3683,
+          "root": "capture:84d75398497941b2ac85b0f3",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 40.037194824020844
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3896,
+                "contact_substeps": 0,
+                "history_rows": 3643,
+                "penetration_substeps": 0,
+                "physics_substeps": 38976,
+                "qualified_segments": 68,
+                "rows_attempted": 3898
+              },
+              "denominators": {
+                "five_frame_ticks": 3991,
+                "joint_valid_ticks": 4221,
+                "planned_ticks": 4496
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 2,
+                "COMPLETE": 3896,
+                "INPUT_INVALID": 275,
+                "NOMINAL_CLEARANCE": 274,
+                "NOMINAL_UNAVAILABLE": 26,
+                "START_UNAVAILABLE": 23
+              },
+              "sha256": "e4cfdb30d005ea51aa8d76d6ae550bab7520499bad5ec4073eda483c8cd98d92"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 4172,
+                "start_active": 4469
+              },
+              "denominators": {
+                "five_frame_ticks": 3991,
+                "joint_valid_ticks": 4221,
+                "planned_ticks": 4496
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/reference/manifest.json",
+              "reasons": null,
+              "sha256": "c62d4bee35b6c741c8c0c13730d5c10fcd2084c172dbe7413555c3c48deb368d"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 4135,
+                "contact_substeps": 37,
+                "history_intersect_original_candidates": 3855,
+                "history_rows": 3855,
+                "penetration_substeps": 37,
+                "physics_substeps": 41498,
+                "qualified_segments": 85,
+                "rows_attempted": 4172
+              },
+              "denominators": {
+                "five_frame_ticks": 3991,
+                "joint_valid_ticks": 4221,
+                "planned_ticks": 4496
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a0cb71cb6806e10bbcf6cc7a/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 37,
+                "COMPLETE": 4135,
+                "INPUT_INVALID": 275,
+                "NOMINAL_UNAVAILABLE": 26,
+                "START_UNAVAILABLE": 23
+              },
+              "sha256": "b99a8bed77cbad9f1e1558bef9a85ad575476a68d85ce1faf1be7a7778268fe4"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 4057,
+                "contact_substeps": 5,
+                "history_intersect_original_candidates": 3792,
+                "history_rows": 3792,
+                "penetration_substeps": 5,
+                "physics_substeps": 40603,
+                "qualified_segments": 73,
+                "rows_attempted": 4062
+              },
+              "denominators": {
+                "five_frame_ticks": 3991,
+                "joint_valid_ticks": 4221,
+                "planned_ticks": 4496
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a0cb71cb6806e10bbcf6cc7a/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 5,
+                "COMPLETE": 4057,
+                "INPUT_INVALID": 275,
+                "NOMINAL_CLEARANCE": 110,
+                "NOMINAL_UNAVAILABLE": 26,
+                "START_UNAVAILABLE": 23
+              },
+              "sha256": "85923926d48f71625c21ddf4aa897f7c6320aa4aa2afecf351020f8fef5fccf1"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 110,
+                "UNAVAILABLE": 324,
+                "UNCHANGED": 4062,
+                "original_nominal_rows": 4172,
+                "original_static_penetration_rows": 110
+              },
+              "denominators": {
+                "five_frame_ticks": 3991,
+                "joint_valid_ticks": 4221,
+                "planned_ticks": 4496
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a0cb71cb6806e10bbcf6cc7a/reference/manifest.json",
+              "reasons": null,
+              "sha256": "698e7a3d57785f15d8d951b6f03e9aee546db11201ee9f884be09e62422c9efc"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a0cb71cb6806e10bbcf6cc7a/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 12,
+          "planned_ticks": 4496,
+          "root": "capture:a0cb71cb6806e10bbcf6cc7a",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 77.07480686498457
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 3178,
+                "contact_substeps": 0,
+                "history_rows": 3057,
+                "penetration_substeps": 0,
+                "physics_substeps": 31851,
+                "qualified_segments": 36,
+                "rows_attempted": 3193
+              },
+              "denominators": {
+                "five_frame_ticks": 3775,
+                "joint_valid_ticks": 3831,
+                "planned_ticks": 3840
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 15,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 3178,
+                "INPUT_INVALID": 9,
+                "NOMINAL_CLEARANCE": 300,
+                "NOMINAL_UNAVAILABLE": 284,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "4f7af72b75ecfe94e0559e8fb2a4f533c78efe9751f71a5face4a46b6ac3de65"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3495,
+                "start_active": 3784
+              },
+              "denominators": {
+                "five_frame_ticks": 3775,
+                "joint_valid_ticks": 3831,
+                "planned_ticks": 3840
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/reference/manifest.json",
+              "reasons": null,
+              "sha256": "5575f278ec5a8d9a7f32c8595b49b83367051de079dcbc2cf6e47f3a0ba76642"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 3382,
+                "contact_substeps": 106,
+                "history_intersect_original_candidates": 3223,
+                "history_rows": 3223,
+                "penetration_substeps": 106,
+                "physics_substeps": 34307,
+                "qualified_segments": 62,
+                "rows_attempted": 3488
+              },
+              "denominators": {
+                "five_frame_ticks": 3775,
+                "joint_valid_ticks": 3831,
+                "planned_ticks": 3840
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a34b6b9544d8f84e440282be/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 106,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 3382,
+                "HAND_PROJECTION_UNRESOLVED": 5,
+                "INPUT_INVALID": 9,
+                "NOMINAL_UNAVAILABLE": 284,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "69866b32eb1c264587501f1bc0c4c978d34f0f849248c9784d6af04e405940e9"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 3299,
+                "contact_substeps": 16,
+                "history_intersect_original_candidates": 3187,
+                "history_rows": 3187,
+                "penetration_substeps": 16,
+                "physics_substeps": 33071,
+                "qualified_segments": 31,
+                "rows_attempted": 3315
+              },
+              "denominators": {
+                "five_frame_ticks": 3775,
+                "joint_valid_ticks": 3831,
+                "planned_ticks": 3840
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a34b6b9544d8f84e440282be/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 16,
+                "COMMAND_RATE": 2,
+                "COMPLETE": 3299,
+                "INPUT_INVALID": 9,
+                "NOMINAL_CLEARANCE": 178,
+                "NOMINAL_UNAVAILABLE": 284,
+                "START_UNAVAILABLE": 52
+              },
+              "sha256": "c5c4f62efd52789b6c92c1a7e3f77ee88ee44b2587882632e5a822ccf6d6a10a"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 173,
+                "UNAVAILABLE": 345,
+                "UNCHANGED": 3317,
+                "UNRESOLVED": 5,
+                "original_nominal_rows": 3495,
+                "original_static_penetration_rows": 178
+              },
+              "denominators": {
+                "five_frame_ticks": 3775,
+                "joint_valid_ticks": 3831,
+                "planned_ticks": 3840
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/a34b6b9544d8f84e440282be/reference/manifest.json",
+              "reasons": null,
+              "sha256": "cf9ac632a9dd07aad18db0ffc6f246adf38f66593a3670e68bfef149ab9e2a84"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/a34b6b9544d8f84e440282be/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3840,
+          "root": "capture:a34b6b9544d8f84e440282be",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 74.14994801100693
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 2701,
+                "contact_substeps": 0,
+                "history_rows": 2297,
+                "penetration_substeps": 0,
+                "physics_substeps": 27175,
+                "qualified_segments": 141,
+                "rows_attempted": 2731
+              },
+              "denominators": {
+                "five_frame_ticks": 3997,
+                "joint_valid_ticks": 4154,
+                "planned_ticks": 4192
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 30,
+                "COMMAND_RATE": 54,
+                "COMPLETE": 2701,
+                "INPUT_INVALID": 38,
+                "NOMINAL_CLEARANCE": 1176,
+                "NOMINAL_UNAVAILABLE": 169,
+                "START_UNAVAILABLE": 24
+              },
+              "sha256": "b555c6a0c0c25854fe377296df2713d033b10634843f7c0e9adaeac2113562bf"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3961,
+                "start_active": 4164
+              },
+              "denominators": {
+                "five_frame_ticks": 3997,
+                "joint_valid_ticks": 4154,
+                "planned_ticks": 4192
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/reference/manifest.json",
+              "reasons": null,
+              "sha256": "a56698cc8021785a4a987ba57255446c53b2851d47e0551ba81e7e0c8659c346"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 2972,
+                "contact_substeps": 931,
+                "history_intersect_original_candidates": 2510,
+                "history_rows": 2510,
+                "penetration_substeps": 931,
+                "physics_substeps": 31390,
+                "qualified_segments": 173,
+                "rows_attempted": 3903
+              },
+              "denominators": {
+                "five_frame_ticks": 3997,
+                "joint_valid_ticks": 4154,
+                "planned_ticks": 4192
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b0f31ba1d6c26e94ab2c7289/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 931,
+                "COMMAND_RATE": 58,
+                "COMPLETE": 2972,
+                "INPUT_INVALID": 38,
+                "NOMINAL_UNAVAILABLE": 169,
+                "START_UNAVAILABLE": 24
+              },
+              "sha256": "9440a056145c0819a1e40cce97393a8aad826e7b599799f05a77e9afaa430973"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 2865,
+                "contact_substeps": 26,
+                "history_intersect_original_candidates": 2464,
+                "history_rows": 2464,
+                "penetration_substeps": 26,
+                "physics_substeps": 28784,
+                "qualified_segments": 136,
+                "rows_attempted": 2891
+              },
+              "denominators": {
+                "five_frame_ticks": 3997,
+                "joint_valid_ticks": 4154,
+                "planned_ticks": 4192
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b0f31ba1d6c26e94ab2c7289/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 26,
+                "COMMAND_RATE": 59,
+                "COMPLETE": 2865,
+                "INPUT_INVALID": 38,
+                "NOMINAL_CLEARANCE": 1011,
+                "NOMINAL_UNAVAILABLE": 169,
+                "START_UNAVAILABLE": 24
+              },
+              "sha256": "36ca496d02873257564f55e866b71d2e4b718d5ee6d058cfe56fc8bcfe1f3b3d"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 1011,
+                "UNAVAILABLE": 231,
+                "UNCHANGED": 2950,
+                "original_nominal_rows": 3961,
+                "original_static_penetration_rows": 1011
+              },
+              "denominators": {
+                "five_frame_ticks": 3997,
+                "joint_valid_ticks": 4154,
+                "planned_ticks": 4192
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/b0f31ba1d6c26e94ab2c7289/reference/manifest.json",
+              "reasons": null,
+              "sha256": "b60f115c900a297c47e49e87ee4bc035b612b36fa6da70799a77206f8fa19081"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/b0f31ba1d6c26e94ab2c7289/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 11,
+          "planned_ticks": 4192,
+          "root": "capture:b0f31ba1d6c26e94ab2c7289",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 68.15197390198591
+        },
+        {
+          "manifests": {
+            "parent_physical": {
+              "counts": {
+                "completed_rows": 1514,
+                "contact_substeps": 0,
+                "history_rows": 1238,
+                "penetration_substeps": 0,
+                "physics_substeps": 15278,
+                "qualified_segments": 93,
+                "rows_attempted": 1539
+              },
+              "denominators": {
+                "five_frame_ticks": 3839,
+                "joint_valid_ticks": 3969,
+                "planned_ticks": 3998
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CLEARANCE": 25,
+                "COMMAND_RATE": 32,
+                "COMPLETE": 1514,
+                "INPUT_INVALID": 29,
+                "NOMINAL_CLEARANCE": 2359,
+                "NOMINAL_UNAVAILABLE": 29,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "806e3641a3a16dbf81b7976179d34eb010cbe5ddb2ccf9a513091dd4fddbe681"
+            },
+            "parent_reference": {
+              "counts": {
+                "nominal_valid": 3930,
+                "start_active": 3985
+              },
+              "denominators": {
+                "five_frame_ticks": 3839,
+                "joint_valid_ticks": 3969,
+                "planned_ticks": 3998
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/reference/manifest.json",
+              "reasons": null,
+              "sha256": "9df56e6579c095b18b80af23f56d348497dcf071d86b099f3ae2e41c7e0bfdf0"
+            },
+            "physical": {
+              "counts": {
+                "completed_rows": 2299,
+                "contact_substeps": 1591,
+                "history_intersect_original_candidates": 1770,
+                "history_rows": 1770,
+                "penetration_substeps": 1591,
+                "physics_substeps": 27913,
+                "qualified_segments": 246,
+                "rows_attempted": 3890
+              },
+              "denominators": {
+                "five_frame_ticks": 3839,
+                "joint_valid_ticks": 3969,
+                "planned_ticks": 3998
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/d0e7ee58285307de8b1a4b93/physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 1591,
+                "COMMAND_RATE": 40,
+                "COMPLETE": 2299,
+                "INPUT_INVALID": 29,
+                "NOMINAL_UNAVAILABLE": 29,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "7ac4cce551d45a4ba9cb5c24a9417d52d49ec8eac98758d13c2c03758e28b7ca"
+            },
+            "raw_zero_physical": {
+              "counts": {
+                "completed_rows": 1809,
+                "contact_substeps": 24,
+                "history_intersect_original_candidates": 1493,
+                "history_rows": 1493,
+                "penetration_substeps": 24,
+                "physics_substeps": 18212,
+                "qualified_segments": 110,
+                "rows_attempted": 1833
+              },
+              "denominators": {
+                "five_frame_ticks": 3839,
+                "joint_valid_ticks": 3969,
+                "planned_ticks": 3998
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/d0e7ee58285307de8b1a4b93/raw_zero_physical/manifest.json",
+              "reasons": {
+                "ACTUAL_CONTACT": 24,
+                "COMMAND_RATE": 37,
+                "COMPLETE": 1809,
+                "INPUT_INVALID": 29,
+                "NOMINAL_CLEARANCE": 2060,
+                "NOMINAL_UNAVAILABLE": 29,
+                "START_UNAVAILABLE": 10
+              },
+              "sha256": "09a4bd8aa6801cae2574cfb0f53f5336ffcac7525b44da198079d966f94b31a3"
+            },
+            "reference": {
+              "counts": {
+                "REPAIRED": 2060,
+                "UNAVAILABLE": 68,
+                "UNCHANGED": 1870,
+                "original_nominal_rows": 3930,
+                "original_static_penetration_rows": 2060
+              },
+              "denominators": {
+                "five_frame_ticks": 3839,
+                "joint_valid_ticks": 3969,
+                "planned_ticks": 3998
+              },
+              "path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/SDK-HAND-ZERO-20261129-01/full/attempts/d0e7ee58285307de8b1a4b93/reference/manifest.json",
+              "reasons": null,
+              "sha256": "39b6bda3c15a01c04265be8a57447ce41cb7f652c9457b460c57acd9a2ea07db"
+            }
+          },
+          "old_physical_path": "/home/ubuntu/dexgym_data/s0-5/campaign/S05-V1-20261127-490770e/runs/TASK-REDESIGN-DCR012-01/validation-r02/attempts/d0e7ee58285307de8b1a4b93/physical/manifest.json",
+          "old_physical_scope": "SAMPLED_SIMULATION_CANDIDATE",
+          "partition_count": 10,
+          "planned_ticks": 3998,
+          "root": "capture:d0e7ee58285307de8b1a4b93",
+          "split": "Validation",
+          "status": "REPLAYED_DIAGNOSTIC_CANDIDATE",
+          "wall_seconds": 76.87672458100133
+        }
+      ]
+    }
+  },
+  "wall_seconds": 225.20979128099862
+}

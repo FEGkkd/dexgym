@@ -10,9 +10,11 @@ from time import perf_counter
 
 import numpy as np
 import torch
+import mujoco
 
 from dexgym.tasks.direct.wholebody_s05.v1.rmb.schema import TICK_NS, file_sha, write_json, write_partition
 from dexgym.tasks.direct.wholebody_s05.v1.task import PHYSICS_DT, SUBSTEPS
+from dexgym.tasks.direct.wholebody_s05.v1.task.native_sweep import NativeSweep
 from dexgym.tasks.direct.wholebody_s05.v1.task.physics import CpuServo, ServoProfile, signature
 from dexgym.tasks.direct.wholebody_s05.v1.task.safety import SafetyProjection, Stop
 from swept_live_guard import SIGNED_SHA, verified_robot
@@ -39,6 +41,8 @@ class Reason(IntEnum):
     TORQUE_LIMIT = 11
     FEEDBACK_INVALID = 12
     TIMING_ERROR = 13
+    HAND_PROJECTION_UNRESOLVED = 14
+    NOMINAL_CONTACT = 15
 
 
 class SampledCandidateServo(CpuServo):
@@ -48,8 +52,26 @@ class SampledCandidateServo(CpuServo):
     derivative records discrete contact and clearance on the integrated state.
     """
 
+    def __init__(self, robot, num_envs, profile, *, sampled_clearance_m=None):
+        super().__init__(robot, num_envs, profile)
+        self.sampled_clearance_m = robot.clearance_m if sampled_clearance_m is None else sampled_clearance_m
+
     def _path_valid(self, guard, before, actual, gap):
-        return np.isfinite(gap) and gap >= guard.sweep.clearance
+        return np.isfinite(gap) and gap >= self.sampled_clearance_m
+
+
+class DiagnosticGapSweep(NativeSweep):
+    def minimum_gap(self, data, cap=.005):
+        broad = np.linalg.norm(data.geom_xpos[self.a] - data.geom_xpos[self.b], axis=1) - self.radii
+        if not np.isfinite(broad).all():
+            return np.nan
+        gap = cap
+        for k in np.flatnonzero((broad <= cap) | self.has_plane):
+            value = mujoco.mj_geomDistance(self.model, data, int(self.a[k]), int(self.b[k]), float(cap), None)
+            if not np.isfinite(value):
+                return np.nan
+            gap = min(gap, value)
+        return gap
 
 
 def read_arrays(directory, entry, fields):
@@ -103,11 +125,15 @@ def output_arrays(ticks):
 
 
 class Screen:
-    def __init__(self, robot):
+    def __init__(self, robot, *, sampled_clearance_m=None):
         self.robot = robot
         self.profile = ServoProfile()
-        self.servo = SampledCandidateServo(robot, 1, self.profile)
-        self.guard = SafetyProjection(robot, device="cpu", max_step=MAX_STEP_RAD)
+        self.servo = SampledCandidateServo(robot, 1, self.profile, sampled_clearance_m=sampled_clearance_m)
+        self.sampled_clearance_m = self.servo.sampled_clearance_m
+        if not np.isfinite(self.sampled_clearance_m) or self.sampled_clearance_m < 0:
+            raise ValueError("Sampled MuJoCo clearance must be finite and nonnegative")
+        sweep = DiagnosticGapSweep(robot) if sampled_clearance_m is not None else None
+        self.guard = SafetyProjection(robot, device="cpu", max_step=MAX_STEP_RAD, sweep=sweep)
         self.last_tick = self.last_segment = self.last_q = None
         self.segment = self.length = 0
         self.observed_minimum_gap = .005
@@ -134,13 +160,19 @@ class Screen:
         if not source["start_active"][i]:
             return Reason.START_UNAVAILABLE
         if not source["nominal_valid"][i]:
+            if "source_nominal_valid" in source and source["source_nominal_valid"][i]:
+                return Reason.HAND_PROJECTION_UNRESOLVED
             return Reason.NOMINAL_UNAVAILABLE
         command = torch.from_numpy(q[None])
         if not self.guard.positions_valid(command)[0]:
             return Reason.NOMINAL_LIMIT
         gap = self.guard.sweep.pose_gap(q)
-        if not np.isfinite(gap) or gap < self.guard.sweep.clearance:
+        if not np.isfinite(gap) or gap < self.sampled_clearance_m:
             return Reason.NOMINAL_CLEARANCE
+        if self.sampled_clearance_m == 0:
+            self.robot.set(q, contacts=True)
+            if any(contact.dist < -1e-9 for contact in self.robot.data.contact):
+                return Reason.NOMINAL_CONTACT
         if self.last_q is not None and np.any(np.abs(q - self.last_q) > MAX_STEP_RAD + 1e-9):
             return Reason.COMMAND_RATE
         if self.last_q is None:
@@ -175,7 +207,7 @@ class Screen:
                 result = Reason.ACTUAL_CONTACT
             elif not np.isfinite(clearance):
                 result = Reason.FEEDBACK_INVALID
-            elif clearance < self.guard.sweep.clearance:
+            elif clearance < self.sampled_clearance_m:
                 result = Reason.ACTUAL_CLEARANCE
             elif min(margin.min(), coupling.min()) < -2e-6:
                 result = Reason.ACTUAL_LIMIT
