@@ -1,0 +1,106 @@
+{
+  "context_changes": {
+    "gained:COMPLETE": 4,
+    "lost:COMMAND_RATE": 24
+  },
+  "denominators": {
+    "five_frame_candidates": 110796,
+    "joint_valid_ticks": 114532,
+    "partitions": 308,
+    "planned_ticks": 116613,
+    "roots": 32
+  },
+  "eligible_ledger_sha256": "972051e7734568d8513d7861c2fbc1d7077f0933ee7b1cc1df0673fae7df9555",
+  "eligible_outcomes": {
+    "ACTUAL_LIMIT": 1,
+    "ALTERNATE_NOMINAL_CLEARANCE": 1,
+    "NO_CONTIGUOUS_SAFE_SEED": 1579,
+    "PHYSICS_COMPLETE_TRACKING_MISSED": 128,
+    "RECOVERED_TRACKING": 523,
+    "SHARED_RIGHT_OR_HAND_COMMAND_RATE": 9
+  },
+  "eligible_tracking_gate_mm_deg": [
+    10.0,
+    5.0
+  ],
+  "formal_coverage_credit": false,
+  "hard_joint_and_coupling_constraints_unchanged": true,
+  "hold_evidence_sha256": "c64085fda26272b01feac8581422cc879512c373b182df8fc230c11fb03e85f9",
+  "no_reference_reset_at_alternate_rows": true,
+  "only_alternate_on_original_left_hold_and_original_static_witness": true,
+  "parent_cohort_sha256": "6f94fe32043a58b3984d24d37d2cff15fd27d8b74d29159f87481b02b909dee0",
+  "plan_sha256": "d0279fa30e95adaf2204215e89ef4f7cf9b0ac7e0b2a11102f3e706f5bcada9c",
+  "recovery_source_sha256": "7ddee547b5adc1ba9af38a41a8e8bac217349813527ebbbd6596db494c1e35a9",
+  "scope": "DIAGNOSTIC_ONLY",
+  "soft_joint_margin_deg": 5.0,
+  "source_start_and_targets_unchanged": true,
+  "split_counts": {
+    "Train": {
+      "context_changes": {
+        "gained:COMPLETE": 4,
+        "lost:COMMAND_RATE": 20
+      },
+      "counts": {
+        "affected_roots": 14,
+        "eligible": 1496,
+        "eligible_physical_complete": 437,
+        "eligible_tracking_recovered": 374,
+        "new_candidate_usable": 68935,
+        "new_history": 63057,
+        "new_physical_complete": 68998,
+        "old_complete": 68577,
+        "old_history": 62698,
+        "planned": 86338,
+        "replayed_rows": 11760,
+        "replayed_spans": 42
+      },
+      "eligible_outcomes": {
+        "ACTUAL_LIMIT": 1,
+        "ALTERNATE_NOMINAL_CLEARANCE": 1,
+        "NO_CONTIGUOUS_SAFE_SEED": 1048,
+        "PHYSICS_COMPLETE_TRACKING_MISSED": 63,
+        "RECOVERED_TRACKING": 374,
+        "SHARED_RIGHT_OR_HAND_COMMAND_RATE": 9
+      }
+    },
+    "Validation": {
+      "context_changes": {
+        "lost:COMMAND_RATE": 4
+      },
+      "counts": {
+        "affected_roots": 5,
+        "eligible": 745,
+        "eligible_physical_complete": 214,
+        "eligible_tracking_recovered": 149,
+        "new_candidate_usable": 24684,
+        "new_history": 23300,
+        "new_physical_complete": 24749,
+        "old_complete": 24539,
+        "old_history": 23157,
+        "planned": 30275,
+        "replayed_rows": 3474,
+        "replayed_spans": 16
+      },
+      "eligible_outcomes": {
+        "NO_CONTIGUOUS_SAFE_SEED": 531,
+        "PHYSICS_COMPLETE_TRACKING_MISSED": 65,
+        "RECOVERED_TRACKING": 149
+      }
+    }
+  },
+  "totals": {
+    "affected_roots": 19,
+    "eligible": 2241,
+    "eligible_physical_complete": 651,
+    "eligible_tracking_recovered": 523,
+    "new_candidate_usable": 93619,
+    "new_history": 86357,
+    "new_physical_complete": 93747,
+    "old_complete": 93116,
+    "old_history": 85855,
+    "planned": 116613,
+    "replayed_rows": 15234,
+    "replayed_spans": 58
+  },
+  "training_authority": false
+}

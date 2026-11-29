@@ -1,0 +1,557 @@
+{
+  "arm_reserve_deg": 5,
+  "artifacts": {
+    "clip-plan.json": "e94338ab4df52fec3754dd8d596ee6a3a812bbcbb6b4edf7b44198099e04710d",
+    "failure-census.json": "4e2c2754967a6d88dc6c4feb9177718d7afa8b6ee8178785ed37f16c536a29dd",
+    "left-hold-by-root.csv": "fda3cf8681a97b86fd0ea134b3897f225d7ac41bc59117a759c1b7d42a55e36e",
+    "left-hold-tick-ledger.csv.gz": "6ac663d97dabf11a39f30b0860249a0ce00052783fbaed7cf28bd9c487554528"
+  },
+  "clips": [
+    {
+      "alternate": {
+        "complete": 55,
+        "exact_witness_rows_from_current_state": 56,
+        "modes": {
+          "ALTERNATE_EXACT": 56,
+          "NOT_EXECUTED": 18
+        },
+        "observed_substeps": 550,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            0.7552374887747733,
+            0.16729942036862788
+          ],
+          [
+            1.441105972839979,
+            0.3420011152117517
+          ]
+        ],
+        "reasons": {
+          "COMMAND_RATE": 1,
+          "COMPLETE": 55,
+          "NOT_EXECUTED": 18
+        },
+        "tracking_10mm_5deg": 55,
+        "tracking_with_alternate_branch": 55
+      },
+      "arrays_sha256": "7fd3c3c1d51e9f868bcffa07a72ff43259a50e233167716ddec0d2e8d0c418a0",
+      "code_at_original_hold": "IK_FAILURE",
+      "command_step_block_axis_indices_alt": [
+        48
+      ],
+      "command_step_block_axis_indices_held": [
+        48
+      ],
+      "end_exclusive": 1704,
+      "first": 1630,
+      "held": {
+        "complete": 55,
+        "exact_witness_rows_from_current_state": 0,
+        "modes": {
+          "NOT_EXECUTED": 18,
+          "ORIGINAL_LEFT_HOLD": 56
+        },
+        "observed_substeps": 550,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            1.0974963634847443,
+            0.510559110182292
+          ],
+          [
+            1.568595464107527,
+            0.6053030668243012
+          ]
+        ],
+        "reasons": {
+          "COMMAND_RATE": 1,
+          "COMPLETE": 55,
+          "NOT_EXECUTED": 18
+        },
+        "tracking_10mm_5deg": 55,
+        "tracking_with_alternate_branch": 0
+      },
+      "init_source": "Identical archived preceding actual q, qd, servo target and last-issued command.",
+      "left_target_unchanged": true,
+      "name": "A",
+      "other_47_commands_equal_in_pair": true,
+      "present_original_cohort_completed": 0,
+      "root": "capture:5460d9dca502d3924632a907",
+      "selection": "IK_FAILURE, alternative exact witness throughout",
+      "shared_hand_status": {
+        "ORIGINAL_NONNEGATIVE": 58,
+        "REPAIRED_WITHIN_3_DEG": 16
+      },
+      "source_ref_sha256": "a2eaaedf6a76fd7bdb0b8cde1999787f80f3a68bedefa1de7a65d36315f94b4b",
+      "split": "Train",
+      "ticks": 74,
+      "time_s": [
+        32.600000092,
+        34.060000092
+      ],
+      "tracking_recovered_vs_hold": 0,
+      "tracking_recovered_with_both_physically_complete": 0
+    },
+    {
+      "alternate": {
+        "complete": 75,
+        "exact_witness_rows_from_current_state": 75,
+        "modes": {
+          "ALTERNATE_EXACT": 74,
+          "ALTERNATE_RATE_LIMITED": 1
+        },
+        "observed_substeps": 750,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            1.2007852212579164,
+            0.5495892756520185
+          ],
+          [
+            4.125192671536647,
+            3.852252673261281
+          ]
+        ],
+        "reasons": {
+          "COMPLETE": 75
+        },
+        "tracking_10mm_5deg": 75,
+        "tracking_with_alternate_branch": 75
+      },
+      "arrays_sha256": "500f6473faa01c202ebbfdc550d22d73ea10d8dcf8f777e56e4debbc81a0bfaa",
+      "code_at_original_hold": "JOINT_LIMIT",
+      "end_exclusive": 2625,
+      "first": 2550,
+      "held": {
+        "complete": 75,
+        "exact_witness_rows_from_current_state": 0,
+        "modes": {
+          "ORIGINAL_LEFT_HOLD": 75
+        },
+        "observed_substeps": 750,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            10.026114134229358,
+            4.105351359389874
+          ],
+          [
+            10.52411102187045,
+            5.09366511801023
+          ]
+        ],
+        "reasons": {
+          "COMPLETE": 75
+        },
+        "tracking_10mm_5deg": 31,
+        "tracking_with_alternate_branch": 0
+      },
+      "init_source": "Identical archived preceding actual q, qd, servo target and last-issued command.",
+      "left_target_unchanged": true,
+      "name": "B",
+      "other_47_commands_equal_in_pair": true,
+      "present_original_cohort_completed": 0,
+      "root": "capture:a34b6b9544d8f84e440282be",
+      "selection": "JOINT_LIMIT, alternative exact witness throughout",
+      "shared_hand_status": {
+        "REPAIRED_WITHIN_3_DEG": 75
+      },
+      "source_ref_sha256": "544fdb391e20819664905e1093b9dfc5a4a701cab7908a1d460d32d5d89e512f",
+      "split": "Validation",
+      "ticks": 75,
+      "time_s": [
+        51.000000077,
+        52.48000007700001
+      ],
+      "tracking_recovered_vs_hold": 44,
+      "tracking_recovered_with_both_physically_complete": 44
+    },
+    {
+      "alternate": {
+        "complete": 24,
+        "exact_witness_rows_from_current_state": 0,
+        "modes": {
+          "NOT_EXECUTED": 93,
+          "NO_LEGAL_EXACT_BRANCH": 24,
+          "SHARED_HAND_PROJECTION_FAILED": 1
+        },
+        "observed_substeps": 240,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            31.78170291882153,
+            72.96492172163559
+          ],
+          [
+            35.37273679908487,
+            74.56926007267118
+          ]
+        ],
+        "reasons": {
+          "COMPLETE": 24,
+          "NOT_EXECUTED": 94
+        },
+        "tracking_10mm_5deg": 0,
+        "tracking_with_alternate_branch": 0
+      },
+      "arrays_sha256": "3662807c35a3bc2276016dc46ad8e9fcd7635acb2c45123ca829a12d2079194e",
+      "code_at_original_hold": "JOINT_LIMIT",
+      "end_exclusive": 2712,
+      "first": 2594,
+      "held": {
+        "complete": 24,
+        "exact_witness_rows_from_current_state": 0,
+        "modes": {
+          "NOT_EXECUTED": 93,
+          "ORIGINAL_LEFT_HOLD": 24,
+          "SHARED_HAND_PROJECTION_FAILED": 1
+        },
+        "observed_substeps": 240,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            31.716932771433356,
+            72.94932809409674
+          ],
+          [
+            35.31335354445318,
+            74.54586532004964
+          ]
+        ],
+        "reasons": {
+          "COMPLETE": 24,
+          "NOT_EXECUTED": 94
+        },
+        "tracking_10mm_5deg": 0,
+        "tracking_with_alternate_branch": 0
+      },
+      "init_source": "Identical archived preceding actual q, qd, servo target and last-issued command.",
+      "left_target_unchanged": true,
+      "name": "C",
+      "other_47_commands_equal_in_pair": true,
+      "present_original_cohort_completed": 0,
+      "root": "capture:6fb07249fb5b858f8269a562",
+      "selection": "JOINT_LIMIT, predominantly hard-only",
+      "shared_hand_status": {
+        "ORIGINAL_NONNEGATIVE": 116,
+        "PENETRATION_OUTSIDE_HAND_DOF": 2
+      },
+      "source_ref_sha256": "537d4dab71ebf98ecb02f37635d387d92dce0643e73cb625ac8429f80afbbd92",
+      "split": "Train",
+      "ticks": 118,
+      "time_s": [
+        51.880000049,
+        54.22000004900001
+      ],
+      "tracking_recovered_vs_hold": 0,
+      "tracking_recovered_with_both_physically_complete": 0
+    },
+    {
+      "alternate": {
+        "complete": 125,
+        "exact_witness_rows_from_current_state": 1,
+        "modes": {
+          "ALTERNATE_RATE_LIMITED": 1,
+          "NO_LEGAL_EXACT_BRANCH": 124
+        },
+        "observed_substeps": 1250,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            17.265892899155507,
+            19.514158503870622
+          ],
+          [
+            29.04300849438564,
+            27.632508456861594
+          ]
+        ],
+        "reasons": {
+          "COMPLETE": 125
+        },
+        "tracking_10mm_5deg": 3,
+        "tracking_with_alternate_branch": 1
+      },
+      "arrays_sha256": "8b4350a3eea9a92dde2ad4427354d26a068ff2d3c658d09680058e5e747496e2",
+      "code_at_original_hold": "IK_FAILURE",
+      "end_exclusive": 716,
+      "first": 591,
+      "held": {
+        "complete": 125,
+        "exact_witness_rows_from_current_state": 0,
+        "modes": {
+          "ORIGINAL_LEFT_HOLD": 125
+        },
+        "observed_substeps": 1250,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            17.268479854089584,
+            19.542328513277223
+          ],
+          [
+            29.045856566699964,
+            27.656085682609174
+          ]
+        ],
+        "reasons": {
+          "COMPLETE": 125
+        },
+        "tracking_10mm_5deg": 2,
+        "tracking_with_alternate_branch": 0
+      },
+      "init_source": "Identical archived preceding actual q, qd, servo target and last-issued command.",
+      "left_target_unchanged": true,
+      "name": "D",
+      "other_47_commands_equal_in_pair": true,
+      "present_original_cohort_completed": 0,
+      "root": "capture:ec8bfe090a05041d139cf9f6",
+      "selection": "IK_FAILURE, predominantly no exact witness",
+      "shared_hand_status": {
+        "ORIGINAL_NONNEGATIVE": 125
+      },
+      "source_ref_sha256": "f8433d0bd42128908b582a69565bb1635fa06ee6212ccca72bccacff5b7ed5bf",
+      "split": "Train",
+      "ticks": 125,
+      "time_s": [
+        11.820000054000001,
+        14.300000054000002
+      ],
+      "tracking_recovered_vs_hold": 0,
+      "tracking_recovered_with_both_physically_complete": 0
+    },
+    {
+      "alternate": {
+        "complete": 3,
+        "exact_witness_rows_from_current_state": 4,
+        "modes": {
+          "ALTERNATE_EXACT": 1,
+          "ALTERNATE_RATE_LIMITED": 3,
+          "NOT_EXECUTED": 121
+        },
+        "observed_substeps": 30,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            0.6267557469823758,
+            0.862347391986712
+          ],
+          [
+            0.6739572666677877,
+            0.9479788712836287
+          ]
+        ],
+        "reasons": {
+          "COMMAND_RATE": 1,
+          "COMPLETE": 3,
+          "NOT_EXECUTED": 121
+        },
+        "tracking_10mm_5deg": 3,
+        "tracking_with_alternate_branch": 3
+      },
+      "arrays_sha256": "f8435ad07cfb684d444c30af02d28fab32b95a64d4ca9bd9d11ebd83744aa365",
+      "code_at_original_hold": "IK_FAILURE",
+      "command_step_block_axis_indices_alt": [
+        20
+      ],
+      "command_step_block_axis_indices_held": [
+        20
+      ],
+      "end_exclusive": 292,
+      "first": 167,
+      "held": {
+        "complete": 3,
+        "exact_witness_rows_from_current_state": 0,
+        "modes": {
+          "NOT_EXECUTED": 121,
+          "ORIGINAL_LEFT_HOLD": 4
+        },
+        "observed_substeps": 30,
+        "physical_error_p50_p95_mm_deg": [
+          [
+            0.6510284282582544,
+            0.9576845963416472
+          ],
+          [
+            0.887438702940536,
+            1.110628239320066
+          ]
+        ],
+        "reasons": {
+          "COMMAND_RATE": 1,
+          "COMPLETE": 3,
+          "NOT_EXECUTED": 121
+        },
+        "tracking_10mm_5deg": 3,
+        "tracking_with_alternate_branch": 0
+      },
+      "init_source": "Identical archived preceding actual q, qd, servo target and last-issued command.",
+      "left_target_unchanged": true,
+      "name": "E",
+      "other_47_commands_equal_in_pair": true,
+      "present_original_cohort_completed": 0,
+      "root": "capture:6154b09c32ffe84771d612f1",
+      "selection": "Largest HOLD root, first 125 ticks of the earlier long anchored IK_FAILURE run.",
+      "shared_hand_status": {
+        "ORIGINAL_NONNEGATIVE": 125
+      },
+      "source_ref_sha256": "201a77a4fd411a4541910fefe9242762ce2dfd8dc8be51a0a0d989abbb7dce99",
+      "split": "Train",
+      "ticks": 125,
+      "time_s": [
+        3.3400000000000003,
+        5.82
+      ],
+      "tracking_recovered_vs_hold": 0,
+      "tracking_recovered_with_both_physically_complete": 0
+    }
+  ],
+  "exact_static_scan": {
+    "exact_5": 2241,
+    "exact_hard": 3199,
+    "hard_only": 958,
+    "no_hard_witness": 7964
+  },
+  "hard_joint_limits_fixed": true,
+  "left_only_hold": 11163,
+  "native_code_counts": {
+    "IK_FAILURE": 6686,
+    "JOINT_LIMIT": 4439,
+    "OK_CODE_BUT_HOLD": 38
+  },
+  "native_detail_counts": {
+    "EMPTY": 38,
+    "Marvin IK_NSP final output exceeds joint limits": 6686,
+    "joint command violates uniform joint limit margin": 4439
+  },
+  "native_reported_limit_axes_nonexclusive": {
+    "J4": 675,
+    "J6": 1422,
+    "J7": 2342
+  },
+  "original_START_fixed": true,
+  "original_TCP_target_fixed": true,
+  "parent_cohort_manifest_sha256": "6f94fe32043a58b3984d24d37d2cff15fd27d8b74d29159f87481b02b909dee0",
+  "planned_clip_ticks": 517,
+  "recovered_when_both_execute": 44,
+  "roots_with_hold": 22,
+  "scope": "DIAGNOSTIC_ONLY",
+  "static_numeric_orientation": {
+    "rows": [
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          0.49013659524440895,
+          0.12896318044576258
+        ],
+        "clip": "C",
+        "min_orientation_deg_among_position_only_witnesses": 69.9352631492767,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 2.2347974974529317e-06,
+        "time_s": 51.880000049
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          0.1686956892792187,
+          0.04042438672319519
+        ],
+        "clip": "C",
+        "min_orientation_deg_among_position_only_witnesses": 39.240714305174464,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 9.434457161019713e-06,
+        "time_s": 52.460000049
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          8.788488935771374,
+          1.8596997545584095
+        ],
+        "clip": "C",
+        "min_orientation_deg_among_position_only_witnesses": null,
+        "position_only_witness": false,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": null,
+        "time_s": 53.04000004900001
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          11.126815419805524,
+          2.3795014408237813
+        ],
+        "clip": "C",
+        "min_orientation_deg_among_position_only_witnesses": 152.46613585972494,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 1.497700829188626e-06,
+        "time_s": 53.620000049000005
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          16.559100687142152,
+          3.6378147286872236
+        ],
+        "clip": "C",
+        "min_orientation_deg_among_position_only_witnesses": 88.84479468309237,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 4.80276758050994e-08,
+        "time_s": 54.22000004900001
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": null,
+        "clip": "D",
+        "min_orientation_deg_among_position_only_witnesses": 0.618132656468787,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 4.771650662362091e-08,
+        "time_s": 11.820000054000001
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          22.69624019134834,
+          35.644992223302374
+        ],
+        "clip": "D",
+        "min_orientation_deg_among_position_only_witnesses": 15.452936377785031,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 1.053158093061649e-06,
+        "time_s": 12.440000054
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": null,
+        "clip": "D",
+        "min_orientation_deg_among_position_only_witnesses": 45.31476561137253,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 2.3691747625547553e-09,
+        "time_s": 13.060000054000001
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          87.31440752783614,
+          85.02427829755285
+        ],
+        "clip": "D",
+        "min_orientation_deg_among_position_only_witnesses": 15.006509335693812,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 8.148199058162932e-10,
+        "time_s": 13.680000054
+      },
+      {
+        "best_found_full_position_rotation_mm_deg": [
+          11.821694673166162,
+          22.011649102032433
+        ],
+        "clip": "D",
+        "min_orientation_deg_among_position_only_witnesses": 36.963853420284345,
+        "position_only_witness": true,
+        "same_pose_alternative_numeric_witness": false,
+        "smallest_position_error_mm": 3.6581625255972787e-09,
+        "time_s": 14.300000054000002
+      }
+    ],
+    "scope": "STATIC_ONLY, original TCP XYZ; the full check also retains the same target rotation. Non-exhaustive local optimization; no relaxed target was simulated.",
+    "tolerance_deg": 0.2,
+    "tolerance_mm": 0.01
+  },
+  "tracking_gate_mm_deg": [
+    10,
+    5
+  ],
+  "tracking_recovered_vs_physical_hold": 44
+}

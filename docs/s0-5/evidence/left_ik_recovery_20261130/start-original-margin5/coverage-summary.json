@@ -1,0 +1,157 @@
+{
+  "artifacts": {
+    "root_table": {
+      "name": "root-coverage.csv",
+      "sha256": "e9a2aa6e4abc17fb521124c73b9830a8e9b70db7227a1bd05d2b9cd48720c23b"
+    },
+    "tick_ledger": {
+      "name": "candidate-tick-ledger.csv.gz",
+      "sha256": "7d9143ccf754d82058f475380a3d735269849a0d4a6823bdf6e289193e7f4211"
+    }
+  },
+  "by_split": {
+    "Train": {
+      "counts": {
+        "actual_substeps": 688966,
+        "any_physics_substep": 70198,
+        "complete": 68577,
+        "five_frame_candidate": 82559,
+        "five_frame_complete_from_frozen_candidates": 62698,
+        "joint_valid": 85382,
+        "native_nominal_before_filter": 72186,
+        "new_only_complete": 896,
+        "nominal_after_hand_projection": 71576,
+        "nominal_after_reach_before_projection": 71638,
+        "old_complete": 68258,
+        "old_complete_among_reach_filtered": 542,
+        "old_complete_among_same_radial_admitted": 67716,
+        "old_only_complete": 577,
+        "outside_any_observed": 2588,
+        "outside_both_observed": 131,
+        "outside_left_observed": 1637,
+        "outside_right_observed": 1082,
+        "planned": 86338,
+        "radial_admitted_after_input_and_start": 81826,
+        "resets": 3765,
+        "start_active": 85293
+      },
+      "reasons": {
+        "ACTUAL_CONTACT": 8,
+        "ACTUAL_LIMIT": 1612,
+        "ACTUAL_SPEED": 1,
+        "COMMAND_RATE": 1378,
+        "COMPLETE": 68577,
+        "HAND_PROJECTION_UNRESOLVED": 62,
+        "INPUT_INVALID": 956,
+        "NOMINAL_UNAVAILABLE": 10188,
+        "START_UNAVAILABLE": 952,
+        "WRIST_OUTSIDE_ARM_REACH": 2586,
+        "WRIST_REACH_UNOBSERVED": 18
+      }
+    },
+    "Validation": {
+      "counts": {
+        "actual_substeps": 245407,
+        "any_physics_substep": 24542,
+        "complete": 24539,
+        "five_frame_candidate": 28237,
+        "five_frame_complete_from_frozen_candidates": 23157,
+        "joint_valid": 29150,
+        "native_nominal_before_filter": 24935,
+        "new_only_complete": 434,
+        "nominal_after_hand_projection": 24748,
+        "nominal_after_reach_before_projection": 24788,
+        "old_complete": 24327,
+        "old_complete_among_reach_filtered": 138,
+        "old_complete_among_same_radial_admitted": 24189,
+        "old_only_complete": 222,
+        "outside_any_observed": 443,
+        "outside_both_observed": 359,
+        "outside_left_observed": 372,
+        "outside_right_observed": 430,
+        "planned": 30275,
+        "radial_admitted_after_input_and_start": 28442,
+        "resets": 455,
+        "start_active": 29989,
+        "validation28_pinned_control_rows": 125
+      },
+      "reasons": {
+        "ACTUAL_CONTACT": 2,
+        "ACTUAL_LIMIT": 1,
+        "COMMAND_RATE": 206,
+        "COMPLETE": 24539,
+        "HAND_PROJECTION_UNRESOLVED": 40,
+        "INPUT_INVALID": 1125,
+        "NOMINAL_UNAVAILABLE": 3654,
+        "START_UNAVAILABLE": 256,
+        "WRIST_OUTSIDE_ARM_REACH": 441,
+        "WRIST_REACH_UNOBSERVED": 11
+      }
+    }
+  },
+  "cohort_manifest_sha256": "6f94fe32043a58b3984d24d37d2cff15fd27d8b74d29159f87481b02b909dee0",
+  "nominal_unavailable_native_groups": {
+    "left_arm:NATIVE_ARM_HOLD": 11163,
+    "left_arm:NATIVE_ARM_HOLD+right_arm:NATIVE_ARM_HOLD": 11,
+    "left_arm:NATIVE_PAIR_HOLD+right_arm:NATIVE_PAIR_HOLD": 1273,
+    "right_arm:NATIVE_ARM_HOLD": 1395
+  },
+  "nominal_unavailable_safety_pairs": {
+    "L0_R0": 83,
+    "L0_R11": 330,
+    "L0_R17": 1020,
+    "L11_R0": 6697,
+    "L11_R11": 76,
+    "L11_R17": 317,
+    "L17_R0": 4439,
+    "L17_R11": 73,
+    "L17_R17": 807
+  },
+  "original_hmb_totals": {
+    "five_frame_candidates": 110796,
+    "joint_valid_ticks": 114532,
+    "partitions": 308,
+    "planned_ticks": 116613,
+    "roots": 32
+  },
+  "reason_counts": {
+    "ACTUAL_CONTACT": 10,
+    "ACTUAL_LIMIT": 1613,
+    "ACTUAL_SPEED": 1,
+    "COMMAND_RATE": 1584,
+    "COMPLETE": 93116,
+    "HAND_PROJECTION_UNRESOLVED": 102,
+    "INPUT_INVALID": 2081,
+    "NOMINAL_UNAVAILABLE": 13842,
+    "START_UNAVAILABLE": 1208,
+    "WRIST_OUTSIDE_ARM_REACH": 3027,
+    "WRIST_REACH_UNOBSERVED": 29
+  },
+  "roots_complete": 32,
+  "scope": "DIAGNOSTIC_ONLY",
+  "totals": {
+    "actual_substeps": 934373,
+    "any_physics_substep": 94740,
+    "complete": 93116,
+    "five_frame_candidate": 110796,
+    "five_frame_complete_from_frozen_candidates": 85855,
+    "joint_valid": 114532,
+    "native_nominal_before_filter": 97121,
+    "new_only_complete": 1330,
+    "nominal_after_hand_projection": 96324,
+    "nominal_after_reach_before_projection": 96426,
+    "old_complete": 92585,
+    "old_complete_among_reach_filtered": 680,
+    "old_complete_among_same_radial_admitted": 91905,
+    "old_only_complete": 799,
+    "outside_any_observed": 3031,
+    "outside_both_observed": 490,
+    "outside_left_observed": 2009,
+    "outside_right_observed": 1512,
+    "planned": 116613,
+    "radial_admitted_after_input_and_start": 110268,
+    "resets": 4220,
+    "start_active": 115282,
+    "validation28_pinned_control_rows": 125
+  }
+}
