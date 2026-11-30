@@ -94,9 +94,9 @@ class BalancedEnv(ResidualEnvAdapter):
     def step(self, action):
         _, fixed, _ = self.catalog.decode(self.cursor)
         result = super().step(action)
-        fatal = self.last.events & (Stop.OVERFLOW | Stop.BAD_FEEDBACK | Stop.TIMING)
+        fatal = self.last.events & (Stop.OVERFLOW | Stop.BAD_FEEDBACK | Stop.TIMING | Stop.INVALID_ACTION)
         if fatal.any():
-            raise RuntimeError(f"Invalid physical backend or feedback in {int(fatal.count_nonzero())} lanes")
+            raise RuntimeError(f"Invalid physical backend, feedback or policy action in {int(fatal.count_nonzero())} lanes")
         self.transition["rollout_stats"]["residual_saturation"] = self.last.action.abs().amax(-1).ge(.98).float()
         self.complete_transitions += int(self.last.valid.sum())
         self.static_intervals += int((fixed & self.last.valid).sum())
@@ -130,10 +130,37 @@ class FormalImagination(DirectImagination):
     task_id = TASK_ID
     freeze_actor_norm = False
 
-    def __init__(self, env, *, evidence, gate):
+    def __init__(self, env, *, evidence, gate, joint_continuation=False, legacy_contact_resume=False):
         ImaginationAdapter.__init__(self, env, actor_gate=gate)
         self.codec = DirectPhysicalCodec()
         self.evidence = evidence
+        self.joint_continuation = joint_continuation
+        self.legacy_contact_resume = legacy_contact_resume
+
+    def control_target(self, action, memory, bias=None):
+        if not self.joint_continuation:
+            return super().control_target(action, memory, bias)
+        if not torch.isfinite(action).all():
+            raise FloatingPointError("Non-finite imagined action")
+        task = self.task
+        goal = self.current_goal(memory)
+        with torch.no_grad():
+            decision = task.guard.decide(action, goal.nominal, memory["command"], memory["q"],
+                                         memory["servo"], memory["alive"] & goal.permitted,
+                                         goal.nominal_valid[:, 0], task.open_axes)
+        soft, _ = super().control_target(action, memory, bias)
+        # Use the actual sampled admission decision in the forward pass and the
+        # local projection derivative only on admitted actions.
+        issued = decision.issued + torch.where(decision.fallback[:, None], 0., soft - soft.detach())
+        memory["sampled_fallback"] = decision.fallback
+        memory["sampled_stop"] = decision.hard_stop
+        return issued, self.profile.applied_interval(memory["servo"], issued).mean(1)
+
+    def termination(self, state, memory):
+        done = super().termination(state, memory)
+        if "sampled_stop" in memory:
+            return torch.maximum(done, memory["sampled_stop"].to(done.dtype))
+        return done
 
     def collection_action(self, action, memory):
         command = ImaginationAdapter.collection_action(self, action, memory)
@@ -162,19 +189,34 @@ class FormalImagination(DirectImagination):
         return {**new, "alive": alive, "previous": alive, "goal_tick_ns": goal.tick_ns}
 
     def reward(self, state, memory, action, issued, contact, torque, soft=False):
+        if self.joint_continuation and soft and not torch.isfinite(state).all():
+            raise FloatingPointError("Non-finite imagined physical state")
         value, geometry, terms = super().reward(state, memory, action, issued, contact, torque, soft)
         allowed = self.termination(state, memory).eq(0)
         goal = self.current_goal(memory)
         servo = self.replay_auxiliary(memory["servo"], issued)
         result = self.task.continuability.add(Reward(value, terms, {}), state, issued, servo,
                                              goal.nominal_velocity, allowed)
-        return result.value, geometry, {**result.terms, **result.penalties}
+        value = result.value
+        if "sampled_fallback" in memory:
+            value = torch.where(memory["sampled_fallback"], 0., value)
+        return value, geometry, {**result.terms, **result.penalties}
 
     def state_dict(self):
         return {**super().state_dict(), "catalog_and_model_evidence": self.evidence}
 
     def load_state_dict(self, state):
-        if state.get("catalog_and_model_evidence") != self.evidence:
+        saved = state.get("catalog_and_model_evidence")
+        if self.legacy_contact_resume:
+            # The caller pins the only legacy checkpoint eligible for this
+            # migration. All other catalog, model and Servo evidence stays fixed.
+            previous = {k: v for k, v in self.evidence.items() if k != "max_penetration_mm"}
+            previous["geometry_library"] = "aa9845ee12a7f0fd5ccbfe241632b712dd56b135a69f5f941b713879e3506bc0"
+            if saved != previous or state.get("checked_input_evidence") != previous:
+                raise ValueError("Signed 1101 checkpoint source evidence differs")
+            state = {**state, "catalog_and_model_evidence": self.evidence,
+                     "checked_input_evidence": self.evidence}
+        elif saved != self.evidence:
             raise ValueError("Checkpoint model, task or packed reference data differ")
         DirectImagination.load_state_dict(self, state)
 

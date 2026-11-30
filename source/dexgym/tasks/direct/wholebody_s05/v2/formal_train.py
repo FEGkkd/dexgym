@@ -30,6 +30,7 @@ ENV_COUNTS = (64, 256, 1024, 2048, 4096)
 SEED = 49
 ITERATIONS = 8000
 NAME = "S05-V1-B54-Generalist-4096Env-8000Iter"
+C0_CHECKPOINT_SHA = "6bc979b4e520cad8310e69ace20967c1e8db0358139539a9f1be855a95a9a677"
 
 
 def timestamp():
@@ -109,6 +110,8 @@ class CampaignEngine(FormalEngine):
         self.args = args
         self.seconds_last_collection = None
         self.eval_runner = None
+        self.watchdog_task = None
+        self.joint_start_updates = None
         best_path = args.output / "best-validation-receipt.json"
         self.best = read(best_path)["composite_p95_mm"] if args.resume and best_path.is_file() else None
         super().__init__(task, cfg, args.output, velocity_weight=args.wm_velocity_weight)
@@ -121,6 +124,8 @@ class CampaignEngine(FormalEngine):
             "physics_substeps": env.substeps, "complete_transitions": env.complete_transitions,
             "outer_iteration_in_progress": self.iteration + 1,
             "world_model_optimizer_steps": self.optimizer_steps["wm"],
+            "actor_optimizer_steps": self.optimizer_steps["actor"],
+            "critic_optimizer_steps": self.optimizer_steps["critic"],
         })
 
     def collect(self, steps):
@@ -129,6 +134,28 @@ class CampaignEngine(FormalEngine):
         result = super().collect(steps)
         self.seconds_last_collection = (self.sim_steps - before) / (time.perf_counter() - started)
         return result
+
+    def policy_update(self):
+        result = super().policy_update()
+        if self.joint_start_updates is not None:
+            delta = {name: self.optimizer_steps[name] - previous
+                     for name, previous in self.joint_start_updates.items()}
+            if all(count > 0 for count in delta.values()):
+                completed = self.iteration + 1
+                path = self.args.output / f"model_{completed}.pt"
+                self.save(path, completed)
+                json_file(self.args.output / f"joint_update_{completed}.json", {
+                    "scope": "AUTHORIZED_CANDIDATE_SIMULATION_ONLY",
+                    "pid": os.getpid(), "recorded_at": timestamp(), "learner_iteration": completed,
+                    "actual_envs": self.env.num_envs, "horizon": self.cfg.horizon,
+                    "actual_mujoco_substeps": self.env.substeps, "physics_transitions": self.sim_steps,
+                    "optimizer_updates": dict(self.optimizer_steps), "optimizer_updates_this_resume": delta,
+                    "gradient_norms": self.last_gradients, "metrics": as_numbers(result),
+                    "checkpoint": path.name, "checkpoint_sha256": sha(path),
+                })
+                self.joint_start_updates = None
+        return {**result, **{"updates_" + name: self.optimizer_steps[name]
+                            for name in ("wm", "actor", "critic")}}
 
     def on_logged_iteration(self, completed, stats):
         if self.args.dashboard:
@@ -176,6 +203,27 @@ class CampaignEngine(FormalEngine):
             json_file(self.args.output / "best-validation-receipt.json",
                       {"checkpoint": Path(checkpoint).name, "checkpoint_sha256": sha(checkpoint),
                        "iteration": iteration, "composite_p95_mm": score})
+        if self.args.joint_continuation:
+            self.report_prediction_gap(iteration)
+
+    def report_prediction_gap(self, iteration):
+        from ..v1.task.warp import WarpServo
+        from .formal_c0_comparison import select_sources
+        from .formal_c0_watchdog import compare_closed_loop
+        starts = select_sources(self.env.catalog, 128)
+        if self.watchdog_task is None:
+            model = self.env.task.physics.robot
+            backend = WarpServo(model, len(starts), ServoProfile())
+            self.watchdog_task = FormalResidualTask(
+                model, backend, self.env.task.guard,
+                calibration=read(self.args.catalog / "manifest.json")["calibration"],
+            )
+        stats = compare_closed_loop(self.watchdog_task, self.env.catalog, starts, self.actor, self.wm,
+                                    sampled_admission=True)
+        json_file(self.args.output / f"prediction_gap_{iteration}.json", {
+            "scope": "TRAIN_WM_HOLDOUT_DIAGNOSTIC_ONLY", "learner_iteration": iteration,
+            "by_horizon": stats, "c0_formally_qualified": False,
+        })
 
 
 class QualificationGate:
@@ -184,7 +232,7 @@ class QualificationGate:
     def __init__(self, args, evidence):
         self.args = args
         self.evidence = evidence
-        self.enabled = False
+        self.enabled = args.joint_continuation
 
     def __call__(self, engine):
         if engine is None:
@@ -244,7 +292,9 @@ def setup(args):
     if args.max_penetration_mm is not None:
         evidence["max_penetration_mm"] = args.max_penetration_mm
     gate = QualificationGate(args, evidence)
-    adapter = FormalImagination(env, evidence=evidence, gate=gate)
+    adapter = FormalImagination(env, evidence=evidence, gate=gate,
+                                joint_continuation=args.joint_continuation,
+                                legacy_contact_resume=args.legacy_contact_resume)
     return adapter, evidence
 
 
@@ -263,8 +313,15 @@ def main():
     parser.add_argument("--wm-velocity-weight", type=float, default=1.)
     parser.add_argument("--fixed-target-fraction", type=float, default=0.)
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--joint-continuation", action="store_true",
+                        help="Resume the authorized post-C0 candidate experiment with joint updates")
     add_simulation_tolerance_argument(parser)
     args = parser.parse_args()
+    resume_sha = sha(args.resume) if args.resume else None
+    args.legacy_contact_resume = args.joint_continuation and resume_sha == C0_CHECKPOINT_SHA
+    if args.joint_continuation and (args.probe or not args.resume or args.wm_review
+                                    or args.wm_only_through != 1101 or args.max_penetration_mm != 3.):
+        parser.error("Joint continuation requires a checkpoint, C0 boundary 1101 and the 3 mm simulation profile")
     if not args.probe and args.envs != 4096:
         parser.error("The authorized experiment uses 4096 actual worlds")
     if args.probe and args.dashboard:
@@ -277,6 +334,7 @@ def main():
                 or preflight.get("actual_envs") != 4096
                 or preflight.get("train_catalog") != sha(args.catalog / "manifest.json")
                 or preflight.get("geometry_library") != sha(args.library)
+                or preflight.get("validation_catalog") != sha(args.validation / "manifest.json")
                 or preflight.get("model") != sha(args.model)
                 or preflight.get("max_penetration_mm") != args.max_penetration_mm
                 or preflight.get("config_sha256") != config_identity()):
@@ -300,6 +358,16 @@ def main():
                 "fit_fixed_target_fixture_fraction": args.fixed_target_fraction,
                 "max_penetration_mm": args.max_penetration_mm,
                 "candidate_hardware_authority": False, "pid": os.getpid(), "created_at": timestamp()}
+    if args.joint_continuation:
+        resolved["stage_policy"] = {
+            "user_authorization": "S0-5 V1 Long Training Continuation",
+            "scope": "AUTHORIZED_CANDIDATE_SIMULATION_ONLY", "c0_formally_qualified": False,
+            "performance_gates_blocking": False, "legacy_1101_contact_profile_migration": args.legacy_contact_resume,
+            "resume_checkpoint_sha256": resume_sha,
+            "completed_iteration_ranges": {"C0": [1, 1101], "C1": [1102, 2000],
+                                           "C2": [2001, 5000], "C3": [5001, 8000]},
+            "imagination_forward_sampled_admission": True,
+        }
     json_file(args.output / "resolved_config.json", resolved)
     engine = CampaignEngine(adapter, cfg, args)
     if args.probe:
@@ -331,6 +399,11 @@ def main():
         return
     if args.resume:
         engine.load(args.resume)
+        if args.joint_continuation:
+            if (not 1101 <= engine.iteration <= ITERATIONS
+                    or (args.legacy_contact_resume and engine.iteration != 1101)):
+                raise ValueError("Joint continuation checkpoint is outside the authorized iteration range")
+            engine.joint_start_updates = {name: engine.optimizer_steps[name] for name in ("wm", "actor", "critic")}
     else:
         engine.save(args.output / "model_0.pt", 0)
     engine.learn()
