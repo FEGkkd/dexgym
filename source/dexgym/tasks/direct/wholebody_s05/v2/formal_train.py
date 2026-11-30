@@ -51,11 +51,11 @@ def append(file, data):
         f.write(json.dumps(data, ensure_ascii=False, allow_nan=False) + "\n")
 
 
-def config():
+def config(horizon=8):
     return SuperMimicConfig(
         seed=SEED, max_iterations=ITERATIONS, buffer_steps=128, warmup_steps=66, wm_only_iters=500,
         utd=.5, wm_window=8, wm_batch=768, wm_batches=3, wm_hidden=(1280, 1280, 1280),
-        pi_batch=384, horizon=8, critic_epochs=3, actor_bootstrap_weight=.65, max_step_reward=1.,
+        pi_batch=384, horizon=horizon, critic_epochs=3, actor_bootstrap_weight=.65, max_step_reward=1.,
         isolate_wm_init=True, control_error_features=True, optimizer="fused-adam", gamma=.99, lam=.95,
         lr=1.1e-4, actor_lr=4e-5, action_noise=0., failure_head=False, amp=False,
         compile=False, compile_policy=False, profile_training=True, contact_weight=.2,
@@ -210,7 +210,7 @@ class CampaignEngine(FormalEngine):
         from ..v1.task.warp import WarpServo
         from .formal_c0_comparison import select_sources
         from .formal_c0_watchdog import compare_closed_loop
-        starts = select_sources(self.env.catalog, 128)
+        starts = select_sources(self.env.catalog, 128, min_intervals=self.cfg.horizon)
         if self.watchdog_task is None:
             model = self.env.task.physics.robot
             backend = WarpServo(model, len(starts), ServoProfile())
@@ -219,10 +219,11 @@ class CampaignEngine(FormalEngine):
                 calibration=read(self.args.catalog / "manifest.json")["calibration"],
             )
         stats = compare_closed_loop(self.watchdog_task, self.env.catalog, starts, self.actor, self.wm,
-                                    sampled_admission=True)
+                                    sampled_admission=True, horizon=self.cfg.horizon)
         json_file(self.args.output / f"prediction_gap_{iteration}.json", {
             "scope": "TRAIN_WM_HOLDOUT_DIAGNOSTIC_ONLY", "learner_iteration": iteration,
-            "by_horizon": stats, "c0_formally_qualified": False,
+            "by_horizon": stats, "actor_imagination_horizon": self.cfg.horizon,
+            "c0_formally_qualified": False,
         })
 
 
@@ -313,6 +314,7 @@ def main():
     parser.add_argument("--wm-velocity-weight", type=float, default=1.)
     parser.add_argument("--fixed-target-fraction", type=float, default=0.)
     parser.add_argument("--probe", action="store_true")
+    parser.add_argument("--imagination-horizon", type=int, choices=(8, 16), default=8)
     parser.add_argument("--joint-continuation", action="store_true",
                         help="Resume the authorized post-C0 candidate experiment with joint updates")
     add_simulation_tolerance_argument(parser)
@@ -322,6 +324,8 @@ def main():
     if args.joint_continuation and (args.probe or not args.resume or args.wm_review
                                     or args.wm_only_through != 1101 or args.max_penetration_mm != 3.):
         parser.error("Joint continuation requires a checkpoint, C0 boundary 1101 and the 3 mm simulation profile")
+    if args.imagination_horizon == 16 and not args.joint_continuation:
+        parser.error("The 16-step Actor horizon is authorized only for joint candidate continuation")
     if not args.probe and args.envs != 4096:
         parser.error("The authorized experiment uses 4096 actual worlds")
     if args.probe and args.dashboard:
@@ -348,7 +352,9 @@ def main():
     if not 0. <= args.fixed_target_fraction <= 1.:
         parser.error("Fixed-target fraction must be in [0, 1]")
     args.output.mkdir(parents=True, exist_ok=args.resume is not None)
-    cfg = config()
+    # The existing signed preflight binds the real physics and 8-step
+    # capacity probe. This run verifies 16-step optimization on its first update.
+    cfg = config(args.imagination_horizon)
     adapter, evidence = setup(args)
     resolved = {"experiment": NAME, "num_envs": args.envs, "observation_dim": adapter.policy_dim,
                 "evidence": evidence, "supermimic": cfg.to_dict(), "training_actor_target": "SIMULATION_ONLY",
@@ -367,6 +373,8 @@ def main():
             "completed_iteration_ranges": {"C0": [1, 1101], "C1": [1102, 2000],
                                            "C2": [2001, 5000], "C3": [5001, 8000]},
             "imagination_forward_sampled_admission": True,
+            "actor_imagination_horizon": cfg.horizon,
+            "capacity_receipt_imagination_horizon": config().horizon,
         }
     json_file(args.output / "resolved_config.json", resolved)
     engine = CampaignEngine(adapter, cfg, args)

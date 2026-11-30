@@ -23,7 +23,7 @@ from .formal_train import sha
 
 
 @torch.no_grad()
-def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=False):
+def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=False, horizon=8):
     terminal = torch.zeros(len(starts), dtype=torch.bool, device=starts.device)
     real_prefix = ~terminal
     initial = catalog.target(starts)
@@ -49,7 +49,8 @@ def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=F
     imagined_holds = torch.zeros_like(terminal)
     actual_event_union = torch.zeros_like(terminal, dtype=torch.int32)
     diagnostics = {}
-    for step in range(8):
+    scored_steps = {*REPORT_STEPS, horizon}
+    for step in range(horizon):
         active = ~terminal
         real_action = actor(obs)
         tr = task.step(real_action)
@@ -92,7 +93,7 @@ def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=F
         estimate, auxiliary = adapter.imagine_push(future, updated, auxiliary)
         memory = updated
         history = torch.cat((history[:, 1:], adapter.policy_observation(estimate, memory, auxiliary)[:, None]), dim=1)
-        if step + 1 in REPORT_STEPS:
+        if step + 1 in scored_steps:
             scores = geometry_errors(task.geometry, estimate, tr.x1_pre_reset, tr.goal.pinch_active)
             allowed = real_prefix & memory["alive"]
             finite = torch.isfinite(estimate).all(-1)
@@ -112,7 +113,7 @@ def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=F
                 "optimistic_gap_interrupted_real_prefix": scalar_metrics(gap[~real_prefix]),
                 "prediction": {key: scalar_metrics(value[allowed & finite]) for key, value in scores.items()},
             }
-        if step < 7:
+        if step + 1 < horizon:
             obs = task.observe(catalog.target(starts + step + 1))
     return diagnostics
 

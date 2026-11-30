@@ -50,6 +50,13 @@ def follow(args):
             if linux_process(previous, previous_ticks) == "OBSERVED":
                 return
         metrics, _ = reader.read("training", stamp)
+        collection, _ = reader.read("collection", stamp)
+        try:
+            resolved = json.loads((args.run_dir / "resolved_config.json").read_bytes())
+        except (OSError, ValueError):
+            resolved = {}
+        current_horizon = resolved.get("stage_policy", {}).get("actor_imagination_horizon")
+        current_label = f"{label} · Actor {current_horizon} 步想象" if current_horizon else label
         checkpoints = [p.name for p in args.run_dir.glob("model_*.pt") if p.is_file()]
         ordered = sorted((int(p.removeprefix("model_").removesuffix(".pt")), p)
                          for p in checkpoints if p.removeprefix("model_").removesuffix(".pt").isdigit())
@@ -60,8 +67,10 @@ def follow(args):
             checkpoint_state["最终"] = "model_final.pt"
         checkpoint_update = ordered[-1][0] if ordered else 0
         last_step = metrics[-1].get("learner_iteration", 0) if metrics else 0
-        status.update(phase_index=4 if args.training else 3, phase_label=label,
-                      message=message if is_live else label + "进程已退出。结果以落盘证据为准。",
+        if collection.get("pid") == args.pid and resolved.get("pid") == args.pid:
+            last_step = max(last_step, collection.get("outer_iteration_in_progress", 1) - 1)
+        status.update(phase_index=4 if args.training else 3, phase_label=current_label,
+                      message=message if is_live else current_label + "进程已退出。结果以落盘证据为准。",
                       live_envs=args.envs if is_live else None,
                       iteration=max(last_step, checkpoint_update) if args.training else 0,
                       training_started=args.training, log_tail=tail(args.log), checkpoints=checkpoint_state)

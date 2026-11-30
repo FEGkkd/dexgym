@@ -37,10 +37,13 @@ def checkpoints(paths, robot, task):
         yield f.name, result["iteration"], sha(f), lineage, wm.eval()
 
 
-def select_sources(catalog, n):
+def select_sources(catalog, n, *, min_intervals=None):
     starts = []
+    pool = catalog.holdout_pool
+    if min_intervals is not None:
+        pool = pool[catalog.remaining[pool] >= min_intervals]
     for root in catalog.holdout_ids:
-        eligible = catalog.holdout_pool[catalog.source[catalog.holdout_pool] == root]
+        eligible = pool[catalog.source[pool] == root]
         if len(eligible) < n:
             raise ValueError("Insufficient holdout root support for a fixed unique cohort")
         starts.append(eligible[torch.linspace(0, len(eligible) - 1, n, device=eligible.device).long()])

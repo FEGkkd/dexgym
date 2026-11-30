@@ -2,9 +2,11 @@
 set -euo pipefail
 R=${1:?Pass the original S0-5 experiment directory}
 RESUME=${2:-"$R/train-v1/wm_1101_review.pt"}
+HORIZON=${3:-8}
 Q="$R/../TASK-REDESIGN-DCR012-01"
 C="$R/contact-depth-3mm"
 SOURCE="$R/dexgym-joint-3mm"
+if [[ "$HORIZON" == 16 ]]; then SOURCE="$R/dexgym-joint-16"; fi
 OUT="$R/train-v1-joint-3mm"
 PY=/home/ubuntu/miniconda3/envs/manus_wuji_real/bin/python
 exec 9>"$R/joint-training.lock"
@@ -19,7 +21,7 @@ printf '\nLaunch %s from %s using %s\n' "$(date -Is)" "$RESUME" "$(git rev-parse
   --model "$MODEL" --catalog "$R/frame-catalog/train" --validation "$R/frame-catalog/validation" \
   --library "$C/s05-geometry-bounded.so" --preflight-receipt "$C/preflight-3mm/receipt.json" \
   --envs 4096 --workers 8 --output "$OUT" --dashboard "$R/dashboard" --resume "$RESUME" \
-  --joint-continuation --wm-only-through 1101 --max-penetration-mm 3 \
+  --joint-continuation --wm-only-through 1101 --max-penetration-mm 3 --imagination-horizon "$HORIZON" \
   --wm-velocity-weight 1.5 --fixed-target-fraction .4 >> "$LOG" 2>&1 &
 PID=$!
 printf '%s\n' "$PID" > "$R/joint-training.pid"
