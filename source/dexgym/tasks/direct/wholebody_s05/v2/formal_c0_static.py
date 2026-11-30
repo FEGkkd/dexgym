@@ -13,7 +13,7 @@ from ..v1.task.physics import ServoProfile, signature
 from ..v1.task.warp import WarpServo
 from .formal_c0_comparison import checkpoints, select_sources
 from .formal_catalog import load_catalog, read_json
-from .formal_physics import NativeSampledGeometry, SampledProjection
+from .formal_physics import NativeSampledGeometry, SampledProjection, add_simulation_tolerance_argument
 from .formal_task import FormalResidualTask
 from .formal_train import sha
 
@@ -74,6 +74,7 @@ def main():
         cli.add_argument("--" + name, required=True, type=Path)
     cli.add_argument("--dynamic-trace", required=True, type=Path)
     cli.add_argument("--workers", type=int, default=8)
+    add_simulation_tolerance_argument(cli)
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -85,7 +86,8 @@ def main():
     if signature(robot, profile)["sha256"] != metadata["servo_signature_sha256"]:
         raise ValueError("Wrong signed Servo profile")
     starts = select_sources(catalog, 256)
-    guard = SampledProjection(robot, "cuda:0", NativeSampledGeometry(robot, args.library, args.workers))
+    guard = SampledProjection(robot, "cuda:0", NativeSampledGeometry(robot, args.library, args.workers),
+                              max_penetration_mm=args.max_penetration_mm)
     task = FormalResidualTask(robot, WarpServo(robot, len(starts), profile), guard, calibration=metadata["calibration"])
     _, _, digest, evidence, wm = next(checkpoints([args.checkpoint], robot, task))
     if evidence["train_catalog"] != sha(args.catalog / "manifest.json") or evidence["train_wm_holdout"] != roots:
@@ -105,6 +107,7 @@ def main():
     false_target_fraction = false_on_target / off_target if off_target else None
     json_file(args.output, {
         "scope": "C0_STATIC_AND_DYNAMIC_SETTLING_DIAGNOSTIC",
+        "max_penetration_mm": args.max_penetration_mm,
         "checkpoint_sha256": digest, "associated_dynamic_trace_sha256": sha(args.dynamic_trace),
         "holdout_roots": roots, "stationary": stationary, "moving_under_fixed_target": moving,
         "moving_fixture": "Clipped nominal qd at legal initial pose; both rollouts hold the initial target",

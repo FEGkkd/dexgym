@@ -17,7 +17,7 @@ from ..v1.task.warp import WarpServo
 from .formal_c0_comparison import checkpoints, select_sources
 from .formal_catalog import load_catalog, read_json
 from .formal_learning import FormalImagination
-from .formal_physics import NativeSampledGeometry, SampledProjection
+from .formal_physics import NativeSampledGeometry, SampledProjection, add_simulation_tolerance_argument
 from .formal_task import FormalResidualTask
 from .formal_train import sha
 
@@ -43,6 +43,8 @@ def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=F
     weights = 0.
     saturation = torch.zeros_like(actual_reward)
     attempted = torch.zeros_like(actual_reward)
+    signed_depth = torch.zeros_like(actual_reward)
+    warp_depth = torch.zeros_like(actual_reward)
     actual_holds = torch.zeros_like(terminal)
     imagined_holds = torch.zeros_like(terminal)
     actual_event_union = torch.zeros_like(terminal, dtype=torch.int32)
@@ -55,6 +57,11 @@ def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=F
         real_prefix &= tr.valid & tr.full_step
         actual_holds |= active & tr.fallback
         actual_event_union |= torch.where(active, tr.events, 0)
+        physical = tr.substeps > 0
+        signed_depth = torch.maximum(signed_depth, torch.where(
+            physical, -tr.minimum_gap_m, 0.).nan_to_num())
+        warp_depth = torch.maximum(warp_depth, torch.where(
+            physical, tr.contact_depth_m, 0.).nan_to_num())
         gamma = .99 ** step
         actual_reward += gamma * tr.reward
         saturation += active & real_action.abs().amax(-1).ge(.98)
@@ -95,6 +102,8 @@ def compare_closed_loop(task, catalog, starts, actor, wm, *, sampled_admission=F
                 "actual_failures": int(terminal.sum()), "actual_incomplete_prefixes": int((~real_prefix).sum()),
                 "actual_hold_prefixes": int(actual_holds.sum()), "imagined_hold_prefixes": int(imagined_holds.sum()),
                 "actual_event_lanes": {code.name: int((actual_event_union & code).count_nonzero()) for code in Stop},
+                "actual_max_signed_penetration_mm": float(signed_depth.max() * 1000.),
+                "actual_max_warp_contact_penetration_mm": float(warp_depth.max() * 1000.),
                 "model_failures": int((alive == 0).sum()),
                 "nonfinite_model_states": int((~finite).sum()),
                 "saturation_interval_fraction": float(saturation.sum() / attempted.sum().clamp_min(1)),
@@ -114,6 +123,7 @@ def main():
         cli.add_argument("--" + name, required=True, type=Path)
     cli.add_argument("--workers", type=int, default=8)
     cli.add_argument("--sampled-imagination-admission", action="store_true")
+    add_simulation_tolerance_argument(cli)
     args = cli.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -125,7 +135,8 @@ def main():
     if signature(robot, profile)["sha256"] != metadata["servo_signature_sha256"]:
         raise ValueError("Wrong signed Servo profile")
     starts = select_sources(catalog, 128)
-    guard = SampledProjection(robot, "cuda:0", NativeSampledGeometry(robot, args.library, args.workers))
+    guard = SampledProjection(robot, "cuda:0", NativeSampledGeometry(robot, args.library, args.workers),
+                              max_penetration_mm=args.max_penetration_mm)
     task = FormalResidualTask(robot, WarpServo(robot, len(starts), profile), guard, calibration=metadata["calibration"])
     _, _, digest, evidence, wm = next(checkpoints([args.checkpoint], robot, task))
     if evidence["train_catalog"] != sha(args.catalog / "manifest.json") or evidence["train_wm_holdout"] != roots:
@@ -140,6 +151,7 @@ def main():
     )
     json_file(args.output, {
         "scope": "C0_BASE_POLICY_WORLD_MODEL_CLOSED_LOOP_DIAGNOSTIC",
+        "max_penetration_mm": args.max_penetration_mm,
         "uses_exact_sampled_command_admission_inside_imagination": args.sampled_imagination_admission,
         "checkpoint_sha256": digest, "holdout_roots": roots, "reward_gap_gate_pass": fits,
         "by_horizon": rows, "trained_actor_watchdog_qualified": False,

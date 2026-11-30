@@ -16,7 +16,7 @@ from ..v1.task.physics import ServoProfile, signature
 from ..v1.task.warp import WarpServo
 from .formal_catalog import load_catalog, read_json
 from .formal_learning import DirectPhysicalCodec, TASK_ID
-from .formal_physics import NativeSampledGeometry, SampledProjection
+from .formal_physics import NativeSampledGeometry, SampledProjection, add_simulation_tolerance_argument
 from .formal_task import FormalResidualTask
 from .formal_train import config, sha
 
@@ -78,6 +78,7 @@ def main():
         cli.add_argument("--" + name, required=True, type=Path)
     cli.add_argument("--checkpoints", type=Path, nargs="+", required=True)
     cli.add_argument("--workers", type=int, default=8)
+    add_simulation_tolerance_argument(cli)
     args = cli.parse_args()
     raw_path = args.output.with_suffix(".npz")
     if args.output.exists() or raw_path.exists():
@@ -89,7 +90,8 @@ def main():
     profile = ServoProfile()
     if signature(robot, profile)["sha256"] != source["servo_signature_sha256"]:
         raise ValueError("Qualification must use the archived Servo model identity")
-    guard = SampledProjection(robot, "cuda:0", NativeSampledGeometry(robot, args.library, args.workers))
+    guard = SampledProjection(robot, "cuda:0", NativeSampledGeometry(robot, args.library, args.workers),
+                              max_penetration_mm=args.max_penetration_mm)
     starts = select_sources(catalog, 256)
     backend = WarpServo(robot, len(starts), profile)
     task = FormalResidualTask(robot, backend, guard, calibration=source["calibration"], mode="B54")
@@ -102,6 +104,7 @@ def main():
             "initial": z, "initial_servo": servo}.items()})
     result = {
         "scope": "SAME_ACTUAL_PHYSICS_COMMANDS_FROZEN_TRAIN_HOLDOUT",
+        "max_penetration_mm": args.max_penetration_mm,
         "source_roots": roots, "planned_starts": len(starts), "seed": 27017, "horizon": HORIZON,
         "world_model_full_technical_qualification": False, "named_joints": list(robot.names), "checkpoints": {},
         "catalog_sha256": sha(args.catalog / "manifest.json"),

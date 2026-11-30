@@ -10,9 +10,10 @@ typedef struct {
     int count;
 } S05Sampler;
 
-void s05_geometry(const S05Sampler *sampler, const int *address, const int *pair,
-                  const double *radius, int pair_count, int joints, int rows,
-                  const float *pose, int static_check, float *result) {
+static void sample_geometry(const S05Sampler *sampler, const int *address, const int *pair,
+                            const double *radius, int pair_count, int joints, int rows,
+                            const float *pose, int static_check, int bounded_penetration,
+                            double minimum_gap, float *result) {
     const mjModel *model = sampler->model;
     const double cap = .005;
     #pragma omp parallel for num_threads(sampler->count) schedule(static)
@@ -57,8 +58,16 @@ void s05_geometry(const S05Sampler *sampler, const int *address, const int *pair
             mj_collision(model, data);
             for (int i = 0; i < data->ncon; ++i) {
                 const mjContact *contact = data->contact + i;
-                if (!isfinite(contact->dist) ||
-                    (static_check && contact->dist < -1e-9)) {
+                if (!isfinite(contact->dist)) {
+                    min_gap = NAN;
+                    valid = 0;
+                    break;
+                }
+                if (bounded_penetration) {
+                    min_gap = fmin(min_gap, contact->dist);
+                    continue;
+                }
+                if (static_check && contact->dist < -1e-9) {
                     valid = 0;
                     break;
                 }
@@ -74,7 +83,22 @@ void s05_geometry(const S05Sampler *sampler, const int *address, const int *pair
         } else {
             valid = 0;
         }
+        if (bounded_penetration && min_gap < minimum_gap) valid = 0;
         result[2 * row] = (float)min_gap;
         result[2 * row + 1] = (float)valid;
     }
+}
+
+void s05_geometry(const S05Sampler *sampler, const int *address, const int *pair,
+                  const double *radius, int pair_count, int joints, int rows,
+                  const float *pose, int static_check, float *result) {
+    sample_geometry(sampler, address, pair, radius, pair_count, joints, rows,
+                    pose, static_check, 0, 0., result);
+}
+
+void s05_geometry_bounded(const S05Sampler *sampler, const int *address, const int *pair,
+                          const double *radius, int pair_count, int joints, int rows,
+                          const float *pose, double minimum_gap, float *result) {
+    sample_geometry(sampler, address, pair, radius, pair_count, joints, rows,
+                    pose, 0, 1, minimum_gap, result);
 }

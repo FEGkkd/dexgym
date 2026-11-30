@@ -1,0 +1,41 @@
+{
+  "scope": "C0_STATIC_AND_DYNAMIC_SETTLING_DIAGNOSTIC",
+  "max_penetration_mm": 3.0,
+  "checkpoint_sha256": "6bc979b4e520cad8310e69ace20967c1e8db0358139539a9f1be855a95a9a677",
+  "associated_dynamic_trace_sha256": "0ff7221f7b8e14e8b89fd5c2a9ee6af4e19a2e91a90a6a61d62a8e267b99f8fe",
+  "holdout_roots": [
+    "capture:e9111547768c345fe7e81e0e",
+    "capture:ec8bfe090a05041d139cf9f6"
+  ],
+  "stationary": {
+    "planned": 512,
+    "completed": 512,
+    "stationary": 512,
+    "moving": 0,
+    "stationary_tip_drift_mm": {
+      "count_finite": 512,
+      "p50": 1.5039091110229492,
+      "p95": 4.066404342651367,
+      "p99": 5.191207408905029,
+      "max": 6.144447326660156
+    },
+    "false_still_fraction": null,
+    "actual_off_target": 0,
+    "false_on_target": 0
+  },
+  "moving_under_fixed_target": {
+    "planned": 512,
+    "completed": 512,
+    "stationary": 0,
+    "moving": 512,
+    "stationary_tip_drift_mm": null,
+    "false_still_fraction": 0.0,
+    "actual_off_target": 53,
+    "false_on_target": 1
+  },
+  "moving_fixture": "Clipped nominal qd at legal initial pose; both rollouts hold the initial target",
+  "static_check_pass": false,
+  "false_on_target_fraction": 0.018867924528301886,
+  "false_on_target_check_pass": true,
+  "full_qualification": false
+}

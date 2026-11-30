@@ -22,7 +22,7 @@ from ..v1.task.physics import ServoProfile, signature
 from ..v1.task.scale_preflight import MODEL_MANIFEST, validate_assets
 from .formal_catalog import OVERLAY_SHA, load_catalog
 from .formal_learning import BalancedEnv, FormalEngine, FormalImagination
-from .formal_physics import NativeSampledGeometry, SampledProjection
+from .formal_physics import NativeSampledGeometry, SampledProjection, add_simulation_tolerance_argument
 from .formal_task import FormalResidualTask
 
 
@@ -153,7 +153,8 @@ class CampaignEngine(FormalEngine):
         from .formal_eval import Evaluation
         if self.eval_runner is None:
             self.eval_runner = Evaluation(self.task.task.physics.robot, self.args.validation,
-                                          self.args.library, self.args.workers)
+                                          self.args.library, self.args.workers,
+                                          max_penetration_mm=self.args.max_penetration_mm)
         results = [self.eval_runner.run(self.actor, iteration, policy)
                    for policy in ("B0", "B54", "B14-mask", "B40-mask")]
         baseline, residual = results[:2]
@@ -232,7 +233,7 @@ def setup(args):
     if identity["sha256"] != manifest["servo_signature_sha256"]:
         raise ValueError("Runtime model/Servo signature differs from candidate evidence")
     geometry = NativeSampledGeometry(model, args.library, args.workers)
-    guard = SampledProjection(model, "cuda:0", geometry)
+    guard = SampledProjection(model, "cuda:0", geometry, max_penetration_mm=args.max_penetration_mm)
     backend = WarpServo(model, args.envs, profile)
     task = FormalResidualTask(model, backend, guard, calibration=manifest["calibration"])
     env = BalancedEnv(task, catalog, seed=SEED, holdout_envs=max(4, args.envs // 16),
@@ -240,6 +241,8 @@ def setup(args):
     evidence = {"model": sha(args.model), "train_catalog": sha(args.catalog / "manifest.json"),
                 "overlay": OVERLAY_SHA, "train_wm_holdout": list(held_roots),
                 "servo": identity["sha256"], "geometry_library": sha(args.library)}
+    if args.max_penetration_mm is not None:
+        evidence["max_penetration_mm"] = args.max_penetration_mm
     gate = QualificationGate(args, evidence)
     adapter = FormalImagination(env, evidence=evidence, gate=gate)
     return adapter, evidence
@@ -260,6 +263,7 @@ def main():
     parser.add_argument("--wm-velocity-weight", type=float, default=1.)
     parser.add_argument("--fixed-target-fraction", type=float, default=0.)
     parser.add_argument("--probe", action="store_true")
+    add_simulation_tolerance_argument(parser)
     args = parser.parse_args()
     if not args.probe and args.envs != 4096:
         parser.error("The authorized experiment uses 4096 actual worlds")
@@ -274,6 +278,7 @@ def main():
                 or preflight.get("train_catalog") != sha(args.catalog / "manifest.json")
                 or preflight.get("geometry_library") != sha(args.library)
                 or preflight.get("model") != sha(args.model)
+                or preflight.get("max_penetration_mm") != args.max_penetration_mm
                 or preflight.get("config_sha256") != config_identity()):
             parser.error("The actual 4096 end-to-end preflight evidence is missing or mismatched")
     if (not 500 <= args.wm_only_through < ITERATIONS
@@ -293,6 +298,7 @@ def main():
                 "wm_only_through": args.wm_only_through,
                 "wm_velocity_weight": args.wm_velocity_weight,
                 "fit_fixed_target_fixture_fraction": args.fixed_target_fraction,
+                "max_penetration_mm": args.max_penetration_mm,
                 "candidate_hardware_authority": False, "pid": os.getpid(), "created_at": timestamp()}
     json_file(args.output / "resolved_config.json", resolved)
     engine = CampaignEngine(adapter, cfg, args)

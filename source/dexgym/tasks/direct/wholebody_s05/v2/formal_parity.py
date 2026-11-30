@@ -11,20 +11,22 @@ from ..v1.task.physics import ServoProfile
 from ..v1.task.parity import FREE_RESPONSE_LIMITS
 from ..v1.task.warp import WarpServo
 from .formal_catalog import load_catalog
-from .formal_physics import NativeSampledGeometry, SampledCpuServo, SampledProjection
+from .formal_physics import NativeSampledGeometry, SampledCpuServo, SampledProjection, add_simulation_tolerance_argument
 from .formal_task import FormalResidualTask, OBS_DIM
+from .reference import sha256_file
 
 
 @torch.no_grad()
-def run(robot, catalog_dir, library, workers):
+def run(robot, catalog_dir, library, workers, *, max_penetration_mm=None):
     profile = ServoProfile()
     geometry = NativeSampledGeometry(robot, library, workers)
     N = 8
 
     def trace(device, mode, request_residual=False, source_index=0):
         catalog, manifest = load_catalog(catalog_dir, device, split="Train")
-        guard = SampledProjection(robot, device, geometry)
-        backend = SampledCpuServo(robot, N, profile) if device == "cpu" else WarpServo(robot, N, profile)
+        guard = SampledProjection(robot, device, geometry, max_penetration_mm=max_penetration_mm)
+        backend = (SampledCpuServo(robot, N, profile, max_penetration_mm=max_penetration_mm)
+                   if device == "cpu" else WarpServo(robot, N, profile))
         task = FormalResidualTask(robot, backend, guard, calibration=manifest["calibration"], mode=mode)
         starts = catalog.fit_pool[torch.linspace(source_index, len(catalog.fit_pool) - 1, N, device=device).long()]
         q = catalog.frames.nominal[starts]
@@ -64,7 +66,9 @@ def run(robot, catalog_dir, library, workers):
               "compact_observation": error["observation"] <= .01,
               "gap_m": error["minimum_gap"] <= 1e-4, "reward": error["reward"] <= .005}
     return dict(evidence_kind="ACTUAL_MUJOCO_CPU_WARP_PAIRED", paired_intervals=N * 4,
-                obs_dim=OBS_DIM, max_absolute_differences=error, checks=checks, passed=all(checks.values()))
+                geometry_library_sha256=sha256_file(library),
+                max_penetration_mm=max_penetration_mm, obs_dim=OBS_DIM,
+                max_absolute_differences=error, checks=checks, passed=all(checks.values()))
 
 
 def main():
@@ -72,8 +76,10 @@ def main():
     for key in ("model", "catalog", "library", "output"):
         parser.add_argument("--" + key, required=True, type=Path)
     parser.add_argument("--workers", type=int, default=8)
+    add_simulation_tolerance_argument(parser)
     args = parser.parse_args()
-    result = run(RobotModel(args.model), args.catalog, args.library, args.workers)
+    result = run(RobotModel(args.model), args.catalog, args.library, args.workers,
+                 max_penetration_mm=args.max_penetration_mm)
     with args.output.open("x") as f:
         json.dump(result, f, indent=2, allow_nan=False)
         f.write("\n")

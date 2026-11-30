@@ -6,6 +6,7 @@ import torch
 
 from ..v1.task.geometry import error6
 from ..v1.task.physics import ServoProfile
+from ..v1.task.safety import Stop
 from ..v1.task.warp import WarpServo
 from .formal_catalog import load_catalog
 from .formal_physics import NativeSampledGeometry, SampledProjection
@@ -13,13 +14,14 @@ from .formal_task import FormalResidualTask
 
 
 class Evaluation:
-    def __init__(self, robot, catalog_dir, library, workers):
+    def __init__(self, robot, catalog_dir, library, workers, *, max_penetration_mm=None):
         self.robot = robot
         self.device = torch.device("cuda:0")
         self.catalog, self.manifest = load_catalog(catalog_dir, self.device, split="Validation")
         profile = ServoProfile()
         geometry = NativeSampledGeometry(robot, library, workers)
-        self.guard = SampledProjection(robot, self.device, geometry)
+        self.guard = SampledProjection(robot, self.device, geometry, max_penetration_mm=max_penetration_mm)
+        self.max_penetration_mm = max_penetration_mm
         all_starts = self.catalog.fit_pool
         starts = []
         support = {}
@@ -54,8 +56,10 @@ class Evaluation:
         actual_substeps = 0
         hard = 0
         gap_failures = 0
+        rejected = 0
         mask_rows, physical_rows, tip_rows, wrist_rows, angle_rows, pinch_rows = [], [], [], [], [], []
         projection, saturation, safety, torque = [], [], [], []
+        measured_depth = []
         arm_margin, limit_risk, joint_velocity = [], [], []
         for tick in range(int(self.lengths.max())):
             planned = tick < self.lengths
@@ -90,6 +94,7 @@ class Evaluation:
             joint_velocity.append(row.x1_pre_reset[physical, 54:].abs().amax(-1))
             torque.append(row.torque[physical].abs().amax((1, 2)))
             safety.append(row.minimum_gap_m[physical])
+            measured_depth.append(row.contact_depth_m[physical])
             projection.append(((row.requested - row.c).abs().amax(-1) > 1e-6)[planned])
             saturation.append((row.action.abs().amax(-1) >= .98)[planned])
             support += int(planned.sum())
@@ -98,7 +103,11 @@ class Evaluation:
             actual_trials += int(physical.sum())
             actual_substeps += int(row.substeps[planned].sum())
             hard += int((row.safety_failure & attempted).sum())
-            gap_failures += int((physical & (~torch.isfinite(row.minimum_gap_m) | (row.minimum_gap_m <= -.001))).sum())
+            rejected += int((attempted & (row.events & Stop.PATH_REJECTED).ne(0)).sum())
+            gap = row.minimum_gap_m
+            below_limit = gap <= -.001 if self.guard.max_depth_m is None else gap < -self.guard.max_depth_m
+            gap_failures += int((physical & (~torch.isfinite(gap) | below_limit
+                                             | ~self.guard.measured_depth_valid(row.contact_depth_m))).sum())
 
         def summary(values):
             data = values.flatten()
@@ -119,9 +128,11 @@ class Evaluation:
         return {
             "evidence_kind": "ACTUAL_MUJOCO", "recorded_at": datetime.now(timezone.utc).isoformat(),
             "learner_iteration": iteration, "policy": policy, "source_role": "VALIDATION_EVALUATION_ONLY",
+            "max_penetration_mm": self.max_penetration_mm,
             "selected_root_windows": self.support, "planned_frames": support, "scored_frames": geometry_scored,
             "physics_executed_frames": actual_trials, "actual_substeps": actual_substeps, "hard_failure_intervals": hard,
             "clearance_failure_intervals": gap_failures,
+            "rejected_candidate_intervals": rejected,
             "metrics": {"wrist_p95_mm": wrist["p95"], "dynamic_p95_mm": world["p95"],
                         "physical_completion_pct": 100 * measured / support, "saturation_pct": 100 * float(torch.cat(saturation).float().mean()),
                         "projection_pct": 100 * float(torch.cat(projection).float().mean())},
@@ -132,6 +143,8 @@ class Evaluation:
                                      "per_finger": [[summary(tips[:, :, hand, finger]) for finger in range(5)] for hand in range(2)],
                                      "hit_percent": {str(mm): 100 * int((tip_max[planned] <= mm).sum()) / support for mm in (3,5,10,15)}},
             "pinch_mm": summary(torch.stack(pinch_rows)), "clearance_m": summary(torch.cat(safety)),
+            "measured_signed_penetration_mm": summary((-torch.cat(safety) * 1000.).clamp_min(0.)),
+            "measured_warp_contact_penetration_mm": summary(torch.cat(measured_depth) * 1000.),
             "max_physical_axis_velocity_rad_s": summary(torch.cat(joint_velocity)),
             "max_physical_axis_force_nm": summary(torch.cat(torque)),
             "motion_continuability": {"arm_margin_penalty": summary(torch.cat(arm_margin)),

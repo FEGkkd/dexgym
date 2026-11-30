@@ -1,20 +1,22 @@
 """Run actual CPU or Warp candidate-task regressions on verified Train frames."""
 
 import argparse
-from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
 from time import perf_counter
 
+import mujoco
 import torch
 
 from ..p02.model import RobotModel
 from ..v1.task.physics import ServoProfile, signature
 from ..v1.task.scale_preflight import MODEL_MANIFEST, validate_assets
 from .formal_catalog import load_catalog
-from .formal_physics import NativeSampledGeometry, SampledCpuServo, SampledProjection, build_command
+from .formal_physics import (NativeSampledGeometry, SampledCpuServo, SampledProjection,
+                             add_simulation_tolerance_argument, build_command)
 from .formal_task import FRAME_DIM, OBS_DIM, FormalResidualTask
+from .reference import sha256_file
 
 
 @torch.no_grad()
@@ -33,27 +35,36 @@ def run(args):
     if list(model.names) != manifest["joint_names"]:
         raise ValueError("Catalog joint names do not match the signed robot")
     geometry = NativeSampledGeometry(model, args.library, args.workers)
-    guard = SampledProjection(model, device, geometry)
+    limit = args.max_penetration_mm
+    guard = SampledProjection(model, device, geometry, max_penetration_mm=limit)
 
     initial = catalog.fit_pool[torch.linspace(0, len(catalog.fit_pool) - 1, args.envs, device=device).long()]
     lanes = torch.arange(args.envs, device=device)
     q = catalog.frames.nominal[initial]
     valid = torch.ones(args.envs, dtype=torch.bool, device=device)
-    gap, legal = geometry(q, valid, static=True)
+    gap, legal = geometry(q, valid, static=True, max_depth_m=guard.max_depth_m)
     if not legal.all():
         raise RuntimeError(f"{int((~legal).sum())} matched Train starts failed the exact static pose envelope")
     native = guard.sweep
     subset = q[: min(len(q), 64)].cpu().numpy()
-    expected = torch.tensor([native.pose_gap(pose) for pose in subset], device=device)
+    def reference_gap(pose):
+        value = native.pose_gap(pose)
+        if limit is not None:
+            mujoco.mj_comPos(model.model, native.data)
+            mujoco.mj_collision(model.model, native.data)
+            value = min(value, min((c.dist for c in native.data.contact), default=value))
+        return value
+    expected = torch.tensor([reference_gap(pose) for pose in subset], device=device)
     if not torch.allclose(expected.float(), gap[:len(expected)], atol=2e-6, rtol=0):
         raise RuntimeError("Batched native distances diverged from same-model MuJoCo narrow phase")
     bad = q[:1].clone()
     bad[:, 2] = torch.nan
-    bad_gap, possible = geometry(bad, valid[:1], static=True)
+    bad_gap, possible = geometry(bad, valid[:1], static=True, max_depth_m=guard.max_depth_m)
     if possible.any() or torch.isfinite(bad_gap).any():
         raise AssertionError("Nonfinite negative control acquired safety permission")
 
-    backend = WarpServo(model, args.envs, profile) if cuda else SampledCpuServo(model, args.envs, profile)
+    backend = (WarpServo(model, args.envs, profile) if cuda else
+               SampledCpuServo(model, args.envs, profile, max_penetration_mm=limit))
     task = FormalResidualTask(model, backend, guard, calibration=manifest["calibration"])
     zero = torch.zeros_like(q)
     task.reset(lanes, q, zero)
@@ -77,7 +88,8 @@ def run(args):
         counts = {"planned_transitions": args.envs, "actual_transitions": int((result.substeps > 0).sum()),
                   "actual_substeps": int(result.substeps.sum()), "accepted_transitions": int(result.valid.sum()),
                   "hard_stops": int(result.safety_failure.sum()), "hold": int(result.fallback.sum()),
-                  "minimum_gap_m": float(result.minimum_gap_m.min())}
+                  "minimum_gap_m": float(result.minimum_gap_m.min()),
+                  "max_measured_contact_depth_m": float(result.contact_depth_m.max())}
         total += counts["actual_transitions"]
         total_substeps += counts["actual_substeps"]
         trace.append(counts)
@@ -105,7 +117,9 @@ def run(args):
     return {
         "evidence_kind": "ACTUAL_MUJOCO", "scope": "FORMAL_CONFIGURATION_BOOTSTRAP_TEST",
         "device": str(device), "envs": args.envs, "ticks": args.ticks, "observation_dim": OBS_DIM,
-        "geometry_worker_count": args.workers, "frame_manifest": sha256((args.catalog / "manifest.json").read_bytes()).hexdigest(),
+        "max_penetration_mm": limit,
+        "geometry_worker_count": args.workers, "frame_manifest": sha256_file(args.catalog / "manifest.json"),
+        "geometry_library_sha256": sha256_file(args.library),
         "engine_model": model_identity, "signed_pose_distance_parity_rows": len(subset),
         "nonfinite_pose_negative_control": True, "causal_padding_at_reset": True, "directional_risk_test": True,
         "actual_transitions": total, "actual_substeps": total_substeps, "seconds": elapsed,
@@ -125,6 +139,7 @@ def main():
     parser.add_argument("--envs", type=int, required=True)
     parser.add_argument("--ticks", type=int, default=5)
     parser.add_argument("--workers", type=int, default=8)
+    add_simulation_tolerance_argument(parser)
     args = parser.parse_args()
     if not 1 <= args.envs <= 4096 or not 1 <= args.ticks <= 10:
         parser.error("Use 1–4096 real environments and 1–10 real Train control ticks")

@@ -162,7 +162,7 @@ class WarpServo(WarpPhysics):
                 cleared = guard.permitted_paths(state[:, :JOINTS], actual, active & valid & (depth == 0.) & ~overflow)
                 subgap = guard.minimum_gaps(actual, active & torch.isfinite(actual).all(-1))
             else:
-                subgap, sampled = sampled_check(actual, active & finite)
+                subgap, sampled = sampled_check(actual, active & finite, contact_depth=depth)
                 cleared = sampled & valid & ~overflow
             cleared &= torch.isfinite(subgap)
             safe_force = (torque.abs() <= self.effort + 1e-4).all(-1)

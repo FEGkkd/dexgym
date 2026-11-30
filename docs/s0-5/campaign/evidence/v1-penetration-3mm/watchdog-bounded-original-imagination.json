@@ -1,0 +1,305 @@
+{
+  "scope": "C0_BASE_POLICY_WORLD_MODEL_CLOSED_LOOP_DIAGNOSTIC",
+  "max_penetration_mm": 3.0,
+  "uses_exact_sampled_command_admission_inside_imagination": false,
+  "checkpoint_sha256": "6bc979b4e520cad8310e69ace20967c1e8db0358139539a9f1be855a95a9a677",
+  "holdout_roots": [
+    "capture:e9111547768c345fe7e81e0e",
+    "capture:ec8bfe090a05041d139cf9f6"
+  ],
+  "reward_gap_gate_pass": true,
+  "by_horizon": {
+    "1": {
+      "planned_starts": 256,
+      "both_completed": 255,
+      "actual_failures": 0,
+      "actual_incomplete_prefixes": 0,
+      "actual_hold_prefixes": 0,
+      "imagined_hold_prefixes": 0,
+      "actual_event_lanes": {
+        "INVALID_INPUT": 0,
+        "ILLEGAL_NOMINAL": 0,
+        "INVALID_ACTION": 0,
+        "PATH_REJECTED": 0,
+        "HOLD_INFEASIBLE": 0,
+        "BAD_FEEDBACK": 0,
+        "PHYSICAL_CONSTRAINT": 0,
+        "OVERFLOW": 0,
+        "TIMING": 0
+      },
+      "actual_max_signed_penetration_mm": 0.09872813522815704,
+      "actual_max_warp_contact_penetration_mm": 0.09880398213863373,
+      "model_failures": 1,
+      "nonfinite_model_states": 0,
+      "saturation_interval_fraction": 0.0,
+      "optimistic_reward_gap": {
+        "count_finite": 256,
+        "p50": 0.010240375995635986,
+        "p95": 0.017944499850273132,
+        "p99": 0.022607751190662384,
+        "max": 0.02389293909072876
+      },
+      "optimistic_gap_complete_real_prefix": {
+        "count_finite": 256,
+        "p50": 0.010240375995635986,
+        "p95": 0.017944499850273132,
+        "p99": 0.022607751190662384,
+        "max": 0.02389293909072876
+      },
+      "optimistic_gap_interrupted_real_prefix": null,
+      "prediction": {
+        "q_max_deg": {
+          "count_finite": 255,
+          "p50": 0.0942327082157135,
+          "p95": 0.17918136715888977,
+          "p99": 0.26728615164756775,
+          "max": 0.2966419458389282
+        },
+        "qd_max_rad_s": {
+          "count_finite": 255,
+          "p50": 0.09633786976337433,
+          "p95": 0.1795794665813446,
+          "p99": 0.25582247972488403,
+          "max": 0.2872699201107025
+        },
+        "wrist_max_mm": {
+          "count_finite": 255,
+          "p50": 0.23100709915161133,
+          "p95": 0.5467538237571716,
+          "p99": 0.6659387946128845,
+          "max": 0.9711130857467651
+        },
+        "wrist_max_degrees": {
+          "count_finite": 255,
+          "p50": 0.044330231845378876,
+          "p95": 0.08401386439800262,
+          "p99": 0.12743857502937317,
+          "max": 0.1608278453350067
+        },
+        "max_ten_tip_mm": {
+          "count_finite": 255,
+          "p50": 0.3552952706813812,
+          "p95": 0.8387837409973145,
+          "p99": 1.167188048362732,
+          "max": 1.506155252456665
+        },
+        "local_max_mm": {
+          "count_finite": 255,
+          "p50": 0.1806614100933075,
+          "p95": 0.34523695707321167,
+          "p99": 0.514358639717102,
+          "max": 0.6065027713775635
+        },
+        "active_pinch_max_mm": {
+          "count_finite": 255,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.3651372194290161,
+          "max": 0.42079970240592957
+        },
+        "cross_max_mm": {
+          "count_finite": 255,
+          "p50": 0.43561169505119324,
+          "p95": 1.121121883392334,
+          "p99": 1.3555575609207153,
+          "max": 1.447384238243103
+        }
+      }
+    },
+    "4": {
+      "planned_starts": 256,
+      "both_completed": 254,
+      "actual_failures": 0,
+      "actual_incomplete_prefixes": 0,
+      "actual_hold_prefixes": 0,
+      "imagined_hold_prefixes": 0,
+      "actual_event_lanes": {
+        "INVALID_INPUT": 0,
+        "ILLEGAL_NOMINAL": 0,
+        "INVALID_ACTION": 0,
+        "PATH_REJECTED": 0,
+        "HOLD_INFEASIBLE": 0,
+        "BAD_FEEDBACK": 0,
+        "PHYSICAL_CONSTRAINT": 0,
+        "OVERFLOW": 0,
+        "TIMING": 0
+      },
+      "actual_max_signed_penetration_mm": 0.6722741723060608,
+      "actual_max_warp_contact_penetration_mm": 0.6702539920806885,
+      "model_failures": 2,
+      "nonfinite_model_states": 0,
+      "saturation_interval_fraction": 0.0,
+      "optimistic_reward_gap": {
+        "count_finite": 256,
+        "p50": 0.008917147293686867,
+        "p95": 0.016881313174962997,
+        "p99": 0.022443169727921486,
+        "max": 0.025145046412944794
+      },
+      "optimistic_gap_complete_real_prefix": {
+        "count_finite": 256,
+        "p50": 0.008917147293686867,
+        "p95": 0.016881313174962997,
+        "p99": 0.022443169727921486,
+        "max": 0.025145046412944794
+      },
+      "optimistic_gap_interrupted_real_prefix": null,
+      "prediction": {
+        "q_max_deg": {
+          "count_finite": 254,
+          "p50": 0.27083078026771545,
+          "p95": 0.6425158381462097,
+          "p99": 1.0054423809051514,
+          "max": 1.5292179584503174
+        },
+        "qd_max_rad_s": {
+          "count_finite": 254,
+          "p50": 0.07838912308216095,
+          "p95": 0.2402699589729309,
+          "p99": 0.4289150834083557,
+          "max": 0.6211557388305664
+        },
+        "wrist_max_mm": {
+          "count_finite": 254,
+          "p50": 0.7615272402763367,
+          "p95": 2.118274450302124,
+          "p99": 2.4973182678222656,
+          "max": 3.541700601577759
+        },
+        "wrist_max_degrees": {
+          "count_finite": 254,
+          "p50": 0.13120253384113312,
+          "p95": 0.33147966861724854,
+          "p99": 0.4494797885417938,
+          "max": 0.5674878358840942
+        },
+        "max_ten_tip_mm": {
+          "count_finite": 254,
+          "p50": 1.0991113185882568,
+          "p95": 2.8653974533081055,
+          "p99": 3.71049427986145,
+          "max": 4.726672172546387
+        },
+        "local_max_mm": {
+          "count_finite": 254,
+          "p50": 0.536189615726471,
+          "p95": 1.2576887607574463,
+          "p99": 1.6164345741271973,
+          "max": 2.92121958732605
+        },
+        "active_pinch_max_mm": {
+          "count_finite": 254,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 1.0862646102905273,
+          "max": 1.6075222492218018
+        },
+        "cross_max_mm": {
+          "count_finite": 254,
+          "p50": 1.3517733812332153,
+          "p95": 4.0570807456970215,
+          "p99": 4.57445764541626,
+          "max": 5.349554538726807
+        }
+      }
+    },
+    "8": {
+      "planned_starts": 256,
+      "both_completed": 250,
+      "actual_failures": 0,
+      "actual_incomplete_prefixes": 0,
+      "actual_hold_prefixes": 0,
+      "imagined_hold_prefixes": 0,
+      "actual_event_lanes": {
+        "INVALID_INPUT": 0,
+        "ILLEGAL_NOMINAL": 0,
+        "INVALID_ACTION": 0,
+        "PATH_REJECTED": 0,
+        "HOLD_INFEASIBLE": 0,
+        "BAD_FEEDBACK": 0,
+        "PHYSICAL_CONSTRAINT": 0,
+        "OVERFLOW": 0,
+        "TIMING": 0
+      },
+      "actual_max_signed_penetration_mm": 1.0141923427581787,
+      "actual_max_warp_contact_penetration_mm": 1.01418936252594,
+      "model_failures": 6,
+      "nonfinite_model_states": 0,
+      "saturation_interval_fraction": 0.0,
+      "optimistic_reward_gap": {
+        "count_finite": 256,
+        "p50": 0.007112401537597179,
+        "p95": 0.01775294914841652,
+        "p99": 0.022780179977416992,
+        "max": 0.03322799131274223
+      },
+      "optimistic_gap_complete_real_prefix": {
+        "count_finite": 256,
+        "p50": 0.007112401537597179,
+        "p95": 0.01775294914841652,
+        "p99": 0.022780179977416992,
+        "max": 0.03322799131274223
+      },
+      "optimistic_gap_interrupted_real_prefix": null,
+      "prediction": {
+        "q_max_deg": {
+          "count_finite": 250,
+          "p50": 0.27135658264160156,
+          "p95": 0.890282392501831,
+          "p99": 1.5356318950653076,
+          "max": 2.6346020698547363
+        },
+        "qd_max_rad_s": {
+          "count_finite": 250,
+          "p50": 0.07382043451070786,
+          "p95": 0.31634971499443054,
+          "p99": 0.5229247212409973,
+          "max": 1.1016149520874023
+        },
+        "wrist_max_mm": {
+          "count_finite": 250,
+          "p50": 1.2323181629180908,
+          "p95": 3.4393012523651123,
+          "p99": 4.38273811340332,
+          "max": 4.745672225952148
+        },
+        "wrist_max_degrees": {
+          "count_finite": 250,
+          "p50": 0.22684219479560852,
+          "p95": 0.6028361916542053,
+          "p99": 0.797971248626709,
+          "max": 0.8853577375411987
+        },
+        "max_ten_tip_mm": {
+          "count_finite": 250,
+          "p50": 1.720246434211731,
+          "p95": 4.906824588775635,
+          "p99": 5.6343994140625,
+          "max": 7.974871635437012
+        },
+        "local_max_mm": {
+          "count_finite": 250,
+          "p50": 0.5426255464553833,
+          "p95": 1.5912415981292725,
+          "p99": 3.2337281703948975,
+          "max": 6.299291133880615
+        },
+        "active_pinch_max_mm": {
+          "count_finite": 250,
+          "p50": 0.0,
+          "p95": 0.0,
+          "p99": 0.9062742590904236,
+          "max": 1.350114107131958
+        },
+        "cross_max_mm": {
+          "count_finite": 250,
+          "p50": 2.096816301345825,
+          "p95": 5.733766078948975,
+          "p99": 7.380213260650635,
+          "max": 12.897887229919434
+        }
+      }
+    }
+  },
+  "trained_actor_watchdog_qualified": false
+}
