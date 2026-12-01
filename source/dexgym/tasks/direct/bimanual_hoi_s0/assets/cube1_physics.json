@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "asset_build_version": 1,
+  "stl": {
+    "path": "cube1.stl",
+    "sha256": "c37d677080ff64356d33d25db0428af9eba0234a11b79af968b1299ef0a6f6c7",
+    "units": "mm",
+    "scale_to_m": 0.001,
+    "bounds_mm": [[-25, -25, -50], [25, 25, 50]],
+    "vertex_count": 8,
+    "triangle_count": 12,
+    "volume_mm3": 250000,
+    "watertight": true,
+    "convex": true
+  },
+  "body_frame": {
+    "origin": "STL geometric center",
+    "axes": "Original STL axes, with +Z along the 100 mm dimension"
+  },
+  "dimensions_m": [0.05, 0.05, 0.10],
+  "collision_half_size_m": [0.025, 0.025, 0.05],
+  "mass_kg": 0.06973,
+  "mass_source": "Bambu Lab H2D slicer estimate, PLA, 0.4 mm nozzle, estimated print time 1 h 13 min",
+  "com_m": [0, 0, 0],
+  "com_source": "Geometric center under the uniform-density cuboid assumption",
+  "principal_inertia_kg_m2": [0.000072635416667, 0.000072635416667, 0.000029054166667],
+  "principal_axes_wxyz": [1, 0, 0, 0],
+  "inertia_source": "Uniform cuboid formula m*(b^2+c^2)/12 along each principal axis at the center of mass",
+  "contact": {
+    "friction": [0.6, 0.005, 0.0001],
+    "condim": 3,
+    "priority": 0,
+    "solref": [0.015, 1.0],
+    "solimp": [0.85, 0.85, 0.001, 0.5, 2],
+    "margin_m": 0,
+    "gap_m": 0,
+    "contype": 1,
+    "conaffinity": 1,
+    "source": "Cube SuperMimic solver settings and priority; engineering candidate sliding friction 0.6 with Hand2.2 torsional/rolling coefficients. condim 3 enables sliding only. Hand geom priority 1 selects the hand pair settings."
+  },
+  "unmeasured_on_real_hardware": ["mass", "center of mass", "inertia", "contact friction", "contact compliance"]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "scene_build_version": 1,
+  "hand_source_repository": "https://github.com/wuji-technology/wuji-description",
+  "hand_source_commit": "829c9aa27cb12c3a49d5b8d63c9869dd8f656702",
+  "hand_overlay_source": "dexgym/assets/marvin_wuji/hand2_2/generated/dual_arm_marvin.xml",
+  "hand_overlay_sha256_lf": "939b3651e2426e596eed482e70a68c2382720df1fd55b124aa5f0893b640e92d",
+  "hand_overlay_provenance": "dexgym/assets/marvin_wuji/hand2_2/provenance.json",
+  "selection": "Official left and right wrist subtrees, mounts reparented under the extracted palm roots, same-side Hand2.2 exclusions, and SDK-named finger drives. No arm links are included.",
+  "left_overlay": "Source overlay reflected in palm coordinates, then expressed in the official left link-local coordinate systems",
+  "left_drive_source": "Right-side Cube SuperMimic gains and effort limits, applied to corresponding left SDK joints by the existing overlay",
+  "wrist_free_joint_virtual_armature": {
+    "translation_kg": 30,
+    "rotation_kg_m2": 30,
+    "rationale": "Virtual inertia of the externally driven wrist degrees of freedom. This value reduced the CUDA Newton force-to-momentum residual in the independent push fixture. Physical hand body masses and inertia tensors are retained."
+  }
+}
