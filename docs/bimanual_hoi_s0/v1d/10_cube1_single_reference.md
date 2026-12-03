@@ -49,3 +49,16 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.cube1_rew
 ```
 
 实测乘积组的配对位置、姿态 RMSE 为 32.07 mm、46.89°，加权和组为 37.43 mm、48.05°。两组精度达标均为 0/6，跑满一秒分别为 5/6 和 4/6。从第 0 帧回放分别执行 2.92 秒和 2.94 秒，两组都因姿态误差终止。加权和组训练末 20 轮的物体正奖励贡献占比从 0.71% 变为 38.98%，本次预算下的 1g 跟踪精度没有随之改善。
+
+### 10,000 轮正式训练
+
+使用种子 49、4,096 个环境、64 步 rollout，目标 2,621,440,000 个控制转换。初始物体奖励采用乘积。训练重力在完成第 300、600、900、1,200 轮后各提高 0.25g。每 500 轮保留 checkpoint，每 50 轮更新滚动恢复快照。训练与回放仍使用原始 Cube1 单刚体和 50 Hz 控制、500 Hz 仿真。
+
+第 2,000 轮进行首次标准重力测评，之后每 1,000 轮复查一次。每次保留相同六个一秒窗口和第 0 帧整段的真实动力学轨迹，另记录最近 100 轮训练指标。测评后在轮次边界记录调整依据、精确 checkpoint 摘要、当前和下一段的奖励及课程长度。评估和参数调整经过同一个 checkpoint 边界。第 10,000 轮为最终评估。
+
+```bash
+bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.cube1_formal \
+  --library /home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library \
+  --qualification artifacts/bimanual_hoi_s0/cube1_1085186d_pilot/rsi_qualification.json \
+  --output artifacts/bimanual_hoi_s0/cube1_formal_seed49_10000
+```

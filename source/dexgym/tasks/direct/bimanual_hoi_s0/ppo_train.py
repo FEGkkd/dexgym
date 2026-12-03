@@ -337,9 +337,11 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(
                 atomic_checkpoint(payload, path)
                 if scheduled:
                     evaluation_start = time.perf_counter()
+                    previous_reward = env.config.reward
                     next_horizon, next_gravity = evaluate_checkpoint(update, path, env.config.horizon, env.config.gravity)
                     evaluation_seconds += time.perf_counter() - evaluation_start
-                    changed = (next_horizon, next_gravity) != (env.config.horizon, env.config.gravity)
+                    changed = ((next_horizon, next_gravity) != (env.config.horizon, env.config.gravity)
+                               or env.config.reward != previous_reward)
                     if changed and update < origin + updates:
                         with torch.inference_mode():
                             env.set_curriculum(next_horizon, next_gravity)

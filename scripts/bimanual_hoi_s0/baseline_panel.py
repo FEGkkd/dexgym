@@ -75,8 +75,10 @@ def state(root):
     evals = read_json(root / "evaluations.json", [])
     save_dir = root / "training"
     saved = [int(file.stem.split("_")[-1]) for file in sorted(save_dir.glob("update_*.pt"))]
-    if (save_dir / "latest.pt").is_file() and latest.get("update") == 3000:
-        saved.append(3000)
+    manifest = read_json(root / "manifest.json", {})
+    target = status.get("target_updates", manifest.get("target_updates", 3000))
+    if (save_dir / "latest.pt").is_file() and latest.get("update") == target:
+        saved.append(target)
     file_key = root / ("training_gpu.csv" if (root / "training_gpu.csv").is_file() else "preflight_gpu.csv")
     downloads = {
         "metrics": source.is_file(), "gpu": file_key.is_file(),
@@ -85,7 +87,7 @@ def state(root):
         "runner": (root / "runner.log").is_file(),
     }
     return dict(
-        status=status, manifest=read_json(root / "manifest.json", {}), latest=latest,
+        status=status, manifest=manifest, latest=latest,
         history=history, recent=recent, evaluations=evals, best=read_json(root / "best.json", {}),
         last_sample_epoch=source.stat().st_mtime if rows else None,
         gpu=gpu_row(file_key), saved=saved, downloads=downloads,
