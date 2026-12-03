@@ -67,11 +67,14 @@ class ActionScales:
 
 @dataclass(frozen=True)
 class DecodedAction:
+    """A rejected world carries an in-envelope placeholder, not an executable command."""
+
     raw_action: Tensor
     bounded_action: Tensor
     requested: Command
     issued: Command
     issued_wrist_twist: Tensor
+    command_infeasible: Tensor
 
 
 @dataclass(frozen=True)
@@ -286,6 +289,49 @@ def _rate_limit(request: Tensor, prior: Tensor, speed: float, acceleration: floa
     return _cap(prior + _cap(request - prior, acceleration * CONTROL_DT), speed)
 
 
+def _first_feasible(candidates: Tensor, velocity: Tensor, reference_error: Tensor, prior: Tensor,
+                    residual_limit: float, speed: float, acceleration: float) -> tuple[Tensor, Tensor]:
+    """Choose the first verified candidate for each wrist without a host reduction."""
+    eps = torch.finfo(candidates.dtype).eps * 16
+    acceleration_step = acceleration * CONTROL_DT
+    allowed = _norm(reference_error) <= residual_limit + eps * (1 + residual_limit)
+    allowed &= _norm(velocity) <= speed + eps * (1 + speed)
+    allowed &= _norm(velocity - prior.unsqueeze(-2)) <= acceleration_step + eps * (1 + acceleration_step)
+    index = allowed.to(torch.int32).argmax(dim=-1, keepdim=True)
+    candidate = candidates.gather(-2, index.unsqueeze(-1).expand(*index.shape, candidates.shape[-1])).squeeze(-2)
+    return candidate, allowed.any(dim=-1)
+
+
+def _checked_wrist_command(requested: Tensor, reference: Tensor, prior: Tensor, prior_twist: Tensor,
+                           scales: ActionScales) -> tuple[Tensor, Tensor]:
+    twist = trajectory_twist(prior, requested)
+    linear = _rate_limit(twist[..., :3], prior_twist[..., :3], scales.linear_speed, scales.linear_acceleration)
+    angular = _rate_limit(twist[..., 3:], prior_twist[..., 3:], scales.angular_speed, scales.angular_acceleration)
+    prior_p, prior_r = prior[..., :3], prior[..., 3:]
+    ref_p, ref_r = reference[..., :3], reference[..., 3:]
+
+    p_issue = prior_p + CONTROL_DT * linear
+    p_projected = ref_p + _cap(p_issue - ref_p, scales.translation_m)
+    ps = torch.stack((p_issue, p_projected, ref_p, prior_p), dim=-2)
+    p, linear_ok = _first_feasible(
+        ps, (ps - prior_p.unsqueeze(-2)) / CONTROL_DT, ps - ref_p.unsqueeze(-2), prior_twist[..., :3],
+        scales.translation_m, scales.linear_speed, scales.linear_acceleration,
+    )
+
+    r_issue = _unit(quaternion_product(exp_so3(CONTROL_DT * angular), prior_r))
+    geodesic = _cap(orientation_error(ref_r, r_issue), scales.rotation_rad)
+    r_projected = _unit(quaternion_product(exp_so3(geodesic), ref_r))
+    rs = torch.stack((r_issue, r_projected, ref_r, prior_r), dim=-2)
+    r, angular_ok = _first_feasible(
+        rs, orientation_error(prior_r.unsqueeze(-2), rs) / CONTROL_DT,
+        orientation_error(ref_r.unsqueeze(-2), rs), prior_twist[..., 3:],
+        scales.rotation_rad, scales.angular_speed, scales.angular_acceleration,
+    )
+    infeasible = ~(linear_ok & angular_ok).all(dim=-1)
+    safe_pose = torch.where(infeasible[:, None, None], reference, torch.cat((p, r), dim=-1))
+    return safe_pose, infeasible
+
+
 def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower: Tensor, upper: Tensor,
                   scales: ActionScales = ActionScales()) -> DecodedAction:
     """Decode raw Gaussian samples; PPO stores raw samples for its log probability."""
@@ -302,16 +348,11 @@ def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower
     r = _unit(quaternion_product(ref_q, exp_so3(scales.rotation_rad * rotation)))
     requested = Command(q, torch.cat((p, r), dim=-1))
     prior_pose = history.previous_command.wrist_pose
-    twist_request = trajectory_twist(prior_pose, requested.wrist_pose)
-    prior_twist = history.previous_wrist_twist
-    linear = _rate_limit(twist_request[..., :3], prior_twist[..., :3], scales.linear_speed, scales.linear_acceleration)
-    angular = _rate_limit(
-        twist_request[..., 3:], prior_twist[..., 3:], scales.angular_speed, scales.angular_acceleration,
+    wrist_pose, infeasible = _checked_wrist_command(
+        requested.wrist_pose, goal.wrist_pose, prior_pose, history.previous_wrist_twist, scales,
     )
-    p_issue = prior_pose[..., :3] + CONTROL_DT * linear
-    r_issue = _unit(quaternion_product(exp_so3(CONTROL_DT * angular), prior_pose[..., 3:]))
-    issued = Command(q.clamp(min=lower, max=upper), torch.cat((p_issue, r_issue), dim=-1))
-    return DecodedAction(raw, bounded, requested, issued, torch.cat((linear, angular), dim=-1))
+    issued = Command(q.clamp(min=lower, max=upper), wrist_pose)
+    return DecodedAction(raw, bounded, requested, issued, trajectory_twist(prior_pose, wrist_pose), infeasible)
 
 
 def _masked(mask: Tensor, a: Tensor, b: Tensor) -> Tensor:
@@ -471,7 +512,7 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, d
     regularization = sum(regularizers.values())
     total = .45 * object_score + .25 * hand_score + .15 * acquire + .15 * maintain - regularization
     finite = _finite_state(state) & torch.isfinite(total) & torch.isfinite(decoded.raw_action).all(dim=-1)
-    finite &= ~(contacts.solver_failure | contacts.overflow)
+    finite &= ~(contacts.solver_failure | contacts.overflow | decoded.command_infeasible)
 
     def safe(value):
         return torch.where(finite, value, 0.0)
@@ -497,6 +538,7 @@ def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) 
 
 def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary,
             horizon: int | Tensor, *, dropped: Tensor | None = None, raw_action: Tensor | None = None,
+            command_infeasible: Tensor | None = None,
             num_states: int = REFERENCE_STATES,
             config: TerminationConfig = TerminationConfig()) -> Transition:
     """Finalize one solved control interval, then advance the reference cursor."""
@@ -514,6 +556,8 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
     failure = numerical | collision | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
     if dropped is not None:
         failure = failure | dropped
+    if command_infeasible is not None:
+        failure = failure | command_infeasible
     failure &= moving
     end = moving & ~failure & (cursor == num_states - 1)
     timeout = moving & ~failure & ~end & (steps >= horizon)

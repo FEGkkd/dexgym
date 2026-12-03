@@ -9,8 +9,8 @@
   "run_command": "python -m pytest tests/bimanual_hoi_s0/test_v1d_mdp.py -q",
   "environment": {"device": "Windows CPU", "python": "3.14.3", "pytorch": "2.15.0+cpu", "mujoco": "3.12.0"},
   "additional_environment": {"DEXGYM_V1D_REMOTE_SCENE": "../../artifacts/remote_control_0820_take01/collision_fix/scene/bimanual_remote_control.xml"},
-  "tested": 15,
-  "passed": 15,
+  "tested": 17,
+  "passed": 17,
   "test_log": "mdp_cpu_pytest.txt",
   "result_summary": {
     "action_channels_verified": 52,
@@ -20,6 +20,7 @@
     "zero_target_error_limit_rad_or_m": 1e-10,
     "observation_width": 781,
     "acceleration_history_negative_control": "Changing only the second-most-recent bounded action changes 52 observation entries and the total reward from 1.000 to 0.996.",
+    "wrist_candidate_guard": "Independent impossible linear and angular fixtures reject before physics. The recoverable envelope projection satisfies the true displacement, speed and acceleration bounds.",
     "physical_solve_during_this_stage": "Outside the scope of this command and reward check; see separate D2 and D4 evidence"
   }
 }

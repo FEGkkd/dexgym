@@ -26,6 +26,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     aggregate_contact_substeps,
     commit_history,
     decode_action,
+    exp_so3,
     next_goal_index,
     observation,
     orientation_error,
@@ -159,7 +160,9 @@ def test_frozen_reference_zero_action_reaches_every_next_control_target():
         upper = q.new_tensor(np.minimum(joint_range[:, 1], actuator_range[:, 1]))
     else:
         lower, upper = q.new_full((40,), -torch.inf), q.new_full((40,), torch.inf)
-    issued = decode_action(zeros, goal, history, lower, upper).issued
+    decoded = decode_action(zeros, goal, history, lower, upper)
+    assert not decoded.command_infeasible.any()
+    issued = decoded.issued
     torch.testing.assert_close(issued.finger_q, q[1:], rtol=0, atol=1e-10)
     torch.testing.assert_close(issued.wrist_pose[..., :3], wrist[1:, ..., :3], rtol=0, atol=1e-10)
     emitted = orientation_error(issued.wrist_pose[..., 3:], wrist[1:, ..., 3:]).norm(dim=-1)
@@ -171,8 +174,9 @@ def test_wrist_speed_and_acceleration_caps_and_issued_history():
     scales = ActionScales(linear_speed=.15, angular_speed=1., linear_acceleration=1., angular_acceleration=5.)
     history = reset_history(state)
     raw = state.finger_q.new_ones((1, 52))
-    for j in range(16):
-        decoded = _decode(state, goal, raw * (-1 if j > 7 else 1), history=history, scales=scales)
+    for j in range(8):
+        decoded = _decode(state, goal, raw * (-1 if j > 3 else 1), history=history, scales=scales)
+        assert not decoded.command_infeasible.any()
         twist = trajectory_twist(history.previous_command.wrist_pose, decoded.issued.wrist_pose)
         torch.testing.assert_close(twist, decoded.issued_wrist_twist)
         delta = (twist - history.previous_wrist_twist) / .02
@@ -183,6 +187,57 @@ def test_wrist_speed_and_acceleration_caps_and_issued_history():
         old = history
         history = commit_history(old, decoded)
         torch.testing.assert_close(history.previous_previous_action, old.previous_action)
+
+
+def test_infeasible_left_wrist_translation_and_rotation_reject_only_affected_worlds():
+    state, goal, contacts = _fixture(3)
+    prior_pose = state.wrist_pose.clone()
+    target = goal.wrist_pose.clone()
+    prior_twist = state.wrist_twist.clone()
+    prior_pose[0, 0, 0] = .020
+    target[0, 0, 0] = -.010
+    prior_twist[0, 0, 0] = .60
+    # The fastest allowed reversal reaches x >= 16 mm, beyond the reference envelope edge at 10 mm.
+    min_reachable_x = prior_pose[0, 0, 0] + .02 * (prior_twist[0, 0, 0] - 40.0 * .02)
+    assert min_reachable_x > target[0, 0, 0] + .020
+    spin = state.finger_q.new_tensor([0., 0., .17])
+    prior_pose[1, 0, 3:] = exp_so3(spin)
+    target[1, 0, 3:] = exp_so3(spin.new_tensor([0., 0., -.10]))
+    prior_twist[1, 0, 5] = 6.
+    # Angular acceleration allows at most a 5.2 rad/s change, leaving forward motion on the wrong side.
+    assert .17 + .02 * (.8) + .10 > pi / 18
+    goal = replace(goal, wrist_pose=target)
+    history = replace(reset_history(state), previous_command=Command(state.finger_q, prior_pose),
+                      previous_wrist_twist=prior_twist)
+    decoded = _decode(state, goal, history=history)
+    assert decoded.command_infeasible.tolist() == [True, True, False]
+    distance = (decoded.issued.wrist_pose[..., :3] - target[..., :3]).norm(dim=-1)
+    angle = orientation_error(target[..., 3:], decoded.issued.wrist_pose[..., 3:]).norm(dim=-1)
+    assert (distance <= .02 + 1e-10).all() and (angle <= pi / 18 + 1e-10).all()
+    res = advance(reset_progress(torch.zeros(3, dtype=torch.long)), state, goal, contacts,
+                  horizon=50, command_infeasible=decoded.command_infeasible)
+    assert res.failure.tolist() == [True, True, False] and not res.numerical_failure.any()
+    assert reward(state, goal, contacts, decoded, history).total[:2].tolist() == [0., 0.]
+
+
+def test_rate_limited_translation_can_be_safely_projected_back_into_reference_ball():
+    state, goal, _ = _fixture()
+    prior_pose, target, prior_twist = state.wrist_pose.clone(), goal.wrist_pose.clone(), state.wrist_twist.clone()
+    prior_pose[0, 0, :2] = prior_pose.new_tensor([.00573401, -.00221948])
+    target[0, 0, :2] = target.new_tensor([.02758882, .0049528])
+    prior_twist[0, 0, :2] = prior_twist.new_tensor([-.54586633, .51432475])
+    raw = state.finger_q.new_zeros((1, 52))
+    raw[0, 40:42] = raw.new_tensor([-.69511384, .68258561])
+    goal = replace(goal, wrist_pose=target)
+    history = replace(reset_history(state), previous_command=Command(state.finger_q, prior_pose),
+                      previous_wrist_twist=prior_twist)
+    decoded = _decode(state, goal, raw, history=history)
+    assert decoded.command_infeasible.tolist() == [False]
+    position = decoded.issued.wrist_pose[0, 0, :3]
+    torch.testing.assert_close(position, position.new_tensor([.00897815, .01227693, 0.]), atol=1e-7, rtol=0.)
+    assert (position - target[0, 0, :3]).norm() <= .020 + 1e-10
+    v = (position - prior_pose[0, 0, :3]) / .02
+    assert v.norm() <= .75 and (v - prior_twist[0, 0, :3]).norm() <= .80
 
 
 def test_observations_are_finite_fixed_order_and_contain_world_gravity():

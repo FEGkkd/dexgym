@@ -20,7 +20,9 @@
     "issued_wrist_angular_acceleration_rad_per_s2": 260.0
   },
   "frame": "Wrist residuals are expressed in the goal wrist local frame. Issued wrist rates are expressed in the world frame.",
-  "reference": "All requests are anchored to k+1. Vector limits apply before converting the request to a world pose.",
+  "reference": "All requests are anchored to k+1. Each wrist candidate is independently rechecked for goal residual norm and world speed and acceleration deltas from the applied history.",
+  "wrist_candidate_order": ["rate_limited", "projected_into_reference_envelope", "reference_pose", "previous_applied_pose"],
+  "rejected_worlds": "command_infeasible marks worlds with no verified candidate. The reference pose is a placeholder in those rows and must not reach physics.",
   "ppo_sample": "Store the raw Gaussian sample and score that same sample. The environment applies component and per-wrist norm limits before decoding.",
   "trace": ["raw_action", "bounded_action", "requested", "issued", "applied", "actual_state"]
 }
