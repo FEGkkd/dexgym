@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import gzip
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
@@ -134,8 +135,13 @@ class Panel(BaseHTTPRequestHandler):
         if url == "/":
             self.file(Path(__file__).with_name("baseline_panel.html"), "text/html; charset=utf-8")
         elif url == "/api/live":
-            self.response(200, "application/json; charset=utf-8",
-                          json.dumps(state(root), allow_nan=False).encode("utf-8"))
+            payload = json.dumps(state(root), allow_nan=False, separators=(",", ":")).encode("utf-8")
+            headers = {"Vary": "Accept-Encoding"}
+            accepted = self.headers.get("Accept-Encoding", "").split(",")
+            if any(encoding.strip().lower() == "gzip" for encoding in accepted):
+                payload = gzip.compress(payload, compresslevel=3)
+                headers["Content_Encoding"] = "gzip"
+            self.response(200, "application/json; charset=utf-8", payload, **headers)
         elif match := re.fullmatch(r"/video/([0-9]{1,4})", url):
             evaluation = root / "evaluation" / f"update_{int(match[1]):04d}"
             self.file(evaluation / "full/videos/reference_zero_ppo_sync.mp4", "video/mp4")

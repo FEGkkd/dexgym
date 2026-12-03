@@ -194,7 +194,7 @@ function render(d){
  const marks=d.manifest.schedule??defaultMarks;showMarks(marks);table(d,update,marks);draw();
 }
 let busy=false;
-async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4600)});if(!r.ok)throw new Error();render(await r.json());}
+async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(12000)});if(!r.ok)throw new Error();render(await r.json());}
  catch{$('connection').className='connection off';$('link').textContent='连接中断';$('sync').textContent='等待自动重连';}
  finally{busy=false;}}
 window.addEventListener('resize',draw);poll();setInterval(poll,5000);
