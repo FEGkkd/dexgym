@@ -68,6 +68,9 @@ def test_actual_asset_geometry_and_frame_zero_native_reset_and_replay():
     assert replay.report["status"] == "EXECUTED"
     assert replay.report["completed_control_intervals"] == 3
     assert replay.report["solver_object_witness"]["completed_audited_solves"] == 30
+    assert replay.report["physics_substeps"] == 30
+    np.testing.assert_array_equal(replay.trace["physics_substeps"], [0, 10, 10, 10])
+    np.testing.assert_array_equal(replay.trace["episode_physics_substeps"], [0, 10, 20, 30])
     assert replay.report["mid_episode_resets"] == 0
     np.testing.assert_array_equal(replay.trace["frame_index"], np.arange(4))
     np.testing.assert_allclose(replay.trace["time_s"], [.0, .02, .04, .06], rtol=0., atol=1e-12)

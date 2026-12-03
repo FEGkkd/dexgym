@@ -206,6 +206,7 @@ def zero_residual_replay(physics, reference, *, start=0, horizon=None, on_frame=
 
     trace = {key: np.asarray([row[key] for row in rows]) for key in rows[0]}
     trace["residual_actions"] = np.zeros((len(rows) - 1, 52), dtype=np.float32)
+    trace["episode_physics_substeps"] = np.cumsum(trace["physics_substeps"], dtype=np.int64)
     if reward_rows:
         trace.update({f"reward_{name}": np.asarray([row[name] for row in reward_rows]) for name in reward_rows[0]})
     drop = _first_sustained(trace["target_object_pose"][:, 2] - trace["object_pose"][:, 2] > .1)
@@ -214,7 +215,8 @@ def zero_residual_replay(physics, reference, *, start=0, horizon=None, on_frame=
     last_frame = rows[-1]["frame_index"]
     completed = len(rows) - 1
     if error is None and (witness["completed_audited_solves"] != completed * SUBSTEPS
-                          or int(trace["physics_substeps"][-1]) != completed * SUBSTEPS):
+                          or not np.all(trace["physics_substeps"][1:] == SUBSTEPS)
+                          or trace["physics_substeps"][0] != 0):
         error = "Expected ten actual audited physical solves per completed control interval"
     valid_contact = trace["expected_contact_valid"]
     tracked_contact = np.count_nonzero(valid_contact & trace["hand_contact"], axis=0)
@@ -222,7 +224,7 @@ def zero_residual_replay(physics, reference, *, start=0, horizon=None, on_frame=
         status="EXECUTED" if error is None and completed == horizon else "ERROR", solver_error=error,
         reference_sha256=reference.sha256, backend=type(physics).__name__,
         start_index=int(start), last_executed_index=int(last_frame), requested_control_intervals=int(horizon),
-        completed_control_intervals=completed, physics_substeps=int(trace["physics_substeps"][-1]),
+        completed_control_intervals=completed, physics_substeps=int(trace["episode_physics_substeps"][-1]),
         planned_duration_s=float(reference.timestamps[start + horizon] - reference.timestamps[start]),
         actual_duration_s=float(trace["time_s"][-1]), gravity_mps2=np.asarray(physics.model.opt.gravity).tolist(),
         explicit_resets=1, mid_episode_resets=0, zero_residual_dimensions=52, solver_object_witness=witness,
