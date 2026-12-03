@@ -1,0 +1,363 @@
+{
+  "input_sha256": "678ca11e93167b6b14875443eb6e01254b90ff2cf1d08240c7d94f8b10896c9b",
+  "scene_sha256": "a80c4a4d1bd92133a0c665c60124476bad9f14d5d184e63c9ff933cbf52bdece",
+  "reference_sha256": "bd1309634a3862bc72a7fd37db239176457a2587363aafcefd6e94c08ceec33c",
+  "affected_window_s": [
+    0.08,
+    0.28
+  ],
+  "padded_window_s": [
+    0.0,
+    0.44
+  ],
+  "contact_threshold_mm": 2.0,
+  "native_substep_hz": 500,
+  "object_and_timestamps_unchanged": true,
+  "cross_peak_before": {
+    "depth_mm": 3.1731455522190952,
+    "pairs": [
+      "l_ring_finger_tip_sensor_frame",
+      "r_thumb_tip_sensor_frame"
+    ],
+    "owner": 11,
+    "time_s": 0.22
+  },
+  "cross_peak_after": {
+    "depth_mm": 1.1400219385872672,
+    "pairs": [
+      "l_ring_finger_tip_sensor_frame",
+      "r_thumb_tip_sensor_frame"
+    ],
+    "owner": 11,
+    "time_s": 0.22
+  },
+  "selected": "fingers_only",
+  "all_frames_cross_before_mm": 3.1731455522190952,
+  "all_frames_cross_after_mm": 1.1488831177266012,
+  "all_frames_cross_over_2mm_before": 7,
+  "all_frames_cross_over_2mm_after": 0,
+  "cross_on_asked_frame_mm": [
+    3.1731455522190952,
+    1.1400219385872672
+  ],
+  "before": {
+    "exact_mesh_dense_peak_depth_m": {
+      "count": 23,
+      "mean": 0.0008435865013819674,
+      "p95": 0.0009883610997349023,
+      "max": 0.0010128840804100037
+    },
+    "mesh_frames_with_depth_over_2mm": 0,
+    "native_object_collider_peak_depth_m": {
+      "count": 23,
+      "mean": 0.0010346787380014625,
+      "p95": 0.0011618152445261134,
+      "max": 0.0011825002626132447
+    },
+    "native_self_peak_depth_m": {
+      "count": 23,
+      "mean": 0.0,
+      "p95": 0.0,
+      "max": 0.0
+    },
+    "native_cross_hand_peak_depth_m": {
+      "count": 23,
+      "mean": 0.0011068505541922849,
+      "p95": 0.003090962295902118,
+      "max": 0.003173145552219095
+    },
+    "all_native_depth_below_2mm_frames": 16,
+    "frozen_patch_absolute_gap_m": {
+      "count": 6082,
+      "mean": 0.011236796470687618,
+      "p95": 0.021885241474956272,
+      "max": 0.03473978489637375
+    },
+    "frozen_patch_within_2mm": 441,
+    "frozen_patch_exterior_gap_m": {
+      "count": 6082,
+      "mean": 0.011230477662970617,
+      "p95": 0.021885241474956272,
+      "max": 0.03473978489637375
+    },
+    "angle_delta_from_sdk_rad": {
+      "count": 920,
+      "mean": 0.168249512831334,
+      "p95": 0.4376525899306,
+      "max": 0.6966993036653549
+    },
+    "p95_absolute_velocity_rad_s": 1.2164144825420453,
+    "p95_absolute_acceleration_rad_s2": 12.589057096023204,
+    "p95_absolute_jerk_rad_s3": 291.11894438341653,
+    "object_to_hand_peak_depth_m": {
+      "count": 23,
+      "mean": 0.0007971801552111688,
+      "p95": 0.0009328052401542664,
+      "max": 0.0009726942516863346
+    },
+    "object_to_hand_frames_over_2mm": 0,
+    "native_object_frames_over_2mm": 0,
+    "all_geometry_within_2mm_frames": 16,
+    "native_samples": 221
+  },
+  "candidates": [
+    {
+      "mode": "fingers_only",
+      "peak": {
+        "depth_mm": 1.1400219385872672,
+        "pairs": [
+          "l_ring_finger_tip_sensor_frame",
+          "r_thumb_tip_sensor_frame"
+        ],
+        "owner": 11,
+        "time_s": 0.22
+      },
+      "contact": {
+        "before": 126,
+        "after": 126,
+        "retained": 126,
+        "both_before": 19,
+        "both_after": 19
+      },
+      "max_joint_delta_rad": 0.012958928791387048,
+      "max_wrist_delta_mm": 0.0,
+      "audit": {
+        "exact_mesh_dense_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0008363524102605879,
+          "p95": 0.0009815207100473343,
+          "max": 0.0009884850587695837
+        },
+        "mesh_frames_with_depth_over_2mm": 0,
+        "native_object_collider_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0010402560944611052,
+          "p95": 0.0011612924074494322,
+          "max": 0.0011825002627569407
+        },
+        "native_self_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "native_cross_hand_peak_depth_m": {
+          "count": 23,
+          "mean": 0.00042047730859914054,
+          "p95": 0.0011101953285278525,
+          "max": 0.0011400219385872671
+        },
+        "all_native_depth_below_2mm_frames": 23,
+        "frozen_patch_absolute_gap_m": {
+          "count": 6082,
+          "mean": 0.011244495571620846,
+          "p95": 0.02189009767025709,
+          "max": 0.03473978489637375
+        },
+        "frozen_patch_within_2mm": 440,
+        "frozen_patch_exterior_gap_m": {
+          "count": 6082,
+          "mean": 0.011238304356656705,
+          "p95": 0.02189009767025709,
+          "max": 0.03473978489637375
+        },
+        "angle_delta_from_sdk_rad": {
+          "count": 920,
+          "mean": 0.16804445491929387,
+          "p95": 0.4376525899306,
+          "max": 0.6966993036653549
+        },
+        "p95_absolute_velocity_rad_s": 1.21641448256388,
+        "p95_absolute_acceleration_rad_s2": 12.589057096204527,
+        "p95_absolute_jerk_rad_s3": 293.07962976165146,
+        "object_to_hand_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0008033413399496804,
+          "p95": 0.0009354212321341038,
+          "max": 0.0009868699125945568
+        },
+        "object_to_hand_frames_over_2mm": 0,
+        "native_object_frames_over_2mm": 0,
+        "all_geometry_within_2mm_frames": 23,
+        "native_samples": 221
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "score": 0.27447406882964426,
+          "depth_mm": 1.1400219385872672,
+          "pairs": [
+            "l_ring_finger_tip_sensor_frame",
+            "r_thumb_tip_sensor_frame"
+          ],
+          "owner": 11,
+          "time_s": 0.22
+        }
+      ]
+    },
+    {
+      "mode": "fingers_and_wrist_translation",
+      "peak": {
+        "depth_mm": 1.1373256626231434,
+        "pairs": [
+          "l_ring_finger_tip_sensor_frame",
+          "r_thumb_tip_sensor_frame"
+        ],
+        "owner": 11,
+        "time_s": 0.22
+      },
+      "contact": {
+        "before": 126,
+        "after": 126,
+        "retained": 126,
+        "both_before": 19,
+        "both_after": 19
+      },
+      "max_joint_delta_rad": 0.012186076584737443,
+      "max_wrist_delta_mm": 0.07271951064770288,
+      "audit": {
+        "exact_mesh_dense_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0008383514030593569,
+          "p95": 0.0009867221000604332,
+          "max": 0.0009911685483530164
+        },
+        "mesh_frames_with_depth_over_2mm": 0,
+        "native_object_collider_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0010399146167953382,
+          "p95": 0.0011612980360356903,
+          "max": 0.0011829999071436032
+        },
+        "native_self_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0,
+          "p95": 0.0,
+          "max": 0.0
+        },
+        "native_cross_hand_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0004193599723488796,
+          "p95": 0.0011083108832404015,
+          "max": 0.0011373256626231434
+        },
+        "all_native_depth_below_2mm_frames": 23,
+        "frozen_patch_absolute_gap_m": {
+          "count": 6082,
+          "mean": 0.011244697151362231,
+          "p95": 0.021897040493786334,
+          "max": 0.03473978489637375
+        },
+        "frozen_patch_within_2mm": 437,
+        "frozen_patch_exterior_gap_m": {
+          "count": 6082,
+          "mean": 0.011238521520844012,
+          "p95": 0.021897040493786334,
+          "max": 0.03473978489637375
+        },
+        "angle_delta_from_sdk_rad": {
+          "count": 920,
+          "mean": 0.16807881606265415,
+          "p95": 0.4376525899306,
+          "max": 0.6966993036653549
+        },
+        "p95_absolute_velocity_rad_s": 1.2163154185176908,
+        "p95_absolute_acceleration_rad_s2": 12.588991764459939,
+        "p95_absolute_jerk_rad_s3": 293.05889267658637,
+        "object_to_hand_peak_depth_m": {
+          "count": 23,
+          "mean": 0.0008036677280197973,
+          "p95": 0.0009346785955131054,
+          "max": 0.0009839432314038277
+        },
+        "object_to_hand_frames_over_2mm": 0,
+        "native_object_frames_over_2mm": 0,
+        "all_geometry_within_2mm_frames": 23,
+        "native_samples": 221
+      },
+      "history": [
+        {
+          "iteration": 1,
+          "score": 0.25418269883300126,
+          "depth_mm": 1.1373256626231434,
+          "pairs": [
+            "l_ring_finger_tip_sensor_frame",
+            "r_thumb_tip_sensor_frame"
+          ],
+          "owner": 11,
+          "time_s": 0.22
+        }
+      ]
+    }
+  ],
+  "video": {
+    "frames": 1233,
+    "fps": 50,
+    "duration_s": 24.66,
+    "sha256": "6fde8fc45ea58de971b3e1e20af237a4a0cb37e41d8ef398e266637a0a7868dc",
+    "mode": "kinematic replay"
+  },
+  "full_native_verification": {
+    "samples_500hz": 12321,
+    "unchanged_pose_frames": 1212,
+    "max_residual_velocity_rad_s": 0.1096976587809197,
+    "max_finger_delta_deg": 0.7424919267570467,
+    "changed_frame_ids": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "global_object_max_mm": 7.386784503824598,
+    "cross_frames_over_2mm": [],
+    "target_time_s": 0.22,
+    "cross_depth_at_target_s_mm": 1.1400219385872672,
+    "originally_over_2mm_frames": {
+      "ids": [
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "after_depth_mm": [
+        1.0774856247302143,
+        1.0999219612449374,
+        1.1050498986266952,
+        1.027481884582981,
+        1.1400219385872672,
+        1.075530552500775,
+        0.4133925365175179
+      ]
+    },
+    "contact_geometric_retention": {
+      "before": 3511,
+      "after": 3511,
+      "retained": 3511,
+      "local_before": 126,
+      "local_after": 126,
+      "local_retained": 126
+    },
+    "exact_object_arrays": true,
+    "exact_wrist_arrays": true
+  }
+}
