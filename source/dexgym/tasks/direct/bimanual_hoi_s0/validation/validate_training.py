@@ -106,12 +106,14 @@ def independent_reward(step, previous, config):
     state, goal, contact, action = step.state, step.goal, step.contacts, step.action
     world, target = _np(state.object_pose), _np(goal.object_pose)
     velocity_error = _np(state.object_twist) - _np(goal.object_twist)
-    obj = np.exp(
-        -_xyz(world, target) / config.position_m
-        - _angle(world[:, 3:], target[:, 3:]) / config.rotation_rad
-        - np.linalg.norm(velocity_error[:, :3], axis=-1) / config.linear_velocity_m_s
-        - np.linalg.norm(velocity_error[:, 3:], axis=-1) / config.angular_velocity_rad_s
-    )
+    channels = np.stack((
+        _xyz(world, target) / config.position_m,
+        _angle(world[:, 3:], target[:, 3:]) / config.rotation_rad,
+        np.linalg.norm(velocity_error[:, :3], axis=-1) / config.linear_velocity_m_s,
+        np.linalg.norm(velocity_error[:, 3:], axis=-1) / config.angular_velocity_rad_s,
+    ), axis=-1)
+    weights = config.object_term_weights
+    obj = np.exp(-channels.sum(axis=-1)) if weights is None else np.exp(-channels) @ weights
     wrist, wrist_target = _np(state.wrist_pose), _np(goal.wrist_pose)
     rel, rel_target = _relative(wrist, world), _relative(wrist_target, target)
     hand_delta = _local_landmarks(wrist, _np(state.hand_points)) - _local_landmarks(wrist_target, _np(goal.hand_points))

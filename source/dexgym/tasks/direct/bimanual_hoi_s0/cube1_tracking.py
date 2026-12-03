@@ -12,6 +12,7 @@ from .assets import load_object_asset
 from .baseline_3000 import GRAVITY_RAMP, SolverCapacity, gpu_log
 from .contact_reduce import CubeContactReduction
 from .env import EnvConfig, TrackingEnv
+from .mdp import RewardConfig
 from .physics.native import NativePhysics
 from .physics.warp import WarpPhysics
 from .ppo_evaluate import physical_case
@@ -52,9 +53,11 @@ def qualify(asset, reference, output):
     return starts
 
 
-def make_env(model, reference, starts, worlds, gravity, device="cuda:0", *, fused_contacts=True):
+def make_env(model, reference, starts, worlds, gravity, device="cuda:0", *,
+             fused_contacts=True, reward_config=RewardConfig()):
     config = EnvConfig(num_envs=worlds, device=device, horizon=HORIZON, gravity=gravity, seed=SEED,
-                       contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD)
+                       contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD,
+                       reward=reward_config)
     env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
     if fused_contacts and env.device.type == "cuda":
         with env.batch.stream():
@@ -99,11 +102,11 @@ def diagnostics(env, output, worlds, updates, *, exercise_gravity, resume=None, 
                 measured_run_seconds=seconds, latest_row=rows[-1])
 
 
-def replay_pilot(asset, reference, starts, checkpoint, output):
+def replay_pilot(asset, reference, starts, checkpoint, output, *, reward_config=RewardConfig()):
     actor, _, payload = load_checkpoint_models(checkpoint, "cpu")
     if payload["reference_sha256"] != reference.sha256:
         raise ValueError("The pilot checkpoint belongs to a different clip")
-    env = make_env(asset.load_model(), reference, starts, 1, 1., device="cpu")
+    env = make_env(asset.load_model(), reference, starts, 1, 1., device="cpu", reward_config=reward_config)
     eligible = starts[starts + HORIZON < reference.num_states]
     fixed = eligible[np.linspace(0, len(eligible) - 1, 6, dtype=int)]
     results = []
@@ -120,7 +123,8 @@ def replay_pilot(asset, reference, starts, checkpoint, output):
     valid = all(not row[key]["numerical_failure"] and not row[key]["clock_discontinuities"]
                 and not row[key]["mid_episode_resets"] for row in results for key in ("zero", "ppo"))
     completed = sum(row["ppo"]["complete"] for row in results)
-    full_env = TrackingEnv(EnvConfig(num_envs=1, device="cpu", horizon=reference.control_intervals),
+    full_env = TrackingEnv(EnvConfig(num_envs=1, device="cpu", horizon=reference.control_intervals,
+                                    reward=reward_config),
                            model=asset.load_model(), reference=reference, qualified_frames=starts)
     full = {}
     for name, policy in (("zero", None), ("ppo", actor)):

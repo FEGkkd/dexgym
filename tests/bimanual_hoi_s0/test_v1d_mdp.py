@@ -20,6 +20,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     ActionScales,
     Command,
     ContactSummary,
+    RewardConfig,
     TrackingGoal,
     TrackingState,
     advance,
@@ -285,6 +286,26 @@ def test_pose_tracking_uses_object_and_hand_once():
     r = reward(replace(state, object_pose=moved), goal, contacts, decoded, history)
     assert r.object_tracking.item() == pytest.approx(exp(-1))
     assert r.total.item() == pytest.approx(.65 * r.object_tracking.item() + .35 * r.hand_tracking.item())
+
+
+def test_weighted_object_reward_changes_only_the_object_score():
+    state, goal, contacts = _fixture()
+    live = state.object_pose.clone()
+    live[:, 0] += .03
+    live[:, 3:] = exp_so3(live.new_tensor([[2 * pi / 9, 0., 0.]]))
+    twist = state.object_twist.clone()
+    twist[:, 0], twist[:, 3] = .60, 12.
+    state = replace(state, object_pose=live, object_twist=twist)
+    history, decoded = reset_history(state), _decode(state, goal)
+    baseline = reward(state, goal, contacts, decoded, history)
+    weights = (.35, .45, .10, .10)
+    additive = reward(state, goal, contacts, decoded, history, RewardConfig(object_term_weights=weights))
+    expected = sum(weight * exp(-error) for weight, error in zip(weights, (1, 2, 3, 4), strict=True))
+    assert baseline.object_tracking.item() == pytest.approx(exp(-10))
+    assert additive.object_tracking.item() == pytest.approx(expected)
+    torch.testing.assert_close(additive.hand_tracking, baseline.hand_tracking)
+    torch.testing.assert_close(additive.regularization, baseline.regularization)
+    assert (additive.total - baseline.total).item() == pytest.approx(.65 * (expected - exp(-10)))
 
 
 def test_contacts_do_not_shape_reward_but_physical_faults_terminate():

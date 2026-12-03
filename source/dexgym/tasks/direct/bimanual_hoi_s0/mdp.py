@@ -1,7 +1,7 @@
 """Batched V1-D task math shared by the CPU oracle and GPU training environment."""
 
 from dataclasses import dataclass
-from math import pi
+from math import isclose, isfinite, pi
 
 import torch
 from torch import Tensor
@@ -108,6 +108,13 @@ class RewardConfig:
     action_acceleration_weight: float = 0.004
     wrist_residual_weight: float = 0.012
     boundary_weight: float = 0.008
+    object_term_weights: tuple[float, float, float, float] | None = None
+
+    def __post_init__(self):
+        weights = self.object_term_weights
+        if weights is not None and (len(weights) != 4 or any(not isfinite(w) or w < 0 for w in weights)
+                                    or not isclose(sum(weights), 1.0, rel_tol=0.0, abs_tol=1e-9)):
+            raise ValueError("Object reward term weights must be four nonnegative values that sum to one")
 
 
 @dataclass(frozen=True)
@@ -461,8 +468,13 @@ def _finite_contacts(contacts: ContactSummary) -> Tensor:
 def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, decoded: DecodedAction,
            history: ActionHistory, config: RewardConfig = RewardConfig()) -> RewardBreakdown:
     p, r, v, w = object_errors(state, goal)
-    object_score = torch.exp(-p / config.position_m - r / config.rotation_rad
-                             - v / config.linear_velocity_m_s - w / config.angular_velocity_rad_s)
+    errors = (p / config.position_m, r / config.rotation_rad,
+              v / config.linear_velocity_m_s, w / config.angular_velocity_rad_s)
+    if config.object_term_weights is None:
+        object_score = torch.exp(-errors[0] - errors[1] - errors[2] - errors[3])
+    else:
+        object_score = sum(weight * torch.exp(-error)
+                           for weight, error in zip(config.object_term_weights, errors, strict=True))
     q_error = (state.finger_q - goal.finger_q).reshape(-1, 2, 20).abs().mean(dim=-1)
     key_error = _norm(_local_points(state.wrist_pose, state.hand_points)
                       - _local_points(goal.wrist_pose, goal.hand_points)).mean(dim=-1)

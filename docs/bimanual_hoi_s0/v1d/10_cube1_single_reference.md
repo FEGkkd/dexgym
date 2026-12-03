@@ -34,3 +34,18 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.cube1_tra
 Cube1 CUDA 训练在 GPU 上直接归约有效接触的峰值力、总力、穿透和故障标记。MuJoCo 生成接触和计算力的接口保持原样，沿用 128 接触名额及 512 约束行的容量。接触统计仍用于物理健康和诊断。
 
 4,096 环境、0.50g、64 步 rollout、相同种子的独立 PPO 单轮前后各测三次，更新中位数由 5.251 秒降至 4.305 秒，节省 18.0%。CUDA 分段计时中，接触统计由每个控制步 15.39 ms 降至 0.53 ms，10 个物理子步仍约 44.5 ms。对 854,648 行实际接触逐子步比较，穿透、接触掩码及故障标记一致，总接触力最大差值为 1.91 × 10⁻⁶ N。
+
+### 物体奖励小规模对照
+
+`cube1_reward_ab` 从头训练乘积和加权和各一组。两组各用种子 49、128 环境、64 步 rollout、100 轮共 819,200 个样本。训练沿用小批量验收的重力过程，前 12 轮覆盖五档重力，之后均在 1g 续训到 100 轮。加权和把位置、姿态、线速度和角速度的原指数子项按 35%、45%、10%、10% 相加。各子项尺度、外层 65/35 和其余任务、网络及 PPO 配置使用当前设计。
+
+在相同的六个起始帧做 Native 1g 一秒物理回放。RMSE 使用各窗口两组都有结果的共同前缀，各窗口等权。达标率以全部六个窗口为分母，需完整执行 50 步，位置和姿态 RMSE 分别不高于 15 mm 和 15°，P95 分别不高于 30 mm 和 30°。完整片段的执行时长另行记录。
+
+```bash
+bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.cube1_reward_ab \
+  --library /home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library \
+  --qualification artifacts/bimanual_hoi_s0/cube1_1085186d_pilot/rsi_qualification.json \
+  --output artifacts/bimanual_hoi_s0/cube1_reward_ab_seed49_100
+```
+
+实测乘积组的配对位置、姿态 RMSE 为 32.07 mm、46.89°，加权和组为 37.43 mm、48.05°。两组精度达标均为 0/6，跑满一秒分别为 5/6 和 4/6。从第 0 帧回放分别执行 2.92 秒和 2.94 秒，两组都因姿态误差终止。加权和组训练末 20 轮的物体正奖励贡献占比从 0.71% 变为 38.98%，本次预算下的 1g 跟踪精度没有随之改善。
