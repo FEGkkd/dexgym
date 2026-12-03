@@ -1,11 +1,13 @@
 """Check failure denominators and shared time axes used by policy qualification."""
 
+from dataclasses import dataclass
 import json
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from dexgym.tasks.direct.bimanual_hoi_s0 import ppo_evaluate
 from dexgym.tasks.direct.bimanual_hoi_s0.ppo_evaluate import compare_traces, relative_pose, summarize
 
 
@@ -13,11 +15,13 @@ def trajectory(solved, planned=1232, error_m=0.):
     obj = np.zeros((planned + 1, 7))
     obj[:, 6] = 1.
     wrist = np.repeat(obj[:, None], 2, axis=1)
-    reference = SimpleNamespace(object_pose_ref=obj, wrist_pose_ref=wrist, object_twist_ref=np.zeros((planned + 1, 6)))
+    reference = SimpleNamespace(object_pose_ref=obj, wrist_pose_ref=wrist, object_twist_ref=np.zeros((planned + 1, 6)),
+                                q_ref=np.zeros((planned + 1, 40)))
     actual = obj[:solved + 1].copy()
     actual[1:, 0] += error_m
     trace = dict(frame_index=np.arange(solved + 1), physical_time_s=np.arange(solved + 1) * .02,
                  actual_object_pose=actual, actual_wrist_pose=wrist[:solved + 1], actual_object_twist=np.zeros((solved + 1, 6)),
+                 actual_finger_q=np.zeros((solved + 1, 40)),
                  issued_wrist_pose=wrist[1:solved + 1], gravity_g=np.asarray(1.),
                  contact_fraction=np.zeros((solved, 2, 6)), target_contact=np.ones((solved, 2, 6), dtype=bool),
                  contact_peak_normal_n=np.zeros((solved, 2, 6)), penetration_m=np.zeros((solved, 3)),
@@ -62,3 +66,31 @@ def test_relative_object_pose_in_each_hand_frame():
     anchor = np.array([[[1, 0, 0, 0, 0, 0, 1], [0, 2, 0, 0, 0, np.sqrt(.5), np.sqrt(.5)]]])
     target = np.array([[[2, 3, 0, 0, 0, 0, 1]]])
     np.testing.assert_allclose(relative_pose(anchor, target)[..., :3], [[[1., 3., 0.], [1., -2., 0.]]])
+
+
+def test_fixed_windows_skip_unqualified_starts_and_pair_others(tmp_path, monkeypatch):
+    @dataclass(frozen=True)
+    class TestConfig:
+        horizon: int = 10
+
+    env = SimpleNamespace(config=TestConfig(), reference=SimpleNamespace(sha256="reference"))
+    actor = object()
+    checkpoint = tmp_path / "evidence_for_config.pt"
+    checkpoint.write_bytes(b"fixture only")
+    monkeypatch.setattr(ppo_evaluate, "prepare_evaluation", lambda args: (env, actor, {"update": 150}, np.array([1, 2])))
+    ran = []
+
+    def rollouts(_, start, horizon, policy):
+        ran.append((start, policy))
+        done = horizon if policy is actor else 5
+        trace, reference = trajectory(done, planned=horizon, error_m=.005 if policy is actor else .025)
+        return trace, summarize(trace, reference, horizon), None
+
+    monkeypatch.setattr(ppo_evaluate, "physical_case", rollouts)
+    result = ppo_evaluate.evaluate_windows(SimpleNamespace(horizon=10, checkpoint=checkpoint, suite=False,
+                                                          output=tmp_path / "windows", fixed_starts=[1, 3, 2]))
+    assert ran == [(1, None), (1, actor), (2, None), (2, actor)]
+    assert result["attempted_starts"] == [1, 2] and result["skipped_windows"] == 1
+    assert result["skipped_starts"][0]["start_frame"] == 3
+    assert result["successful_by_policy"] == 2 and result["successful_by_zero"] == 0
+    assert result["requested_window_success_fraction"] == pytest.approx(2 / 3)

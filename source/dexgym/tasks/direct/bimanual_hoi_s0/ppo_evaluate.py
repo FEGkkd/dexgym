@@ -121,6 +121,9 @@ def state_row(state, frame, time):
 
 def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_object_pose=None):
     obs = initialize_case(env, frame, initial_object_pose)
+    gravity = tensor_value(env.batch.gravity())
+    if not np.allclose(gravity, (0., 0., -9.81 * env.config.gravity), rtol=0., atol=1e-6):
+        raise ValueError("Solver gravity does not match the evaluation protocol")
     rows = [state_row(env._state, frame, physics_time(env))]
     steps = []
     failure = None
@@ -176,8 +179,11 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
     if steps:
         trace.update({key: np.asarray([step[key] for step in steps]) for key in steps[0]})
     trace.update(trace_reference_indices=np.arange(frame, frame + horizon + 1),
-                 gravity_g=np.asarray(env.config.gravity), initial_object_pose=trace["actual_object_pose"][0])
-    return trace, summarize(trace, env.reference, horizon, failure), initial_action
+                 gravity_g=np.asarray(env.config.gravity), gravity_vector_m_s2=gravity,
+                 initial_object_pose=trace["actual_object_pose"][0])
+    report = summarize(trace, env.reference, horizon, failure)
+    report["gravity_vector_m_s2"] = gravity.tolist()
+    return trace, report, initial_action
 
 
 def distribution(values):
@@ -337,10 +343,8 @@ def qualified_starts(qualification, reference_path, device, horizon):
     return indices
 
 
-def evaluate(args):
+def prepare_evaluation(args):
     indices = qualified_starts(args.qualification, args.reference, args.device, args.horizon)
-    if args.start not in indices:
-        raise ValueError(f"Frame {args.start} is not qualified for horizon {args.horizon}")
     env = TrackingEnv(EnvConfig(num_envs=1, device=args.device, horizon=args.horizon, gravity=args.gravity,
                                 seed=args.seed, contacts_per_world=args.contacts_per_world,
                                 constraints_per_world=args.constraints_per_world),
@@ -350,6 +354,13 @@ def evaluate(args):
         actor, _, asset = load_checkpoint_models(args.checkpoint, env.device)
         if asset["reference_sha256"] != env.reference.sha256:
             raise ValueError("The checkpoint was trained with a different reference")
+    return env, actor, asset, indices
+
+
+def evaluate(args):
+    env, actor, asset, indices = prepare_evaluation(args)
+    if args.start not in indices:
+        raise ValueError(f"Frame {args.start} is not qualified for horizon {args.horizon}")
     args.output.mkdir(parents=True, exist_ok=False)
     np.savez_compressed(args.output / "e0_kinematic.npz", **kinematic_trace(env.reference, args.start, args.horizon))
     perturbations, audit = legal_perturbations(env, args.start) if args.suite and actor is not None else ({}, None)
@@ -387,6 +398,55 @@ def evaluate(args):
     return result
 
 
+def evaluate_windows(args):
+    """One frozen set of RSI starts can be reused across successive checkpoints."""
+    if args.checkpoint is None or args.suite:
+        raise ValueError("Fixed-window evaluation requires a checkpoint and runs only the matched zero and PPO pair")
+    starts = args.fixed_starts
+    if len(starts) != len(set(starts)):
+        raise ValueError("Fixed starts must be unique so the completion denominator is meaningful")
+    env, actor, asset, allowed = prepare_evaluation(args)
+    eligible = [i for i in starts if i in allowed]
+    skipped = [dict(start_frame=i, reason="not physically qualified for requested horizon") for i in starts if i not in allowed]
+    args.output.mkdir(parents=True, exist_ok=False)
+    windows = []
+    for start in eligible:
+        traces, reports = {}, {}
+        for mode, controls in (("zero", None), ("policy", actor)):
+            trace, report, _ = physical_case(env, start, args.horizon, controls)
+            name = f"frame_{start:04d}_{mode}.npz"
+            report["trace"] = name
+            np.savez_compressed(args.output / name, **trace)
+            traces[mode], reports[mode] = trace, report
+        comparison = compare_traces(traces["zero"], traces["policy"], reports["zero"], reports["policy"])
+        windows.append(dict(start_frame=start, **reports, matched=comparison))
+        print(f"[D6 windows] {start:04d}: zero {reports['zero']['observed_control_intervals']}/{args.horizon}, "
+              f"policy {reports['policy']['observed_control_intervals']}/{args.horizon}", flush=True)
+    policy_completed = sum(row["policy"]["complete"] for row in windows)
+    policy_valid = all(not row["policy"]["numerical_failure"] and not row["policy"]["clock_discontinuities"] for row in windows)
+    matched_positions = [row["matched"]["matched_position_rmse_improvement_mm"] for row in windows
+                         if row["matched"]["matched_position_rmse_improvement_mm"] is not None]
+    matched_rotations = [row["matched"]["matched_rotation_rmse_improvement_deg"] for row in windows
+                         if row["matched"]["matched_rotation_rmse_improvement_deg"] is not None]
+    passed = sum(row["policy"]["tracking_gate_pass"] for row in windows)
+    result = dict(stage_id="D6", reference_sha256=env.reference.sha256, asset_scene_sha256=REMOTE_CONTROL_SCENE_SHA256,
+                  checkpoint_sha256=sha256(args.checkpoint.read_bytes()).hexdigest(), checkpoint_update=asset["update"],
+                  horizon=args.horizon, env_config=asdict(env.config), fixed_starts=starts, windows=windows,
+                  attempted_starts=eligible, skipped_starts=skipped, skipped_windows=len(skipped),
+                  completed_by_policy=policy_completed, completed_by_zero=sum(row["zero"]["complete"] for row in windows),
+                  successful_by_policy=passed, successful_by_zero=sum(row["zero"]["tracking_gate_pass"] for row in windows),
+                  evaluated_windows=len(windows), policy_numerically_valid=policy_valid if windows else None,
+                  policy_unexpected_drops=sum(row["policy"]["unexpected_drops"] for row in windows),
+                  mean_matched_position_rmse_improvement_mm=float(np.mean(matched_positions)) if matched_positions else None,
+                  mean_matched_rotation_rmse_improvement_deg=float(np.mean(matched_rotations)) if matched_rotations else None,
+                  completion_fraction=policy_completed / len(windows) if windows else None,
+                  tracking_success_fraction=passed / len(windows) if windows else None,
+                  requested_window_success_fraction=passed / len(starts),
+                  completion_gate_80pct=bool(windows and policy_valid and policy_completed / len(windows) >= .8))
+    (args.output / "curriculum_evaluation.json").write_text(json.dumps(result, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return result
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--reference", type=Path, default=REFERENCE_PATH)
@@ -401,7 +461,9 @@ def main():
     p.add_argument("--contacts-per-world", type=int, default=128)
     p.add_argument("--constraints-per-world", type=int, default=512)
     p.add_argument("--suite", action="store_true", help="Also run two perturbation pairs and both head ablations")
-    evaluate(p.parse_args())
+    p.add_argument("--fixed-starts", nargs="+", type=int, help="Run paired physical curriculum windows using fixed reference indices")
+    args = p.parse_args()
+    (evaluate_windows if args.fixed_starts is not None else evaluate)(args)
 
 
 if __name__ == "__main__":
