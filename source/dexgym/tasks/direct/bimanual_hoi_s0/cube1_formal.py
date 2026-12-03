@@ -24,7 +24,7 @@ from .reference.cube1 import load_cube1_reference
 
 WORLDS, UPDATES = 4096, 10_000
 ARCHIVE_EVERY = 500
-RECOVERY_EVERY = 50
+RECOVERY_EVERY = 10
 REVIEWS = tuple(range(2000, UPDATES + 1, 1000))
 HORIZONS = (50, 150, 400, 640)
 SAMPLES_PER_UPDATE = WORLDS * ROLLOUT
@@ -53,6 +53,31 @@ def copy_atomic(source, target):
 def reward_settings(record):
     weights = record.get("object_term_weights")
     return RewardConfig(**{**record, "object_term_weights": tuple(weights) if weights is not None else None})
+
+
+class CubeSolverCapacity(SolverCapacity):
+    def __init__(self, env):
+        self.overflow_bits = torch.zeros_like(env.batch._overflow)
+        super().__init__(env)
+
+    def observe(self):
+        result = super().observe()
+        # Warp flags stay set until the world resets at the control boundary.
+        self.overflow_bits.bitwise_or_(self.batch._overflow)
+        return result
+
+    def clear(self):
+        super().clear()
+        with self.batch.stream():
+            self.overflow_bits.zero_()
+
+    def metrics(self):
+        result = super().metrics()
+        result["solver_overflow_bits"] = 0
+        if result["solver_overflow_world_substeps"]:
+            world_masks = self.overflow_bits.cpu().numpy()
+            result["solver_overflow_bits"] = int(np.bitwise_or.reduce(world_masks, axis=None))
+        return result
 
 
 class Reviews:
@@ -195,7 +220,7 @@ def run(library, qualification, output, *, resume=False):
             result = train(env, root / "training", UPDATES-origin,
                            PPOConfig(rollout=ROLLOUT, checkpoint_every=ARCHIVE_EVERY, gravity_conditioning=True),
                            resume=checkpoint, append_logs=resume, milestones=milestones,
-                           evaluate_checkpoint=reviews.update, solver_capacity=SolverCapacity(env))
+                           evaluate_checkpoint=reviews.update, solver_capacity=CubeSolverCapacity(env))
         if result["transitions"] != UPDATES * SAMPLES_PER_UPDATE or len(reviews.history) != len(REVIEWS):
             raise RuntimeError("The formal run lacks complete updates or scheduled evaluations")
         reviews.state("complete", update=UPDATES, horizon=env.config.horizon, training_gravity_g=env.config.gravity)
