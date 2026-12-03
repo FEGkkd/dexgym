@@ -10,6 +10,7 @@ import torch
 
 from .assets import load_object_asset
 from .baseline_3000 import GRAVITY_RAMP, SolverCapacity, gpu_log
+from .contact_reduce import CubeContactReduction
 from .env import EnvConfig, TrackingEnv
 from .physics.native import NativePhysics
 from .physics.warp import WarpPhysics
@@ -51,10 +52,14 @@ def qualify(asset, reference, output):
     return starts
 
 
-def make_env(model, reference, starts, worlds, gravity, device="cuda:0"):
+def make_env(model, reference, starts, worlds, gravity, device="cuda:0", *, fused_contacts=True):
     config = EnvConfig(num_envs=worlds, device=device, horizon=HORIZON, gravity=gravity, seed=SEED,
                        contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD)
-    return TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
+    env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
+    if fused_contacts and env.device.type == "cuda":
+        with env.batch.stream():
+            env.batch._contacts = CubeContactReduction(env.batch)
+    return env
 
 
 def training_rows(path):
