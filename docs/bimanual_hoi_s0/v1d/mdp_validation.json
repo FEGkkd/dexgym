@@ -1,0 +1,24 @@
+{
+  "stage_id": "D3",
+  "status": "PASS",
+  "scope": "Local deterministic CPU task math and zero-residual command contract with the compiled corrected scene's actual actuator limits",
+  "input_git_commit": "2d5fc73286242c149c528bff81ad2de076211039",
+  "reference_sha256": "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33",
+  "scene_sha256": "a80c4a4d1bd92133a0c665c60124476bad9f14d5d184e63c9ff933cbf52bdece",
+  "seed": "Deterministic constructed tensors, no RNG",
+  "run_command": "python -m pytest tests/bimanual_hoi_s0/test_v1d_mdp.py -q",
+  "environment": {"device": "Windows CPU", "python": "3.14.3", "pytorch": "2.15.0+cpu", "mujoco": "3.12.0"},
+  "additional_environment": {"DEXGYM_V1D_REMOTE_SCENE": "../../artifacts/remote_control_0820_take01/collision_fix/scene/bimanual_remote_control.xml"},
+  "tested": 14,
+  "passed": 14,
+  "test_log": "mdp_cpu_pytest.txt",
+  "result_summary": {
+    "action_channels_verified": 52,
+    "action_channels_expected": 52,
+    "reference_zero_targets_verified": 1232,
+    "reference_zero_targets_expected": 1232,
+    "zero_target_error_limit_rad_or_m": 1e-10,
+    "observation_width": 729,
+    "physical_solve_during_this_stage": "Outside the scope of this command and reward check; see separate D2 and D4 evidence"
+  }
+}

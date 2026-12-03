@@ -1,0 +1,41 @@
+{
+  "positive_term_weights": {
+    "object_tracking": 0.45,
+    "hand_tracking": 0.25,
+    "contact_acquisition": 0.15,
+    "contact_maintenance": 0.15
+  },
+  "candidate_scales": {
+    "object_position_m": 0.03,
+    "object_rotation_rad": 0.3490658503988659,
+    "object_linear_velocity_m_per_s": 0.20,
+    "object_angular_velocity_rad_per_s": 2.0,
+    "finger_rad": 0.30,
+    "keypoint_m": 0.025,
+    "wrist_position_m": 0.045,
+    "wrist_rotation_rad": 0.5235987755982988,
+    "relative_position_m": 0.035,
+    "relative_rotation_rad": 0.5235987755982988,
+    "acquisition_m": 0.010
+  },
+  "hand_term_weights_per_side": {"joint": 0.25, "local_keypoint": 0.40, "wrist": 0.20, "relative_object": 0.15},
+  "contact": {
+    "region_order_per_hand": ["thumb", "index", "middle", "ring", "pinky", "palm"],
+    "max_collision_distance_m": 0.001,
+    "min_positive_normal_force_n": 0.05,
+    "neutral_score": 0.50,
+    "uncertain_intent_weight": 0.35,
+    "acquisition": "Exponential of negative absolute hand-region surface distance divided by acquisition scale.",
+    "maintenance": "Fraction of actual solver substeps with one or more qualified object contacts per hand region.",
+    "combination": "Mean over active regions within each active hand, then mean over active hands. Shrink uncertain scores toward neutral."
+  },
+  "regularization_weights": {
+    "action_rate": 0.012,
+    "action_acceleration": 0.004,
+    "wrist_residual": 0.012,
+    "collision": 0.025,
+    "force": 0.015,
+    "finger_boundary": 0.008
+  },
+  "regularization_scales": {"collision_slack_m": 0.002, "collision_m": 0.010, "force_slack_n": 30.0, "force_n": 40.0}
+}

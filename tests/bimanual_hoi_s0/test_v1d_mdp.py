@@ -1,0 +1,324 @@
+"""Deterministic CPU-oracle tests for the V1-D action and task contract."""
+
+import hashlib
+import os
+from dataclasses import replace
+from math import exp, pi, sqrt
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from dexgym.tasks.direct.bimanual_hoi_s0.assets.build_assets import ACTUATOR_BINDINGS
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
+    ACTION_DIM,
+    NORMAL_GRAVITY_STAGES,
+    OBSERVATION_DIM,
+    OBSERVATION_GROUPS,
+    ActionHistory,
+    ActionScales,
+    Command,
+    ContactSummary,
+    TrackingGoal,
+    TrackingState,
+    advance,
+    aggregate_contact_substeps,
+    commit_history,
+    decode_action,
+    next_goal_index,
+    observation,
+    orientation_error,
+    promote,
+    reset_history,
+    reset_progress,
+    reward,
+    trajectory_twist,
+    validate_reference_binding,
+)
+
+
+def _fixture(n=1):
+    q = torch.zeros(n, 40, dtype=torch.float64)
+    wrist = q.new_zeros((n, 2, 7))
+    wrist[..., 0] = torch.tensor([-0.1, 0.1], dtype=q.dtype)
+    wrist[..., 6] = 1.0
+    obj = q.new_zeros((n, 7))
+    obj[:, 2] = 0.5
+    obj[:, 6] = 1.0
+    points = wrist[..., :3].unsqueeze(-2).expand(n, 2, 21, 3).clone()
+    points[..., 1] = torch.linspace(0.0, 0.08, 21, dtype=q.dtype)
+    mask = torch.zeros(n, 2, 6, dtype=torch.bool)
+    mask[:, :, 1:3] = True
+    state = TrackingState(q, q.clone(), wrist, q.new_zeros((n, 2, 6)), obj, q.new_zeros((n, 6)), points,
+                          q.new_zeros((n, 2, 6)))
+    goal = TrackingGoal(q.clone(), wrist.clone(), obj.clone(), state.object_twist.clone(), points.clone(),
+                        mask, mask.clone())
+    flags = torch.zeros(n, dtype=torch.bool)
+    contacts = ContactSummary(mask.to(q.dtype), q.new_zeros((n, 2, 6)), q.new_zeros(n), q.new_zeros(n),
+                              q.new_zeros(n), flags, flags.clone())
+    return state, goal, contacts
+
+
+def _decode(state, goal, raw=None, *, history=None, scales=ActionScales(), bounds=(-2.0, 2.0)):
+    if raw is None:
+        raw = state.finger_q.new_zeros((len(state.finger_q), ACTION_DIM))
+    if history is None:
+        history = reset_history(state)
+    limits = tuple(state.finger_q.new_full((40,), val) for val in bounds)
+    return decode_action(raw, goal, history, *limits, scales=scales)
+
+
+def test_reference_mapping_rejects_swapped_hands_and_joints():
+    joints = tuple(f"joint_{i}" for i in range(40))
+    validate_reference_binding(joints, joints, ("left", "right"))
+    with pytest.raises(ValueError, match="hand order"):
+        validate_reference_binding(joints, joints, ("right", "left"))
+    with pytest.raises(ValueError, match="joint order"):
+        validate_reference_binding(joints[20:] + joints[:20], joints, ("left", "right"))
+
+
+def test_all_52_input_channels_map_to_only_the_declared_coordinate():
+    state, goal, _ = _fixture(52)
+    raw = torch.eye(52, dtype=state.finger_q.dtype) * 0.1
+    decoded = _decode(state, goal, raw)
+    finger = decoded.requested.finger_q - goal.finger_q
+    xyz = decoded.requested.wrist_pose[..., :3] - goal.wrist_pose[..., :3]
+    rotation = orientation_error(goal.wrist_pose[..., 3:], decoded.requested.wrist_pose[..., 3:])
+    mapped = torch.cat((finger / .25, xyz.flatten(1) / .02, rotation.flatten(1) / (pi / 18)), dim=-1)
+    torch.testing.assert_close(mapped, raw, rtol=1e-12, atol=1e-12)
+    torch.testing.assert_close(decoded.raw_action, raw)
+
+
+def test_wrist_translation_and_rotation_are_reference_local_right_multiplications():
+    state, goal, _ = _fixture()
+    wrist = goal.wrist_pose.clone()
+    wrist[:, 0, 3:] = wrist.new_tensor([0., 0., 1 / sqrt(2), 1 / sqrt(2)])
+    goal = replace(goal, wrist_pose=wrist)
+    raw = state.finger_q.new_zeros((1, 52))
+    raw[:, 40] = 1.
+    raw[:, 46] = 1.
+    request = _decode(state, goal, raw).requested.wrist_pose
+    torch.testing.assert_close(request[0, 0, :3] - wrist[0, 0, :3], wrist.new_tensor([0., .02, 0.]))
+    half_x, half_z = torch.tensor([pi / 36, pi / 4], dtype=wrist.dtype)
+    sx, cx, sz, cz = half_x.sin(), half_x.cos(), half_z.sin(), half_z.cos()
+    expected = torch.stack((cz * sx, sz * sx, sz * cx, cz * cx))
+    torch.testing.assert_close(request[0, 0, 3:], expected)
+    torch.testing.assert_close(request[:, 1], wrist[:, 1])
+
+
+def test_zero_action_tracks_feasible_reference_and_caps_radial_limits():
+    state, goal, _ = _fixture()
+    target = goal.wrist_pose.clone()
+    target[..., 0] += .001
+    goal = replace(goal, finger_q=goal.finger_q + .10, wrist_pose=target)
+    decoded = _decode(state, goal)
+    torch.testing.assert_close(decoded.issued.finger_q, goal.finger_q)
+    torch.testing.assert_close(decoded.issued.wrist_pose, goal.wrist_pose)
+    raw = state.finger_q.new_full((1, 52), 7.)
+    limited = _decode(state, goal, raw, bounds=(-.2, .2))
+    torch.testing.assert_close(limited.raw_action, raw)
+    assert limited.issued.finger_q.max() == .2
+    assert limited.requested.finger_q.max() == .35
+    p = limited.requested.wrist_pose[..., :3] - goal.wrist_pose[..., :3]
+    rot = orientation_error(goal.wrist_pose[..., 3:], limited.requested.wrist_pose[..., 3:])
+    torch.testing.assert_close(p.norm(dim=-1), p.new_full((1, 2), .02))
+    torch.testing.assert_close(rot.norm(dim=-1), rot.new_full((1, 2), pi / 18))
+    torch.testing.assert_close(limited.bounded_action[:, 40:46].reshape(1, 2, 3).norm(dim=-1), p.new_ones((1, 2)))
+
+
+def test_frozen_reference_zero_action_reaches_every_next_control_target():
+    root = Path(__file__).resolve().parents[2]
+    path = root / "data/hoi/processed/remote_control_0820_take01/reference.npz"
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == (
+        "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33"
+    )
+    with np.load(path, allow_pickle=False) as ref:
+        names = tuple(binding[3] for binding in ACTUATOR_BINDINGS)
+        validate_reference_binding(ref["joint_names"].tolist(), names, ref["hand_order"].tolist())
+        q, wrist, obj, obj_twist, keypoints = (
+            torch.tensor(ref[name].copy(), dtype=torch.float64) for name in (
+                "q_ref", "wrist_pose_ref", "object_pose_ref", "object_twist_ref", "hand_points_ref",
+            )
+        )
+        masks = [torch.as_tensor(ref[name][1:].copy()) for name in ("contact_mask", "contact_valid")]
+        initial_twist = torch.as_tensor(ref["wrist_twist_ref"][[0]].copy(), dtype=wrist.dtype)
+    assert q.shape == (1233, 40) and wrist.shape == (1233, 2, 7)
+    goal = TrackingGoal(q[1:], wrist[1:], obj[1:], obj_twist[1:], keypoints[1:], *masks)
+    twist = torch.cat((initial_twist, trajectory_twist(wrist[:-2], wrist[1:-1])), dim=0)
+    zeros = q.new_zeros((len(q) - 1, ACTION_DIM))
+    history = ActionHistory(Command(q[:-1], wrist[:-1]), twist, zeros, zeros)
+    scene = os.environ.get("DEXGYM_V1D_REMOTE_SCENE")
+    if scene:
+        import mujoco
+
+        model = mujoco.MjModel.from_xml_path(scene)
+        joint_range = np.array([model.joint(name).range for name in names])
+        actuator_range = np.array([model.actuator(binding[4]).ctrlrange for binding in ACTUATOR_BINDINGS])
+        lower = q.new_tensor(np.maximum(joint_range[:, 0], actuator_range[:, 0]))
+        upper = q.new_tensor(np.minimum(joint_range[:, 1], actuator_range[:, 1]))
+    else:
+        lower, upper = q.new_full((40,), -torch.inf), q.new_full((40,), torch.inf)
+    issued = decode_action(zeros, goal, history, lower, upper).issued
+    torch.testing.assert_close(issued.finger_q, q[1:], rtol=0, atol=1e-10)
+    torch.testing.assert_close(issued.wrist_pose[..., :3], wrist[1:, ..., :3], rtol=0, atol=1e-10)
+    emitted = orientation_error(issued.wrist_pose[..., 3:], wrist[1:, ..., 3:]).norm(dim=-1)
+    assert emitted.max() < 1e-10
+
+
+def test_wrist_speed_and_acceleration_caps_and_issued_history():
+    state, goal, _ = _fixture()
+    scales = ActionScales(linear_speed=.15, angular_speed=1., linear_acceleration=1., angular_acceleration=5.)
+    history = reset_history(state)
+    raw = state.finger_q.new_ones((1, 52))
+    for j in range(16):
+        decoded = _decode(state, goal, raw * (-1 if j > 7 else 1), history=history, scales=scales)
+        twist = trajectory_twist(history.previous_command.wrist_pose, decoded.issued.wrist_pose)
+        torch.testing.assert_close(twist, decoded.issued_wrist_twist)
+        delta = (twist - history.previous_wrist_twist) / .02
+        assert twist[..., :3].norm(dim=-1).max() <= scales.linear_speed + 1e-10
+        assert twist[..., 3:].norm(dim=-1).max() <= scales.angular_speed + 1e-10
+        assert delta[..., :3].norm(dim=-1).max() <= scales.linear_acceleration + 1e-10
+        assert delta[..., 3:].norm(dim=-1).max() <= scales.angular_acceleration + 1e-10
+        old = history
+        history = commit_history(old, decoded)
+        torch.testing.assert_close(history.previous_previous_action, old.previous_action)
+
+
+def test_observations_are_finite_fixed_order_and_contain_world_gravity():
+    state, goal, _ = _fixture(3)
+    history = reset_history(state)
+    gravity = state.finger_q.new_tensor([[0., 0., -9.81], [0., 0., -4.905], [0., 0., -9.81]])
+    obs = observation(state, goal, history, gravity)
+    assert obs.shape == (3, OBSERVATION_DIM)
+    assert torch.isfinite(obs).all()
+    assert sum(size for _, size in OBSERVATION_GROUPS) == obs.shape[1]
+    torch.testing.assert_close(obs[:, :40], state.finger_q)
+    torch.testing.assert_close(obs[:, -3:], gravity)
+    torch.testing.assert_close(obs[0], obs[2])
+    corrupt = state.finger_q.clone()
+    corrupt[0, 0] = float('nan')
+    assert torch.isfinite(observation(replace(state, finger_q=corrupt), goal, history, gravity)).all()
+
+
+def test_object_score_counted_once_and_independent_of_hand_support():
+    state, goal, contacts = _fixture()
+    history = reset_history(state)
+    decoded = _decode(state, goal)
+    r = reward(state, goal, contacts, decoded, history)
+    assert r.object_tracking.item() == 1.0
+    assert r.hand_tracking.item() == 1.0
+    assert r.contact_acquisition.item() == 1.0
+    assert r.contact_maintenance.item() == 1.0
+    assert r.total.item() == pytest.approx(1.0)
+    empty = torch.zeros_like(goal.contact_mask)
+    goal = replace(goal, contact_mask=empty, contact_valid=empty)
+    r = reward(state, goal, contacts, decoded, history)
+    assert r.contact_maintenance.item() == r.contact_acquisition.item() == .5
+    assert r.total.item() == pytest.approx(.85)
+    moved = state.object_pose.clone()
+    moved[:, 2] += .03
+    r = reward(replace(state, object_pose=moved), goal, contacts, decoded, history)
+    assert r.object_tracking.item() == pytest.approx(exp(-1))
+    assert r.total.item() == pytest.approx(.45 * r.object_tracking.item() + .25 * r.hand_tracking.item() + .15)
+
+
+def test_geometry_and_force_are_independent_with_uncertain_and_released_hands():
+    state, goal, contacts = _fixture()
+    history = reset_history(state)
+    decoded = _decode(state, goal)
+    one = torch.zeros_like(goal.contact_mask)
+    one[:, 0, 2] = True
+    far = state.surface_distance.clone()
+    far[:, 0, 2] = -.025
+    goal = replace(goal, contact_mask=one, contact_valid=one)
+    fraction = contacts.fraction.clone()
+    fraction[:, 0, 2] = 0.0
+    released = replace(contacts, fraction=fraction)
+    near = reward(state, goal, released, decoded, history)
+    interior = reward(replace(state, surface_distance=far), goal, released, decoded, history)
+    assert near.contact_acquisition.item() == 1.
+    assert near.contact_maintenance.item() == 0.
+    assert interior.contact_acquisition.item() == pytest.approx(exp(-2.5))
+    uncertain = reward(state, replace(goal, contact_valid=torch.zeros_like(one)), released, decoded, history)
+    assert .5 < uncertain.contact_acquisition.item() < near.contact_acquisition.item()
+    assert .0 < uncertain.contact_maintenance.item() < .5
+
+
+def test_convex_contact_pieces_are_unioned_per_substep_and_wrong_side_stays_distinct():
+    ids = torch.tensor([[[2, 2, 8, -1, 5], [2, 2, 8, -1, 5]]])
+    force = torch.tensor([[[.2, .4, .3, 99., 11.], [.01, .02, .25, 99., 11.]]], dtype=torch.float64)
+    distance = torch.tensor([[[-.001, -.001, -.002, -.002, .015]]], dtype=force.dtype).expand_as(force)
+    fraction, peak = aggregate_contact_substeps(ids, distance, force)
+    assert fraction[0, 0, 2] == .5 and peak[0, 0, 2] == .4
+    assert fraction[0, 1, 2] == 1 and peak[0, 1, 2] == .3
+    assert fraction.sum() == 1.5
+    assert peak[0, 0, 0] == 0 and peak[0, 0, 5] == 0
+
+
+def test_timebase_final_goal_and_timeout_gae_semantics():
+    state, goal, contacts = _fixture(2)
+    progress = reset_progress(torch.tensor([1231, 0]))
+    assert next_goal_index(progress).tolist() == [1232, 1]
+    result = advance(progress, state, goal, contacts, 1)
+    assert result.progress.cursor.tolist() == [1232, 1]
+    assert result.progress.steps.tolist() == [1, 1]
+    assert result.reference_end.tolist() == [True, False]
+    assert result.truncated.tolist() == [False, True]
+    assert result.terminated.tolist() == [True, False]
+    assert result.continue_advantage.tolist() == [False, False]
+    values = torch.tensor([5., 5.])
+    td = torch.tensor([1., 1.]) + .99 * result.bootstrap * values - torch.tensor([2., 2.])
+    torch.testing.assert_close(td, torch.tensor([-1., 3.95]))
+
+
+def test_failure_samples_do_not_look_like_timeouts_and_regularizers_are_finite():
+    state, goal, contacts = _fixture(2)
+    object_pose = state.object_pose.clone()
+    object_pose[0, 2] += .2
+    object_pose[1, 2] = float('nan')
+    state = replace(state, object_pose=object_pose)
+    progress = reset_progress(torch.tensor([100, 100]))
+    for _ in range(9):
+        result = advance(progress, state, goal, contacts, 100)
+        progress = result.progress
+        assert result.failure.tolist() == [False, True]
+    final = advance(progress, state, goal, contacts, 10)
+    assert final.failure.tolist() == [True, True]
+    assert not final.truncated.any()
+    assert final.numerical_failure.tolist() == [False, True]
+    raw_action = torch.zeros(2, 52)
+    raw_action[0, 20] = float('nan')
+    assert advance(progress, state, goal, contacts, 100, raw_action=raw_action).numerical_failure.all()
+    decoded = _decode(state, goal)
+    r = reward(state, goal, contacts, decoded, reset_history(state))
+    assert torch.isfinite(r.total).all() and r.total[1] == 0
+
+
+def test_partial_reset_history_cursors_and_world_object_targets_are_isolated():
+    state, goal, contacts = _fixture(3)
+    prior = reset_progress(torch.tensor([100, 200, 300]))
+    old = advance(prior, state, goal, contacts, 100).progress
+    mask = torch.tensor([True, False, True])
+    new = reset_progress(torch.tensor([20, 0, 30]), old, mask)
+    assert new.cursor.tolist() == [20, 201, 30]
+    assert new.steps.tolist() == [0, 1, 0]
+    history = reset_history(state)
+    target = goal.object_pose.clone()
+    raw = state.finger_q.new_full((3, 52), .1)
+    issued = _decode(state, goal, raw)
+    past = commit_history(history, issued)
+    reset = reset_history(state, past, mask)
+    torch.testing.assert_close(reset.previous_command.finger_q[1], past.previous_command.finger_q[1])
+    torch.testing.assert_close(reset.previous_action[1], past.previous_action[1])
+    assert not reset.previous_action[mask].any()
+    torch.testing.assert_close(target, goal.object_pose)
+    assert {'wrist_pose', 'finger_q'} == set(issued.issued.__dataclass_fields__)
+
+
+def test_curriculum_needs_qualification_evidence():
+    assert all(stage.gravity_multiplier == 1. for stage in NORMAL_GRAVITY_STAGES)
+    observed = dict(improved_over_zero=True, numerically_valid=True, physical_and_bounded=True)
+    assert promote(NORMAL_GRAVITY_STAGES, 0, completed=8, evaluated=10, **observed) == 1
+    assert promote(NORMAL_GRAVITY_STAGES, 0, completed=7, evaluated=10, **observed) == 0
+    assert promote(NORMAL_GRAVITY_STAGES, 0, completed=0, evaluated=0, **observed) == 0

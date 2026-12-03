@@ -1,0 +1,519 @@
+"""Batched V1-D task math shared by the CPU oracle and GPU training environment."""
+
+from dataclasses import dataclass
+from math import pi
+
+import torch
+from torch import Tensor
+
+CONTROL_DT = 0.02
+REFERENCE_STATES = 1233
+ACTION_DIM = 52
+
+
+@dataclass(frozen=True)
+class TrackingState:
+    """Physical state with world XYZW poses, world twists and world hand points."""
+
+    finger_q: Tensor
+    finger_qd: Tensor
+    wrist_pose: Tensor
+    wrist_twist: Tensor
+    object_pose: Tensor
+    object_twist: Tensor
+    hand_points: Tensor
+    surface_distance: Tensor
+
+
+@dataclass(frozen=True)
+class TrackingGoal:
+    """The frozen target for the one control interval about to execute."""
+
+    finger_q: Tensor
+    wrist_pose: Tensor
+    object_pose: Tensor
+    object_twist: Tensor
+    hand_points: Tensor
+    contact_mask: Tensor
+    contact_valid: Tensor
+
+
+@dataclass(frozen=True)
+class Command:
+    finger_q: Tensor
+    wrist_pose: Tensor
+
+
+@dataclass(frozen=True)
+class ActionHistory:
+    previous_command: Command
+    previous_wrist_twist: Tensor
+    previous_action: Tensor
+    previous_previous_action: Tensor
+
+
+@dataclass(frozen=True)
+class ActionScales:
+    """Rates are m/s, rad/s, m/s² and rad/s², in world coordinates."""
+
+    finger_rad: float = 0.25
+    translation_m: float = 0.02
+    rotation_rad: float = pi / 18
+    linear_speed: float = 0.75
+    angular_speed: float = 8.0
+    linear_acceleration: float = 40.0
+    angular_acceleration: float = 260.0
+
+
+@dataclass(frozen=True)
+class DecodedAction:
+    raw_action: Tensor
+    bounded_action: Tensor
+    requested: Command
+    issued: Command
+    issued_wrist_twist: Tensor
+
+
+@dataclass(frozen=True)
+class ContactSummary:
+    """Actual solve observations, with six independent regions per hand."""
+
+    fraction: Tensor
+    peak_normal_force: Tensor
+    object_penetration: Tensor
+    self_penetration: Tensor
+    cross_penetration: Tensor
+    solver_failure: Tensor
+    overflow: Tensor
+
+
+@dataclass(frozen=True)
+class RewardConfig:
+    position_m: float = 0.03
+    rotation_rad: float = pi / 9
+    linear_velocity_m_s: float = 0.20
+    angular_velocity_rad_s: float = 2.0
+    finger_rad: float = 0.30
+    keypoint_m: float = 0.025
+    wrist_position_m: float = 0.045
+    wrist_rotation_rad: float = pi / 6
+    relative_position_m: float = 0.035
+    relative_rotation_rad: float = pi / 6
+    acquisition_m: float = 0.010
+    uncertain_contact_weight: float = 0.35
+    neutral_contact: float = 0.50
+    action_rate_weight: float = 0.012
+    action_acceleration_weight: float = 0.004
+    wrist_residual_weight: float = 0.012
+    collision_weight: float = 0.025
+    force_weight: float = 0.015
+    boundary_weight: float = 0.008
+    collision_slack_m: float = 0.002
+    collision_scale_m: float = 0.010
+    force_slack_n: float = 30.0
+    force_scale_n: float = 40.0
+
+
+@dataclass(frozen=True)
+class RewardBreakdown:
+    total: Tensor
+    object_tracking: Tensor
+    hand_tracking: Tensor
+    contact_acquisition: Tensor
+    contact_maintenance: Tensor
+    regularization: Tensor
+    regularizers: dict[str, Tensor]
+
+
+@dataclass(frozen=True)
+class TaskProgress:
+    cursor: Tensor
+    steps: Tensor
+    position_failure_steps: Tensor
+    rotation_failure_steps: Tensor
+
+
+@dataclass(frozen=True)
+class TerminationConfig:
+    position_m: float = 0.10
+    rotation_rad: float = pi / 2
+    persistence_steps: int = 10
+    abnormal_collision_m: float = 0.025
+
+
+@dataclass(frozen=True)
+class Transition:
+    progress: TaskProgress
+    failure: Tensor
+    reference_end: Tensor
+    truncated: Tensor
+    numerical_failure: Tensor
+
+    @property
+    def terminated(self) -> Tensor:
+        return self.failure | self.reference_end
+
+    @property
+    def done(self) -> Tensor:
+        return self.terminated | self.truncated
+
+    @property
+    def bootstrap(self) -> Tensor:
+        """Timeouts retain final-observation value; true task ends do not."""
+        return ~self.terminated
+
+    @property
+    def continue_advantage(self) -> Tensor:
+        return ~self.done
+
+
+@dataclass(frozen=True)
+class CurriculumStage:
+    horizon: int
+    gravity_multiplier: float = 1.0
+    start_at_first: bool = False
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.horizon < REFERENCE_STATES or not 0 < self.gravity_multiplier <= 1:
+            raise ValueError("Expected a positive horizon and gravity multiplier in (0, 1]")
+        if self.start_at_first and self.horizon != REFERENCE_STATES - 1:
+            raise ValueError("First-frame formal stage must cover every control interval")
+
+
+NORMAL_GRAVITY_STAGES = (
+    CurriculumStage(50), CurriculumStage(150), CurriculumStage(400), CurriculumStage(1232, start_at_first=True),
+)
+
+
+def promote(stages: tuple[CurriculumStage, ...], index: int, *, completed: int, evaluated: int,
+            improved_over_zero: bool, numerically_valid: bool, physical_and_bounded: bool,
+            required_fraction: float = 0.8) -> int:
+    """Advance only after independent evaluation of the current stage."""
+    if not 0 <= index < len(stages) or not 0 <= completed <= evaluated or not 0.0 < required_fraction <= 1.0:
+        raise ValueError("Invalid curriculum index, evaluation counts or completion threshold")
+    qualifies = evaluated > 0 and completed / evaluated >= required_fraction
+    return min(index + int(qualifies and improved_over_zero and numerically_valid and physical_and_bounded),
+               len(stages) - 1)
+
+
+def validate_reference_binding(reference_joint_names, model_joint_names, hand_order) -> None:
+    """Validate the offline boundary before the device-resident mapping is used."""
+    model_names = tuple(model_joint_names)
+    if len(model_names) != 40 or len(set(model_names)) != 40 or tuple(reference_joint_names) != model_names:
+        raise ValueError("Reference joint order must match all 40 named model actuators")
+    if tuple(hand_order) != ("left", "right"):
+        raise ValueError("Reference hand order must be left, right")
+
+
+def _norm(value: Tensor) -> Tensor:
+    return torch.linalg.vector_norm(value, dim=-1)
+
+
+def _cap(value: Tensor, maximum: float) -> Tensor:
+    ratio = maximum / _norm(value).clamp_min(torch.finfo(value.dtype).eps)
+    return value * ratio.clamp(max=1.0).unsqueeze(-1)
+
+
+def _unit(q: Tensor) -> Tensor:
+    return q / _norm(q).clamp_min(torch.finfo(q.dtype).eps).unsqueeze(-1)
+
+
+def conjugate(q: Tensor) -> Tensor:
+    return torch.cat((-q[..., :3], q[..., 3:]), dim=-1)
+
+
+def quaternion_product(a: Tensor, b: Tensor) -> Tensor:
+    av, aw, bv, bw = a[..., :3], a[..., 3:], b[..., :3], b[..., 3:]
+    vector = aw * bv + bw * av + torch.linalg.cross(av, bv, dim=-1)
+    scalar = aw * bw - (av * bv).sum(dim=-1, keepdim=True)
+    return torch.cat((vector, scalar), dim=-1)
+
+
+def rotate(q: Tensor, vector: Tensor) -> Tensor:
+    axis, vector = torch.broadcast_tensors(q[..., :3], vector)
+    cross = 2 * torch.linalg.cross(axis, vector, dim=-1)
+    return vector + q[..., 3:] * cross + torch.linalg.cross(axis, cross, dim=-1)
+
+
+def exp_so3(rotation_vector: Tensor) -> Tensor:
+    half = _norm(rotation_vector).unsqueeze(-1) * .5
+    return torch.cat((rotation_vector * (.5 * torch.sinc(half / pi)), half.cos()), dim=-1)
+
+
+def log_so3(q: Tensor) -> Tensor:
+    q = _unit(q)
+    q = torch.where(q[..., 3:] < 0, -q, q)
+    vector = q[..., :3]
+    norm = _norm(vector).unsqueeze(-1)
+    eps = torch.finfo(q.dtype).eps
+    return vector * torch.where(norm > eps, 2 * torch.atan2(norm, q[..., 3:]) / norm.clamp_min(eps), 2.0)
+
+
+def orientation_error(actual: Tensor, target: Tensor) -> Tensor:
+    """Shortest actual-to-target rotation in world coordinates."""
+    return log_so3(quaternion_product(target, conjugate(actual)))
+
+
+def _rotation6(q: Tensor) -> Tensor:
+    identity = torch.eye(3, device=q.device, dtype=q.dtype)[:2]
+    return rotate(q.unsqueeze(-2), identity).flatten(start_dim=-2)
+
+
+def _pose6(pose: Tensor) -> Tensor:
+    return torch.cat((pose[..., :3], _rotation6(pose[..., 3:])), dim=-1)
+
+
+def _relative(origin: Tensor, pose: Tensor) -> Tensor:
+    inverse = conjugate(origin[..., 3:])
+    p = rotate(inverse, pose[..., :3] - origin[..., :3])
+    return torch.cat((p, _unit(quaternion_product(inverse, pose[..., 3:]))), dim=-1)
+
+
+def _local_points(wrists: Tensor, points: Tensor) -> Tensor:
+    q = conjugate(wrists[..., 3:]).unsqueeze(-2)
+    return rotate(q, points - wrists[..., :3].unsqueeze(-2))
+
+
+def trajectory_twist(previous: Tensor, following: Tensor) -> Tensor:
+    p = (following[..., :3] - previous[..., :3]) / CONTROL_DT
+    r = orientation_error(previous[..., 3:], following[..., 3:]) / CONTROL_DT
+    return torch.cat((p, r), dim=-1)
+
+
+def _rate_limit(request: Tensor, prior: Tensor, speed: float, acceleration: float) -> Tensor:
+    # Projection onto the speed ball cannot increase distance to a feasible prior.
+    prior = _cap(prior, speed)
+    return _cap(prior + _cap(request - prior, acceleration * CONTROL_DT), speed)
+
+
+def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower: Tensor, upper: Tensor,
+                  scales: ActionScales = ActionScales()) -> DecodedAction:
+    """Decode raw Gaussian samples; PPO stores raw samples for its log probability."""
+    if raw.ndim != 2 or raw.shape[1] != ACTION_DIM:
+        raise ValueError("Expected one 52D action per environment")
+    finite_raw = torch.nan_to_num(raw, nan=0.0, posinf=0.0, neginf=0.0)
+    bounded = finite_raw.clamp(-1.0, 1.0)
+    translation = _cap(bounded[:, 40:46].reshape(-1, 2, 3), 1.0)
+    rotation = _cap(bounded[:, 46:52].reshape(-1, 2, 3), 1.0)
+    bounded = torch.cat((bounded[:, :40], translation.flatten(1), rotation.flatten(1)), dim=-1)
+    q = goal.finger_q + scales.finger_rad * bounded[:, :40]
+    ref_q = goal.wrist_pose[..., 3:]
+    p = goal.wrist_pose[..., :3] + rotate(ref_q, scales.translation_m * translation)
+    r = _unit(quaternion_product(ref_q, exp_so3(scales.rotation_rad * rotation)))
+    requested = Command(q, torch.cat((p, r), dim=-1))
+    prior_pose = history.previous_command.wrist_pose
+    twist_request = trajectory_twist(prior_pose, requested.wrist_pose)
+    prior_twist = history.previous_wrist_twist
+    linear = _rate_limit(twist_request[..., :3], prior_twist[..., :3], scales.linear_speed, scales.linear_acceleration)
+    angular = _rate_limit(
+        twist_request[..., 3:], prior_twist[..., 3:], scales.angular_speed, scales.angular_acceleration,
+    )
+    p_issue = prior_pose[..., :3] + CONTROL_DT * linear
+    r_issue = _unit(quaternion_product(exp_so3(CONTROL_DT * angular), prior_pose[..., 3:]))
+    issued = Command(q.clamp(min=lower, max=upper), torch.cat((p_issue, r_issue), dim=-1))
+    return DecodedAction(raw, bounded, requested, issued, torch.cat((linear, angular), dim=-1))
+
+
+def _masked(mask: Tensor, a: Tensor, b: Tensor) -> Tensor:
+    return torch.where(mask.reshape(mask.shape[0], *([1] * (a.ndim - 1))), a, b)
+
+
+def reset_history(
+    state: TrackingState, prior: ActionHistory | None = None, mask: Tensor | None = None,
+) -> ActionHistory:
+    zeros = state.finger_q.new_zeros((state.finger_q.shape[0], ACTION_DIM))
+    if prior is None and mask is None:
+        return ActionHistory(Command(state.finger_q, state.wrist_pose), state.wrist_twist, zeros, zeros.clone())
+    if prior is None or mask is None:
+        raise ValueError("Partial history reset requires prior history and a world mask")
+    return ActionHistory(
+        Command(_masked(mask, state.finger_q, prior.previous_command.finger_q),
+                _masked(mask, state.wrist_pose, prior.previous_command.wrist_pose)),
+        _masked(mask, state.wrist_twist, prior.previous_wrist_twist),
+        _masked(mask, zeros, prior.previous_action),
+        _masked(mask, zeros, prior.previous_previous_action),
+    )
+
+
+def commit_history(history: ActionHistory, decoded: DecodedAction, applied: Command | None = None) -> ActionHistory:
+    """Use actual applied controller targets when the simulator exposes them."""
+    command = decoded.issued if applied is None else applied
+    twist = decoded.issued_wrist_twist if applied is None else trajectory_twist(history.previous_command.wrist_pose,
+                                                                               applied.wrist_pose)
+    return ActionHistory(command, twist, decoded.bounded_action, history.previous_action)
+
+
+def _vectors(*values: Tensor) -> Tensor:
+    return torch.cat(tuple(value.reshape(len(value), -1) for value in values), dim=-1)
+
+
+OBSERVATION_GROUPS = (
+    ("proprioception", 80), ("wrist_state", 30), ("object_state", 15), ("relative_geometry", 27),
+    ("surface_geometry", 12), ("reference_goal", 250), ("tracking_error", 190), ("previous_control", 122),
+    ("gravity", 3),
+)
+OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
+
+
+def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory, gravity: Tensor) -> Tensor:
+    if gravity.ndim == 1:
+        gravity = gravity.expand(len(state.finger_q), 3)
+    rel_object = _relative(state.wrist_pose, state.object_pose[:, None])
+    rel_wrists = _relative(state.wrist_pose[:, 0], state.wrist_pose[:, 1])
+    goal_rel_object = _relative(goal.wrist_pose, goal.object_pose[:, None])
+    goal_rel_wrists = _relative(goal.wrist_pose[:, 0], goal.wrist_pose[:, 1])
+    goal_points = _local_points(goal.wrist_pose, goal.hand_points)
+    points = _local_points(state.wrist_pose, state.hand_points)
+    past = history.previous_command
+    features = _vectors(
+        state.finger_q, state.finger_qd,
+        _pose6(state.wrist_pose), state.wrist_twist,
+        _pose6(state.object_pose), state.object_twist,
+        _pose6(rel_object), _pose6(rel_wrists), state.surface_distance,
+        goal.finger_q, _pose6(goal.wrist_pose), _pose6(goal.object_pose), goal.object_twist, goal_points,
+        _pose6(goal_rel_object), _pose6(goal_rel_wrists), goal.contact_mask.to(state.finger_q.dtype),
+        goal.contact_valid.to(state.finger_q.dtype),
+        goal.finger_q - state.finger_q, goal.wrist_pose[..., :3] - state.wrist_pose[..., :3],
+        orientation_error(state.wrist_pose[..., 3:], goal.wrist_pose[..., 3:]),
+        goal.object_pose[:, :3] - state.object_pose[:, :3],
+        orientation_error(state.object_pose[:, 3:], goal.object_pose[:, 3:]), goal.object_twist - state.object_twist,
+        goal_points - points,
+        past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action, gravity,
+    )
+    return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
+
+
+def aggregate_contact_substeps(
+    region_ids: Tensor, distance: Tensor, normal_force: Tensor, *,
+    max_distance_m: float = 0.001, min_normal_force_n: float = 0.05,
+) -> tuple[Tensor, Tensor]:
+    """Aggregate true object contacts `(world, substep, pair)` by hand-region ID 0–11."""
+    if region_ids.ndim != 3 or distance.shape != region_ids.shape or normal_force.shape != region_ids.shape:
+        raise ValueError("Contact inputs must have matching (world, substep, pair) axes")
+    ids = region_ids.clamp(0, 11).to(torch.int64)
+    valid = (region_ids >= 0) & (region_ids < 12) & (distance <= max_distance_m)
+    valid &= torch.isfinite(distance) & torch.isfinite(normal_force)
+    force = torch.where(valid, normal_force.clamp_min(0.0), 0.0)
+    by_region = normal_force.new_zeros((*normal_force.shape[:2], 12))
+    by_region.scatter_reduce_(-1, ids, force, reduce="amax")
+    fraction = (by_region > min_normal_force_n).to(normal_force.dtype).mean(dim=1).reshape(-1, 2, 6)
+    return fraction, by_region.amax(dim=1).reshape(-1, 2, 6)
+
+
+def object_errors(state: TrackingState, goal: TrackingGoal) -> tuple[Tensor, Tensor, Tensor, Tensor]:
+    return (
+        _norm(state.object_pose[..., :3] - goal.object_pose[..., :3]),
+        _norm(orientation_error(state.object_pose[..., 3:], goal.object_pose[..., 3:])),
+        _norm(state.object_twist[..., :3] - goal.object_twist[..., :3]),
+        _norm(state.object_twist[..., 3:] - goal.object_twist[..., 3:]),
+    )
+
+
+def _pose_errors(a: Tensor, b: Tensor) -> tuple[Tensor, Tensor]:
+    return _norm(a[..., :3] - b[..., :3]), _norm(orientation_error(a[..., 3:], b[..., 3:]))
+
+
+def _contact_score(value: Tensor, goal: TrackingGoal, config: RewardConfig) -> Tensor:
+    neutral = float(config.neutral_contact)
+    active = goal.contact_mask.to(value.dtype)
+    certainty = torch.where(goal.contact_valid, 1.0, config.uncertain_contact_weight)
+    count = active.sum(dim=-1)
+    per_hand = ((neutral + certainty * (value - neutral)) * active).sum(dim=-1) / count.clamp_min(1.0)
+    # A released hand is inactive. Both hands absent gives the declared neutral score.
+    hands = count > 0
+    n = hands.sum(dim=-1)
+    score = (per_hand * hands).sum(dim=-1) / n.clamp_min(1)
+    return torch.where(n > 0, score, neutral)
+
+
+def _finite_state(state: TrackingState) -> Tensor:
+    fields = (state.finger_q, state.finger_qd, state.wrist_pose, state.wrist_twist, state.object_pose,
+              state.object_twist, state.hand_points, state.surface_distance)
+    return torch.isfinite(_vectors(*fields)).all(dim=-1)
+
+
+def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, decoded: DecodedAction,
+           history: ActionHistory, config: RewardConfig = RewardConfig()) -> RewardBreakdown:
+    p, r, v, w = object_errors(state, goal)
+    object_score = torch.exp(-p / config.position_m - r / config.rotation_rad
+                             - v / config.linear_velocity_m_s - w / config.angular_velocity_rad_s)
+    q_error = (state.finger_q - goal.finger_q).reshape(-1, 2, 20).abs().mean(dim=-1)
+    key_error = _norm(_local_points(state.wrist_pose, state.hand_points)
+                      - _local_points(goal.wrist_pose, goal.hand_points)).mean(dim=-1)
+    wp, wr = _pose_errors(state.wrist_pose, goal.wrist_pose)
+    op, ort = _pose_errors(_relative(state.wrist_pose, state.object_pose[:, None]),
+                           _relative(goal.wrist_pose, goal.object_pose[:, None]))
+    hand_per_side = (.25 * torch.exp(-q_error / config.finger_rad)
+                     + .40 * torch.exp(-key_error / config.keypoint_m)
+                     + .20 * torch.exp(-wp / config.wrist_position_m - wr / config.wrist_rotation_rad)
+                     + .15 * torch.exp(-op / config.relative_position_m - ort / config.relative_rotation_rad))
+    hand_score = hand_per_side.mean(dim=-1)
+    # A signed mesh estimate uses its absolute distance; penetration cannot beat surface contact.
+    acquire = _contact_score(torch.exp(-state.surface_distance.abs() / config.acquisition_m), goal, config)
+    maintain = _contact_score(contacts.fraction.clamp(0.0, 1.0), goal, config)
+    action = decoded.bounded_action
+    first = action - history.previous_action
+    second = first - (history.previous_action - history.previous_previous_action)
+    requested = decoded.requested
+    max_penetration = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
+                                    contacts.object_penetration)
+    penetration = (max_penetration - config.collision_slack_m).clamp_min(0.0) / config.collision_scale_m
+    excess_force = (contacts.peak_normal_force.amax(dim=(-2, -1)) - config.force_slack_n).clamp_min(0.0)
+    regularizers = {
+        "action_rate": config.action_rate_weight * first.square().mean(dim=-1),
+        "action_acceleration": config.action_acceleration_weight * second.square().mean(dim=-1),
+        "wrist_residual": config.wrist_residual_weight * action[:, 40:].square().mean(dim=-1),
+        "collision": config.collision_weight * penetration.clamp(max=2.0).square(),
+        "force": config.force_weight * (excess_force / config.force_scale_n).clamp(max=2.0).square(),
+        "finger_boundary": config.boundary_weight * (requested.finger_q - decoded.issued.finger_q).abs().mean(dim=-1),
+    }
+    regularization = sum(regularizers.values())
+    total = .45 * object_score + .25 * hand_score + .15 * acquire + .15 * maintain - regularization
+    finite = _finite_state(state) & torch.isfinite(total) & torch.isfinite(decoded.raw_action).all(dim=-1)
+    finite &= ~(contacts.solver_failure | contacts.overflow)
+
+    def safe(value):
+        return torch.where(finite, value, 0.0)
+
+    return RewardBreakdown(safe(total), safe(object_score), safe(hand_score), safe(acquire), safe(maintain),
+                           safe(regularization), {name: safe(value) for name, value in regularizers.items()})
+
+
+def reset_progress(start_frame: Tensor, prior: TaskProgress | None = None, mask: Tensor | None = None) -> TaskProgress:
+    zeros = torch.zeros_like(start_frame)
+    if prior is None and mask is None:
+        return TaskProgress(start_frame.clone(), zeros, zeros.clone(), zeros.clone())
+    if prior is None or mask is None:
+        raise ValueError("Partial progress reset requires prior progress and a world mask")
+    return TaskProgress(torch.where(mask, start_frame, prior.cursor), torch.where(mask, zeros, prior.steps),
+                        torch.where(mask, zeros, prior.position_failure_steps),
+                        torch.where(mask, zeros, prior.rotation_failure_steps))
+
+
+def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) -> Tensor:
+    return (progress.cursor + 1).clamp(max=num_states - 1)
+
+
+def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary,
+            horizon: int | Tensor, *, dropped: Tensor | None = None, raw_action: Tensor | None = None,
+            num_states: int = REFERENCE_STATES,
+            config: TerminationConfig = TerminationConfig()) -> Transition:
+    """Finalize one solved control interval, then advance the reference cursor."""
+    moving = progress.cursor < num_states - 1
+    cursor = next_goal_index(progress, num_states)
+    steps = progress.steps + moving.to(progress.steps.dtype)
+    p, r, _, _ = object_errors(state, goal)
+    p_run = torch.where(p > config.position_m, progress.position_failure_steps + 1, 0)
+    r_run = torch.where(r > config.rotation_rad, progress.rotation_failure_steps + 1, 0)
+    numerical = ~_finite_state(state) | contacts.solver_failure | contacts.overflow
+    if raw_action is not None:
+        numerical |= ~torch.isfinite(raw_action).all(dim=-1)
+    collision = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
+                              contacts.object_penetration) > config.abnormal_collision_m
+    failure = numerical | collision | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
+    if dropped is not None:
+        failure = failure | dropped
+    failure &= moving
+    end = moving & ~failure & (cursor == num_states - 1)
+    timeout = moving & ~failure & ~end & (steps >= horizon)
+    return Transition(TaskProgress(cursor, steps, p_run, r_run), failure, end, timeout, moving & numerical)

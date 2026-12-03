@@ -1,0 +1,26 @@
+{
+  "width": 52,
+  "interval_s": 0.02,
+  "hand_order": ["left", "right"],
+  "slices_half_open": {
+    "left_finger_residual": [0, 20],
+    "right_finger_residual": [20, 40],
+    "left_wrist_translation": [40, 43],
+    "right_wrist_translation": [43, 46],
+    "left_wrist_rotation": [46, 49],
+    "right_wrist_rotation": [49, 52]
+  },
+  "candidate_scales": {
+    "finger_rad_per_axis": 0.25,
+    "wrist_translation_m_per_wrist_vector_norm": 0.02,
+    "wrist_rotation_rad_per_wrist_vector_norm": 0.17453292519943295,
+    "issued_wrist_linear_speed_m_per_s": 0.75,
+    "issued_wrist_angular_speed_rad_per_s": 8.0,
+    "issued_wrist_linear_acceleration_m_per_s2": 40.0,
+    "issued_wrist_angular_acceleration_rad_per_s2": 260.0
+  },
+  "frame": "Wrist residuals are expressed in the goal wrist local frame. Issued wrist rates are expressed in the world frame.",
+  "reference": "All requests are anchored to k+1. Vector limits apply before converting the request to a world pose.",
+  "ppo_sample": "Store the raw Gaussian sample and score that same sample. The environment applies component and per-wrist norm limits before decoding.",
+  "trace": ["raw_action", "bounded_action", "requested", "issued", "applied", "actual_state"]
+}
