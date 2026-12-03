@@ -328,6 +328,12 @@ def test_convex_contact_pieces_are_unioned_per_substep_and_wrong_side_stays_dist
     assert fraction.sum() == 1.5
     assert peak[0, 0, 0] == 0 and peak[0, 0, 5] == 0
 
+    split_force = torch.tensor([[[.03, .025]]])
+    split_regions = torch.tensor([[[2, 2]]])
+    split_fraction, split_peak = aggregate_contact_substeps(split_regions, torch.zeros_like(split_force), split_force)
+    assert split_fraction[0, 0, 2] == 1 and split_fraction.sum() == 1
+    assert split_peak[0, 0, 2].item() == pytest.approx(.03)
+
 
 def test_timebase_final_goal_and_timeout_gae_semantics():
     state, goal, contacts = _fixture(2)

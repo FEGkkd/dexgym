@@ -175,7 +175,8 @@ def _parity(runs):
         return {"status": "BLOCKED", "reason": "Native and CUDA Warp must both execute"}
     a, b = [np.asarray(runs[backend]["hand_object_contact"]["end_object_pose"]) for backend in ("native", "warp")]
     error_m = float(np.linalg.norm(a[:3] - b[:3]))
-    angle_rad = float(2 * np.arccos(np.clip(abs(np.dot(a[3:], b[3:])), 0.0, 1.0)))
+    unit_a, unit_b = (pose[3:] / np.linalg.norm(pose[3:]) for pose in (a, b))
+    angle_rad = float(2 * np.arccos(np.clip(abs(np.dot(unit_a, unit_b)), 0.0, 1.0)))
     passed = error_m <= LIMITS["parity_contact_position_error_m"] and angle_rad <= LIMITS["parity_contact_angle_error_rad"]
     return {"status": "PASS" if passed else "FAIL", "position_error_m": error_m, "rotation_error_rad": angle_rad}
 

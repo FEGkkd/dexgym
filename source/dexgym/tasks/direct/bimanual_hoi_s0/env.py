@@ -1,0 +1,190 @@
+"""Single-reference physical task with terminal observations kept before reset."""
+
+from dataclasses import dataclass, replace
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from .assets import load_object_asset
+from .mdp import (
+    ActionScales, Command, RewardConfig, TerminationConfig, TrackingGoal, advance, commit_history, decode_action,
+    next_goal_index, object_errors, observation, reset_history, reset_progress, reward,
+)
+from .reference.loader import Reference
+from .sim_batch import NativeBatch, WarpBatch
+
+
+REFERENCE_PATH = Path("data/hoi/processed/remote_control_0820_take01/reference.npz")
+ASSET_ID = "remote_control-a40d7079b9ab"
+
+
+class CommandInfeasible(RuntimeError):
+    """A proposed command cannot be issued within the validated motion envelope."""
+
+
+@dataclass(frozen=True)
+class EnvConfig:
+    num_envs: int = 64
+    device: str = "cuda:0"
+    horizon: int = 50
+    gravity: float = 1.
+    seed: int = 49
+    contacts_per_world: int = 256
+    constraints_per_world: int = 768
+    capture_physics: bool = True
+    drop_distance_m: float = .15
+    wrist_release_radius_m: float = .20
+    action: ActionScales = ActionScales()
+    reward: RewardConfig = RewardConfig()
+    termination: TerminationConfig = TerminationConfig()
+
+
+@dataclass(frozen=True)
+class EnvStep:
+    observation: torch.Tensor
+    terminal_observation: torch.Tensor
+    state: object
+    goal: TrackingGoal
+    reward: object
+    contacts: object
+    action: object
+    transition: object
+    error: tuple
+    dropped: torch.Tensor
+
+
+class TrackingEnv:
+    """Actions issued at k track k+1. A physics step consumes ten 2 ms solves."""
+
+    def __init__(self, config=EnvConfig(), *, reference_path=REFERENCE_PATH, qualified_frames=None, model=None):
+        self.config = config
+        self.device = torch.device(config.device)
+        self.num_envs = config.num_envs
+        if model is None:
+            model = load_object_asset(ASSET_ID).load_model()
+        self.model = model
+        self.batch = (NativeBatch(model, self.num_envs) if self.device.type == "cpu" else
+                      WarpBatch(model, self.num_envs, self.device, contacts_per_world=config.contacts_per_world,
+                                constraints_per_world=config.constraints_per_world, capture_physics=config.capture_physics))
+        layout = self.batch.layout
+        joint_names = tuple(model.joint(int(joint)).name for joint in layout.joint_ids)
+        self.reference = Reference.load(reference_path, model_joint_names=joint_names)
+        if self.reference.object_asset_id != ASSET_ID:
+            raise ValueError("Reference and physical object have different asset identities")
+        self.num_states = self.reference.num_states
+        self.qualified = self._qualified_frames(qualified_frames)
+        self.rng = torch.Generator(device=self.device).manual_seed(config.seed)
+        self.lower = torch.tensor(layout.lower, dtype=torch.float32, device=self.device)
+        self.upper = torch.tensor(layout.upper, dtype=torch.float32, device=self.device)
+        self.ref = {name: torch.as_tensor(np.array(getattr(self.reference, name), copy=True), device=self.device,
+                                        dtype=(torch.bool if name.startswith("contact_") else torch.float32))
+                    for name in ("q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref",
+                                 "object_twist_ref", "hand_points_ref", "contact_mask", "contact_valid")}
+        self.progress = None
+        self.history = None
+        self._state = None
+        self.cycles = 0
+        self.set_curriculum(config.horizon, config.gravity)
+
+    def _qualified_frames(self, provided):
+        geometry = (self.reference.native_geometry_peak_depth_m <= .002).all(axis=-1)
+        if provided is None:
+            return np.flatnonzero(geometry)
+        array = np.asarray(provided)
+        if array.ndim != 1 or array.dtype.kind not in "iu" or len(array) == 0:
+            raise ValueError("Expected a nonempty list of qualified reference indices")
+        if (array.min() < 0 or array.max() >= len(geometry) or not geometry[array].all()
+                or len(np.unique(array)) != len(array)):
+            raise ValueError("Invalid, duplicate, or geometry-rejected RSI frame")
+        return array
+
+    def set_curriculum(self, horizon, gravity):
+        if not 1 <= horizon <= self.num_states - 1 or not 0 < gravity <= 1:
+            raise ValueError("Curriculum must preserve the source rate and use gravity in (0,1]g")
+        starts = self.qualified[self.qualified + horizon < self.num_states]
+        if not len(starts):
+            raise ValueError(f"No qualified initial state for horizon {horizon}")
+        self.config = replace(self.config, horizon=horizon, gravity=gravity)
+        self.starts = torch.as_tensor(starts, dtype=torch.long, device=self.device)
+        with self.batch.stream():
+            self.batch.set_gravity(gravity)
+
+    def _goal(self, indices):
+        d = self.ref
+        return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
+                            d["object_twist_ref"][indices], d["hand_points_ref"][indices], d["contact_mask"][indices],
+                            d["contact_valid"][indices])
+
+    def _reset(self, mask, frames):
+        frames = frames if frames is not None else self.starts[torch.randint(
+            len(self.starts), (self.num_envs,), generator=self.rng, device=self.device)]
+        d = self.ref
+        self.batch.reset(mask, *(d[key][frames] for key in (
+            "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")))
+        self._state = self.batch.state()
+        if self.progress is None:
+            self.progress = reset_progress(frames)
+            self.history = reset_history(self._state)
+        else:
+            self.progress = reset_progress(frames, self.progress, mask)
+            self.history = reset_history(self._state, self.history, mask)
+        return self._observation()
+
+    def reset(self, frames=None, mask=None):
+        if mask is not None and self.progress is None:
+            raise RuntimeError("Initialize all worlds before a partial reset")
+        mask = torch.ones(self.num_envs, dtype=torch.bool, device=self.device) if mask is None else torch.as_tensor(
+            mask, dtype=torch.bool, device=self.device)
+        if mask.shape != (self.num_envs,):
+            raise ValueError("Reset mask must have one entry per world")
+        if frames is not None:
+            frames = torch.as_tensor(frames, dtype=torch.long, device=self.device).expand(self.num_envs)
+            if not bool(torch.isin(frames[mask], self.starts).all()):
+                raise ValueError("Reset indices must be qualified for the current horizon")
+        with self.batch.stream():
+            return self._reset(mask, frames)
+
+    def _observation(self):
+        return observation(self._state, self._goal(next_goal_index(self.progress, self.num_states)),
+                           self.history, self.batch.gravity())
+
+    def step(self, actions, *, auto_reset=True):
+        if self.progress is None:
+            raise RuntimeError("Reset the simulator before stepping")
+        if actions.shape != (self.num_envs, 52) or actions.device != self.device:
+            raise ValueError("Expected one device-local 52D action per environment")
+        with self.batch.stream():
+            progress, history = self.progress, self.history
+            goal = self._goal(next_goal_index(progress, self.num_states))
+            decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action)
+            rejected = decoded.command_infeasible
+            if not auto_reset and bool(rejected.any()):
+                raise CommandInfeasible("No feasible wrist command at the next reference step")
+            # All CUDA worlds solve together. A rejected training world receives a
+            # hold target, zero reward and an explicit reset after the other worlds solve.
+            hold = history.previous_command
+            safe = Command(torch.where(rejected[:, None], hold.finger_q, decoded.issued.finger_q),
+                           torch.where(rejected[:, None, None], hold.wrist_pose, decoded.issued.wrist_pose))
+            decoded = replace(decoded, issued=safe, issued_wrist_twist=torch.where(
+                rejected[:, None, None], 0., decoded.issued_wrist_twist))
+            contacts = self.batch.step(decoded.issued)
+            solved = self.batch.state()
+            distance = torch.linalg.vector_norm(solved.object_pose[:, None, :3] - solved.wrist_pose[..., :3], dim=-1)
+            downward = goal.object_pose[:, 2] - solved.object_pose[:, 2]
+            dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
+            scores = reward(solved, goal, contacts, decoded, history, self.config.reward)
+            transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
+                                 command_infeasible=rejected, num_states=self.num_states, config=self.config.termination)
+            self.progress = transition.progress
+            self.history = commit_history(history, decoded)
+            self._state = solved
+            final_observation = self._observation()
+            # Masked CUDA reset avoids materializing dynamic world IDs in the learner hot path.
+            if auto_reset:
+                next_observation = self._reset(transition.done, None)
+            else:
+                next_observation = final_observation
+        self.cycles += 1
+        return EnvStep(next_observation, final_observation, solved, goal, scores, contacts, decoded, transition,
+                       object_errors(solved, goal), dropped)

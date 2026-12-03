@@ -13,7 +13,7 @@ from scipy.spatial.transform import Rotation
 import torch
 
 from .assets.object_assets import REMOTE_CONTROL_SCENE_SHA256
-from .env import EnvConfig, REFERENCE_PATH, TrackingEnv
+from .env import CommandInfeasible, EnvConfig, REFERENCE_PATH, TrackingEnv
 from .mdp import reset_history, reset_progress
 from .physics.wrist_control import CONTROL_DT, SUBSTEPS, xyzw_to_wxyz
 from .ppo_train import load_checkpoint_models, to_observation
@@ -171,6 +171,10 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
                                    abnormal_penetration=bool(metrics["penetration_m"].max() > env.config.termination.abnormal_collision_m))
                 if bool(step.transition.done[0]):
                     break
+            except CommandInfeasible as error:
+                failure = dict(frame_index=frame + offset, reference_time_s=float(env.reference.timestamps[frame + offset]),
+                               command_infeasible=True, numerical_failure=False, exception=str(error))
+                break
             except (RuntimeError, FloatingPointError) as error:
                 failure = dict(frame_index=frame + offset, reference_time_s=float(env.reference.timestamps[frame + offset]),
                                numerical_failure=True, exception=str(error), traceback=traceback.format_exc())

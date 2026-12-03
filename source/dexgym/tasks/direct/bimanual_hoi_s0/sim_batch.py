@@ -1,0 +1,352 @@
+"""Native validation and CUDA-resident stepping of the same hand-object model."""
+
+from contextlib import contextmanager, nullcontext
+from math import isfinite
+
+import mujoco
+import numpy as np
+import torch
+import warp as wp
+
+from .mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, ContactSummary, TrackingState
+from .physics.contract import InitialState, Layout
+from .physics.native import NativePhysics
+from .physics.wrist_control import CONTROL_DT, SUBSTEPS
+
+
+def quat_inverse(q):
+    return torch.cat((-q[..., :3], q[..., 3:]), dim=-1)
+
+
+def quat_multiply(a, b):
+    av, aw = a[..., :3], a[..., 3:]
+    bv, bw = b[..., :3], b[..., 3:]
+    return torch.cat((aw * bv + bw * av + torch.linalg.cross(av, bv), aw * bw - (av * bv).sum(-1, keepdim=True)), -1)
+
+
+def quat_rotate(q, v):
+    double_cross = 2 * torch.linalg.cross(q[..., :3], v)
+    return v + q[..., 3:] * double_cross + torch.linalg.cross(q[..., :3], double_cross)
+
+
+def rotation_vector(q):
+    q = torch.where(q[..., 3:] < 0, -q, q)
+    angle = 2 * torch.atan2(torch.linalg.vector_norm(q[..., :3], dim=-1, keepdim=True), q[..., 3:])
+    return 2 * q[..., :3] / torch.sinc(angle / (2 * torch.pi))
+
+
+def rotation_quat(vector):
+    half_angle = .5 * torch.linalg.vector_norm(vector, dim=-1, keepdim=True)
+    return torch.cat((.5 * torch.sinc(half_angle / torch.pi) * vector, half_angle.cos()), -1)
+
+
+def model_pose(pose):
+    return pose[..., [0, 1, 2, 6, 3, 4, 5]]
+
+
+def world_pose(pose):
+    return pose[..., [0, 1, 2, 4, 5, 6, 3]]
+
+
+def twist_with_rotation(twist, rotation):
+    return torch.cat((twist[..., :3], quat_rotate(rotation, twist[..., 3:])), -1)
+
+
+def landmark_indices(layout):
+    joints = layout.joint_ids.reshape(2, 5, 4)[:, :, [0, 2, 3]]
+    return joints, layout.tip_ids
+
+
+def hand_landmarks(palm, anchors, tips):
+    digits = torch.cat((anchors, tips[..., None, :]), -2).flatten(-3, -2)
+    return torch.cat((palm[..., None, :], digits), -2)
+
+
+@wp.kernel
+def _object_distances(mesh: wp.uint64, local: wp.array(dtype=wp.vec3), distances: wp.array(dtype=float)):
+    i = wp.tid()
+    point = local[i]
+    query = wp.mesh_query_point_sign_winding_number(mesh, point, 1.0)
+    if query.result:
+        surface = wp.mesh_eval_position(mesh, query.face, query.u, query.v)
+        distances[i] = query.sign * wp.length(point - surface)
+    else:
+        distances[i] = 1.0
+
+
+@wp.kernel
+def _reset_columns(target: wp.array2d(dtype=float), columns: wp.array(dtype=wp.int64),
+                   values: wp.array2d(dtype=float), selected: wp.array(dtype=bool)):
+    world, col = wp.tid()
+    if selected[world]:
+        target[world, wp.int32(columns[col])] = values[world, col]
+
+
+class ObjectSurface:
+    """Signed point-to-triangle distance against the registered visual mesh."""
+
+    def __init__(self, model, layout, device, stream=None):
+        self.device = torch.device(device)
+        self.stream = stream
+        wp.init()
+        geom = layout.object_visual_geom_id
+        mesh = int(model.geom_dataid[geom])
+        vstart, fstart = model.mesh_vertadr[mesh], model.mesh_faceadr[mesh]
+        vertices = model.mesh_vert[vstart:vstart + model.mesh_vertnum[mesh]]
+        from scipy.spatial.transform import Rotation
+        vertices = Rotation.from_quat(model.geom_quat[geom], scalar_first=True).apply(vertices) + model.geom_pos[geom]
+        faces = model.mesh_face[fstart:fstart + model.mesh_facenum[mesh]]
+        self.mesh = wp.Mesh(points=wp.array(vertices, dtype=wp.vec3, device=str(device)),
+                            indices=wp.array(faces.reshape(-1), dtype=wp.int32, device=str(device)),
+                            support_winding_number=True)
+
+    def distances(self, points, pose):
+        body_quat = quat_inverse(pose[:, None, None, 3:]).expand(*points.shape[:-1], 4)
+        query = quat_rotate(body_quat, points - pose[:, None, None, :3]).reshape(-1, 3).float().contiguous()
+        distance = torch.empty(len(query), device=self.device)
+        wp.launch(_object_distances, len(query), [self.mesh.id, wp.from_torch(query, dtype=wp.vec3),
+                  wp.from_torch(distance, dtype=wp.float32)], device=str(self.device), stream=self.stream)
+        distance = distance.reshape(*points.shape[:-1])
+        digits = distance[..., 1:].reshape(len(points), 2, 5, 4)
+        nearest = digits.gather(-1, digits.abs().argmin(-1, keepdim=True)).squeeze(-1)
+        return torch.cat((nearest, distance[..., :1]), -1)
+
+
+class NativeBatch:
+    """Adapter around the independent V1-A native control loop."""
+
+    def __init__(self, model, num_envs):
+        self.physics = NativePhysics(model, num_envs)
+        self.layout = self.physics.layout
+        self.device = torch.device("cpu")
+        self.num_envs = num_envs
+        self.model = model
+        self.surface = ObjectSurface(model, self.layout, self.device)
+        self.joint_anchors, self.tip_ids = landmark_indices(self.layout)
+
+    def stream(self):
+        return nullcontext()
+
+    def gravity(self):
+        return torch.as_tensor(self.model.opt.gravity, dtype=torch.float32).expand(self.num_envs, 3)
+
+    def set_gravity(self, scale):
+        self.model.opt.gravity[:] = (0., 0., -9.81 * scale)
+
+    def state(self):
+        raw = self.physics.read_state()
+        tensor = lambda values: torch.as_tensor(values, dtype=torch.float32)
+        palm = tensor(np.stack([d.xpos[self.layout.wrist_ids] for d in self.physics.data]))
+        anchors = tensor(np.stack([d.xanchor[self.joint_anchors] for d in self.physics.data]))
+        points = hand_landmarks(palm, anchors, tensor(raw.fingertip_position))
+        pose = tensor(raw.object_pose)
+        return TrackingState(tensor(raw.finger_q), tensor(raw.finger_qd), tensor(raw.wrist_pose), tensor(raw.wrist_twist),
+                             pose, tensor(raw.object_twist), points, self.surface.distances(points, pose))
+
+    def reset(self, mask, q, qd, wrist, wrist_twist, obj, object_twist):
+        indices = mask.nonzero().flatten()
+        parts = [x[indices].numpy() for x in (q, qd, wrist, wrist_twist, obj, object_twist)]
+        initial = InitialState(finger_q=parts[0], finger_qd=parts[1], wrist_pose=parts[2], wrist_twist=parts[3],
+                               object_pose=parts[4], object_twist=parts[5])
+        self.physics.reset(indices.numpy(), initial)
+
+    def step(self, command):
+        n = self.num_envs
+        self.physics.set_finger_targets(command.finger_q.numpy())
+        self.physics.set_wrist_targets(command.wrist_pose.numpy())
+        self.physics.step_control()
+        fraction = torch.zeros(n, 2, 6)
+        force = torch.zeros_like(fraction)
+        depth = torch.zeros(n, 3)
+        fault = torch.zeros(n, dtype=torch.bool)
+        for substep in self.physics.read_contacts().substeps:
+            load = torch.zeros_like(fraction)
+            for world, contacts in enumerate(substep):
+                for hit in contacts:
+                    if not isfinite(hit.distance) or (hit.normal_force is not None and not isfinite(hit.normal_force)):
+                        fault[world] = True
+                        continue
+                    if hit.object_geom is not None and hit.hand_side is not None:
+                        category = 0
+                        if (hit.hand_region is not None and hit.distance <= CONTACT_MAX_DISTANCE_M
+                                and hit.normal_force is not None and hit.normal_force > 0.):
+                            index = (world, hit.hand_side, hit.hand_region)
+                            force[index] = max(force[index], hit.normal_force)
+                            load[index] += hit.normal_force
+                    elif hit.category in ("left_self", "right_self", "within_hand"):
+                        category = 1
+                    elif hit.category == "hand_hand":
+                        category = 2
+                    else:
+                        continue
+                    depth[world, category] = max(depth[world, category], -hit.distance)
+            fraction += load > CONTACT_MIN_REGION_LOAD_N
+        flag = torch.zeros(n, dtype=torch.bool)
+        return ContactSummary(fraction / SUBSTEPS, force, depth[:, 0], depth[:, 1], depth[:, 2], fault, flag)
+
+
+class WarpBatch:
+    """Device-local MuJoCo state, controller, substep contact reduction and masked resets."""
+
+    def __init__(self, model, num_envs, device, *, contacts_per_world=128, constraints_per_world=512,
+                 capture_physics=True):
+        import mujoco_warp as mjw
+
+        self.mjw = mjw
+        self.device = torch.device(device)
+        self.model = model
+        self.layout = Layout(model)
+        self.num_envs = num_envs
+        self.contacts_per_world = contacts_per_world
+        self.constraints_per_world = constraints_per_world
+        self.capture_physics = capture_physics
+        self._solve_graph = None
+        self._warmed_solver = False
+        wp.init()
+        self._stream = wp.Stream(str(self.device))
+        self._torch_stream = wp.stream_to_torch(self._stream)
+        with self.stream():
+            self._model = mjw.put_model(model)
+            self.data = mjw.make_data(model, nworld=num_envs, nconmax=contacts_per_world, njmax=constraints_per_world)
+            self.qpos = wp.to_torch(self.data.qpos)
+            self.qvel = wp.to_torch(self.data.qvel)
+            self.ctrl = wp.to_torch(self.data.ctrl)
+            self.xpos = wp.to_torch(self.data.xpos)
+            self.anchors = wp.to_torch(self.data.xanchor)
+            self.sites = wp.to_torch(self.data.site_xpos)
+            self._gravity = wp.to_torch(self._model.opt.gravity)
+            self._previous_wrist = torch.empty(num_envs, 2, 7, device=self.device)
+            self.surface = ObjectSurface(model, self.layout, self.device, self._stream)
+
+            index = lambda values: torch.as_tensor(values, dtype=torch.long, device=self.device)
+            for name in ("wrist_qpos", "wrist_qvel", "finger_qpos", "finger_qvel", "object_qpos", "object_qvel",
+                         "actuator_ids", "hand_side", "hand_region", "wrist_ids"):
+                setattr(self, "_" + name, index(getattr(self.layout, name)))
+            self._joint_anchors, self._tip_ids = map(index, landmark_indices(self.layout))
+            self._object_geoms = torch.zeros(model.ngeom, dtype=torch.bool, device=self.device)
+            self._object_geoms[index(sorted(self.layout.object_geom_ids))] = True
+            contact = self.data.contact
+            capacity = len(contact.dist)
+            self._contact_ids = wp.array(np.arange(capacity, dtype=np.int32), dtype=wp.int32, device=str(self.device))
+            self._contact_index = index(np.arange(capacity))
+            self._force = wp.zeros(capacity, dtype=wp.spatial_vector, device=str(self.device))
+            self._normal_force = wp.to_torch(self._force)[:, 0]
+            self._pairs = wp.to_torch(contact.geom)
+            self._world = wp.to_torch(contact.worldid)
+            self._dist = wp.to_torch(contact.dist)
+            self._nacon = wp.to_torch(self.data.nacon)
+            self._overflow = wp.to_torch(self.data.overflow)
+
+    @contextmanager
+    def stream(self):
+        caller = torch.cuda.current_stream(self.device)
+        self._torch_stream.wait_stream(caller)
+        with wp.ScopedDevice(str(self.device)), wp.ScopedStream(self._stream), torch.cuda.stream(self._torch_stream):
+            yield
+        caller.wait_stream(self._torch_stream)
+
+    def gravity(self):
+        return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
+
+    def set_gravity(self, scale):
+        self._gravity[..., 2] = -9.81 * scale
+
+    def state(self):
+        wrist = world_pose(self.qpos[:, self._wrist_qpos])
+        obj = world_pose(self.qpos[:, self._object_qpos])
+        points = hand_landmarks(self.xpos[:, self._wrist_ids], self.anchors[:, self._joint_anchors], self.sites[:, self._tip_ids])
+        return TrackingState(self.qpos[:, self._finger_qpos], self.qvel[:, self._finger_qvel], wrist,
+                             twist_with_rotation(self.qvel[:, self._wrist_qvel], wrist[..., 3:]), obj,
+                             twist_with_rotation(self.qvel[:, self._object_qvel], obj[..., 3:]), points,
+                             self.surface.distances(points, obj))
+
+    def reset(self, mask, q, qd, wrist, wrist_twist, obj, object_twist):
+        """Only this boundary writes free object qpos/qvel."""
+        mask = mask.contiguous()
+        reset_mask = wp.from_torch(mask, dtype=wp.bool)
+        self.mjw.reset_data(self._model, self.data, reset=reset_mask)
+        for array, columns, values in (
+            (self.qpos, self._finger_qpos, q), (self.qvel, self._finger_qvel, qd), (self.ctrl, self._actuator_ids, q),
+            (self.qpos, self._wrist_qpos, model_pose(wrist)),
+            (self.qvel, self._wrist_qvel, twist_with_rotation(wrist_twist, quat_inverse(wrist[..., 3:]))),
+            (self.qpos, self._object_qpos, model_pose(obj)),
+            (self.qvel, self._object_qvel, twist_with_rotation(object_twist, quat_inverse(obj[..., 3:]))),
+        ):
+            flat = values.reshape(len(mask), -1).contiguous()
+            wp.launch(_reset_columns, dim=flat.shape, inputs=[wp.from_torch(array),
+                      wp.from_torch(columns.reshape(-1).contiguous()), wp.from_torch(flat), reset_mask], device=str(self.device))
+        self._previous_wrist.copy_(torch.where(mask[:, None, None], wrist, self._previous_wrist))
+        self.mjw.kinematics(self._model, self.data)
+
+    def _contacts(self):
+        n = self.num_envs
+        self.mjw.contact_force(self._model, self.data, self._contact_ids, False, self._force)
+        world = self._world.long()
+        pair = self._pairs.long()
+        valid = (self._contact_index < self._nacon.reshape(-1)[0]) & (world >= 0) & (world < n) & (pair >= 0).all(-1)
+        a, b = pair.clamp(0, len(self._hand_side) - 1).T
+        side_a, side_b = self._hand_side[a], self._hand_side[b]
+        region_a, region_b = self._hand_region[a], self._hand_region[b]
+        object_a, object_b = self._object_geoms[a], self._object_geoms[b]
+        hand_object = ((object_a & (side_b >= 0)) | (object_b & (side_a >= 0))) & valid
+        hand_hand = (side_a >= 0) & (side_b >= 0) & valid
+        side = torch.where(object_a, side_b, side_a)
+        region = torch.where(object_a, region_b, region_a)
+        slots = torch.where(hand_object & (region >= 0), world * 12 + side * 6 + region, n * 12)
+        zero = torch.zeros_like(self._dist)
+        force = torch.nan_to_num(self._normal_force, nan=0., posinf=0., neginf=0.).clamp_min(0.)
+        force = torch.where(hand_object & (self._dist <= CONTACT_MAX_DISTANCE_M), force, zero)
+        peak = torch.zeros(n * 12 + 1, device=self.device).scatter_reduce_(0, slots, force, reduce="amax")[:-1]
+        load = torch.zeros(n * 12 + 1, device=self.device).scatter_add_(0, slots, force)[:-1]
+        category = (side_a != side_b).long() + 1
+        target = torch.where(hand_object, world * 3, torch.where(hand_hand, world * 3 + category, n * 3))
+        overlap = torch.where(hand_object | hand_hand, -self._dist, zero).clamp_min(0.)
+        depth = torch.zeros(n * 3 + 1, device=self.device).scatter_reduce_(0, target, overlap, reduce="amax")[:-1]
+        nonfinite = valid & ~(torch.isfinite(self._dist) & torch.isfinite(self._normal_force))
+        bad = torch.zeros(n + 1, dtype=torch.int32, device=self.device).scatter_reduce_(
+            0, torch.where(valid, world, n), nonfinite.to(torch.int32), reduce="amax")[:-1]
+        return (peak.reshape(n, 2, 6), load.reshape(n, 2, 6), depth.reshape(n, 3),
+                (self._overflow.reshape(n, -1) != 0).any(-1), bad.bool())
+
+    def _solve(self):
+        if not self.capture_physics or not self._warmed_solver:
+            self.mjw.step(self._model, self.data)
+            self._warmed_solver = True
+            return
+        if self._solve_graph is None:
+            # Capture the actual solver and its convergence loop against stable device buffers.
+            with wp.ScopedCapture(device=str(self.device), stream=self._stream) as capture:
+                self.mjw.step(self._model, self.data)
+            self._solve_graph = capture.graph
+        wp.capture_launch(self._solve_graph, stream=self._stream)
+
+    def step(self, command):
+        n = self.num_envs
+        start = self._previous_wrist
+        goal = command.wrist_pose
+        offset = goal[..., :3] - start[..., :3]
+        delta = rotation_vector(quat_multiply(quat_inverse(start[..., 3:]), goal[..., 3:]))
+        velocities = torch.cat((offset, delta), -1) / CONTROL_DT
+        self.ctrl[:, self._actuator_ids] = command.finger_q
+        fraction = torch.zeros(n, 2, 6, device=self.device)
+        force = torch.zeros_like(fraction)
+        depth = torch.zeros(n, 3, device=self.device)
+        overflow = torch.zeros(n, dtype=torch.bool, device=self.device)
+        contact_fault = torch.zeros_like(overflow)
+        for i in range(SUBSTEPS):
+            f = i / SUBSTEPS
+            rotation = quat_multiply(start[..., 3:], rotation_quat(delta * f))
+            self.qpos[:, self._wrist_qpos] = model_pose(torch.cat((start[..., :3] + f * offset, rotation), dim=-1))
+            self.qvel[:, self._wrist_qvel] = velocities
+            self._solve()
+            peak, load, penetration, full, bad = self._contacts()
+            fraction += load > CONTACT_MIN_REGION_LOAD_N
+            force = torch.maximum(force, peak)
+            depth = torch.maximum(depth, penetration)
+            overflow |= full
+            contact_fault |= bad
+        self._previous_wrist.copy_(goal)
+        self.mjw.kinematics(self._model, self.data)
+        finite = torch.isfinite(self.qpos).all(-1) & torch.isfinite(self.qvel).all(-1)
+        return ContactSummary(fraction / SUBSTEPS, force, depth[:, 0], depth[:, 1], depth[:, 2],
+                              ~finite | contact_fault, overflow)

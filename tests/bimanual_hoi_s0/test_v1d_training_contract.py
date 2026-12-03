@@ -1,6 +1,7 @@
 """Independent return and likelihood oracles for DexGym's RSL-RL adapter."""
 
 import math
+from types import SimpleNamespace
 
 import numpy as np
 import torch
@@ -11,6 +12,42 @@ from dexgym.tasks.direct.bimanual_hoi_s0.ppo_train import (
     PPOConfig, TASK_ID, atomic_checkpoint, load_checkpoint_models, make_models,
     timeout_corrected_rewards, to_observation,
 )
+from dexgym.tasks.direct.bimanual_hoi_s0.physics.wrist_control import SUBSTEPS
+from dexgym.tasks.direct.bimanual_hoi_s0.validation.validate_training import _scalar_contact_summary
+
+
+def test_d4_contact_oracle_maps_real_pair_order_and_retains_cycle_peak():
+    names = ("object", "left_ring", "right_palm", "left_index", "floor")
+    layout = SimpleNamespace(object_geom_ids={0}, hand_side=[-1, 0, 1, 0, -1],
+                             hand_region=[-1, 3, 5, 1, -1],
+                             model=SimpleNamespace(geom=lambda index: SimpleNamespace(name=names[index])))
+    samples = [
+        [(0, (0, 1), -.001, .10), (0, (1, 0), -.0005, .25), (0, (0, 1), .0006, 9.),
+         (0, (1, 3), -.002, 1.), (0, (3, 2), -.003, 2.), (0, (0, 4), -.20, 2.)],
+        [(1, (2, 0), .0004, .40), (0, (0, 1), -.0002, .015), (-1, (-1, -1), 0., 0.)],
+    ] + [[] for _ in range(SUBSTEPS - 2)]
+    loads, peaks, depths, strongest = _scalar_contact_summary(samples, layout, worlds=2)
+    assert peaks[:, 0, 0, 3].tolist() == [.25, .015] + [0.] * (SUBSTEPS - 2)
+    assert loads[0, 0, 0, 3] == .35
+    assert peaks[1, 1, 1, 5] == .40
+    assert np.count_nonzero(peaks) == 3
+    assert depths.tolist() == [[.001, .002, .003], [0., 0., 0.]]
+    assert strongest[0, 0, 0, 3] == ("left_ring", "object")
+    assert strongest[1, 1, 1, 5] == ("right_palm", "object")
+
+
+def test_d4_duty_ignores_load_splitting_and_geometric_near_misses():
+    names = ("object", "left_middle")
+    layout = SimpleNamespace(object_geom_ids={0}, hand_side=[-1, 0], hand_region=[-1, 2],
+                             model=SimpleNamespace(geom=lambda index: SimpleNamespace(name=names[index])))
+    samples = [[(0, (0, 1), -.001, .06),
+                (1, (1, 0), -.001, .035), (1, (0, 1), -.0008, .025),
+                (2, (0, 1), .0001, 0.), (2, (0, 1), .0002, -.08), (2, (0, 1), .0006, .1)]]
+    samples.extend([] for _ in range(SUBSTEPS - 1))
+    loads, peaks, _, _ = _scalar_contact_summary(samples, layout, worlds=3)
+    assert np.allclose(loads[0, :, 0, 2], [.06, .06, 0.], rtol=0., atol=1e-12)
+    assert peaks[0, :, 0, 2].tolist() == [.06, .035, 0.]
+    assert (loads[:, :, 0, 2] > .05).mean(axis=0).tolist() == [.1, .1, 0.]
 
 
 def _make_algorithm(num_worlds, horizon):

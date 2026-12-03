@@ -9,6 +9,8 @@ from torch import Tensor
 CONTROL_DT = 0.02
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
+CONTACT_MAX_DISTANCE_M = 0.0005
+CONTACT_MIN_REGION_LOAD_N = 0.05
 
 
 @dataclass(frozen=True)
@@ -427,9 +429,9 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
 
 def aggregate_contact_substeps(
     region_ids: Tensor, distance: Tensor, normal_force: Tensor, *,
-    max_distance_m: float = 0.001, min_normal_force_n: float = 0.05,
+    max_distance_m: float = CONTACT_MAX_DISTANCE_M, min_normal_force_n: float = CONTACT_MIN_REGION_LOAD_N,
 ) -> tuple[Tensor, Tensor]:
-    """Aggregate true object contacts `(world, substep, pair)` by hand-region ID 0–11."""
+    """One active vote per region from its total load, plus the separate point-force peak."""
     if region_ids.ndim != 3 or distance.shape != region_ids.shape or normal_force.shape != region_ids.shape:
         raise ValueError("Contact inputs must have matching (world, substep, pair) axes")
     ids = region_ids.clamp(0, 11).to(torch.int64)
@@ -438,7 +440,8 @@ def aggregate_contact_substeps(
     force = torch.where(valid, normal_force.clamp_min(0.0), 0.0)
     by_region = normal_force.new_zeros((*normal_force.shape[:2], 12))
     by_region.scatter_reduce_(-1, ids, force, reduce="amax")
-    fraction = (by_region > min_normal_force_n).to(normal_force.dtype).mean(dim=1).reshape(-1, 2, 6)
+    load = torch.zeros_like(by_region).scatter_add_(-1, ids, force)
+    fraction = (load > min_normal_force_n).to(normal_force.dtype).mean(dim=1).reshape(-1, 2, 6)
     return fraction, by_region.amax(dim=1).reshape(-1, 2, 6)
 
 
@@ -471,6 +474,12 @@ def _contact_score(value: Tensor, goal: TrackingGoal, config: RewardConfig) -> T
 def _finite_state(state: TrackingState) -> Tensor:
     fields = (state.finger_q, state.finger_qd, state.wrist_pose, state.wrist_twist, state.object_pose,
               state.object_twist, state.hand_points, state.surface_distance)
+    return torch.isfinite(_vectors(*fields)).all(dim=-1)
+
+
+def _finite_contacts(contacts: ContactSummary) -> Tensor:
+    fields = (contacts.fraction, contacts.peak_normal_force, contacts.object_penetration[:, None],
+              contacts.self_penetration[:, None], contacts.cross_penetration[:, None])
     return torch.isfinite(_vectors(*fields)).all(dim=-1)
 
 
@@ -511,7 +520,8 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, d
     }
     regularization = sum(regularizers.values())
     total = .45 * object_score + .25 * hand_score + .15 * acquire + .15 * maintain - regularization
-    finite = _finite_state(state) & torch.isfinite(total) & torch.isfinite(decoded.raw_action).all(dim=-1)
+    finite = (_finite_state(state) & _finite_contacts(contacts)
+              & torch.isfinite(total) & torch.isfinite(decoded.raw_action).all(dim=-1))
     finite &= ~(contacts.solver_failure | contacts.overflow | decoded.command_infeasible)
 
     def safe(value):
@@ -548,7 +558,7 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
     p, r, _, _ = object_errors(state, goal)
     p_run = torch.where(p > config.position_m, progress.position_failure_steps + 1, 0)
     r_run = torch.where(r > config.rotation_rad, progress.rotation_failure_steps + 1, 0)
-    numerical = ~_finite_state(state) | contacts.solver_failure | contacts.overflow
+    numerical = ~(_finite_state(state) & _finite_contacts(contacts)) | contacts.solver_failure | contacts.overflow
     if raw_action is not None:
         numerical |= ~torch.isfinite(raw_action).all(dim=-1)
     collision = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
