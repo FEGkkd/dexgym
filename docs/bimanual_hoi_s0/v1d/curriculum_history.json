@@ -1,0 +1,124 @@
+{
+  "status": "PARTIAL",
+  "qualification": "LOCAL_TRACKING_LEARNED",
+  "policy_contract": "v1d_pose_tracking_757",
+  "source_commit": "4ce6699c236ebfce57a1002b7c950f8f5c658e42",
+  "reference_sha256": "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33",
+  "scene_sha256": "a80c4a4d1bd92133a0c665c60124476bad9f14d5d184e63c9ff933cbf52bdece",
+  "normal_gravity_g": 1.0,
+  "formal_updates": 300,
+  "formal_transitions": 2457600,
+  "gpu_hours": 0.36782527253807834,
+  "runs": {
+    "seed49_p1": {
+      "config": "evidence/pose_tracking_p1/d6_pose_seed49_p1_a/config.json",
+      "metrics": "evidence/pose_tracking_p1/d6_pose_seed49_p1_a/training_metrics.jsonl",
+      "summary": "evidence/pose_tracking_p1/d6_pose_seed49_p1_a/training_summary.json",
+      "gpu_hours": 0.14803159691196116,
+      "config_sha256": "0fb7cdb63f83591e8758def7b86fbaee8aa2380cdf871db8dbcff44655c532ae"
+    },
+    "seed49_p2": {
+      "config": "evidence/pose_tracking_p2/d6_pose_seed49_p2_a/config.json",
+      "metrics": "evidence/pose_tracking_p2/d6_pose_seed49_p2_a/training_metrics.jsonl",
+      "summary": "evidence/pose_tracking_p2/d6_pose_seed49_p2_a/training_summary.json",
+      "gpu_hours": 0.11749824064916337,
+      "config_sha256": "2e74b27bcb0b66f34f61ced407718d8311b45f4a039727d2eeabf99306210ca8"
+    },
+    "seed113_p1_first_segment": {
+      "config": "evidence/pose_tracking_seed113/d6_pose_seed113_p1_a/config.json",
+      "metrics": "evidence/pose_tracking_seed113/d6_pose_seed113_p1_a/training_metrics.jsonl",
+      "summary": "evidence/pose_tracking_seed113/d6_pose_seed113_p1_a/training_summary.json",
+      "gpu_hours": 0.06537282288999348,
+      "config_sha256": "8a09ba34f0ba8cd3b56fa5e398bc8d7bad1e691b5495f51044dd2212f1139a07"
+    },
+    "seed113_p1_second_segment": {
+      "config": "evidence/pose_tracking_seed113/d6_pose_seed113_p1_b/config.json",
+      "metrics": "evidence/pose_tracking_seed113/d6_pose_seed113_p1_b/training_metrics.jsonl",
+      "summary": "evidence/pose_tracking_seed113/d6_pose_seed113_p1_b/training_summary.json",
+      "gpu_hours": 0.03692261208696032,
+      "config_sha256": "424ce6fd5936995e4709e6498bde5510d07300d96678e457549f4f93794c1d91"
+    }
+  },
+  "curriculum": [
+    {
+      "seed": 49,
+      "stage": "P1",
+      "horizon": 50,
+      "status": "PROMOTED",
+      "checkpoint_update": 100,
+      "evaluated_windows": 6,
+      "completed_by_policy": 5,
+      "completed_by_zero": 5,
+      "successful_by_policy": 2,
+      "successful_by_zero": 1,
+      "mean_matched_position_rmse_improvement_mm": 8.84879257381133,
+      "mean_matched_rotation_rmse_improvement_deg": 4.661507340494599
+    },
+    {
+      "seed": 49,
+      "stage": "P2",
+      "horizon": 150,
+      "status": "PROMOTION_GATE_FAILED",
+      "checkpoint_update": 200,
+      "evaluated_windows": 6,
+      "completed_by_policy": 0,
+      "completed_by_zero": 0,
+      "successful_by_policy": 0,
+      "successful_by_zero": 0,
+      "mean_matched_position_rmse_improvement_mm": 12.86504152809428,
+      "mean_matched_rotation_rmse_improvement_deg": 1.4222650172045352
+    },
+    {
+      "seed": 49,
+      "stage": "P3_window_evaluation",
+      "horizon": 400,
+      "status": "EVALUATED",
+      "checkpoint_update": 200,
+      "evaluated_windows": 6,
+      "completed_by_policy": 0,
+      "completed_by_zero": 0,
+      "successful_by_policy": 0,
+      "successful_by_zero": 0,
+      "mean_matched_position_rmse_improvement_mm": 8.35488136819292,
+      "mean_matched_rotation_rmse_improvement_deg": 3.7235104949089397
+    },
+    {
+      "seed": 113,
+      "stage": "P1_replication",
+      "horizon": 50,
+      "status": "EVALUATED",
+      "checkpoint_update": 100,
+      "evaluated_windows": 6,
+      "completed_by_policy": 5,
+      "completed_by_zero": 5,
+      "successful_by_policy": 3,
+      "successful_by_zero": 1,
+      "mean_matched_position_rmse_improvement_mm": 9.904252553705918,
+      "mean_matched_rotation_rmse_improvement_deg": 3.9747951804932797
+    }
+  ],
+  "best_checkpoint": {
+    "sha256": "71547546682214e82e5adc5a686be194a0138d6e6de455a4cae1b08114fa28be",
+    "location": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d6_pose_seed49_p2_a/latest.pt",
+    "selection": "Highest valid frame-zero coverage among evaluated checkpoints at 1.00g"
+  },
+  "latest_by_seed": {
+    "49": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d6_pose_seed49_p2_a/latest.pt",
+    "113": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d6_pose_seed113_p1_b/latest.pt"
+  },
+  "full_qualification": {
+    "status": "FAIL",
+    "planned": 1232,
+    "native": 137,
+    "cuda_warp": 130,
+    "independent_first_failure": 137,
+    "independently_observed_solver_substeps": 12320,
+    "independent_task_result": "FAIL"
+  },
+  "gpu": "NVIDIA GeForce RTX 5090",
+  "physical_trace_sha256": {
+    "official_e2": "7e269ea00f673762e79dd7341cc21dda832a1f377f3963fc597d1b011a7170ed",
+    "independent_policy": "c1d8c227983a645b525191f22a5ed98caba40ac01a7adbf323f308ea6397f2c7",
+    "independent_zero": "d6294fde3a833e491edd76fe8dd54afb11efe05ea189aee90c1c1c21f9cc3987"
+  }
+}

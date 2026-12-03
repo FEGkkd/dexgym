@@ -1,0 +1,254 @@
+{
+  "reviewer": "Agent F",
+  "scope": "P2 receipt consistency and independent trace metric recomputation; no new policy execution",
+  "checkpoint_sha256": "71547546682214e82e5adc5a686be194a0138d6e6de455a4cae1b08114fa28be",
+  "training": [
+    {
+      "run": "pose_tracking_p1",
+      "rows": 100,
+      "update_start": 1,
+      "update_end": 100,
+      "transitions": 819200,
+      "gpu_hours": 0.14803159691196116,
+      "horizon": 50
+    },
+    {
+      "run": "pose_tracking_p2",
+      "rows": 100,
+      "update_start": 101,
+      "update_end": 200,
+      "transitions": 1638400,
+      "gpu_hours": 0.11749824064916337,
+      "horizon": 150
+    }
+  ],
+  "windows": [
+    {
+      "run": "d6_pose_seed49_p1_a_at150",
+      "horizon": 150,
+      "requested": 6,
+      "evaluated": 6,
+      "skipped": 0,
+      "completed": 0,
+      "tracking_pass": 0,
+      "promotion": false,
+      "matched_position_rmse_improvement_mm": 9.365913468132343,
+      "matched_rotation_rmse_improvement_deg": -2.232185849183095
+    },
+    {
+      "run": "d6_pose_seed49_p2_a_at400",
+      "horizon": 400,
+      "requested": 6,
+      "evaluated": 6,
+      "skipped": 0,
+      "completed": 0,
+      "tracking_pass": 0,
+      "promotion": false,
+      "matched_position_rmse_improvement_mm": 8.35488136819292,
+      "matched_rotation_rmse_improvement_deg": 3.7235104949089397
+    },
+    {
+      "run": "d6_pose_seed49_p2_a_eval",
+      "horizon": 150,
+      "requested": 6,
+      "evaluated": 6,
+      "skipped": 0,
+      "completed": 0,
+      "tracking_pass": 0,
+      "promotion": false,
+      "matched_position_rmse_improvement_mm": 12.86504152809428,
+      "matched_rotation_rmse_improvement_deg": 1.4222650172045352
+    }
+  ],
+  "trace_checks": {
+    "official_policy": {
+      "trace_sha256": "7e269ea00f673762e79dd7341cc21dda832a1f377f3963fc597d1b011a7170ed",
+      "intervals": 137,
+      "denominator": 1232,
+      "fraction": 0.1112012987012987,
+      "duration_s": 2.73999999999992,
+      "metrics": {
+        "position_rmse_mm": 12.222261538430942,
+        "position_p95_mm": 28.371870698869202,
+        "position_max_mm": 32.412874069452,
+        "rotation_rmse_deg": 67.60044182414077,
+        "rotation_p95_deg": 97.44669578104933,
+        "rotation_max_deg": 99.16162078715291
+      },
+      "max_metric_disagreement": 1.4210854715202004e-14
+    },
+    "independent_policy": {
+      "trace_sha256": "c1d8c227983a645b525191f22a5ed98caba40ac01a7adbf323f308ea6397f2c7",
+      "intervals": 1232,
+      "full_metrics": {
+        "position_rmse_mm": 919764.4995630649,
+        "position_p95_mm": 1963544.748517358,
+        "position_max_mm": 2212584.488568749,
+        "rotation_rmse_deg": 125.03594528704444,
+        "rotation_p95_deg": 173.93953514544066,
+        "rotation_max_deg": 179.98928461738936
+      },
+      "first_drop": 178,
+      "first_task_failure": 137,
+      "max_metric_disagreement": 0.0,
+      "reported_audited_solves": 12320,
+      "maximum_clock_error_s": 2.7782220968219917e-12,
+      "official_prefix_max_object_pose_difference": 0.0
+    },
+    "independent_zero": {
+      "trace_sha256": "d6294fde3a833e491edd76fe8dd54afb11efe05ea189aee90c1c1c21f9cc3987",
+      "intervals": 1232,
+      "full_metrics": {
+        "position_rmse_mm": 1292355.5543054088,
+        "position_p95_mm": 2618352.6074897395,
+        "position_max_mm": 2904782.991411696,
+        "rotation_rmse_deg": 132.58502021903294,
+        "rotation_p95_deg": 175.54005928993385,
+        "rotation_max_deg": 179.96222066019465
+      },
+      "first_drop": 23,
+      "first_task_failure": 23,
+      "max_metric_disagreement": 0.0,
+      "reported_audited_solves": 12320,
+      "maximum_clock_error_s": 2.7782220968219917e-12
+    },
+    "matched_prefix": {
+      "matched_intervals": 23,
+      "position_rmse_improvement_mm": 66.49823351989274,
+      "rotation_rmse_improvement_deg": 35.96986465024639
+    }
+  },
+  "source_mismatches": [],
+  "issues": [],
+  "missing_trace_files": [],
+  "ablation_intervals": {
+    "e2_policy": 137,
+    "e2_no_wrist": 40,
+    "e2_no_fingers": 56
+  },
+  "perturbation_intervals": {
+    "e3_translation_zero": 22,
+    "e3_translation_policy": 138,
+    "e3_rotation_zero": 26,
+    "e3_rotation_policy": 134
+  },
+  "matched_comparisons": {
+    "e2_policy": {
+      "control_intervals_delta": 114,
+      "unexpected_drop_delta": -1,
+      "matched_observed_intervals": 23,
+      "matched_position_rmse_improvement_mm": 66.49823351989274,
+      "matched_rotation_rmse_improvement_deg": 35.96986465024639
+    },
+    "e3_translation_policy": {
+      "control_intervals_delta": 116,
+      "unexpected_drop_delta": -1,
+      "matched_observed_intervals": 22,
+      "matched_position_rmse_improvement_mm": 74.32004155775452,
+      "matched_rotation_rmse_improvement_deg": 34.73511816513664,
+      "initial_action_rms_change_same_goal": 0.00167834700550884
+    },
+    "e3_rotation_policy": {
+      "control_intervals_delta": 108,
+      "unexpected_drop_delta": -1,
+      "matched_observed_intervals": 26,
+      "matched_position_rmse_improvement_mm": 60.58404380873489,
+      "matched_rotation_rmse_improvement_deg": 31.500478806523397,
+      "initial_action_rms_change_same_goal": 0.0008078708196990192
+    }
+  },
+  "video": {
+    "modes": [
+      {
+        "file": "e0_kinematic.mp4",
+        "size_bytes": 1283538,
+        "sha256": "574ae8f7c9dfc9b30ae16c284b3dce90c6222d56edaafeab92e234ee0863d268",
+        "mode": "e0_kinematic",
+        "frame_count": 1232,
+        "fps": 50,
+        "video_duration_s": 24.64,
+        "first_reference_frame": 1,
+        "last_reference_frame": 1232,
+        "observed_intervals": 1232,
+        "scheduled_intervals": 1232
+      },
+      {
+        "file": "e1_zero.mp4",
+        "size_bytes": 226646,
+        "sha256": "f59287601cf3b15693182a9bff942de4c28f0aa52821bac69b32e39c81414658",
+        "mode": "e1_zero",
+        "frame_count": 1232,
+        "fps": 50,
+        "video_duration_s": 24.64,
+        "first_reference_frame": 1,
+        "last_reference_frame": 1232,
+        "observed_intervals": 23,
+        "scheduled_intervals": 1232
+      },
+      {
+        "file": "e2_policy.mp4",
+        "size_bytes": 336180,
+        "sha256": "3f00a21a166de2237bb147d817033d437e42b2f207795093b620a506b5754e2e",
+        "mode": "e2_policy",
+        "frame_count": 1232,
+        "fps": 50,
+        "video_duration_s": 24.64,
+        "first_reference_frame": 1,
+        "last_reference_frame": 1232,
+        "observed_intervals": 137,
+        "scheduled_intervals": 1232
+      },
+      {
+        "file": "reference_zero_ppo_sync.mp4",
+        "size_bytes": 1577539,
+        "sha256": "9fd362b4288d6c52b9ed85239829ca6b2cd7b7ed45170acba934f10034f19bae",
+        "mode": "synchronized_main_comparison",
+        "fps": 50,
+        "frame_count": 1232,
+        "video_duration_s": 24.64
+      },
+      {
+        "file": "e3_translation_recovery.mp4",
+        "size_bytes": 494416,
+        "sha256": "3879797e374467b585a799104da089edd36b484c38c3cb9884b6792f0f44efa7",
+        "mode": "paired_perturbation",
+        "perturbation": "translation",
+        "fps": 50,
+        "frame_count": 1232,
+        "video_duration_s": 24.64
+      },
+      {
+        "file": "e3_rotation_recovery.mp4",
+        "size_bytes": 494304,
+        "sha256": "f31f60363f17a36b289b1ed02885dc7d79f0898ca9cb19d0f83f71944c628d3e",
+        "mode": "paired_perturbation",
+        "perturbation": "rotation",
+        "fps": 50,
+        "frame_count": 1232,
+        "video_duration_s": 24.64
+      },
+      {
+        "file": "failure_diagnostic.mp4",
+        "size_bytes": 79041,
+        "sha256": "846683d9f3fe755ceb5fd9aaf5db6c6f2dc9a8eceb85d4ac3037d48f79f710fc",
+        "mode": "failure_diagnostic",
+        "frame_count": 101,
+        "fps": 50,
+        "video_duration_s": 2.02,
+        "first_reference_frame": 87,
+        "last_reference_frame": 187,
+        "observed_intervals": 137,
+        "scheduled_intervals": 1232
+      }
+    ],
+    "local_sync_sha256": "9fd362b4288d6c52b9ed85239829ca6b2cd7b7ed45170acba934f10034f19bae",
+    "actual_mp4_duration_s": 24.64,
+    "actual_track_sample_counts": [
+      1232
+    ]
+  },
+  "evidence_consistency": "PASS",
+  "overall_verdict": "PARTIAL \u2014 local learned improvement; not full-motion qualification",
+  "d6_verdict": "TRAINING_EXECUTED / POLICY_NOT_QUALIFIED",
+  "d7_verdict": "FAIL \u2014 POLICY_NOT_QUALIFIED"
+}
