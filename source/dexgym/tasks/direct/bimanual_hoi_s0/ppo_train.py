@@ -157,6 +157,8 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
         for update in range(origin + 1, origin + updates + 1):
             step_started = time.perf_counter()
             sums = {}
+            wrist_residuals = []
+            penetration_max = torch.zeros(3, device=env.device)
             grad.clear()
             with torch.inference_mode():
                 for tick in range(config.rollout):
@@ -181,8 +183,14 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                     issued = step.action.issued.wrist_pose
                     wrist_displacement = torch.linalg.vector_norm(issued[..., :3] - step.goal.wrist_pose[..., :3], dim=-1)
                     wrist_rotation = torch.linalg.vector_norm(orientation_error(issued[..., 3:], step.goal.wrist_pose[..., 3:]), dim=-1)
-                    hand_error = (step.state.finger_q - step.goal.finger_q).abs().mean(-1)
+                    wrist_residuals.append(torch.stack((wrist_displacement, wrist_rotation), dim=-1))
+                    hand_error = (step.state.finger_q - step.goal.finger_q).abs().reshape(env.num_envs, 2, 20).mean(-1)
                     wrist_error = torch.linalg.vector_norm(step.state.wrist_pose[..., :3] - step.goal.wrist_pose[..., :3], dim=-1)
+                    wrist_angle_error = torch.linalg.vector_norm(orientation_error(
+                        step.state.wrist_pose[..., 3:], step.goal.wrist_pose[..., 3:]), dim=-1)
+                    penetration_max = torch.maximum(penetration_max, torch.stack((
+                        step.contacts.object_penetration.max(), step.contacts.self_penetration.max(),
+                        step.contacts.cross_penetration.max())))
                     metrics = dict(reward=step.reward.total, object_position_m=step.error[0], object_rotation_rad=step.error[1],
                                    object_linear_velocity_error=step.error[2], object_angular_velocity_error=step.error[3],
                                    physical_drop=step.dropped, numerical_failure=terminal.numerical_failure,
@@ -191,8 +199,11 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                                    done_length=torch.where(terminal.done, in_flight, 0.),
                                    reference_cursor=terminal.progress.cursor,
                                    overflow=step.contacts.overflow, object_penetration=step.contacts.object_penetration,
-                                   command_infeasible=step.action.command_infeasible, finger_tracking_error=hand_error,
+                                   command_infeasible=step.action.command_infeasible, finger_tracking_error=hand_error.mean(-1),
                                    wrist_tracking_error_m=wrist_error.mean(-1),
+                                   left_finger_error_rad=hand_error[:, 0], right_finger_error_rad=hand_error[:, 1],
+                                   left_wrist_error_m=wrist_error[:, 0], right_wrist_error_m=wrist_error[:, 1],
+                                   left_wrist_error_rad=wrist_angle_error[:, 0], right_wrist_error_rad=wrist_angle_error[:, 1],
                                    left_contact=step.contacts.fraction[:, 0].mean(-1), right_contact=step.contacts.fraction[:, 1].mean(-1),
                                    max_force=step.contacts.peak_normal_force.amax(dim=(-1, -2)),
                                    wrist_action_rms=step.action.bounded_action[:, 40:].square().mean(-1).sqrt(),
@@ -202,10 +213,13 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                                    object_tracking=step.reward.object_tracking, hand_tracking=step.reward.hand_tracking,
                                    contact_acquisition=step.reward.contact_acquisition, contact_maintenance=step.reward.contact_maintenance,
                                    regularization=step.reward.regularization)
+                    metrics.update({f"regularization_{name}": value for name, value in step.reward.regularizers.items()})
                     in_flight = torch.where(terminal.done, 0., in_flight)
                     for name, value in metrics.items():
                         sums[name] = sums.get(name, 0.) + value.float().mean()
                 algorithm.compute_returns(obs)
+                advantage_abs_max = storage.advantages.abs().max()
+                return_abs_max = storage.returns.abs().max()
             collect_seconds = time.perf_counter() - step_started
             gradient_started = time.perf_counter()
             losses = algorithm.update()
@@ -220,19 +234,33 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                 kl = (torch.log(new_std / observed_std) + (observed_std.square() + (observed_mean - new_mean).square())
                       / (2 * new_std.square()) - .5).sum(-1).mean()
                 clip_fraction = ((torch.exp(new_log_prob - observed_log_prob) - 1).abs() > config.clip_ratio).float().mean()
-                actor.update_normalization(obs)
-                critic.update_normalization(obs)
+                collected_obs = to_observation(storage.observations["policy"].flatten(0, 1))
+                actor.update_normalization(collected_obs)
+                critic.update_normalization(collected_obs)
             transitions += env.num_envs * config.rollout
             updates_done = update
             stats = {name: float(v / config.rollout) for name, v in sums.items()}
             stats["episode_length"] = stats["done_length"] / stats["done"] if stats["done"] else 0.
             stats.update({name: float(value) for name, value in losses.items()})
+            residual = torch.cat(wrist_residuals)
+            for name, values in (
+                ("rms", residual.square().mean(0).sqrt()),
+                ("p95", torch.quantile(residual, .95, dim=0)),
+                ("max", residual.amax(0)),
+            ):
+                for side, (translation, rotation) in zip(("left", "right"), values.tolist(), strict=True):
+                    stats[f"{side}_residual_translation_{name}_m"] = translation
+                    stats[f"{side}_residual_rotation_{name}_rad"] = rotation
+            for name, value in zip(("object", "self", "cross"), penetration_max.tolist(), strict=True):
+                stats[f"max_{name}_penetration_m"] = value
             stats.update(update=update, transitions=transitions, time_seconds=time.perf_counter() - started + prior_seconds,
                          collect_seconds=collect_seconds, ppo_update_seconds=gradient_seconds, gravity=env.config.gravity,
                          horizon=env.config.horizon, learning_rate=algorithm.learning_rate,
                          diagnostic_kl=float(kl), diagnostic_clip_fraction=float(clip_fraction),
+                         advantage_abs_max=float(advantage_abs_max), return_abs_max=float(return_abs_max),
                          gradient_norm_after_clip=float(torch.stack(grad).mean()), action_std=float(actor.distribution.std.mean()),
                          transitions_s=env.num_envs * config.rollout / (time.perf_counter() - step_started))
+            stats["physics_world_substeps_s"] = stats["transitions_s"] * 10
             if env.device.type == "cuda":
                 stats["gpu_allocated_bytes"] = torch.cuda.max_memory_allocated(env.device)
                 stats["gpu_reserved_bytes"] = torch.cuda.max_memory_reserved(env.device)

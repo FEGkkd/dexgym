@@ -193,6 +193,10 @@ def _compare_pair(cpu, gpu):
     c, g = cpu.state, gpu.state
     object_cpu, object_gpu = _np(c.object_pose), _np(g.object_pose)
     wrist_cpu, wrist_gpu = _np(c.wrist_pose), _np(g.wrist_pose)
+    # Duty is an integer count over ten substeps. Compare the counts before
+    # division so an exact 4/10 difference obeys its existing inclusive gate.
+    contact_steps = _max_delta(np.rint(_np(cpu.contacts.fraction) * SUBSTEPS),
+                               np.rint(_np(gpu.contacts.fraction) * SUBSTEPS))
     out = {
         "finger_q_rad": _max_delta(c.finger_q, g.finger_q),
         "finger_qd_rad_s": _max_delta(c.finger_qd, g.finger_qd),
@@ -206,7 +210,7 @@ def _compare_pair(cpu, gpu):
                                                                - _np(g.object_twist)[..., 3:], axis=-1)),
         "hand_points_m": _maximum(_xyz(_np(c.hand_points), _np(g.hand_points))),
         "signed_surface_distance_m": _max_delta(c.surface_distance, g.surface_distance),
-        "contact_fraction": _max_delta(cpu.contacts.fraction, gpu.contacts.fraction),
+        "contact_fraction": None if contact_steps is None else contact_steps / SUBSTEPS,
     }
     for name in ("object_penetration", "self_penetration", "cross_penetration"):
         out[name + "_m"] = _max_delta(getattr(cpu.contacts, name), getattr(gpu.contacts, name))

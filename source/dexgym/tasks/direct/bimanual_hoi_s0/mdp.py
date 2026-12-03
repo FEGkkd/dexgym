@@ -97,7 +97,7 @@ class RewardConfig:
     position_m: float = 0.03
     rotation_rad: float = pi / 9
     linear_velocity_m_s: float = 0.20
-    angular_velocity_rad_s: float = 2.0
+    angular_velocity_rad_s: float = 3.0
     finger_rad: float = 0.30
     keypoint_m: float = 0.025
     wrist_position_m: float = 0.045
