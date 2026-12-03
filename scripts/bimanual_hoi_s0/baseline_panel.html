@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DexGym · Baseline-3000 实时训练</title>
+<style>
+:root{color-scheme:light;--paper:#e9eff4;--sheet:#f9fcff;--ink:#14293b;--muted:#4e6478;--line:#c6d4df;--blue:#255f8e;--rose:#a34b67;--teal:#087269;--warn:#a45221}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei UI",sans-serif}
+main{width:min(1400px,calc(100% - 56px));margin:24px auto 50px}h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,4vw,43px);line-height:1.1;letter-spacing:-.045em;color:#f4f9ff}
+h2{font-size:18px;line-height:1.25}h3{font-size:14px}small,.muted{color:var(--muted)}
+header{background:#203b54;border-top:5px solid #4d8db5;color:#e5f0f8;padding:24px 29px 21px;display:flex;justify-content:space-between;align-items:center;gap:20px}
+header p{color:#c6d8e6;margin-top:8px}header strong{font-weight:600}
+.connection{text-align:right;min-width:130px;font-variant-numeric:tabular-nums}.lamp{display:inline-block;width:9px;height:9px;border-radius:100%;margin-right:7px;background:#81d1bb}
+.connection.off .lamp{background:#ffb593}.connection small{display:block;color:#c9d9e6;margin-top:4px}
+.run{background:var(--sheet);padding:23px 29px 17px;border:1px solid var(--line);border-top:0}
+.now{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:15px}
+.numeric{font-variant-numeric:tabular-nums}.big{font-size:clamp(39px,7vw,76px);line-height:.94;letter-spacing:-.058em;font-weight:680}
+.total{font-size:20px;color:var(--muted);white-space:nowrap}.phase{display:block;color:var(--blue);margin-top:9px;font-weight:650}
+.right{text-align:right}.right strong{font-size:21px}.right label{display:block;color:var(--muted)}
+.progress{position:relative;background:#dce7ef;height:9px;overflow:hidden}.fill{height:100%;width:0;background:#2e79a3}
+.marker{position:absolute;top:0;bottom:0;width:1px;background:#334e64;opacity:.35}
+.config{display:grid;grid-template-columns:repeat(4,1fr);margin-top:17px;border-top:1px solid var(--line)}
+.config>div{padding:11px 14px 1px 0}.config span{color:var(--muted);display:block;font-size:12px}.config b{font-variant-numeric:tabular-nums}
+.alert{margin-top:10px;color:#7e3919;white-space:pre-wrap;overflow-wrap:anywhere}.alert:empty{display:none}
+.body{display:grid;grid-template-columns:minmax(0,1fr) minmax(295px,34%);gap:17px;margin-top:18px;align-items:start}
+.sheet{background:var(--sheet);border:1px solid var(--line);margin-bottom:15px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)}
+.charts{display:grid;grid-template-columns:1fr 1fr}
+.chart{padding:12px 14px 10px;border-bottom:1px solid #d7e1e9;min-width:0}.chart:nth-child(odd){border-right:1px solid #d7e1e9}
+.chart-title{display:flex;justify-content:space-between;align-items:baseline;gap:7px}.legend{display:flex;gap:10px;line-height:1.2;min-height:24px;flex-wrap:wrap}
+.legend span{font-size:11px;color:var(--muted)}.legend i{display:inline-block;width:9px;height:3px;margin-right:4px;vertical-align:middle}
+canvas{width:100%;height:104px;display:block}
+.range{display:flex;gap:5px}.range button,.plain{border:1px solid var(--line);background:#f1f6fa;padding:4px 8px;color:var(--ink);font:inherit;cursor:pointer}
+.range button[aria-pressed=true]{color:#fff;background:#285b80;border-color:#285b80}
+button:focus-visible,a:focus-visible{outline:2px solid #b04b6b;outline-offset:2px}
+dl{display:grid;grid-template-columns:1fr auto;margin:4px 15px 13px;gap:0 12px}.stats dt,.stats dd{padding:6px 0;margin:0;border-bottom:1px solid #e3ebf1}
+.stats dt{color:var(--muted);font-size:12px}.stats dd{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.stats dt:last-of-type,.stats dd:last-of-type{border-bottom:0}
+table{width:100%;border-collapse:collapse;font-size:12px;text-align:left;line-height:1.35}th,td{border-bottom:1px solid #dce6ee;padding:9px 6px;font-variant-numeric:tabular-nums}th:first-child,td:first-child{padding-left:14px}th:last-child,td:last-child{padding-right:14px}th{font-weight:550;color:var(--muted)}tbody tr:last-child td{border-bottom:0}
+tr.current{background:#ecf5f9}a{color:#155884;text-underline-offset:3px}.artifacts{display:flex;gap:8px 13px;flex-wrap:wrap;padding:13px 15px}.artifacts a[aria-disabled=true]{color:#698095;text-decoration:none;pointer-events:none}
+.note{padding:0 15px 12px;color:var(--muted);font-size:12px}.latest{font-weight:600;color:var(--teal)}
+dialog{border:1px solid #668299;max-width:min(1200px,95vw);width:100%;padding:13px;background:var(--sheet);color:var(--ink)}
+dialog::backdrop{background:#14293caa}dialog video{width:100%;display:block;max-height:75vh;background:#172c3d;margin-top:8px}
+@media(max-width:920px){.body{grid-template-columns:1fr 310px}.charts{grid-template-columns:1fr}.chart:nth-child(odd){border-right:0}}
+@media(max-width:690px){main{width:calc(100% - 22px);margin-top:10px}header,.run{padding-inline:15px}.body{grid-template-columns:1fr}.charts{grid-template-columns:1fr 1fr}.config{grid-template-columns:1fr 1fr}.right strong{font-size:17px}.connection{min-width:auto}}
+@media(max-width:435px){.charts{grid-template-columns:1fr}.now{align-items:start}.total{font-size:15px}.right label{font-size:12px}}
+</style>
+<main>
+ <header><div><h1>DexGym Baseline-3000</h1><p>双手遥控器跟踪 <strong>· Seed 49</strong></p></div>
+  <div class="connection off" id="connection"><span class="lamp"></span><span id="link" role="status">正在连接</span><small id="sync">本机面板</small></div></header>
+ <section class="run" aria-label="正式训练进度">
+  <div class="now"><div><span class="big numeric" id="update">0</span> <span class="total">/ 3,000 轮</span><span class="phase" id="phase">等待预检</span></div>
+   <div class="right"><strong class="numeric" id="transitions">0</strong><label>/ 196,608,000 transitions</label><label id="eta">剩余时间等待实测</label></div></div>
+  <div class="progress" aria-hidden="true" id="progress"><div class="fill" id="fill"></div></div>
+  <div class="config"><div><span>并行环境 / Rollout</span><b>1,024 / 64</b></div><div><span>当前课程</span><b id="horizon">1.00 秒</b></div>
+   <div><span>训练吞吐量</span><b id="speed">—</b></div><div><span>GPU 显存占用</span><b id="vram">—</b></div></div>
+  <p id="alert" class="alert"></p>
+ </section>
+ <div class="body">
+  <div>
+   <section class="sheet"><div class="sheet-head"><h2>训练曲线</h2><div class="range"><button id="recent" aria-pressed="true">最近 180 轮</button><button id="all" aria-pressed="false">全程</button></div></div>
+    <div class="charts" id="charts"></div></section>
+   <section class="sheet"><div class="sheet-head"><h2>物理评估</h2><span class="muted">第 0 帧 · 1.00g</span></div>
+    <table><thead><tr><th>轮次</th><th>物理步数</th><th>合格前缀</th><th>位置 / 姿态 RMSE</th><th>回放</th></tr></thead><tbody id="evaluations"></tbody></table>
+    <p class="note">合格前缀从首个控制步计，位置与姿态误差分别不超过 30 mm、30°。</p></section>
+  </div>
+  <aside>
+   <section class="sheet"><div class="sheet-head"><h2>当前指标</h2><span id="latestSample" class="muted">等待训练采样</span></div><dl class="stats" id="stats"></dl></section>
+   <section class="sheet"><div class="sheet-head"><h2>Checkpoint</h2><span class="muted">每 500 轮保存</span></div><dl class="stats" id="checkpoints"></dl></section>
+   <section class="sheet"><div class="sheet-head"><h2>日志下载</h2></div>
+   <div class="artifacts"><a href="/log/metrics" data-log="metrics">训练 JSONL</a><a href="/log/gpu" data-log="gpu">GPU CSV</a><a href="/log/evaluations" data-log="evaluations">评估 JSON</a><a href="/log/preflight" data-log="preflight">预检证据</a><a href="/log/runner" data-log="runner">运行日志</a></div></section>
+  </aside>
+ </div>
+</main>
+<dialog id="dialog"><button class="plain" id="close">关闭回放</button><video controls preload="metadata" id="video"></video></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=new Intl.NumberFormat('zh-CN');
+const clock=new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Shanghai'});
+const n=(v,p=2)=>Number.isFinite(v)?v.toFixed(p):'—';
+const pct=v=>Number.isFinite(v)?n(100*v,2)+'%':'—';
+const deg=180/Math.PI, m=1000, blue='#255f8e', rose='#a34b67', teal='#087269';
+const charts=[
+ ['物体位置误差','mm',[['object_position_m','位置',m,blue]]],
+ ['物体姿态误差','°',[['object_rotation_rad','姿态',deg,rose]]],
+ ['跟踪奖励贡献','分',[['object_reward_contribution','物体',1,blue],['hand_reward_contribution','双手',1,rose]]],
+ ['平均回合长度','控制步',[['episode_length','结束回合',1,teal]]],
+ ['实际学习率','',[['learning_rate','Adam',1,blue]]],
+ ['PPO 分布 KL','',[['diagnostic_kl','动作采样估计',1,rose]]],
+ ['掉落与不可行率','%',[['episode_drop_fraction','掉落 / 已结束回合',100,rose],['command_infeasible','不可行 / 控制步',100,blue]]],
+ ['穿透峰值','mm',[['max_object_penetration_m','手物',m,teal]]]
+];
+const chartNodes=charts.map(([title,unit,series])=>{
+ const box=document.createElement('div');box.className='chart';
+ const heading=document.createElement('div');heading.className='chart-title';const label=document.createElement('h3');label.textContent=title;
+ const units=document.createElement('small');units.textContent=unit;heading.append(label,units);
+ const canvas=document.createElement('canvas');canvas.setAttribute('aria-label',title);
+ const legend=document.createElement('div');legend.className='legend';
+ series.forEach(([,name,,color])=>{const span=document.createElement('span'),line=document.createElement('i');line.style.background=color;span.append(line,name);legend.append(span);});
+ box.append(heading,canvas,legend);$('charts').append(box);return {canvas,series,unit};
+});
+const marks=[0,100,300,500,1000,1500,2000,2500,3000];
+marks.slice(1,-1).forEach(i=>{const e=document.createElement('div');e.className='marker';e.style.left=100*i/3000+'%';$('progress').append(e);});
+const labels={preflight:'1,024 环境预检',ready:'预检通过',training:'PPO 训练中',evaluating:'真实物理评估',complete:'训练和评估完成',error:'训练已停止'};
+let data,mode='recent';
+function statsList(element,items){
+ const nodes=[];for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;nodes.push(dt,dd);}
+ element.replaceChildren(...nodes);
+}
+function renderChart({canvas,series},rows){
+ const width=canvas.clientWidth,height=canvas.clientHeight,scale=window.devicePixelRatio||1;
+ canvas.width=width*scale;canvas.height=height*scale;
+ const c=canvas.getContext('2d');c.scale(scale,scale);c.font='11px Segoe UI, sans-serif';
+ const points=series.flatMap(([key,,factor])=>rows.filter(r=>Number.isFinite(r[key])).map(r=>r[key]*factor));
+ if(!points.length){c.fillStyle='#536a7f';c.fillText('等待正式训练数据',9,52);return;}
+ const xmin=rows[0].update,xmax=rows.at(-1).update;
+ const lo=0,hi=Math.max(...points)*1.12||1;
+ const matrix=[48,12,width-56,height-34];
+ const X=k=>matrix[0]+(k-xmin)/Math.max(1,xmax-xmin)*matrix[2];
+ const Y=v=>matrix[1]+(hi-v)/(hi-lo)*matrix[3];
+ for(let i=0;i<3;i++){const v=hi*i/2,y=Y(v);c.strokeStyle='#d8e4ed';c.beginPath();c.moveTo(48,y);c.lineTo(width-8,y);c.stroke();
+  c.fillStyle='#50667b';c.fillText(v>0&&v<.001?v.toExponential(1):n(v,v>=10?0:2),3,y+4);}
+ c.fillStyle='#50667b';c.fillText(String(xmin),49,height-5);
+ if(xmax!==xmin){c.textAlign='right';c.fillText(String(xmax),width-8,height-5);c.textAlign='left';}
+ for(const [key,,factor,color] of series){c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1.7;c.beginPath();
+  let started=false,prev=null;for(const row of rows){if(!Number.isFinite(row[key]))continue;const x=X(row.update),y=Y(row[key]*factor);
+   if(started)c.lineTo(x,y);else c.moveTo(x,y);started=true;prev=[x,y];}
+  c.stroke();if(prev){c.beginPath();c.arc(...prev,2.8,0,Math.PI*2);c.fill();}}
+}
+function draw(){(data?chartNodes:[]).forEach(chart=>renderChart(chart,data[mode]));}
+function openVideo(row){$('video').src=row.video;$('dialog').showModal();}
+$('close').onclick=()=>$('dialog').close();
+$('dialog').addEventListener('close',()=>{$('video').pause();$('video').removeAttribute('src');$('video').load();});
+for(const key of ['all','recent'])$(key).onclick=()=>{mode=key==='all'?'history':'recent';$('all').setAttribute('aria-pressed',key==='all');$('recent').setAttribute('aria-pressed',key==='recent');draw();};
+function table(d,current){
+ const items=new Map(d.evaluations.map(row=>[row.update,row]));
+ const trs=marks.map(i=>{const row=items.get(i),tr=document.createElement('tr');if(i===current&&d.status.phase==='evaluating')tr.className='current';
+  const values=[i===0?'0 · 历史对照':String(i),row?row.held_reference_intervals+' / 1,232':'—',row?row.quality_prefix_intervals+' 步':'—',
+   row?n(row.position_rmse_mm,1)+' mm / '+n(row.rotation_rmse_deg,1)+'°':'—'];
+  values.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.append(td);});const td=document.createElement('td');
+  if(row?.video){const b=document.createElement('button');b.className='plain';b.textContent='播放';b.onclick=()=>openVideo(row);td.append(b);}
+  else td.textContent=i===current&&d.status.phase==='evaluating'?'评估中':row?'已记录':'待评估';tr.append(td);return tr;
+ });
+ $('evaluations').replaceChildren(...trs);
+}
+function render(d){
+ data=d;const l=d.latest,s=d.status,g=d.gpu,p=d.preflight;
+ const update=l.update??s.update??0,transitions=l.transitions??0;
+ $('update').textContent=fmt.format(update);$('transitions').textContent=fmt.format(transitions);
+ $('fill').style.width=Math.min(100,update/30)+'%';$('phase').textContent=labels[s.phase]??s.phase;
+ $('horizon').textContent=n((s.phase==='evaluating'?s.horizon:l.horizon??s.horizon)*.02)+' 秒';
+ $('speed').textContent=d.speed?fmt.format(Math.round(d.speed))+' transitions/s':'—';
+ $('vram').textContent=g?n(g.used_mib/1024,1)+' / '+n(g.total_mib/1024,1)+' GiB':p.minimum_device_vram_free_mib?n(p.minimum_device_vram_free_mib/1024,1)+' GiB 预检余量':'—';
+ $('eta').textContent=d.speed&&update<3000?'预计还需 '+n((196608000-transitions)/d.speed/3600,1)+' 小时（训练用时）':update===3000?'训练预算已执行':'剩余时间等待实测';
+ $('alert').textContent=s.error??'';
+ $('connection').className='connection';$('link').textContent='同步在线';$('sync').textContent=clock.format(new Date())+' 北京时间';
+ const floor=d.recent.slice(-100).filter(row=>Number.isFinite(row.learning_rate));
+ const floorFraction=floor.length?floor.filter(row=>row.learning_rate<=1.00001e-5).length/floor.length:null;
+ $('latestSample').textContent=d.last_sample_epoch?'更新 '+clock.format(new Date(d.last_sample_epoch*1000)):'等待训练采样';
+ statsList($('stats'),[
+  ['物体位置 / 姿态',n(l.object_position_m*m,1)+' mm / '+n(l.object_rotation_rad*deg,1)+'°'],
+  ['物体线 / 角速度误差',n(l.object_linear_velocity_error,2)+' m/s / '+n(l.object_angular_velocity_error,2)+' rad/s'],
+  ['物体奖励占正奖励',pct(l.positive_object_reward_fraction)],
+  ['回合平均长度 / 掉落率',n(l.episode_length,1)+' 步 / '+pct(l.episode_drop_fraction)],
+  ['位置 / 旋转 / 穿透终止率',[l.failed_position,l.failed_rotation,l.failed_collision].map(v=>pct(l.done?v/l.done:undefined)).join(' / ')],
+  ['左右手指残差 RMS',n(l.left_finger_residual_rms_rad,3)+' / '+n(l.right_finger_residual_rms_rad,3)+' rad'],
+  ['左右腕平移残差 P95',n(l.left_residual_translation_p95_m*m,1)+' / '+n(l.right_residual_translation_p95_m*m,1)+' mm'],
+  ['左右腕旋转残差 P95',n(l.left_residual_rotation_p95_rad*deg,1)+' / '+n(l.right_residual_rotation_p95_rad*deg,1)+'°'],
+  ['动作饱和 / 命令不可行',pct(l.action_saturated)+' / '+pct(l.command_infeasible)],
+  ['学习率 / 近期触底',Number.isFinite(l.learning_rate)?l.learning_rate.toExponential(2)+' / '+pct(floorFraction):'—'],
+  ['KL / Clip Fraction',n(l.diagnostic_kl,4)+' / '+pct(l.diagnostic_clip_fraction)],
+  ['Entropy / Value Loss',n(l.entropy,3)+' / '+n(l.value??l.value_loss,4)],
+  ['接触力峰值 / 手物穿透',n(l.peak_contact_force_n,2)+' N / '+n(l.max_object_penetration_m*m,2)+' mm'],
+  ['接触 / 约束缓冲峰值',l.solver_peak_global_contacts!==undefined?fmt.format(l.solver_peak_global_contacts)+' / '+fmt.format(l.solver_peak_world_constraints):'—'],
+  ['缓冲溢出 / 数值异常',l.overflow!==undefined?fmt.format(l.solver_overflow_world_substeps??0)+' / '+pct(l.numerical_failure):'—'],
+ ]);
+ statsList($('checkpoints'),[['已保留轮次',d.saved.join('、')||'等待第 500 轮'],['最佳轮次',d.best.update??'等待正式评估'],['最佳有效物理步数',d.best.held_reference_intervals!==undefined?d.best.held_reference_intervals+' / 1,232':'—']]);
+ document.querySelectorAll('[data-log]').forEach(a=>a.setAttribute('aria-disabled',String(!d.downloads[a.dataset.log])));
+ table(d,update);draw();
+}
+let busy=false;
+async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4600)});if(!r.ok)throw new Error();render(await r.json());}
+ catch{$('connection').className='connection off';$('link').textContent='连接中断';$('sync').textContent='等待自动重连';}
+ finally{busy=false;}}
+window.addEventListener('resize',draw);poll();setInterval(poll,5000);
+</script>
+</html>
