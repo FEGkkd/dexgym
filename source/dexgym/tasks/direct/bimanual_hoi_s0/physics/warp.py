@@ -11,10 +11,11 @@ from .contract import Physics
 
 
 class WarpPhysics(Physics):
-    def __init__(self, model, num_envs=1, *, device="cuda:0"):
+    def __init__(self, model=None, num_envs=1, *, device="cuda:0", object_asset=None):
         if not str(device).startswith("cuda:") or not torch.cuda.is_available():
             raise RuntimeError("The Warp backend requires a CUDA device")
-        super().__init__(model, num_envs)
+        super().__init__(model, num_envs, object_asset=object_asset)
+        model = self.model
         self.device = device
         wp.init()
         self.stream = wp.Stream(device)

@@ -1,0 +1,822 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mujoco model="bimanual_hoi_s0_bihoi_compound">
+  <compiler angle="radian" autolimits="true" balanceinertia="false" meshdir="meshes" alignfree="false" inertiafromgeom="false" />
+  <option timestep="0.002" integrator="implicitfast" gravity="0 0 -9.81" cone="elliptic" impratio="10" jacobian="sparse" solver="Newton" iterations="50" tolerance="1e-10" />
+  <visual>
+    <headlight ambient="0.35 0.35 0.35" diffuse="0.7 0.7 0.7" specular="0.25 0.25 0.25" />
+    <rgba haze="0.15 0.18 0.22 1" />
+    <global azimuth="-90" elevation="-16" offwidth="1280" offheight="960" />
+  </visual>
+  <default>
+    <joint limited="true" />
+    <geom condim="4" friction="0.9 0.08 0.002" />
+    <default class="collision">
+      <geom group="3" rgba="0.2 0.45 0.8 0" contype="1" conaffinity="1" density="0" />
+    </default>
+  </default>
+  <asset>
+    <material name="r_matte_black" specular="0.2" shininess="0.1" rgba="0 0 0 1" />
+    <material name="r_metal_silver" specular="1" shininess="0.8" reflectance="0.2" rgba="0.64 0.66 0.69 1" />
+    <material name="r_sensor_pad" specular="0.3" shininess="0.3" rgba="0 0 0 1" />
+    <mesh name="r_mount" content_type="model/stl" file="r_mount.STL" />
+    <mesh name="r_wrist" content_type="model/stl" file="r_wrist.STL" />
+    <mesh name="r_thumb_proximal" content_type="model/stl" file="r_thumb_proximal.STL" />
+    <mesh name="r_thumb_proximal_abd" content_type="model/stl" file="r_thumb_proximal_abd.STL" />
+    <mesh name="r_thumb_middle" content_type="model/stl" file="r_thumb_middle.STL" />
+    <mesh name="r_thumb_distal" content_type="model/stl" file="r_thumb_distal.STL" />
+    <mesh name="r_thumb_tip_sensor_frame" content_type="model/stl" file="r_thumb_tip_sensor_frame.STL" />
+    <mesh name="r_index_finger_proximal" content_type="model/stl" file="r_index_finger_proximal.STL" />
+    <mesh name="r_index_finger_proximal_abd" content_type="model/stl" file="r_index_finger_proximal_abd.STL" />
+    <mesh name="r_index_finger_middle" content_type="model/stl" file="r_index_finger_middle.STL" />
+    <mesh name="r_index_finger_distal" content_type="model/stl" file="r_index_finger_distal.STL" />
+    <mesh name="r_index_finger_tip_sensor_frame" content_type="model/stl" file="r_index_finger_tip_sensor_frame.STL" />
+    <mesh name="r_middle_finger_proximal" content_type="model/stl" file="r_middle_finger_proximal.STL" />
+    <mesh name="r_middle_finger_proximal_abd" content_type="model/stl" file="r_middle_finger_proximal_abd.STL" />
+    <mesh name="r_middle_finger_middle" content_type="model/stl" file="r_middle_finger_middle.STL" />
+    <mesh name="r_middle_finger_distal" content_type="model/stl" file="r_middle_finger_distal.STL" />
+    <mesh name="r_middle_finger_tip_sensor_frame" content_type="model/stl" file="r_middle_finger_tip_sensor_frame.STL" />
+    <mesh name="r_ring_finger_proximal" content_type="model/stl" file="r_ring_finger_proximal.STL" />
+    <mesh name="r_ring_finger_proximal_abd" content_type="model/stl" file="r_ring_finger_proximal_abd.STL" />
+    <mesh name="r_ring_finger_middle" content_type="model/stl" file="r_ring_finger_middle.STL" />
+    <mesh name="r_ring_finger_distal" content_type="model/stl" file="r_ring_finger_distal.STL" />
+    <mesh name="r_ring_finger_tip_sensor_frame" content_type="model/stl" file="r_ring_finger_tip_sensor_frame.STL" />
+    <mesh name="r_pinky_proximal" content_type="model/stl" file="r_pinky_proximal.STL" />
+    <mesh name="r_pinky_proximal_abd" content_type="model/stl" file="r_pinky_proximal_abd.STL" />
+    <mesh name="r_pinky_middle" content_type="model/stl" file="r_pinky_middle.STL" />
+    <mesh name="r_pinky_distal" content_type="model/stl" file="r_pinky_distal.STL" />
+    <mesh name="r_pinky_tip_sensor_frame" content_type="model/stl" file="r_pinky_tip_sensor_frame.STL" />
+    <material name="l_matte_black" specular="0.2" shininess="0.1" rgba="0 0 0 1" />
+    <material name="l_metal_silver" specular="1" shininess="0.8" reflectance="0.2" rgba="0.64 0.66 0.69 1" />
+    <material name="l_sensor_pad" specular="0.3" shininess="0.3" rgba="0 0 0 1" />
+    <mesh name="l_mount" content_type="model/stl" file="l_mount.STL" />
+    <mesh name="l_wrist" content_type="model/stl" file="l_wrist.STL" />
+    <mesh name="l_thumb_proximal" content_type="model/stl" file="l_thumb_proximal.STL" />
+    <mesh name="l_thumb_proximal_abd" content_type="model/stl" file="l_thumb_proximal_abd.STL" />
+    <mesh name="l_thumb_middle" content_type="model/stl" file="l_thumb_middle.STL" />
+    <mesh name="l_thumb_distal" content_type="model/stl" file="l_thumb_distal.STL" />
+    <mesh name="l_thumb_tip_sensor_frame" content_type="model/stl" file="l_thumb_tip_sensor_frame.STL" />
+    <mesh name="l_index_finger_proximal" content_type="model/stl" file="l_index_finger_proximal.STL" />
+    <mesh name="l_index_finger_proximal_abd" content_type="model/stl" file="l_index_finger_proximal_abd.STL" />
+    <mesh name="l_index_finger_middle" content_type="model/stl" file="l_index_finger_middle.STL" />
+    <mesh name="l_index_finger_distal" content_type="model/stl" file="l_index_finger_distal.STL" />
+    <mesh name="l_index_finger_tip_sensor_frame" content_type="model/stl" file="l_index_finger_tip_sensor_frame.STL" />
+    <mesh name="l_middle_finger_proximal" content_type="model/stl" file="l_middle_finger_proximal.STL" />
+    <mesh name="l_middle_finger_proximal_abd" content_type="model/stl" file="l_middle_finger_proximal_abd.STL" />
+    <mesh name="l_middle_finger_middle" content_type="model/stl" file="l_middle_finger_middle.STL" />
+    <mesh name="l_middle_finger_distal" content_type="model/stl" file="l_middle_finger_distal.STL" />
+    <mesh name="l_middle_finger_tip_sensor_frame" content_type="model/stl" file="l_middle_finger_tip_sensor_frame.STL" />
+    <mesh name="l_ring_finger_proximal" content_type="model/stl" file="l_ring_finger_proximal.STL" />
+    <mesh name="l_ring_finger_proximal_abd" content_type="model/stl" file="l_ring_finger_proximal_abd.STL" />
+    <mesh name="l_ring_finger_middle" content_type="model/stl" file="l_ring_finger_middle.STL" />
+    <mesh name="l_ring_finger_distal" content_type="model/stl" file="l_ring_finger_distal.STL" />
+    <mesh name="l_ring_finger_tip_sensor_frame" content_type="model/stl" file="l_ring_finger_tip_sensor_frame.STL" />
+    <mesh name="l_pinky_proximal" content_type="model/stl" file="l_pinky_proximal.STL" />
+    <mesh name="l_pinky_proximal_abd" content_type="model/stl" file="l_pinky_proximal_abd.STL" />
+    <mesh name="l_pinky_middle" content_type="model/stl" file="l_pinky_middle.STL" />
+    <mesh name="l_pinky_distal" content_type="model/stl" file="l_pinky_distal.STL" />
+    <mesh name="l_pinky_tip_sensor_frame" content_type="model/stl" file="l_pinky_tip_sensor_frame.STL" />
+    <mesh name="bihoi_object_visual_mesh" file="bihoi_mesh.stl" inertia="convex" />
+    <mesh name="remote_convex_000" file="remote_convex_000.stl" inertia="convex" />
+    <mesh name="remote_convex_001" file="remote_convex_001.stl" inertia="convex" />
+    <mesh name="remote_convex_002" file="remote_convex_002.stl" inertia="convex" />
+    <mesh name="remote_convex_003" file="remote_convex_003.stl" inertia="convex" />
+    <mesh name="remote_convex_004" file="remote_convex_004.stl" inertia="convex" />
+    <mesh name="remote_convex_005" file="remote_convex_005.stl" inertia="convex" />
+    <mesh name="remote_convex_006" file="remote_convex_006.stl" inertia="convex" />
+    <mesh name="remote_convex_007" file="remote_convex_007.stl" inertia="convex" />
+    <mesh name="remote_convex_008" file="remote_convex_008.stl" inertia="convex" />
+    <mesh name="remote_convex_009" file="remote_convex_009.stl" inertia="convex" />
+    <mesh name="remote_convex_010" file="remote_convex_010.stl" inertia="convex" />
+    <mesh name="remote_convex_011" file="remote_convex_011.stl" inertia="convex" />
+    <mesh name="remote_convex_012" file="remote_convex_012.stl" inertia="convex" />
+    <mesh name="remote_convex_013" file="remote_convex_013.stl" inertia="convex" />
+    <mesh name="remote_convex_014" file="remote_convex_014.stl" inertia="convex" />
+    <mesh name="remote_convex_015" file="remote_convex_015.stl" inertia="convex" />
+    <mesh name="remote_convex_016" file="remote_convex_016.stl" inertia="convex" />
+    <mesh name="remote_convex_017" file="remote_convex_017.stl" inertia="convex" />
+    <mesh name="remote_convex_018" file="remote_convex_018.stl" inertia="convex" />
+    <mesh name="remote_convex_019" file="remote_convex_019.stl" inertia="convex" />
+    <mesh name="remote_convex_020" file="remote_convex_020.stl" inertia="convex" />
+    <mesh name="remote_convex_021" file="remote_convex_021.stl" inertia="convex" />
+    <mesh name="remote_convex_022" file="remote_convex_022.stl" inertia="convex" />
+    <mesh name="remote_convex_023" file="remote_convex_023.stl" inertia="convex" />
+    <mesh name="remote_convex_024" file="remote_convex_024.stl" inertia="convex" />
+    <mesh name="remote_convex_025" file="remote_convex_025.stl" inertia="convex" />
+    <mesh name="remote_convex_026" file="remote_convex_026.stl" inertia="convex" />
+    <mesh name="remote_convex_027" file="remote_convex_027.stl" inertia="convex" />
+    <mesh name="remote_convex_028" file="remote_convex_028.stl" inertia="convex" />
+    <mesh name="remote_convex_029" file="remote_convex_029.stl" inertia="convex" />
+    <mesh name="remote_convex_030" file="remote_convex_030.stl" inertia="convex" />
+    <mesh name="remote_convex_031" file="remote_convex_031.stl" inertia="convex" />
+    <mesh name="remote_convex_032" file="remote_convex_032.stl" inertia="convex" />
+    <mesh name="remote_convex_033" file="remote_convex_033.stl" inertia="convex" />
+    <mesh name="remote_convex_034" file="remote_convex_034.stl" inertia="convex" />
+    <mesh name="remote_convex_035" file="remote_convex_035.stl" inertia="convex" />
+    <mesh name="remote_convex_036" file="remote_convex_036.stl" inertia="convex" />
+    <mesh name="remote_convex_037" file="remote_convex_037.stl" inertia="convex" />
+    <mesh name="remote_convex_038" file="remote_convex_038.stl" inertia="convex" />
+    <mesh name="remote_convex_039" file="remote_convex_039.stl" inertia="convex" />
+    <mesh name="remote_convex_040" file="remote_convex_040.stl" inertia="convex" />
+    <mesh name="remote_convex_041" file="remote_convex_041.stl" inertia="convex" />
+    <mesh name="remote_convex_042" file="remote_convex_042.stl" inertia="convex" />
+    <mesh name="remote_convex_043" file="remote_convex_043.stl" inertia="convex" />
+    <mesh name="remote_convex_044" file="remote_convex_044.stl" inertia="convex" />
+    <mesh name="remote_convex_045" file="remote_convex_045.stl" inertia="convex" />
+    <mesh name="remote_convex_046" file="remote_convex_046.stl" inertia="convex" />
+    <mesh name="remote_convex_047" file="remote_convex_047.stl" inertia="convex" />
+    <mesh name="remote_convex_048" file="remote_convex_048.stl" inertia="convex" />
+    <mesh name="remote_convex_049" file="remote_convex_049.stl" inertia="convex" />
+    <mesh name="remote_convex_050" file="remote_convex_050.stl" inertia="convex" />
+    <mesh name="remote_convex_051" file="remote_convex_051.stl" inertia="convex" />
+    <mesh name="remote_convex_052" file="remote_convex_052.stl" inertia="convex" />
+    <mesh name="remote_convex_053" file="remote_convex_053.stl" inertia="convex" />
+    <mesh name="remote_convex_054" file="remote_convex_054.stl" inertia="convex" />
+    <mesh name="remote_convex_055" file="remote_convex_055.stl" inertia="convex" />
+    <mesh name="remote_convex_056" file="remote_convex_056.stl" inertia="convex" />
+    <mesh name="remote_convex_057" file="remote_convex_057.stl" inertia="convex" />
+    <mesh name="remote_convex_058" file="remote_convex_058.stl" inertia="convex" />
+    <mesh name="remote_convex_059" file="remote_convex_059.stl" inertia="convex" />
+    <mesh name="remote_convex_060" file="remote_convex_060.stl" inertia="convex" />
+    <mesh name="remote_convex_061" file="remote_convex_061.stl" inertia="convex" />
+    <mesh name="remote_convex_062" file="remote_convex_062.stl" inertia="convex" />
+    <mesh name="remote_convex_063" file="remote_convex_063.stl" inertia="convex" />
+    <mesh name="remote_convex_064" file="remote_convex_064.stl" inertia="convex" />
+    <mesh name="remote_convex_065" file="remote_convex_065.stl" inertia="convex" />
+    <mesh name="remote_convex_066" file="remote_convex_066.stl" inertia="convex" />
+    <mesh name="remote_convex_067" file="remote_convex_067.stl" inertia="convex" />
+    <mesh name="remote_convex_068" file="remote_convex_068.stl" inertia="convex" />
+    <mesh name="remote_convex_069" file="remote_convex_069.stl" inertia="convex" />
+    <mesh name="remote_convex_070" file="remote_convex_070.stl" inertia="convex" />
+    <mesh name="remote_convex_071" file="remote_convex_071.stl" inertia="convex" />
+    <mesh name="remote_convex_072" file="remote_convex_072.stl" inertia="convex" />
+    <mesh name="remote_convex_073" file="remote_convex_073.stl" inertia="convex" />
+    <mesh name="remote_convex_074" file="remote_convex_074.stl" inertia="convex" />
+    <mesh name="remote_convex_075" file="remote_convex_075.stl" inertia="convex" />
+    <mesh name="remote_convex_076" file="remote_convex_076.stl" inertia="convex" />
+    <mesh name="remote_convex_077" file="remote_convex_077.stl" inertia="convex" />
+    <mesh name="remote_convex_078" file="remote_convex_078.stl" inertia="convex" />
+    <mesh name="remote_convex_079" file="remote_convex_079.stl" inertia="convex" />
+    <mesh name="remote_convex_080" file="remote_convex_080.stl" inertia="convex" />
+    <mesh name="remote_convex_081" file="remote_convex_081.stl" inertia="convex" />
+    <mesh name="remote_convex_082" file="remote_convex_082.stl" inertia="convex" />
+    <mesh name="remote_convex_083" file="remote_convex_083.stl" inertia="convex" />
+    <mesh name="remote_convex_084" file="remote_convex_084.stl" inertia="convex" />
+    <mesh name="remote_convex_085" file="remote_convex_085.stl" inertia="convex" />
+    <mesh name="remote_convex_086" file="remote_convex_086.stl" inertia="convex" />
+    <mesh name="remote_convex_087" file="remote_convex_087.stl" inertia="convex" />
+    <mesh name="remote_convex_088" file="remote_convex_088.stl" inertia="convex" />
+    <mesh name="remote_convex_089" file="remote_convex_089.stl" inertia="convex" />
+    <mesh name="remote_convex_090" file="remote_convex_090.stl" inertia="convex" />
+    <mesh name="remote_convex_091" file="remote_convex_091.stl" inertia="convex" />
+    <mesh name="remote_convex_092" file="remote_convex_092.stl" inertia="convex" />
+    <mesh name="remote_convex_093" file="remote_convex_093.stl" inertia="convex" />
+    <mesh name="remote_convex_094" file="remote_convex_094.stl" inertia="convex" />
+    <mesh name="remote_convex_095" file="remote_convex_095.stl" inertia="convex" />
+    <mesh name="remote_convex_096" file="remote_convex_096.stl" inertia="convex" />
+    <mesh name="remote_convex_097" file="remote_convex_097.stl" inertia="convex" />
+    <mesh name="remote_convex_098" file="remote_convex_098.stl" inertia="convex" />
+    <mesh name="remote_convex_099" file="remote_convex_099.stl" inertia="convex" />
+    <mesh name="remote_convex_100" file="remote_convex_100.stl" inertia="convex" />
+    <mesh name="remote_convex_101" file="remote_convex_101.stl" inertia="convex" />
+    <mesh name="remote_convex_102" file="remote_convex_102.stl" inertia="convex" />
+    <mesh name="remote_convex_103" file="remote_convex_103.stl" inertia="convex" />
+    <mesh name="remote_convex_104" file="remote_convex_104.stl" inertia="convex" />
+    <mesh name="remote_convex_105" file="remote_convex_105.stl" inertia="convex" />
+    <mesh name="remote_convex_106" file="remote_convex_106.stl" inertia="convex" />
+    <mesh name="remote_convex_107" file="remote_convex_107.stl" inertia="convex" />
+    <mesh name="remote_convex_108" file="remote_convex_108.stl" inertia="convex" />
+    <mesh name="remote_convex_109" file="remote_convex_109.stl" inertia="convex" />
+    <mesh name="remote_convex_110" file="remote_convex_110.stl" inertia="convex" />
+    <mesh name="remote_convex_111" file="remote_convex_111.stl" inertia="convex" />
+    <mesh name="remote_convex_112" file="remote_convex_112.stl" inertia="convex" />
+    <mesh name="remote_convex_113" file="remote_convex_113.stl" inertia="convex" />
+    <mesh name="remote_convex_114" file="remote_convex_114.stl" inertia="convex" />
+    <mesh name="remote_convex_115" file="remote_convex_115.stl" inertia="convex" />
+    <mesh name="remote_convex_116" file="remote_convex_116.stl" inertia="convex" />
+    <mesh name="remote_convex_117" file="remote_convex_117.stl" inertia="convex" />
+    <mesh name="remote_convex_118" file="remote_convex_118.stl" inertia="convex" />
+    <mesh name="remote_convex_119" file="remote_convex_119.stl" inertia="convex" />
+    <mesh name="remote_convex_120" file="remote_convex_120.stl" inertia="convex" />
+    <mesh name="remote_convex_121" file="remote_convex_121.stl" inertia="convex" />
+    <mesh name="remote_convex_122" file="remote_convex_122.stl" inertia="convex" />
+    <mesh name="remote_convex_123" file="remote_convex_123.stl" inertia="convex" />
+    <mesh name="remote_convex_124" file="remote_convex_124.stl" inertia="convex" />
+    <mesh name="remote_convex_125" file="remote_convex_125.stl" inertia="convex" />
+    <mesh name="remote_convex_126" file="remote_convex_126.stl" inertia="convex" />
+    <mesh name="remote_convex_127" file="remote_convex_127.stl" inertia="convex" />
+    <mesh name="remote_convex_128" file="remote_convex_128.stl" inertia="convex" />
+    <mesh name="remote_convex_129" file="remote_convex_129.stl" inertia="convex" />
+    <mesh name="remote_convex_130" file="remote_convex_130.stl" inertia="convex" />
+    <mesh name="remote_convex_131" file="remote_convex_131.stl" inertia="convex" />
+    <mesh name="remote_convex_132" file="remote_convex_132.stl" inertia="convex" />
+    <mesh name="remote_convex_133" file="remote_convex_133.stl" inertia="convex" />
+    <mesh name="remote_convex_134" file="remote_convex_134.stl" inertia="convex" />
+    <mesh name="remote_convex_135" file="remote_convex_135.stl" inertia="convex" />
+    <mesh name="remote_convex_136" file="remote_convex_136.stl" inertia="convex" />
+    <mesh name="remote_convex_137" file="remote_convex_137.stl" inertia="convex" />
+    <mesh name="remote_convex_138" file="remote_convex_138.stl" inertia="convex" />
+    <mesh name="remote_convex_139" file="remote_convex_139.stl" inertia="convex" />
+    <mesh name="remote_convex_140" file="remote_convex_140.stl" inertia="convex" />
+    <mesh name="remote_convex_141" file="remote_convex_141.stl" inertia="convex" />
+    <mesh name="remote_convex_142" file="remote_convex_142.stl" inertia="convex" />
+    <mesh name="remote_convex_143" file="remote_convex_143.stl" inertia="convex" />
+    <mesh name="remote_convex_144" file="remote_convex_144.stl" inertia="convex" />
+    <mesh name="remote_convex_145" file="remote_convex_145.stl" inertia="convex" />
+    <mesh name="remote_convex_146" file="remote_convex_146.stl" inertia="convex" />
+    <mesh name="remote_convex_147" file="remote_convex_147.stl" inertia="convex" />
+    <mesh name="remote_convex_148" file="remote_convex_148.stl" inertia="convex" />
+    <mesh name="remote_convex_149" file="remote_convex_149.stl" inertia="convex" />
+    <mesh name="remote_convex_150" file="remote_convex_150.stl" inertia="convex" />
+    <mesh name="remote_convex_151" file="remote_convex_151.stl" inertia="convex" />
+    <mesh name="remote_convex_152" file="remote_convex_152.stl" inertia="convex" />
+    <mesh name="remote_convex_153" file="remote_convex_153.stl" inertia="convex" />
+    <mesh name="remote_convex_154" file="remote_convex_154.stl" inertia="convex" />
+    <mesh name="remote_convex_155" file="remote_convex_155.stl" inertia="convex" />
+    <mesh name="remote_convex_156" file="remote_convex_156.stl" inertia="convex" />
+    <mesh name="remote_convex_157" file="remote_convex_157.stl" inertia="convex" />
+    <mesh name="remote_convex_158" file="remote_convex_158.stl" inertia="convex" />
+    <mesh name="remote_convex_159" file="remote_convex_159.stl" inertia="convex" />
+    <mesh name="remote_convex_160" file="remote_convex_160.stl" inertia="convex" />
+    <mesh name="remote_convex_161" file="remote_convex_161.stl" inertia="convex" />
+    <mesh name="remote_convex_162" file="remote_convex_162.stl" inertia="convex" />
+    <mesh name="remote_convex_163" file="remote_convex_163.stl" inertia="convex" />
+    <mesh name="remote_convex_164" file="remote_convex_164.stl" inertia="convex" />
+  </asset>
+  <worldbody>
+    <camera name="overview" pos="0.052841178296754755 -0.5017012688020865 0.335253163968722" xyaxes="1 0 0 0 0.42 0.9075" />
+    <light name="key" pos="0.052841178296754755 -0.4017012688020865 0.781133163968722" dir="0 0 -1" directional="true" />
+    <body name="left_wrist" pos="0.04174523055553436 -0.14126592874526978 0.1788235306739807" quat="0.4658339470654178 0.5639627374632907 -0.13556844570403878 0.6682559098457387">
+      <inertial pos="-0.00231819 0.00322549 -0.0364146" quat="-0.684841 -0.154274 0.0893339 0.706549" mass="0.2323" diaginertia="0.00014996 9.35662e-05 7.76783e-05" />
+      <joint name="left_wrist_free" type="free" limited="false" armature="30" />
+      <geom name="l_visual_0" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_matte_black" mesh="l_wrist" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+      <geom name="l_palm_collision" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_wrist" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+      <site name="l_wrist_imu_frame" quat="0.403346 0.563726 -0.442107 0.569268" size="0.002" group="4" pos="-0.0128367 0.00768247 -0.0309845" rgba="0 1 0 1" />
+      <body name="l_thumb_proximal" pos="0.0177342 -0.00843768 -0.015889" quat="0.617674 0.0652634 -0.73022 -0.2846">
+        <inertial pos="-0.000478235 0.000999068 -0.00724395" quat="0.963902 -0.0810547 -0.21386 -0.136334" mass="0.011" diaginertia="8.28216e-07 7.7349e-07 6.26397e-07" />
+        <joint name="l_thumb_cmc_flex" range="-1.187 1.291" actuatorfrcrange="-1.02 1.02" armature="0.0005" axis="-1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="l_visual_2" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_thumb_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger1_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_thumb_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger1_link1_col" size="0.0083266 0.00665469" pos="0.000588683 0.0011793 -0.0075166" quat="0.99384 -0.105913 -0.0326159 0" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="l_thumb_proximal_abd" pos="0.000247878 0.000536583 -0.0147535" quat="0.934711 -0.0919298 0.342518 0.023367">
+          <inertial pos="-0.000160945 0.000312786 -0.01309" quat="0.863259 0.0053859 0.0176988 0.504422" mass="0.0336" diaginertia="4.1533e-06 4.02389e-06 1.2778e-06" />
+          <joint name="l_thumb_cmc_abd" range="-1.484 0.698" actuatorfrcrange="-0.83 0.83" armature="0.0005" axis="0 1 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+          <geom name="l_visual_5" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_thumb_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger1_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_thumb_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger1_link2_col" size="0.00874906 0.0133138" pos="-6.15975e-07 1.92704e-06 -0.0181215" quat="1.54866e-07 -0.636803 -0.771026 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="l_thumb_middle" pos="-4.20091e-05 2.67627e-05 -0.0324956" quat="0.959136 0.012206 0.0418768 -0.279563">
+            <inertial pos="3.99334e-05 4.24938e-09 -0.0174991" quat="0.999796 2.12507e-06 0.0201841 6.52671e-05" mass="0.0381" diaginertia="6.39541e-06 6.36e-06 1.2815e-06" />
+            <joint name="l_thumb_mcp" range="-1.047 1.57" actuatorfrcrange="-0.35 0.35" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="l_visual_8" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_thumb_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger1_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_thumb_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger1_link3_col" size="0.0087685 0.0169338" pos="-5.26623e-05 -1.29596e-06 -0.0174699" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="l_thumb_distal" pos="5e-05 0 -0.035">
+              <inertial pos="0.000924917 0.00340721 -0.00899802" quat="-0.147718 0.707632 0.689516 0.0447552" mass="0.0057" diaginertia="6.48868e-07 5.49639e-07 1.84353e-07" />
+              <joint name="l_thumb_ip" range="-1.047 1.57" actuatorfrcrange="-0.21 0.21" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="l_visual_11" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_thumb_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="l_finger1_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_thumb_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="l_thumb_tip" size="0.002" group="4" pos="0.000441886 0.00147203 -0.0298672" rgba="1 0 0 1" />
+              <body name="l_thumb_tip_sensor_frame">
+                <inertial pos="4.48194e-06 -0.00146056 -0.0167776" quat="0.698604 0.112318 0.114026 -0.697378" mass="0.006" diaginertia="3.78781e-07 3.03766e-07 2.2458e-07" />
+                <geom name="l_visual_13" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_sensor_pad" mesh="l_thumb_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="l_finger1_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_thumb_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_index_finger_proximal" pos="0.0249177 0.00302555 -0.0692018" quat="0.995012 0.0171758 -0.0855119 -0.0484133">
+        <inertial pos="0.000867682 0.00162696 -0.00715622" quat="0.97773 0.0861216 0.159194 0.106229" mass="0.0116" diaginertia="9.41146e-07 8.91019e-07 7.2808e-07" />
+        <joint name="l_index_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-1.05 1.05" armature="0.0005" axis="-1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="l_visual_15" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_index_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger2_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_index_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger2_link1_col" size="0.00938889 0.00633559" pos="-3.37049e-07 0.00119988 -0.00721212" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="l_index_finger_proximal_abd" pos="0 0.0012 -0.0145">
+          <inertial pos="8.23908e-08 -1.25842e-07 -0.0187998" quat="0.965607 1.7288e-05 -2.73341e-06 0.260006" mass="0.0339" diaginertia="7.01477e-06 7.01412e-06 9.14585e-07" />
+          <joint name="l_index_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.38 0.38" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="l_visual_18" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_index_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger2_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_index_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger2_link2_col" size="0.00750726 0.0168015" pos="5.21892e-06 -2.85814e-07 -0.0203047" quat="1 -1.48796e-12 0.000260742 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="l_index_finger_middle" pos="0 0 -0.0376">
+            <inertial pos="1.4272e-07 0.000247724 -0.0190365" quat="0.707335 -0.0108028 0.0107866 0.706713" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52493e-07" />
+            <joint name="l_index_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.31 0.31" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="l_visual_21" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_index_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger2_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_index_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger2_link3_col" size="0.00801817 0.0147565" pos="-3.37049e-07 -1.17335e-07 -0.014725" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="l_index_finger_distal" pos="0 0 -0.0295">
+              <inertial pos="4.36335e-05 0.00274527 -0.00718945" quat="-0.0999079 0.699974 0.699091 0.106426" mass="0.0049" diaginertia="4.6276e-07 3.64189e-07 1.7592e-07" />
+              <joint name="l_index_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="l_visual_24" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_index_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="l_finger2_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_index_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="l_index_finger_tip" size="0.002" group="4" pos="-3.35366e-05 -0.000137601 -0.0245946" rgba="1 0 0 1" />
+              <body name="l_index_finger_tip_sensor_frame">
+                <inertial pos="1.03985e-06 -0.00116187 -0.0149688" quat="0.14843 -0.691297 0.691412 0.148414" mass="0.0029" diaginertia="1.17274e-07 9.67783e-08 6.3096e-08" />
+                <geom name="l_visual_26" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_sensor_pad" mesh="l_index_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="l_finger2_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_index_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_middle_finger_proximal" pos="0.00334795 0.00800304 -0.0738435" quat="0.999799 0.0169472 -0.0106886 0.000547002">
+        <inertial pos="0.000867682 0.00162696 -0.00715622" quat="0.97773 0.0861216 0.159194 0.106229" mass="0.0116" diaginertia="9.41146e-07 8.91019e-07 7.2808e-07" />
+        <joint name="l_middle_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-1.06 1.06" armature="0.0005" axis="-1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="l_visual_28" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_middle_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger3_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_middle_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger3_link1_col" size="0.00938889 0.00633559" pos="1.41799e-07 0.00119989 -0.00721213" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="l_middle_finger_proximal_abd" pos="0 0.0012 -0.0145">
+          <inertial pos="8.23908e-08 -1.25842e-07 -0.0187998" quat="0.965607 1.7288e-05 -2.73341e-06 0.260006" mass="0.0339" diaginertia="7.01477e-06 7.01412e-06 9.14585e-07" />
+          <joint name="l_middle_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.39 0.39" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="l_visual_31" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_middle_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger3_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_middle_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger3_link2_col" size="0.00750726 0.0168015" pos="5.69777e-06 -2.78124e-07 -0.0203047" quat="1 -1.49813e-12 0.000260742 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="l_middle_finger_middle" pos="0 0 -0.0376">
+            <inertial pos="1.4272e-07 0.000247724 -0.0190365" quat="0.707335 -0.0108028 0.0107866 0.706713" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52493e-07" />
+            <joint name="l_middle_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.32 0.32" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="l_visual_34" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_middle_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger3_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_middle_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger3_link3_col" size="0.00801817 0.0147565" pos="1.41799e-07 -1.09645e-07 -0.0147251" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="l_middle_finger_distal" pos="0 0 -0.0295">
+              <inertial pos="4.36335e-05 0.00274527 -0.00718945" quat="-0.0999079 0.699974 0.699091 0.106426" mass="0.0049" diaginertia="4.6276e-07 3.64189e-07 1.7592e-07" />
+              <joint name="l_middle_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.29 0.29" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="l_visual_37" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_middle_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="l_finger3_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_middle_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="l_middle_finger_tip" size="0.002" group="4" pos="-3.35366e-05 -0.000137601 -0.0245946" rgba="1 0 0 1" />
+              <body name="l_middle_finger_tip_sensor_frame">
+                <inertial pos="1.03985e-06 -0.00116187 -0.0149688" quat="0.14843 -0.691297 0.691412 0.148414" mass="0.0029" diaginertia="1.17274e-07 9.67783e-08 6.3096e-08" />
+                <geom name="l_visual_39" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_sensor_pad" mesh="l_middle_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="l_finger3_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_middle_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_ring_finger_proximal" pos="-0.0176131 0.00529263 -0.0660038" quat="0.997917 0.00534081 0.0548242 0.0335767">
+        <inertial pos="0.000867682 0.00162696 -0.00715622" quat="0.97773 0.0861216 0.159194 0.106229" mass="0.0116" diaginertia="9.41146e-07 8.91019e-07 7.2808e-07" />
+        <joint name="l_ring_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-1.02 1.02" armature="0.0005" axis="-1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="l_visual_41" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_ring_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger4_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_ring_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger4_link1_col" size="0.00938889 0.00633559" pos="5.60487e-07 0.00119993 -0.00721209" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="l_ring_finger_proximal_abd" pos="0 0.0012 -0.0145">
+          <inertial pos="8.23908e-08 -1.25842e-07 -0.0187998" quat="0.965607 1.7288e-05 -2.73341e-06 0.260006" mass="0.0339" diaginertia="7.01477e-06 7.01412e-06 9.14585e-07" />
+          <joint name="l_ring_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.41 0.41" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="l_visual_44" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_ring_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger4_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_ring_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger4_link2_col" size="0.00750726 0.0168015" pos="6.11646e-06 -2.38753e-07 -0.0203047" quat="1 -1.48796e-12 0.000260742 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="l_ring_finger_middle" pos="0 0 -0.0376">
+            <inertial pos="1.4272e-07 0.000247724 -0.0190365" quat="0.707335 -0.0108028 0.0107866 0.706713" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52493e-07" />
+            <joint name="l_ring_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.28 0.28" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="l_visual_47" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_ring_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger4_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_ring_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger4_link3_col" size="0.00801817 0.0147565" pos="5.60487e-07 -7.02735e-08 -0.014725" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="l_ring_finger_distal" pos="0 0 -0.0295">
+              <inertial pos="4.36335e-05 0.00274527 -0.00718945" quat="-0.0999079 0.699974 0.699091 0.106426" mass="0.0049" diaginertia="4.6276e-07 3.64189e-07 1.7592e-07" />
+              <joint name="l_ring_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="l_visual_50" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_ring_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="l_finger4_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_ring_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="l_ring_finger_tip" size="0.002" group="4" pos="-3.35366e-05 -0.000137601 -0.0245946" rgba="1 0 0 1" />
+              <body name="l_ring_finger_tip_sensor_frame">
+                <inertial pos="1.03986e-06 -0.00116187 -0.0149688" quat="0.14843 -0.691297 0.691412 0.148414" mass="0.0029" diaginertia="1.17274e-07 9.67783e-08 6.3096e-08" />
+                <geom name="l_visual_52" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_sensor_pad" mesh="l_ring_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="l_finger4_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_ring_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_pinky_proximal" pos="-0.0355382 0.000433168 -0.0564763" quat="0.991884 0.00528714 0.108745 0.0656783">
+        <inertial pos="0.000882017 0.0016363 -0.00715363" quat="0.977396 0.0868712 0.158158 0.110164" mass="0.0116" diaginertia="9.42399e-07 8.91189e-07 7.27819e-07" />
+        <joint name="l_pinky_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-0.87 0.87" armature="0.0005" axis="-1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="l_visual_54" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_pinky_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger5_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_pinky_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_finger5_link1_col" size="0.00940777 0.00633559" pos="8.97862e-07 0.00119989 -0.00721201" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="l_pinky_proximal_abd" pos="0 0.0012 -0.0145">
+          <inertial pos="1.15975e-06 4.56539e-07 -0.0167852" quat="0.775302 2.7452e-05 -5.18001e-06 0.631591" mass="0.0304" diaginertia="5.37984e-06 5.37905e-06 8.17725e-07" />
+          <joint name="l_pinky_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.36 0.36" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="l_visual_57" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_pinky_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger5_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_pinky_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="l_finger5_link2_col" size="0.00750002 0.0150365" pos="8.73069e-07 -1.0879e-06 -0.0183031" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="l_pinky_middle" pos="0 0 -0.0336">
+            <inertial pos="-2.8724e-08 0.000264301 -0.0178856" quat="0.707256 -0.0112957 0.0112711 0.706777" mass="0.0188" diaginertia="2.05981e-06 1.98682e-06 5.85023e-07" />
+            <joint name="l_pinky_pip" range="-1.047 2.094" actuatorfrcrange="-0.28 0.28" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="l_visual_60" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_pinky_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger5_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_pinky_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="l_finger5_link3_col" size="0.00804991 0.0136863" pos="8.97862e-07 -1.09172e-07 -0.0137249" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="l_pinky_distal" pos="0 0 -0.0275">
+              <inertial pos="4.36335e-05 0.00292929 -0.00711646" quat="-0.108903 0.698631 0.697664 0.115409" mass="0.0049" diaginertia="4.6276e-07 3.64189e-07 1.7592e-07" />
+              <joint name="l_pinky_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="-1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="l_visual_63" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="l_metal_silver" mesh="l_pinky_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="l_finger5_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_pinky_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="l_pinky_tip" size="0.002" group="4" pos="-3.35366e-05 0.000495058 -0.02459" rgba="1 0 0 1" />
+              <body name="l_pinky_tip_sensor_frame">
+                <inertial pos="1.03985e-06 -0.000776458 -0.0149938" quat="0.157309 -0.689331 0.689446 0.157294" mass="0.0029" diaginertia="1.17274e-07 9.67783e-08 6.3096e-08" />
+                <geom name="l_visual_65" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_sensor_pad" mesh="l_pinky_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="l_finger5_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_pinky_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="l_mount" pos="-0.00300066 -4.90259e-08 0.0285015" quat="0.9999999999666322 0.0 0.0 8.169179999727413e-06">
+        <inertial pos="-0.00285228 0.00108479 -0.0169638" quat="0.0606868 0.833558 -0.181407 -0.518257" mass="0.069" diaginertia="2.60473e-05 2.50881e-05 1.69285e-05" />
+        <geom name="l_visual_67" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="l_matte_black" mesh="l_mount" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="l_mount_collision" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="l_mount" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+      </body>
+    </body>
+    <body name="right_wrist" pos="0.11048921942710876 -0.03949049487709999 0.10087292641401291" quat="0.15249052843216035 0.4899359232128006 -0.5135498831375132 0.6877324679070691">
+      <inertial pos="-0.00231824 -0.00322568 -0.0364213" quat="0.154352 0.684846 0.706515 0.0894271" mass="0.2323" diaginertia="0.00014995 9.35604e-05 7.76712e-05" />
+      <joint name="right_wrist_free" type="free" limited="false" armature="30" />
+      <geom name="r_visual_0" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_matte_black" mesh="r_wrist" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+      <geom name="r_palm_collision" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_wrist" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+      <site name="r_wrist_imu_frame" quat="0.558379 0.410857 -0.574623 0.434991" size="0.002" group="4" pos="-0.0132114 -0.00915809 -0.0308059" rgba="0 1 0 1" />
+      <body name="r_thumb_proximal" pos="0.0177344 0.00843768 -0.0158922" quat="0.617674 -0.0652634 -0.73022 0.2846">
+        <inertial pos="-0.000478066 -0.000999253 -0.00724417" quat="0.963902 0.0811411 -0.213839 0.136316" mass="0.011" diaginertia="8.28158e-07 7.73456e-07 6.26375e-07" />
+        <joint name="r_thumb_cmc_flex" range="-1.187 1.291" actuatorfrcrange="-1.02 1.02" armature="0.0005" axis="1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="r_visual_2" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_thumb_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger1_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_thumb_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger1_link1_col" size="0.0083266 0.00665469" pos="0.000591523 -0.00118085 -0.00751665" quat="0.99384 0.105913 -0.0326159 0" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="r_thumb_proximal_abd" pos="0.000247878 -0.000536583 -0.0147535" quat="0.934711 0.0919298 0.342518 -0.023367">
+          <inertial pos="-0.000160556 -0.000312098 -0.0130905" quat="0.502713 0.017703 0.00532854 0.864256" mass="0.0336" diaginertia="4.15346e-06 4.02386e-06 1.27783e-06" />
+          <joint name="r_thumb_cmc_abd" range="-1.484 0.698" actuatorfrcrange="-0.83 0.83" armature="0.0005" axis="0 1 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+          <geom name="r_visual_5" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_thumb_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger1_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_thumb_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger1_link2_col" size="0.00874906 0.0133138" pos="1.55284e-06 -3.15083e-06 -0.0181194" quat="1.54866e-07 0.636803 -0.771026 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="r_thumb_middle" pos="-4.20091e-05 -2.67627e-05 -0.0324956" quat="0.959136 -0.012206 0.0418768 0.279563">
+            <inertial pos="3.99291e-05 8.73848e-09 -0.0174991" quat="0.999796 -1.35671e-06 0.0201841 2.73896e-08" mass="0.0381" diaginertia="6.39541e-06 6.36e-06 1.2815e-06" />
+            <joint name="r_thumb_mcp" range="-1.047 1.57" actuatorfrcrange="-0.35 0.35" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="r_visual_8" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_thumb_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger1_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_thumb_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger1_link3_col" size="0.0087685 0.0169338" pos="-5.16751e-05 -9.01484e-07 -0.0174677" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="r_thumb_distal" pos="5e-05 0 -0.035">
+              <inertial pos="0.000925083 -0.00340775 -0.00899853" quat="0.0447443 0.689532 0.707618 -0.147719" mass="0.0057" diaginertia="6.48857e-07 5.49638e-07 1.84348e-07" />
+              <joint name="r_thumb_ip" range="-1.047 1.57" actuatorfrcrange="-0.21 0.21" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="r_visual_11" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_thumb_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="r_finger1_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_thumb_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="r_thumb_tip" size="0.002" group="4" pos="0.000441886 -0.00147203 -0.0298672" rgba="1 0 0 1" />
+              <body name="r_thumb_tip_sensor_frame">
+                <inertial pos="4.02788e-06 0.00146057 -0.0167777" quat="0.112246 0.698591 0.69739 -0.114099" mass="0.006" diaginertia="3.78766e-07 3.03771e-07 2.24575e-07" />
+                <geom name="r_visual_13" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_sensor_pad" mesh="r_thumb_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="r_finger1_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_thumb_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_index_finger_proximal" pos="0.0249179 -0.00302555 -0.069205" quat="0.995012 -0.0171758 -0.0855119 0.0484133">
+        <inertial pos="0.000867834 -0.00162683 -0.00715627" quat="0.977731 -0.0861288 0.159189 -0.106221" mass="0.0116" diaginertia="9.41143e-07 8.91028e-07 7.28081e-07" />
+        <joint name="r_index_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-1.05 1.05" armature="0.0005" axis="1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="r_visual_15" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_index_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger2_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_index_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger2_link1_col" size="0.00938889 0.00633559" pos="0 -0.0012 -0.0072089" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="r_index_finger_proximal_abd" pos="0 -0.0012 -0.0145">
+          <inertial pos="-1.50525e-07 5.67231e-08 -0.0187995" quat="0.951402 -1.76711e-05 4.20846e-06 0.307951" mass="0.0339" diaginertia="7.0143e-06 7.01376e-06 9.14678e-07" />
+          <joint name="r_index_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.38 0.38" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="r_visual_18" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_index_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger2_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_index_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger2_link2_col" size="0.00750726 0.0168015" pos="5.55597e-06 1.68479e-07 -0.0203015" quat="1 1.48796e-12 0.000260742 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="r_index_finger_middle" pos="0 0 -0.0376">
+            <inertial pos="4.21336e-08 -0.000247739 -0.0190362" quat="0.707301 0.0108036 -0.0107874 0.706748" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52508e-07" />
+            <joint name="r_index_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.31 0.31" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="r_visual_21" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_index_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger2_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_index_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger2_link3_col" size="0.00801817 0.0147565" pos="0 0 -0.0147218" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="r_index_finger_distal" pos="0 0 -0.0295">
+              <inertial pos="4.4072e-05 -0.00274489 -0.0071888" quat="0.699984 -0.0998863 -0.106453 -0.69908" mass="0.0049" diaginertia="4.62766e-07 3.64186e-07 1.75928e-07" />
+              <joint name="r_index_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="r_visual_24" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_index_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="r_finger2_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_index_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="r_index_finger_tip" size="0.002" group="4" pos="-3.35366e-05 0.000137601 -0.0245946" rgba="1 0 0 1" />
+              <body name="r_index_finger_tip_sensor_frame">
+                <inertial pos="-1.14915e-07 0.00116187 -0.0149691" quat="-0.691304 0.148445 0.148382 0.691409" mass="0.0029" diaginertia="1.1728e-07 9.67777e-08 6.31006e-08" />
+                <geom name="r_visual_26" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_sensor_pad" mesh="r_index_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="r_finger2_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_index_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_middle_finger_proximal" pos="0.00334816 -0.00800304 -0.0738467" quat="0.999799 -0.0169472 -0.0106886 -0.000547002">
+        <inertial pos="0.000867834 -0.00162683 -0.00715627" quat="0.977731 -0.0861288 0.159189 -0.106221" mass="0.0116" diaginertia="9.41143e-07 8.91028e-07 7.28081e-07" />
+        <joint name="r_middle_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-1.06 1.06" armature="0.0005" axis="1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="r_visual_28" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_middle_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger3_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_middle_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger3_link1_col" size="0.00938889 0.00633559" pos="0 -0.0012 -0.0072089" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="r_middle_finger_proximal_abd" pos="0 -0.0012 -0.0145">
+          <inertial pos="-1.50525e-07 5.67231e-08 -0.0187995" quat="0.951402 -1.76711e-05 4.20846e-06 0.307951" mass="0.0339" diaginertia="7.0143e-06 7.01376e-06 9.14678e-07" />
+          <joint name="r_middle_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.39 0.39" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="r_visual_31" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_middle_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger3_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_middle_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger3_link2_col" size="0.00750726 0.0168015" pos="5.55597e-06 1.68479e-07 -0.0203015" quat="1 1.48796e-12 0.000260742 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="r_middle_finger_middle" pos="0 0 -0.0376">
+            <inertial pos="4.21336e-08 -0.000247739 -0.0190362" quat="0.707301 0.0108036 -0.0107874 0.706748" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52508e-07" />
+            <joint name="r_middle_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.32 0.32" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="r_visual_34" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_middle_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger3_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_middle_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger3_link3_col" size="0.00801817 0.0147565" pos="0 0 -0.0147218" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="r_middle_finger_distal" pos="0 0 -0.0295">
+              <inertial pos="4.4072e-05 -0.00274489 -0.0071888" quat="0.699984 -0.0998863 -0.106453 -0.69908" mass="0.0049" diaginertia="4.62766e-07 3.64186e-07 1.75928e-07" />
+              <joint name="r_middle_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.29 0.29" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="r_visual_37" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_middle_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="r_finger3_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_middle_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="r_middle_finger_tip" size="0.002" group="4" pos="-3.35366e-05 0.000137601 -0.0245946" rgba="1 0 0 1" />
+              <body name="r_middle_finger_tip_sensor_frame">
+                <inertial pos="-1.14915e-07 0.00116187 -0.0149691" quat="-0.691304 0.148445 0.148382 0.691409" mass="0.0029" diaginertia="1.1728e-07 9.67777e-08 6.31006e-08" />
+                <geom name="r_visual_39" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_sensor_pad" mesh="r_middle_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="r_finger3_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_middle_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_ring_finger_proximal" pos="-0.0176129 -0.00529262 -0.066007" quat="0.997917 -0.00534081 0.0548242 -0.0335767">
+        <inertial pos="0.000867834 -0.00162683 -0.00715627" quat="0.977731 -0.0861288 0.159189 -0.106221" mass="0.0116" diaginertia="9.41143e-07 8.91028e-07 7.28081e-07" />
+        <joint name="r_ring_finger_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-1.02 1.02" armature="0.0005" axis="1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="r_visual_41" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_ring_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger4_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_ring_finger_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger4_link1_col" size="0.00938889 0.00633559" pos="0 -0.0012 -0.0072089" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="r_ring_finger_proximal_abd" pos="0 -0.0012 -0.0145">
+          <inertial pos="-1.50525e-07 5.67231e-08 -0.0187995" quat="0.951402 -1.76711e-05 4.20846e-06 0.307951" mass="0.0339" diaginertia="7.0143e-06 7.01376e-06 9.14678e-07" />
+          <joint name="r_ring_finger_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.41 0.41" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="r_visual_44" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_ring_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger4_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_ring_finger_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger4_link2_col" size="0.00750726 0.0168015" pos="5.55597e-06 1.68479e-07 -0.0203015" quat="1 1.48796e-12 0.000260742 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="r_ring_finger_middle" pos="0 0 -0.0376">
+            <inertial pos="4.21336e-08 -0.000247739 -0.0190362" quat="0.707301 0.0108036 -0.0107874 0.706748" mass="0.0212" diaginertia="2.47796e-06 2.40526e-06 6.52508e-07" />
+            <joint name="r_ring_finger_pip" range="-1.047 2.094" actuatorfrcrange="-0.28 0.28" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="r_visual_47" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_ring_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger4_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_ring_finger_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger4_link3_col" size="0.00801817 0.0147565" pos="0 0 -0.0147218" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="r_ring_finger_distal" pos="0 0 -0.0295">
+              <inertial pos="4.4072e-05 -0.00274489 -0.0071888" quat="0.699984 -0.0998863 -0.106453 -0.69908" mass="0.0049" diaginertia="4.62766e-07 3.64186e-07 1.75928e-07" />
+              <joint name="r_ring_finger_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="r_visual_50" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_ring_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="r_finger4_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_ring_finger_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="r_ring_finger_tip" size="0.002" group="4" pos="-3.35366e-05 0.000137601 -0.0245946" rgba="1 0 0 1" />
+              <body name="r_ring_finger_tip_sensor_frame">
+                <inertial pos="-1.14915e-07 0.00116187 -0.0149691" quat="-0.691304 0.148445 0.148382 0.691409" mass="0.0029" diaginertia="1.1728e-07 9.67777e-08 6.31006e-08" />
+                <geom name="r_visual_52" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_sensor_pad" mesh="r_ring_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="r_finger4_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_ring_finger_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_pinky_proximal" pos="-0.035538 -0.000433166 -0.0564795" quat="0.991884 -0.00528714 0.108745 -0.0656783">
+        <inertial pos="0.00088231 -0.00163613 -0.0071537" quat="0.9774 -0.0868828 0.158136 -0.110156" mass="0.0116" diaginertia="9.42422e-07 8.91212e-07 7.27831e-07" />
+        <joint name="r_pinky_mcp_flex" range="-1.047 1.57" actuatorfrcrange="-0.87 0.87" armature="0.0005" axis="1 0 0" actuatorfrclimited="true" damping="0.0" frictionloss="0.0" />
+        <geom name="r_visual_54" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_pinky_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger5_link1_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_pinky_proximal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_finger5_link1_col" size="0.00940777 0.00633559" pos="0 -0.0012 -0.0072089" type="capsule" contype="0" conaffinity="0" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <body name="r_pinky_proximal_abd" pos="0 -0.0012 -0.0145">
+          <inertial pos="1.16014e-06 -4.0742e-07 -0.0167849" quat="0.751538 -1.29767e-05 2.7234e-05 0.65969" mass="0.0304" diaginertia="5.3796e-06 5.37871e-06 8.17801e-07" />
+          <joint name="r_pinky_mcp_abd" range="-0.698 0.698" actuatorfrcrange="-0.36 0.36" axis="0 1 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+          <geom name="r_visual_57" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_pinky_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger5_link2_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_pinky_proximal_abd" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+          <geom name="r_finger5_link2_col" size="0.00750002 0.0150365" pos="-2.47933e-08 9.7873e-07 -0.0183" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+          <body name="r_pinky_middle" pos="0 0 -0.0336">
+            <inertial pos="-1.2755e-07 -0.000264377 -0.0178858" quat="0.707091 0.0112786 -0.0112871 0.706942" mass="0.0188" diaginertia="2.05984e-06 1.98686e-06 5.84993e-07" />
+            <joint name="r_pinky_pip" range="-1.047 2.094" actuatorfrcrange="-0.28 0.28" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+            <geom name="r_visual_60" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_pinky_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger5_link3_col_mesh_disabled" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_pinky_middle" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+            <geom name="r_finger5_link3_col" size="0.00804991 0.0136863" pos="0 0 -0.0137218" quat="0 1 0 0" type="capsule" group="3" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" density="0" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+            <body name="r_pinky_distal" pos="0 0 -0.0275">
+              <inertial pos="4.4072e-05 -0.00292889 -0.00711581" quat="0.698642 -0.108881 -0.115436 -0.697653" mass="0.0049" diaginertia="4.62766e-07 3.64186e-07 1.75928e-07" />
+              <joint name="r_pinky_dip" range="-1.047 1.57" actuatorfrcrange="-0.3 0.3" axis="1 0 0" actuatorfrclimited="true" armature="0.0002" damping="0.0" frictionloss="0.0" />
+              <geom name="r_visual_63" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.64 0.66 0.69 1" density="0" material="r_metal_silver" mesh="r_pinky_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+              <geom name="r_finger5_link4_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_pinky_distal" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              <site name="r_pinky_tip" size="0.002" group="4" pos="-3.35366e-05 -0.000495058 -0.02459" rgba="1 0 0 1" />
+              <body name="r_pinky_tip_sensor_frame">
+                <inertial pos="-1.14918e-07 0.000776454 -0.014994" quat="-0.689337 0.157324 0.157262 0.689443" mass="0.0029" diaginertia="1.1728e-07 9.67777e-08 6.31006e-08" />
+                <geom name="r_visual_65" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_sensor_pad" mesh="r_pinky_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+                <geom name="r_finger5_tip_sensor_col" type="mesh" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_pinky_tip_sensor_frame" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" contype="1" conaffinity="1" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_mount" pos="-0.00300045 4.9022500000000014e-08 0.0284983" quat="0.9999999999666322 0.0 0.0 -8.169179999727413e-06">
+        <inertial pos="-0.00285189 -0.00108477 -0.0169638" quat="-0.518244 -0.181127 0.833641 0.0604885" mass="0.069" diaginertia="2.60454e-05 2.50848e-05 1.69269e-05" />
+        <geom name="r_visual_67" type="mesh" contype="0" conaffinity="0" group="1" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0 0 0 1" density="0" material="r_matte_black" mesh="r_mount" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+        <geom name="r_mount_collision" type="mesh" contype="0" conaffinity="0" group="2" priority="1" friction="0.69999999999999996 0.0050000000000000001 0.0001" solref="0.02 1.5" rgba="0.8 0.6 1 0.3" mesh="r_mount" solimp="0.90000000000000002 0.94999999999999996 0.001 0.5 2" condim="3" />
+      </body>
+    </body>
+    <body name="cube1" pos="0.006289084907621145 0.02565261721611023 0.11370303481817245" quat="0.6374431217017044 0.545869585466781 0.38921782173527325 0.3797395811620904">
+      <freejoint name="cube1_free" align="false" />
+      <inertial pos="-0.000135073273452 -0.00081795840302 -0.000694428538488" mass="0.0179408524288" fullinertia="3.04245408731e-05 6.17943474018e-06 3.5718742107e-05 5.22137158535e-07 5.88181665335e-08 1.15972553231e-07" />
+      <geom name="cube1_visual" type="mesh" mesh="bihoi_object_visual_mesh" group="2" contype="0" conaffinity="0" rgba="0.85 0.65 0.30 1" condim="3" friction="1.0 0.005 0.0001" />
+      <geom name="cube1_collision" type="mesh" mesh="remote_convex_000" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_001" type="mesh" mesh="remote_convex_001" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_002" type="mesh" mesh="remote_convex_002" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_003" type="mesh" mesh="remote_convex_003" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_004" type="mesh" mesh="remote_convex_004" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_005" type="mesh" mesh="remote_convex_005" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_006" type="mesh" mesh="remote_convex_006" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_007" type="mesh" mesh="remote_convex_007" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_008" type="mesh" mesh="remote_convex_008" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_009" type="mesh" mesh="remote_convex_009" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_010" type="mesh" mesh="remote_convex_010" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_011" type="mesh" mesh="remote_convex_011" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_012" type="mesh" mesh="remote_convex_012" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_013" type="mesh" mesh="remote_convex_013" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_014" type="mesh" mesh="remote_convex_014" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_015" type="mesh" mesh="remote_convex_015" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_016" type="mesh" mesh="remote_convex_016" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_017" type="mesh" mesh="remote_convex_017" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_018" type="mesh" mesh="remote_convex_018" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_019" type="mesh" mesh="remote_convex_019" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_020" type="mesh" mesh="remote_convex_020" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_021" type="mesh" mesh="remote_convex_021" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_022" type="mesh" mesh="remote_convex_022" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_023" type="mesh" mesh="remote_convex_023" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_024" type="mesh" mesh="remote_convex_024" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_025" type="mesh" mesh="remote_convex_025" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_026" type="mesh" mesh="remote_convex_026" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_027" type="mesh" mesh="remote_convex_027" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_028" type="mesh" mesh="remote_convex_028" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_029" type="mesh" mesh="remote_convex_029" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_030" type="mesh" mesh="remote_convex_030" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_031" type="mesh" mesh="remote_convex_031" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_032" type="mesh" mesh="remote_convex_032" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_033" type="mesh" mesh="remote_convex_033" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_034" type="mesh" mesh="remote_convex_034" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_035" type="mesh" mesh="remote_convex_035" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_036" type="mesh" mesh="remote_convex_036" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_037" type="mesh" mesh="remote_convex_037" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_038" type="mesh" mesh="remote_convex_038" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_039" type="mesh" mesh="remote_convex_039" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_040" type="mesh" mesh="remote_convex_040" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_041" type="mesh" mesh="remote_convex_041" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_042" type="mesh" mesh="remote_convex_042" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_043" type="mesh" mesh="remote_convex_043" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_044" type="mesh" mesh="remote_convex_044" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_045" type="mesh" mesh="remote_convex_045" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_046" type="mesh" mesh="remote_convex_046" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_047" type="mesh" mesh="remote_convex_047" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_048" type="mesh" mesh="remote_convex_048" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_049" type="mesh" mesh="remote_convex_049" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_050" type="mesh" mesh="remote_convex_050" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_051" type="mesh" mesh="remote_convex_051" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_052" type="mesh" mesh="remote_convex_052" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_053" type="mesh" mesh="remote_convex_053" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_054" type="mesh" mesh="remote_convex_054" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_055" type="mesh" mesh="remote_convex_055" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_056" type="mesh" mesh="remote_convex_056" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_057" type="mesh" mesh="remote_convex_057" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_058" type="mesh" mesh="remote_convex_058" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_059" type="mesh" mesh="remote_convex_059" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_060" type="mesh" mesh="remote_convex_060" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_061" type="mesh" mesh="remote_convex_061" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_062" type="mesh" mesh="remote_convex_062" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_063" type="mesh" mesh="remote_convex_063" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_064" type="mesh" mesh="remote_convex_064" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_065" type="mesh" mesh="remote_convex_065" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_066" type="mesh" mesh="remote_convex_066" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_067" type="mesh" mesh="remote_convex_067" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_068" type="mesh" mesh="remote_convex_068" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_069" type="mesh" mesh="remote_convex_069" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_070" type="mesh" mesh="remote_convex_070" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_071" type="mesh" mesh="remote_convex_071" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_072" type="mesh" mesh="remote_convex_072" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_073" type="mesh" mesh="remote_convex_073" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_074" type="mesh" mesh="remote_convex_074" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_075" type="mesh" mesh="remote_convex_075" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_076" type="mesh" mesh="remote_convex_076" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_077" type="mesh" mesh="remote_convex_077" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_078" type="mesh" mesh="remote_convex_078" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_079" type="mesh" mesh="remote_convex_079" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_080" type="mesh" mesh="remote_convex_080" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_081" type="mesh" mesh="remote_convex_081" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_082" type="mesh" mesh="remote_convex_082" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_083" type="mesh" mesh="remote_convex_083" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_084" type="mesh" mesh="remote_convex_084" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_085" type="mesh" mesh="remote_convex_085" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_086" type="mesh" mesh="remote_convex_086" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_087" type="mesh" mesh="remote_convex_087" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_088" type="mesh" mesh="remote_convex_088" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_089" type="mesh" mesh="remote_convex_089" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_090" type="mesh" mesh="remote_convex_090" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_091" type="mesh" mesh="remote_convex_091" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_092" type="mesh" mesh="remote_convex_092" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_093" type="mesh" mesh="remote_convex_093" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_094" type="mesh" mesh="remote_convex_094" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_095" type="mesh" mesh="remote_convex_095" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_096" type="mesh" mesh="remote_convex_096" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_097" type="mesh" mesh="remote_convex_097" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_098" type="mesh" mesh="remote_convex_098" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_099" type="mesh" mesh="remote_convex_099" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_100" type="mesh" mesh="remote_convex_100" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_101" type="mesh" mesh="remote_convex_101" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_102" type="mesh" mesh="remote_convex_102" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_103" type="mesh" mesh="remote_convex_103" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_104" type="mesh" mesh="remote_convex_104" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_105" type="mesh" mesh="remote_convex_105" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_106" type="mesh" mesh="remote_convex_106" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_107" type="mesh" mesh="remote_convex_107" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_108" type="mesh" mesh="remote_convex_108" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_109" type="mesh" mesh="remote_convex_109" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_110" type="mesh" mesh="remote_convex_110" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_111" type="mesh" mesh="remote_convex_111" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_112" type="mesh" mesh="remote_convex_112" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_113" type="mesh" mesh="remote_convex_113" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_114" type="mesh" mesh="remote_convex_114" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_115" type="mesh" mesh="remote_convex_115" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_116" type="mesh" mesh="remote_convex_116" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_117" type="mesh" mesh="remote_convex_117" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_118" type="mesh" mesh="remote_convex_118" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_119" type="mesh" mesh="remote_convex_119" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_120" type="mesh" mesh="remote_convex_120" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_121" type="mesh" mesh="remote_convex_121" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_122" type="mesh" mesh="remote_convex_122" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_123" type="mesh" mesh="remote_convex_123" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_124" type="mesh" mesh="remote_convex_124" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_125" type="mesh" mesh="remote_convex_125" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_126" type="mesh" mesh="remote_convex_126" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_127" type="mesh" mesh="remote_convex_127" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_128" type="mesh" mesh="remote_convex_128" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_129" type="mesh" mesh="remote_convex_129" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_130" type="mesh" mesh="remote_convex_130" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_131" type="mesh" mesh="remote_convex_131" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_132" type="mesh" mesh="remote_convex_132" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_133" type="mesh" mesh="remote_convex_133" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_134" type="mesh" mesh="remote_convex_134" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_135" type="mesh" mesh="remote_convex_135" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_136" type="mesh" mesh="remote_convex_136" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_137" type="mesh" mesh="remote_convex_137" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_138" type="mesh" mesh="remote_convex_138" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_139" type="mesh" mesh="remote_convex_139" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_140" type="mesh" mesh="remote_convex_140" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_141" type="mesh" mesh="remote_convex_141" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_142" type="mesh" mesh="remote_convex_142" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_143" type="mesh" mesh="remote_convex_143" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_144" type="mesh" mesh="remote_convex_144" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_145" type="mesh" mesh="remote_convex_145" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_146" type="mesh" mesh="remote_convex_146" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_147" type="mesh" mesh="remote_convex_147" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_148" type="mesh" mesh="remote_convex_148" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_149" type="mesh" mesh="remote_convex_149" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_150" type="mesh" mesh="remote_convex_150" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_151" type="mesh" mesh="remote_convex_151" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_152" type="mesh" mesh="remote_convex_152" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_153" type="mesh" mesh="remote_convex_153" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_154" type="mesh" mesh="remote_convex_154" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_155" type="mesh" mesh="remote_convex_155" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_156" type="mesh" mesh="remote_convex_156" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_157" type="mesh" mesh="remote_convex_157" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_158" type="mesh" mesh="remote_convex_158" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_159" type="mesh" mesh="remote_convex_159" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_160" type="mesh" mesh="remote_convex_160" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_161" type="mesh" mesh="remote_convex_161" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_162" type="mesh" mesh="remote_convex_162" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_163" type="mesh" mesh="remote_convex_163" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+      <geom name="cube1_collision_164" type="mesh" mesh="remote_convex_164" group="3" rgba="0 0 0 0" friction="0.6 0.005 0.0001" condim="3" />
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="right_wrist" body2="r_thumb_proximal_abd" />
+    <exclude body1="left_wrist" body2="l_thumb_proximal_abd" />
+  </contact>
+  <actuator>
+    <general name="l_THJ0" joint="l_thumb_cmc_flex" ctrlrange="-1.187 1.291" forcelimited="true" forcerange="-1.02 1.02" biastype="affine" gainprm="1.35499" biasprm="0 -1.35499 -0.04769" />
+    <general name="l_THJ1" joint="l_thumb_cmc_abd" ctrlrange="-1.484 0.698" forcelimited="true" forcerange="-0.83 0.83" biastype="affine" gainprm="2.19882" biasprm="0 -2.19882 -0.062838" />
+    <general name="l_THJ2" joint="l_thumb_mcp" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.35 0.35" biastype="affine" gainprm="0.886467" biasprm="0 -0.886467 -0.027982" />
+    <general name="l_THJ3" joint="l_thumb_ip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.21 0.21" biastype="affine" gainprm="0.654026" biasprm="0 -0.654026 -0.020457" />
+    <general name="l_FFJ0" joint="l_index_finger_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-1.05 1.05" biastype="affine" gainprm="1.34521" biasprm="0 -1.34521 -0.047402" />
+    <general name="l_FFJ1" joint="l_index_finger_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.38 0.38" biastype="affine" gainprm="0.88946" biasprm="0 -0.88946 -0.027239" />
+    <general name="l_FFJ2" joint="l_index_finger_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.31 0.31" biastype="affine" gainprm="0.779361" biasprm="0 -0.779361 -0.024489" />
+    <general name="l_FFJ3" joint="l_index_finger_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.3 0.3" biastype="affine" gainprm="0.656424" biasprm="0 -0.656424 -0.020508" />
+    <general name="l_MFJ0" joint="l_middle_finger_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-1.06 1.06" biastype="affine" gainprm="1.29931" biasprm="0 -1.29931 -0.045699" />
+    <general name="l_MFJ1" joint="l_middle_finger_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.39 0.39" biastype="affine" gainprm="0.942641" biasprm="0 -0.942641 -0.027846" />
+    <general name="l_MFJ2" joint="l_middle_finger_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.32 0.32" biastype="affine" gainprm="0.73725" biasprm="0 -0.73725 -0.023408" />
+    <general name="l_MFJ3" joint="l_middle_finger_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.29 0.29" biastype="affine" gainprm="0.710314" biasprm="0 -0.710314 -0.022366" />
+    <general name="l_RFJ0" joint="l_ring_finger_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-1.02 1.02" biastype="affine" gainprm="1.27689" biasprm="0 -1.27689 -0.046209" />
+    <general name="l_RFJ1" joint="l_ring_finger_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.41 0.41" biastype="affine" gainprm="1.01333" biasprm="0 -1.01333 -0.028704" />
+    <general name="l_RFJ2" joint="l_ring_finger_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.28 0.28" biastype="affine" gainprm="0.859159" biasprm="0 -0.859159 -0.027436" />
+    <general name="l_RFJ3" joint="l_ring_finger_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.3 0.3" biastype="affine" gainprm="0.648064" biasprm="0 -0.648064 -0.020448" />
+    <general name="l_LFJ0" joint="l_pinky_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.87 0.87" biastype="affine" gainprm="1.10292" biasprm="0 -1.10292 -0.043816" />
+    <general name="l_LFJ1" joint="l_pinky_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.36 0.36" biastype="affine" gainprm="0.910201" biasprm="0 -0.910201 -0.026593" />
+    <general name="l_LFJ2" joint="l_pinky_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.28 0.28" biastype="affine" gainprm="0.861968" biasprm="0 -0.861968 -0.027476" />
+    <general name="l_LFJ3" joint="l_pinky_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.3 0.3" biastype="affine" gainprm="0.656704" biasprm="0 -0.656704 -0.020611" />
+    <general name="r_THJ0" joint="r_thumb_cmc_flex" ctrlrange="-1.187 1.291" forcelimited="true" forcerange="-1.02 1.02" biastype="affine" gainprm="1.35499" biasprm="0 -1.35499 -0.04769" />
+    <general name="r_THJ1" joint="r_thumb_cmc_abd" ctrlrange="-1.484 0.698" forcelimited="true" forcerange="-0.83 0.83" biastype="affine" gainprm="2.19882" biasprm="0 -2.19882 -0.062838" />
+    <general name="r_THJ2" joint="r_thumb_mcp" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.35 0.35" biastype="affine" gainprm="0.886467" biasprm="0 -0.886467 -0.027982" />
+    <general name="r_THJ3" joint="r_thumb_ip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.21 0.21" biastype="affine" gainprm="0.654026" biasprm="0 -0.654026 -0.020457" />
+    <general name="r_FFJ0" joint="r_index_finger_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-1.05 1.05" biastype="affine" gainprm="1.34521" biasprm="0 -1.34521 -0.047402" />
+    <general name="r_FFJ1" joint="r_index_finger_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.38 0.38" biastype="affine" gainprm="0.88946" biasprm="0 -0.88946 -0.027239" />
+    <general name="r_FFJ2" joint="r_index_finger_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.31 0.31" biastype="affine" gainprm="0.779361" biasprm="0 -0.779361 -0.024489" />
+    <general name="r_FFJ3" joint="r_index_finger_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.3 0.3" biastype="affine" gainprm="0.656424" biasprm="0 -0.656424 -0.020508" />
+    <general name="r_MFJ0" joint="r_middle_finger_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-1.06 1.06" biastype="affine" gainprm="1.29931" biasprm="0 -1.29931 -0.045699" />
+    <general name="r_MFJ1" joint="r_middle_finger_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.39 0.39" biastype="affine" gainprm="0.942641" biasprm="0 -0.942641 -0.027846" />
+    <general name="r_MFJ2" joint="r_middle_finger_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.32 0.32" biastype="affine" gainprm="0.73725" biasprm="0 -0.73725 -0.023408" />
+    <general name="r_MFJ3" joint="r_middle_finger_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.29 0.29" biastype="affine" gainprm="0.710314" biasprm="0 -0.710314 -0.022366" />
+    <general name="r_RFJ0" joint="r_ring_finger_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-1.02 1.02" biastype="affine" gainprm="1.27689" biasprm="0 -1.27689 -0.046209" />
+    <general name="r_RFJ1" joint="r_ring_finger_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.41 0.41" biastype="affine" gainprm="1.01333" biasprm="0 -1.01333 -0.028704" />
+    <general name="r_RFJ2" joint="r_ring_finger_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.28 0.28" biastype="affine" gainprm="0.859159" biasprm="0 -0.859159 -0.027436" />
+    <general name="r_RFJ3" joint="r_ring_finger_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.3 0.3" biastype="affine" gainprm="0.648064" biasprm="0 -0.648064 -0.020448" />
+    <general name="r_LFJ0" joint="r_pinky_mcp_flex" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.87 0.87" biastype="affine" gainprm="1.10292" biasprm="0 -1.10292 -0.043816" />
+    <general name="r_LFJ1" joint="r_pinky_mcp_abd" ctrlrange="-0.698 0.698" forcelimited="true" forcerange="-0.36 0.36" biastype="affine" gainprm="0.910201" biasprm="0 -0.910201 -0.026593" />
+    <general name="r_LFJ2" joint="r_pinky_pip" ctrlrange="-1.047 2.094" forcelimited="true" forcerange="-0.28 0.28" biastype="affine" gainprm="0.861968" biasprm="0 -0.861968 -0.027476" />
+    <general name="r_LFJ3" joint="r_pinky_dip" ctrlrange="-1.047 1.57" forcelimited="true" forcerange="-0.3 0.3" biastype="affine" gainprm="0.656704" biasprm="0 -0.656704 -0.020611" />
+  </actuator>
+  <keyframe>
+    <key name="reference_start" qpos="0.04174523055553436 -0.14126592874526978 0.1788235306739807 0.4658339470654178 0.5639627374632907 -0.13556844570403878 0.6682559098457387 0.1896214485168457 -0.023354893550276756 0.4919784367084503 0.5632796883583069 0.049658507108688354 -0.19558244943618774 0.776722252368927 0.1468496322631836 0.4780500531196594 -0.26082611083984375 0.4778357446193695 0.21211464703083038 0.5391198396682739 -0.364685595035553 0.5100557208061218 0.10232225060462952 0.6311949491500854 -0.3555371165275574 0.5125564932823181 0.1547459363937378 0.11048921942710876 -0.03949049487709999 0.10087292641401291 0.15249052843216035 0.4899359232128006 -0.5135498831375132 0.6877324679070691 0.2897835373878479 -0.26986777782440186 0.5995193123817444 0.48333263397216797 0.06060362234711647 0.05773986876010895 1.3386768102645874 0.2021152824163437 0.4301082193851471 -0.1302318423986435 0.9973546862602234 0.17656102776527405 0.6065152287483215 -0.2459535449743271 0.7392141819000244 0.29072946310043335 0.841500461101532 -0.16694800555706024 0.4454677402973175 0.5613842010498047 0.006289084907621145 0.02565261721611023 0.11370303481817245 0.6374431217017044 0.545869585466781 0.38921782173527325 0.3797395811620904" ctrl="0.1896214485168457 -0.023354893550276756 0.4919784367084503 0.5632796883583069 0.049658507108688354 -0.19558244943618774 0.776722252368927 0.1468496322631836 0.4780500531196594 -0.26082611083984375 0.4778357446193695 0.21211464703083038 0.5391198396682739 -0.364685595035553 0.5100557208061218 0.10232225060462952 0.6311949491500854 -0.3555371165275574 0.5125564932823181 0.1547459363937378 0.2897835373878479 -0.26986777782440186 0.5995193123817444 0.48333263397216797 0.06060362234711647 0.05773986876010895 1.3386768102645874 0.2021152824163437 0.4301082193851471 -0.1302318423986435 0.9973546862602234 0.17656102776527405 0.6065152287483215 -0.2459535449743271 0.7392141819000244 0.29072946310043335 0.841500461101532 -0.16694800555706024 0.4454677402973175 0.5613842010498047" />
+  </keyframe>
+</mujoco>

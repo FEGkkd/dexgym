@@ -7,9 +7,9 @@ from .contract import Physics
 
 
 class NativePhysics(Physics):
-    def __init__(self, model, num_envs=1):
-        super().__init__(model, num_envs)
-        self.data = tuple(mujoco.MjData(model) for _ in range(num_envs))
+    def __init__(self, model=None, num_envs=1, *, object_asset=None):
+        super().__init__(model, num_envs, object_asset=object_asset)
+        self.data = tuple(mujoco.MjData(self.model) for _ in range(num_envs))
         self.reset()
 
     def _reset_backend(self, ids, qpos, qvel, command):

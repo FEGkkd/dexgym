@@ -1,0 +1,129 @@
+{
+  "asset_id": "remote_control-a40d7079b9ab",
+  "object_name": "Remote Control",
+  "mesh_sha256": "668ba13e5746b1f4585bc7ac45adc162dd9f355cf318bf68d07ead959f08a74d",
+  "source_ply_sha256": "a40d7079b9abd4b1454e2a2bbcc24a2fe13d4352d2fdda7ae5ed6949e2fe30ea",
+  "visual_ply": "visual.ply",
+  "mesh": "mesh.stl",
+  "excluded_degenerate_stl_faces": 0,
+  "simplification": {
+    "method": "VTK quadric decimation",
+    "source_faces": 279932,
+    "excluded_degenerate_faces": 0,
+    "stl_face_limit": 200000,
+    "retained_faces": 197998,
+    "max_aabb_shift_m": 1.341104507446289e-07,
+    "source_to_stl_mm": {
+      "samples": 24576,
+      "p99": 0.0004100512964858855,
+      "max": 0.0013965320756537296
+    },
+    "stl_to_source_mm": {
+      "samples": 24576,
+      "p99": 0.0003448448720542815,
+      "max": 0.0024986809224383927
+    },
+    "watertight_before": true,
+    "watertight_after": true,
+    "geometry_error_is_sampled": true,
+    "decoded_stl_faces": 197998
+  },
+  "mass_kg": 0.01794085242884306,
+  "mass_source": "estimated from volume and assumed density",
+  "density_kg_m3": 500.0,
+  "density_source": "assumed",
+  "center_of_mass_m": [
+    -0.00013507327345153766,
+    -0.0008179584030196946,
+    -0.0006944285384882684
+  ],
+  "inertia_kg_m2_at_com_in_object_axes": [
+    [
+      3.042454087312462e-05,
+      5.221371585347181e-07,
+      5.8818166533548374e-08
+    ],
+    [
+      5.221371585347181e-07,
+      6.179434740181549e-06,
+      1.1597255323063141e-07
+    ],
+    [
+      5.8818166533548374e-08,
+      1.1597255323063141e-07,
+      3.571874210702971e-05
+    ]
+  ],
+  "inertial_geometry": "closed native mesh",
+  "sliding_friction": 0.6,
+  "friction_source": "assumed",
+  "mjcf_torsional_friction": 0.005,
+  "mjcf_rolling_friction": 0.0001,
+  "mass_properties_source": "geometric estimate, uniform density, no measurement",
+  "coordinates": "native BiHOI object frame, metres",
+  "aabb_m": [
+    [
+      -0.028917210176587105,
+      -0.06815279275178909,
+      -0.006928478833287954
+    ],
+    [
+      0.02840828150510788,
+      0.06815747916698456,
+      0.007726174779236317
+    ]
+  ],
+  "obb_extents_m": [
+    0.13705514712317934,
+    0.05748040739089133,
+    0.01484522529211427
+  ],
+  "object_from_obb": [
+    [
+      0.017328798053485972,
+      -0.9998455812186988,
+      0.00292001292191675,
+      0.00047327737978305594
+    ],
+    [
+      -0.9998400053734999,
+      -0.01734151013271898,
+      -0.004385850092786178,
+      -1.0204584271684026e-05
+    ],
+    [
+      0.004435810268832968,
+      -0.002843544224989178,
+      -0.9999861188254062,
+      0.00024070515535405798
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "obb_method": "PCA",
+  "collision_approximations": {
+    "hull": "collision_hull.stl",
+    "obb": "collision_obb.stl"
+  },
+  "collision_stl_faces": {
+    "hull": 7966,
+    "obb": 12
+  },
+  "mujoco_validation": {
+    "hull": {
+      "status": "passed",
+      "mujoco_version": "3.17.0",
+      "steps": 10
+    },
+    "obb": {
+      "status": "passed",
+      "mujoco_version": "3.17.0",
+      "steps": 10
+    }
+  },
+  "isaac_lab_validation": "URDF emitted; runtime import not tested"
+}
