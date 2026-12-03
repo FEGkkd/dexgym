@@ -57,21 +57,24 @@ class EnvStep:
 class TrackingEnv:
     """Actions issued at k track k+1. A physics step consumes ten 2 ms solves."""
 
-    def __init__(self, config=EnvConfig(), *, reference_path=REFERENCE_PATH, qualified_frames=None, model=None):
+    def __init__(self, config=EnvConfig(), *, reference_path=REFERENCE_PATH, reference=None,
+                 qualified_frames=None, model=None):
         self.config = config
         self.device = torch.device(config.device)
         self.num_envs = config.num_envs
+        asset = load_object_asset(ASSET_ID if reference is None else reference.object_asset_id)
         if model is None:
-            model = load_object_asset(ASSET_ID).load_model()
+            model = asset.load_model()
         self.model = model
         self.batch = (NativeBatch(model, self.num_envs) if self.device.type == "cpu" else
                       WarpBatch(model, self.num_envs, self.device, contacts_per_world=config.contacts_per_world,
                                 constraints_per_world=config.constraints_per_world, capture_physics=config.capture_physics))
         layout = self.batch.layout
         joint_names = tuple(model.joint(int(joint)).name for joint in layout.joint_ids)
-        self.reference = Reference.load(reference_path, model_joint_names=joint_names)
-        if self.reference.object_asset_id != ASSET_ID:
-            raise ValueError("Reference and physical object have different asset identities")
+        self.reference = Reference.load(reference_path, model_joint_names=joint_names) if reference is None else reference
+        if (self.reference.object_asset_id != asset.asset_id or self.reference.joint_names != joint_names
+                or len(layout.object_geom_ids) != asset.collision_geom_count):
+            raise ValueError("Reference and scene must agree on the object asset and named joint order")
         self.num_states = self.reference.num_states
         self.qualified = self._qualified_frames(qualified_frames)
         self.rng = torch.Generator(device=self.device).manual_seed(config.seed)

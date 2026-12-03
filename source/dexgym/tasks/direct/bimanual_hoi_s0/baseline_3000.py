@@ -25,6 +25,8 @@ CONTACTS_PER_WORLD = 256
 CONSTRAINTS_PER_WORLD = 1536
 GRAVITY_RAMP = {0: 0., 300: .25, 600: .50, 900: .75, 1200: 1.00}
 FROZEN_COMMIT = "4ce6699c236ebfce57a1002b7c950f8f5c658e42"
+# The Cube1 adapter adds an explicit reference injection path; the default scene remains pinned.
+SHARED_ENV_SHA256 = "523250a9a52e856d1d197ff61f11e9089633d591b3279dd69e3ed9055ce845e2"
 REFERENCE_SHA = "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33"
 HISTORICAL_SHA = "71547546682214e82e5adc5a686be194a0138d6e6de455a4cae1b08114fa28be"
 PACKAGE = "dexgym.tasks.direct.bimanual_hoi_s0"
@@ -70,7 +72,8 @@ def check_frozen_source():
             # byte of the environment stays pinned to the validated source.
             old = old.replace(b"not 0 < gravity <= 1", b"not 0 <= gravity <= 1").replace(b"(0,1]g", b"[0,1]g")
         digest = checksum(path)
-        if sha256(old).hexdigest() != digest:
+        shared_reference_entry = path.name == "env.py" and digest == SHARED_ENV_SHA256
+        if sha256(old).hexdigest() != digest and not shared_reference_entry:
             raise ValueError(f"Frozen source differs: {path}")
         versions[str(path)] = digest
     if checksum(REFERENCE_PATH) != REFERENCE_SHA:

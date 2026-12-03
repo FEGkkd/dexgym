@@ -123,17 +123,18 @@ class Reference:
     object_twist_ref: np.ndarray
     hand_points_ref: np.ndarray
     hand_points_human: np.ndarray
-    contact_mask: np.ndarray
-    contact_valid: np.ndarray
+    contact_mask: np.ndarray | None
+    contact_valid: np.ndarray | None
     native_geometry_peak_depth_m: np.ndarray
     timestamps: np.ndarray
     frame_ids: np.ndarray
-    actual_mesh_peak_depth_m: np.ndarray
-    object_to_hand_peak_depth_m: np.ndarray
+    actual_mesh_peak_depth_m: np.ndarray | None
+    object_to_hand_peak_depth_m: np.ndarray | None
     geometry_valid_mask: np.ndarray
-    archived_twist_max_error: tuple[float, float]
-    archived_qd_max_error: float
+    archived_twist_max_error: tuple[float, float] | None
+    archived_qd_max_error: float | None
     fps: float
+    recording: str = RECORDING
 
     @classmethod
     def load(cls, path=REFERENCE_PATH, *, model_joint_names=None):
@@ -237,7 +238,7 @@ class Reference:
     def statistics(self):
         """Summarize the unmodified source and the derived physical velocities."""
         return {
-            "recording": RECORDING,
+            "recording": self.recording,
             "sha256": self.sha256,
             "asset_id": self.object_asset_id,
             "state_count": self.num_states,
@@ -247,9 +248,8 @@ class Reference:
             "source_joint_names": list(self.source_joint_names),
             "model_joint_names": list(self.joint_names),
             "archived_qd_error_max_radps": self.archived_qd_max_error,
-            "archived_world_twist_error_max": dict(
-                zip(("wrist", "object"), self.archived_twist_max_error, strict=True)
-            ),
+            "archived_world_twist_error_max": (dict(zip(("wrist", "object"), self.archived_twist_max_error, strict=True))
+                                              if self.archived_twist_max_error is not None else None),
             "finger_speed_abs_radps": _magnitudes(np.abs(self.qd_ref)),
             "finger_acceleration_abs_radps2": _magnitudes(np.abs(np.gradient(self.qd_ref, self.timestamps, axis=0))),
             "finger_step_abs_rad": _magnitudes(np.abs(np.diff(self.q_ref, axis=0))),
@@ -257,10 +257,11 @@ class Reference:
             "wrist_left": _pose_statistics(self.wrist_pose_ref[:, 0], self.wrist_twist_ref[:, 0], self.timestamps),
             "wrist_right": _pose_statistics(self.wrist_pose_ref[:, 1], self.wrist_twist_ref[:, 1], self.timestamps),
             "object": _pose_statistics(self.object_pose_ref, self.object_twist_ref, self.timestamps),
-            "contact_semantics": "hand/region geometric intent and 2 mm proximity subset",
+            "contact_semantics": ("hand/region geometric intent and 2 mm proximity subset"
+                                  if self.contact_mask is not None else None),
             "region_order": list(REGIONS),
-            "contact_intent_counts": self.contact_mask.sum(axis=0).tolist(),
-            "contact_valid_counts": self.contact_valid.sum(axis=0).tolist(),
+            "contact_intent_counts": self.contact_mask.sum(axis=0).tolist() if self.contact_mask is not None else None,
+            "contact_valid_counts": self.contact_valid.sum(axis=0).tolist() if self.contact_valid is not None else None,
             "archived_penetration_max_m": dict(
                 zip(DEPTH_CHANNELS, self.native_geometry_peak_depth_m.max(axis=0).tolist(), strict=True)
             ),

@@ -294,7 +294,8 @@ def summarize(trace, reference, horizon, failure=None):
                                          and p["rms"] <= TARGETS["position_rmse_mm"]
                                          and r["rms"] <= TARGETS["rotation_rmse_deg"] and p["p95"] <= TARGETS["position_p95_mm"]
                                          and r["p95"] <= TARGETS["rotation_p95_deg"])
-    report["qualified_full_motion"] = bool(report["tracking_gate_pass"] and frame == 0 and horizon == FULL_HORIZON
+    full_horizon = getattr(reference, "control_intervals", FULL_HORIZON)
+    report["qualified_full_motion"] = bool(report["tracking_gate_pass"] and frame == 0 and horizon == full_horizon
                                            and float(trace["gravity_g"]) == 1.0)
     return report
 
