@@ -73,8 +73,8 @@ def update_observation_normalization(model, obs, gravity_conditioning):
         # The last field is gravity Z in m/s². A constant early stage has
         # zero empirical variance, so use one physical scale across stages.
         normalizer = model.obs_normalizer
-        spread = 9.81 * .25
-        normalizer._mean[..., -1].fill_(-9.81 * .75)
+        spread = 9.81 * .5
+        normalizer._mean[..., -1].fill_(-spread)
         normalizer._var[..., -1].fill_(spread ** 2)
         normalizer._std[..., -1].fill_(spread)
 

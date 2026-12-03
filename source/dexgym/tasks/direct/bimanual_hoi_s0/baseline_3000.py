@@ -21,7 +21,7 @@ UPDATES = 3000
 ROLLOUT = 64
 SEED = 49
 SAVE_EVERY = 500
-GRAVITY_RAMP = {0: .50, 100: .75, 300: 1.00}
+GRAVITY_RAMP = {0: 0., 300: .25, 600: .50, 900: .75, 1200: 1.00}
 FROZEN_COMMIT = "4ce6699c236ebfce57a1002b7c950f8f5c658e42"
 REFERENCE_SHA = "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33"
 HISTORICAL_SHA = "71547546682214e82e5adc5a686be194a0138d6e6de455a4cae1b08114fa28be"
@@ -32,8 +32,8 @@ WINDOWS = {
     400: (0, 50, 180, 350, 580, 800),
 }
 SCHEDULE = {
-    0: (50, 150), 100: (50,), 300: (50,), 500: (50, 150),
-    1000: (150, 400), 1500: (150, 400), 2000: (400,),
+    0: (50, 150), 100: (50,), 300: (50,), 500: (50, 150), 600: (50,), 900: (50,),
+    1000: (150, 400), 1200: (50,), 1500: (150, 400), 2000: (400,),
     2500: (400,), 3000: (50, 150, 400),
 }
 RENDER_AT = {0, 500, 1000, 1500, 2000, 2500, 3000}
@@ -63,6 +63,10 @@ def check_frozen_source():
     versions = {}
     for path in files:
         old = subprocess.check_output(["git", "show", f"{FROZEN_COMMIT}:{path.as_posix()}"])
+        if path.name == "env.py":
+            # The gravity schedule deliberately includes zero. Every other
+            # byte of the environment stays pinned to the validated source.
+            old = old.replace(b"not 0 < gravity <= 1", b"not 0 <= gravity <= 1").replace(b"(0,1]g", b"[0,1]g")
         digest = checksum(path)
         if sha256(old).hexdigest() != digest:
             raise ValueError(f"Frozen source differs: {path}")
@@ -142,12 +146,12 @@ def sample_preflight(root, qualification, frozen, worlds):
         raise RuntimeError(f"The live {worlds:,}-world physics sweep did not pass")
     env = make_env(qualification, worlds)
     def preflight_stage(update, _checkpoint, _horizon, _gravity):
-        return 150, .75 if update == 2 else 1.0
+        return 150, update / 4
 
     with gpu_log(root / "preflight_gpu.csv"):
-        result = train(env, root / "preflight_ppo", 4,
+        result = train(env, root / "preflight_ppo", 5,
                        PPOConfig(rollout=ROLLOUT, checkpoint_every=SAVE_EVERY, gravity_conditioning=True),
-                       solver_capacity=SolverCapacity(env), milestones=(2, 3), evaluate_checkpoint=preflight_stage)
+                       solver_capacity=SolverCapacity(env), milestones=(1, 2, 3, 4), evaluate_checkpoint=preflight_stage)
     rows = [json.loads(row) for row in (root / "preflight_ppo" / "training_metrics.jsonl").read_text().splitlines()]
     capacity = dict(global_contact_slots=len(env.batch._dist), constraints_per_world=env.config.constraints_per_world,
                     peak_global_contacts=max(row["solver_peak_global_contacts"] for row in rows),
@@ -158,10 +162,10 @@ def sample_preflight(root, qualification, frozen, worlds):
     if not sampled:
         raise RuntimeError("No physical GPU memory readings were collected")
     stages = [(row["horizon"], row["gravity"]) for row in rows]
-    if stages != [(50, .50), (50, .50), (150, .75), (150, 1.0)]:
-        raise RuntimeError("The PPO smoke did not exercise both gravity switches and the length switch")
+    if stages != [(50, 0.), (150, .25), (150, .50), (150, .75), (150, 1.0)]:
+        raise RuntimeError("The PPO smoke did not exercise all gravity switches and the length switch")
     speed = rows[-1]["transitions_s"]
-    report = dict(status="PASS", frozen_source=frozen, world_count=worlds, rollout=ROLLOUT, probe_updates=4,
+    report = dict(status="PASS", frozen_source=frozen, world_count=worlds, rollout=ROLLOUT, probe_updates=5,
                   probe_transitions=result["transitions"], gpu=sampled[-1][1].strip(),
                   total_vram_mib=int(sampled[-1][2]), peak_device_vram_used_mib=max(int(x[3]) for x in sampled),
                   minimum_device_vram_free_mib=min(int(x[4]) for x in sampled),
@@ -322,7 +326,7 @@ def main():
             name="V1-D Baseline-3000", source_commit=FROZEN_COMMIT, world_count=args.worlds, target_updates=UPDATES,
             target_transitions=args.worlds * ROLLOUT * UPDATES, rollout=ROLLOUT, seed=SEED, evaluation_gravity_g=1.0,
             gravity_schedule=[dict(after_update=step, gravity_g=gravity) for step, gravity in GRAVITY_RAMP.items()],
-            gravity_normalization=dict(field="gravity_z", mean_m_s2=-9.81*.75, std_m_s2=9.81*.25),
+            gravity_normalization=dict(field="gravity_z", mean_m_s2=-9.81*.5, std_m_s2=9.81*.5),
             save_every=SAVE_EVERY, schedule=list(SCHEDULE), frozen_source=frozen, started_at=now(),
             reference_sha256=REFERENCE_SHA, historical_checkpoint_sha256=HISTORICAL_SHA,
             observation_dim=OBSERVATION_DIM, action_dim=ACTION_DIM, policy_contract=POLICY_CONTRACT,

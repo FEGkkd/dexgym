@@ -100,8 +100,15 @@ const chartNodes=charts.map(([title,unit,series])=>{
  series.forEach(([,name,,color])=>{const span=document.createElement('span'),line=document.createElement('i');line.style.background=color;span.append(line,name);legend.append(span);});
  box.append(heading,canvas,legend);$('charts').append(box);return {canvas,series,unit};
 });
-const marks=[0,100,300,500,1000,1500,2000,2500,3000];
-marks.slice(1,-1).forEach(i=>{const e=document.createElement('div');e.className='marker';e.style.left=100*i/3000+'%';$('progress').append(e);});
+const defaultMarks=[0,100,300,500,1000,1500,2000,2500,3000];
+let lastMarks='';
+function showMarks(marks){
+ const signature=marks.join(',');
+ if(signature===lastMarks)return;
+ lastMarks=signature;
+ $('progress').querySelectorAll('.marker').forEach(marker=>marker.remove());
+ marks.slice(1,-1).forEach(i=>{const e=document.createElement('div');e.className='marker';e.style.left=100*i/3000+'%';$('progress').append(e);});
+}
 const labels={preflight:'环境预检',ready:'预检通过',training:'PPO 训练中',evaluating:'真实物理评估',complete:'训练和评估完成',error:'训练已停止'};
 let data,mode='recent';
 function statsList(element,items){
@@ -133,7 +140,7 @@ function openVideo(row){$('video').src=row.video;$('dialog').showModal();}
 $('close').onclick=()=>$('dialog').close();
 $('dialog').addEventListener('close',()=>{$('video').pause();$('video').removeAttribute('src');$('video').load();});
 for(const key of ['all','recent'])$(key).onclick=()=>{mode=key==='all'?'history':'recent';$('all').setAttribute('aria-pressed',key==='all');$('recent').setAttribute('aria-pressed',key==='recent');draw();};
-function table(d,current){
+function table(d,current,marks){
  const items=new Map(d.evaluations.map(row=>[row.update,row]));
  const trs=marks.map(i=>{const row=items.get(i),tr=document.createElement('tr');if(i===current&&d.status.phase==='evaluating')tr.className='current';
   const values=[i===0?'0 · 历史对照':String(i),row?row.held_reference_intervals+' / 1,232':'—',row?row.quality_prefix_intervals+' 步':'—',
@@ -184,7 +191,7 @@ function render(d){
  ]);
  statsList($('checkpoints'),[['已保留轮次',d.saved.join('、')||'等待第 500 轮'],['最佳轮次',d.best.update??'等待正式评估'],['最佳有效物理步数',d.best.held_reference_intervals!==undefined?d.best.held_reference_intervals+' / 1,232':'—']]);
  document.querySelectorAll('[data-log]').forEach(a=>a.setAttribute('aria-disabled',String(!d.downloads[a.dataset.log])));
- table(d,update);draw();
+ const marks=d.manifest.schedule??defaultMarks;showMarks(marks);table(d,update,marks);draw();
 }
 let busy=false;
 async function poll(){if(busy)return;busy=true;try{const r=await fetch('/api/live',{cache:'no-store',signal:AbortSignal.timeout(4600)});if(!r.ok)throw new Error();render(await r.json());}

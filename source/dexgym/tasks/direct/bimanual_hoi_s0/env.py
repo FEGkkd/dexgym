@@ -100,8 +100,8 @@ class TrackingEnv:
         return array
 
     def set_curriculum(self, horizon, gravity):
-        if not 1 <= horizon <= self.num_states - 1 or not 0 < gravity <= 1:
-            raise ValueError("Curriculum must preserve the source rate and use gravity in (0,1]g")
+        if not 1 <= horizon <= self.num_states - 1 or not 0 <= gravity <= 1:
+            raise ValueError("Curriculum must preserve the source rate and use gravity in [0,1]g")
         starts = self.qualified[self.qualified + horizon < self.num_states]
         if not len(starts):
             raise ValueError(f"No qualified initial state for horizon {horizon}")
