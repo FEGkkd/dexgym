@@ -4,6 +4,10 @@
 
 本任务为两只浮动 Wuji Hand 2.2 和动态 Cube1 提供物理仿真。任务以远端 `s0-5` 的 `8b3fa54cb28603426a7e33dcd9cc4ad1eec1de37` 为基线，使用分支 `feat/bimanual-hoi-s0`。代码位于独立工作树。在 Python 中通过物理接口运行。
 
+## 遥控器任务设计和训练 reference
+
+**后续 Bimanual HOI S0 遥控器任务设计和训练统一使用这一版 `reference.npz`。** 它包含完整的 1,233 帧、50 Hz 遥控器与双手轨迹，已包含片尾 23.712 秒附近的手物穿透修正。任务设计与训练配置使用该文件中的双手关节、腕部位姿和遥控器位姿轨迹。[指定的 reference](../../../../../data/hoi/processed/remote_control_0820_take01/reference.npz) · [数据说明与验收结果](../../../../../data/hoi/processed/remote_control_0820_take01/README.md)
+
 ## 物理契约
 
 - 世界坐标采用 SI 单位，重力为 `[0, 0, -9.81] m/s²`。默认场景将两只手置于独立的自由腕根下，地面可选。
