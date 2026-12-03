@@ -1,5 +1,5 @@
 {
-  "width": 781,
+  "width": 757,
   "hand_order": ["left", "right"],
   "rotation_representation": "First and second columns of the rotation matrix, with XYZ entries of each column consecutive.",
   "pose_representation": "XYZ then 6D rotation, then flatten by hand for paired poses.",
@@ -11,10 +11,10 @@
     "object_state": [110, 125],
     "relative_geometry": [125, 152],
     "surface_geometry": [152, 164],
-    "reference_goal": [164, 414],
-    "tracking_error": [414, 604],
-    "previous_control": [604, 778],
-    "gravity": [778, 781]
+    "reference_goal": [164,390],
+    "tracking_error": [390,580],
+    "previous_control": [580,754],
+    "gravity": [754,757]
   },
   "fields_half_open": [
     {"field": "finger_q", "range": [0,40], "unit": "rad", "frame": "joint axis"},
@@ -33,20 +33,18 @@
     {"field": "goal_local_robot_points", "range": [237,363], "unit": "m", "frame": "corresponding goal wrist"},
     {"field": "goal_object_relative_to_each_wrist", "range": [363,381], "unit": "m + 6D", "frame": "corresponding goal wrist"},
     {"field": "goal_right_wrist_relative_to_left", "range": [381,390], "unit": "m + 6D", "frame": "left goal wrist"},
-    {"field": "goal_contact_intent", "range": [390,402], "unit": "binary", "frame": "hand region"},
-    {"field": "goal_contact_valid", "range": [402,414], "unit": "binary", "frame": "hand region"},
-    {"field": "finger_q_error", "range": [414,454], "unit": "rad", "frame": "joint axis"},
-    {"field": "wrist_position_error", "range": [454,460], "unit": "m", "frame": "world"},
-    {"field": "wrist_rotation_error_vector", "range": [460,466], "unit": "rad", "frame": "world"},
-    {"field": "object_position_error", "range": [466,469], "unit": "m", "frame": "world"},
-    {"field": "object_rotation_error_vector", "range": [469,472], "unit": "rad", "frame": "world"},
-    {"field": "object_twist_error", "range": [472,478], "unit": "m/s + rad/s", "frame": "world"},
-    {"field": "local_robot_point_error", "range": [478,604], "unit": "m", "frame": "corresponding wrist local coordinates"},
-    {"field": "previous_finger_command", "range": [604,644], "unit": "rad", "frame": "joint axis"},
-    {"field": "previous_wrist_command", "range": [644,662], "unit": "m + 6D", "frame": "world"},
-    {"field": "previous_wrist_command_twist", "range": [662,674], "unit": "m/s + rad/s", "frame": "world"},
-    {"field": "previous_bounded_residual_action", "range": [674,726], "unit": "dimensionless", "frame": "action layout"},
-    {"field": "previous_bounded_action_difference", "range": [726,778], "unit": "dimensionless", "frame": "action layout"},
-    {"field": "gravity", "range": [778,781], "unit": "m/s²", "frame": "world"}
+    {"field": "finger_q_error", "range": [390,430], "unit": "rad", "frame": "joint axis"},
+    {"field": "wrist_position_error", "range": [430,436], "unit": "m", "frame": "world"},
+    {"field": "wrist_rotation_error_vector", "range": [436,442], "unit": "rad", "frame": "world"},
+    {"field": "object_position_error", "range": [442,445], "unit": "m", "frame": "world"},
+    {"field": "object_rotation_error_vector", "range": [445,448], "unit": "rad", "frame": "world"},
+    {"field": "object_twist_error", "range": [448,454], "unit": "m/s + rad/s", "frame": "world"},
+    {"field": "local_robot_point_error", "range": [454,580], "unit": "m", "frame": "corresponding wrist local coordinates"},
+    {"field": "previous_finger_command", "range": [580,620], "unit": "rad", "frame": "joint axis"},
+    {"field": "previous_wrist_command", "range": [620,638], "unit": "m + 6D", "frame": "world"},
+    {"field": "previous_wrist_command_twist", "range": [638,650], "unit": "m/s + rad/s", "frame": "world"},
+    {"field": "previous_bounded_residual_action", "range": [650,702], "unit": "dimensionless", "frame": "action layout"},
+    {"field": "previous_bounded_action_difference", "range": [702,754], "unit": "dimensionless", "frame": "action layout"},
+    {"field": "gravity", "range": [754,757], "unit": "m/s²", "frame": "world"}
   ]
 }

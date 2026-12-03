@@ -17,6 +17,7 @@ from .mdp import ACTION_DIM, OBSERVATION_DIM, orientation_error
 
 
 TASK_ID = "Bimanual HOI Motion Tracking PPO V1"
+POLICY_CONTRACT = "v1d_pose_tracking_757"
 
 
 @dataclass(frozen=True)
@@ -74,10 +75,16 @@ def start_ids(qualification, horizon, device, reference_path=REFERENCE_PATH):
     return np.asarray(audited["eligible_start_ids_by_control_horizon"][str(horizon)], dtype=np.int64)
 
 
-def load_checkpoint_models(checkpoint, device):
-    payload = torch.load(checkpoint, map_location=device, weights_only=True)
+def _check_policy_contract(payload):
     if payload["task_id"] != TASK_ID:
         raise ValueError("Checkpoint belongs to another task")
+    if payload.get("policy_contract") != POLICY_CONTRACT:
+        raise ValueError(f"Checkpoint does not use the active {POLICY_CONTRACT} observation and reward contract")
+
+
+def load_checkpoint_models(checkpoint, device):
+    payload = torch.load(checkpoint, map_location=device, weights_only=True)
+    _check_policy_contract(payload)
     config = PPOConfig(**payload["ppo_config"])
     actor, critic = make_models(torch.zeros(1, OBSERVATION_DIM, device=device), config)
     actor.load_state_dict(payload["actor"])
@@ -92,7 +99,7 @@ def atomic_checkpoint(payload, path):
 
 
 def _checkpoint_payload(actor, critic, algorithm, env, config, update, transitions, seconds):
-    return dict(task_id=TASK_ID, reference_sha256=env.reference.sha256, ppo_config=asdict(config),
+    return dict(task_id=TASK_ID, policy_contract=POLICY_CONTRACT, reference_sha256=env.reference.sha256, ppo_config=asdict(config),
                 actor=actor.state_dict(), critic=critic.state_dict(), optimizer=algorithm.optimizer.state_dict(),
                 update=update, transitions=transitions, wall_seconds=seconds, num_envs=env.num_envs,
                 ref_rng=env.rng.get_state(), torch_rng=torch.get_rng_state(),
@@ -123,7 +130,8 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
     origin, prior_transitions, prior_seconds = 0, 0, 0.
     if resume is not None:
         payload = torch.load(resume, map_location=env.device, weights_only=True)
-        if (payload["task_id"] != TASK_ID or payload["reference_sha256"] != env.reference.sha256
+        _check_policy_contract(payload)
+        if (payload["reference_sha256"] != env.reference.sha256
                 or payload["ppo_config"]["rollout"] != config.rollout or payload["num_envs"] != env.num_envs):
             raise ValueError("Resume requires the same task, reference, world count and rollout length")
         actor.load_state_dict(payload["actor"])
@@ -146,7 +154,8 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
 
     algorithm.optimizer.register_step_pre_hook(track_grad)
     (output / "config.json").write_text(json.dumps(dict(ppo=asdict(config), environment=asdict(env.config),
-                                                      reference_sha256=env.reference.sha256, resume=str(resume) if resume else None),
+                                                      policy_contract=POLICY_CONTRACT, reference_sha256=env.reference.sha256,
+                                                      resume=str(resume) if resume else None),
                                                  indent=2) + "\n", encoding="utf-8")
     started = time.perf_counter()
     updates_done = origin
@@ -211,7 +220,6 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                                    issued_wrist_rotation_rad=wrist_rotation.amax(-1),
                                    action_saturated=(step.action.bounded_action.abs() >= .999).float().mean(-1),
                                    object_tracking=step.reward.object_tracking, hand_tracking=step.reward.hand_tracking,
-                                   contact_acquisition=step.reward.contact_acquisition, contact_maintenance=step.reward.contact_maintenance,
                                    regularization=step.reward.regularization)
                     metrics.update({f"regularization_{name}": value for name, value in step.reward.regularizers.items()})
                     in_flight = torch.where(terminal.done, 0., in_flight)

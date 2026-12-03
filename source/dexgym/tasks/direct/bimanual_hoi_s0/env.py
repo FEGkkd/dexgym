@@ -77,10 +77,10 @@ class TrackingEnv:
         self.rng = torch.Generator(device=self.device).manual_seed(config.seed)
         self.lower = torch.tensor(layout.lower, dtype=torch.float32, device=self.device)
         self.upper = torch.tensor(layout.upper, dtype=torch.float32, device=self.device)
-        self.ref = {name: torch.as_tensor(np.array(getattr(self.reference, name), copy=True), device=self.device,
-                                        dtype=(torch.bool if name.startswith("contact_") else torch.float32))
+        self.ref = {name: torch.as_tensor(np.array(getattr(self.reference, name), copy=True),
+                                         device=self.device, dtype=torch.float32)
                     for name in ("q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref",
-                                 "object_twist_ref", "hand_points_ref", "contact_mask", "contact_valid")}
+                                 "object_twist_ref", "hand_points_ref")}
         self.progress = None
         self.history = None
         self._state = None
@@ -113,8 +113,7 @@ class TrackingEnv:
     def _goal(self, indices):
         d = self.ref
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
-                            d["object_twist_ref"][indices], d["hand_points_ref"][indices], d["contact_mask"][indices],
-                            d["contact_valid"][indices])
+                            d["object_twist_ref"][indices], d["hand_points_ref"][indices])
 
     def _reset(self, mask, frames):
         frames = frames if frames is not None else self.starts[torch.randint(

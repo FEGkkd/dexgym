@@ -36,8 +36,6 @@ class TrackingGoal:
     object_pose: Tensor
     object_twist: Tensor
     hand_points: Tensor
-    contact_mask: Tensor
-    contact_valid: Tensor
 
 
 @dataclass(frozen=True)
@@ -104,19 +102,12 @@ class RewardConfig:
     wrist_rotation_rad: float = pi / 6
     relative_position_m: float = 0.035
     relative_rotation_rad: float = pi / 6
-    acquisition_m: float = 0.010
-    uncertain_contact_weight: float = 0.35
-    neutral_contact: float = 0.50
+    object_weight: float = 0.65
+    hand_weight: float = 0.35
     action_rate_weight: float = 0.012
     action_acceleration_weight: float = 0.004
     wrist_residual_weight: float = 0.012
-    collision_weight: float = 0.025
-    force_weight: float = 0.015
     boundary_weight: float = 0.008
-    collision_slack_m: float = 0.002
-    collision_scale_m: float = 0.010
-    force_slack_n: float = 30.0
-    force_scale_n: float = 40.0
 
 
 @dataclass(frozen=True)
@@ -124,8 +115,6 @@ class RewardBreakdown:
     total: Tensor
     object_tracking: Tensor
     hand_tracking: Tensor
-    contact_acquisition: Tensor
-    contact_maintenance: Tensor
     regularization: Tensor
     regularizers: dict[str, Tensor]
 
@@ -392,7 +381,7 @@ def _vectors(*values: Tensor) -> Tensor:
 
 OBSERVATION_GROUPS = (
     ("proprioception", 80), ("wrist_state", 30), ("object_state", 15), ("relative_geometry", 27),
-    ("surface_geometry", 12), ("reference_goal", 250), ("tracking_error", 190), ("previous_control", 174),
+    ("surface_geometry", 12), ("reference_goal", 226), ("tracking_error", 190), ("previous_control", 174),
     ("gravity", 3),
 )
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
@@ -414,8 +403,7 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
         _pose6(state.object_pose), state.object_twist,
         _pose6(rel_object), _pose6(rel_wrists), state.surface_distance,
         goal.finger_q, _pose6(goal.wrist_pose), _pose6(goal.object_pose), goal.object_twist, goal_points,
-        _pose6(goal_rel_object), _pose6(goal_rel_wrists), goal.contact_mask.to(state.finger_q.dtype),
-        goal.contact_valid.to(state.finger_q.dtype),
+        _pose6(goal_rel_object), _pose6(goal_rel_wrists),
         goal.finger_q - state.finger_q, goal.wrist_pose[..., :3] - state.wrist_pose[..., :3],
         orientation_error(state.wrist_pose[..., 3:], goal.wrist_pose[..., 3:]),
         goal.object_pose[:, :3] - state.object_pose[:, :3],
@@ -458,19 +446,6 @@ def _pose_errors(a: Tensor, b: Tensor) -> tuple[Tensor, Tensor]:
     return _norm(a[..., :3] - b[..., :3]), _norm(orientation_error(a[..., 3:], b[..., 3:]))
 
 
-def _contact_score(value: Tensor, goal: TrackingGoal, config: RewardConfig) -> Tensor:
-    neutral = float(config.neutral_contact)
-    active = goal.contact_mask.to(value.dtype)
-    certainty = torch.where(goal.contact_valid, 1.0, config.uncertain_contact_weight)
-    count = active.sum(dim=-1)
-    per_hand = ((neutral + certainty * (value - neutral)) * active).sum(dim=-1) / count.clamp_min(1.0)
-    # A released hand is inactive. Both hands absent gives the declared neutral score.
-    hands = count > 0
-    n = hands.sum(dim=-1)
-    score = (per_hand * hands).sum(dim=-1) / n.clamp_min(1)
-    return torch.where(n > 0, score, neutral)
-
-
 def _finite_state(state: TrackingState) -> Tensor:
     fields = (state.finger_q, state.finger_qd, state.wrist_pose, state.wrist_twist, state.object_pose,
               state.object_twist, state.hand_points, state.surface_distance)
@@ -499,27 +474,18 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, d
                      + .20 * torch.exp(-wp / config.wrist_position_m - wr / config.wrist_rotation_rad)
                      + .15 * torch.exp(-op / config.relative_position_m - ort / config.relative_rotation_rad))
     hand_score = hand_per_side.mean(dim=-1)
-    # A signed mesh estimate uses its absolute distance; penetration cannot beat surface contact.
-    acquire = _contact_score(torch.exp(-state.surface_distance.abs() / config.acquisition_m), goal, config)
-    maintain = _contact_score(contacts.fraction.clamp(0.0, 1.0), goal, config)
     action = decoded.bounded_action
     first = action - history.previous_action
     second = first - (history.previous_action - history.previous_previous_action)
     requested = decoded.requested
-    max_penetration = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
-                                    contacts.object_penetration)
-    penetration = (max_penetration - config.collision_slack_m).clamp_min(0.0) / config.collision_scale_m
-    excess_force = (contacts.peak_normal_force.amax(dim=(-2, -1)) - config.force_slack_n).clamp_min(0.0)
     regularizers = {
         "action_rate": config.action_rate_weight * first.square().mean(dim=-1),
         "action_acceleration": config.action_acceleration_weight * second.square().mean(dim=-1),
         "wrist_residual": config.wrist_residual_weight * action[:, 40:].square().mean(dim=-1),
-        "collision": config.collision_weight * penetration.clamp(max=2.0).square(),
-        "force": config.force_weight * (excess_force / config.force_scale_n).clamp(max=2.0).square(),
         "finger_boundary": config.boundary_weight * (requested.finger_q - decoded.issued.finger_q).abs().mean(dim=-1),
     }
     regularization = sum(regularizers.values())
-    total = .45 * object_score + .25 * hand_score + .15 * acquire + .15 * maintain - regularization
+    total = config.object_weight * object_score + config.hand_weight * hand_score - regularization
     finite = (_finite_state(state) & _finite_contacts(contacts)
               & torch.isfinite(total) & torch.isfinite(decoded.raw_action).all(dim=-1))
     finite &= ~(contacts.solver_failure | contacts.overflow | decoded.command_infeasible)
@@ -527,8 +493,8 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, d
     def safe(value):
         return torch.where(finite, value, 0.0)
 
-    return RewardBreakdown(safe(total), safe(object_score), safe(hand_score), safe(acquire), safe(maintain),
-                           safe(regularization), {name: safe(value) for name, value in regularizers.items()})
+    return RewardBreakdown(safe(total), safe(object_score), safe(hand_score), safe(regularization),
+                           {name: safe(value) for name, value in regularizers.items()})
 
 
 def reset_progress(start_frame: Tensor, prior: TaskProgress | None = None, mask: Tensor | None = None) -> TaskProgress:

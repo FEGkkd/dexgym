@@ -4,12 +4,13 @@ import math
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 import torch
 from torch import nn
 
 from dexgym.tasks.direct.bimanual_hoi_s0.mdp import ACTION_DIM, OBSERVATION_DIM
 from dexgym.tasks.direct.bimanual_hoi_s0.ppo_train import (
-    PPOConfig, TASK_ID, atomic_checkpoint, load_checkpoint_models, make_models,
+    POLICY_CONTRACT, PPOConfig, TASK_ID, atomic_checkpoint, load_checkpoint_models, make_models,
     timeout_corrected_rewards, to_observation,
 )
 from dexgym.tasks.direct.bimanual_hoi_s0.physics.wrist_control import SUBSTEPS
@@ -159,8 +160,13 @@ def test_v1d_checkpoint_retains_normalized_eval_and_distribution(tmp_path):
     critic.eval()
     expected_actor, expected_critic = actor(obs).clone(), critic(obs).clone()
     path = tmp_path / "smoke.pt"
-    atomic_checkpoint(dict(task_id=TASK_ID, ppo_config=asdict(config), actor=actor.state_dict(),
-                           critic=critic.state_dict(), optimizer=algorithm.optimizer.state_dict()), path)
+    payload = dict(task_id=TASK_ID, ppo_config=asdict(config), actor=actor.state_dict(),
+                   critic=critic.state_dict(), optimizer=algorithm.optimizer.state_dict())
+    atomic_checkpoint(payload, path)
+    with pytest.raises(ValueError, match=POLICY_CONTRACT):
+        load_checkpoint_models(path, "cpu")
+    payload["policy_contract"] = POLICY_CONTRACT
+    atomic_checkpoint(payload, path)
     restored_actor, restored_critic, contents = load_checkpoint_models(path, "cpu")
     assert "optimizer" in contents
     torch.testing.assert_close(restored_actor(obs), expected_actor, rtol=0, atol=0)

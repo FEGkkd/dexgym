@@ -37,10 +37,9 @@ PARITY_LIMITS = {
     "object_penetration_m": .002, "self_penetration_m": .002, "cross_penetration_m": .002,
     "contact_fraction": .40,
     "reward.total": .08, "reward.object_tracking": .12, "reward.hand_tracking": .08,
-    "reward.contact_acquisition": .08, "reward.contact_maintenance": .20, "reward.regularization": .06,
+    "reward.regularization": .06,
     "reward.regularizers.action_rate": 2e-6, "reward.regularizers.action_acceleration": 2e-6,
-    "reward.regularizers.wrist_residual": 2e-6, "reward.regularizers.collision": .025,
-    "reward.regularizers.force": .06, "reward.regularizers.finger_boundary": .002,
+    "reward.regularizers.wrist_residual": 2e-6, "reward.regularizers.finger_boundary": .002,
     "oracle_reward": 3e-6, "control_clock_seconds": 2e-6,
 }
 RESET_STORAGE_ATOL = 2e-6
@@ -102,21 +101,6 @@ def _local_landmarks(wrists, points):
     return np.einsum("nsij,nspj->nspi", local_rotation, points - wrists[:, :, None, :3])
 
 
-def _contact_score_scalar(values, goal, config):
-    mask, valid = _np(goal.contact_mask), _np(goal.contact_valid)
-    output = []
-    for row, expected, known in zip(values, mask, valid, strict=True):
-        by_hand = []
-        for per_hand, selected, certainty in zip(row, expected, known, strict=True):
-            scores = [config.neutral_contact + (1. if high else config.uncertain_contact_weight)
-                      * (float(score) - config.neutral_contact)
-                      for score, active, high in zip(per_hand, selected, certainty, strict=True) if active]
-            if scores:
-                by_hand.append(sum(scores) / len(scores))
-        output.append(sum(by_hand) / len(by_hand) if by_hand else config.neutral_contact)
-    return np.asarray(output)
-
-
 def independent_reward(step, previous, config):
     """Compute each reward component via NumPy and SciPy SO(3), without MDP reward code."""
     state, goal, contact, action = step.state, step.goal, step.contacts, step.action
@@ -140,30 +124,25 @@ def independent_reward(step, previous, config):
         + .15 * np.exp(-_xyz(rel, rel_target) / config.relative_position_m
                        - _angle(rel[..., 3:], rel_target[..., 3:]) / config.relative_rotation_rad), axis=-1,
     )
-    acquire = _contact_score_scalar(np.exp(-np.abs(_np(state.surface_distance)) / config.acquisition_m), goal, config)
-    maintain = _contact_score_scalar(np.clip(_np(contact.fraction), 0, 1), goal, config)
     a, old, older = map(_np, (action.bounded_action, previous.previous_action, previous.previous_previous_action))
-    depths = [_np(getattr(contact, name + "_penetration")) for name in ("object", "self", "cross")]
-    max_depth = np.max(depths, axis=0)
-    force = _np(contact.peak_normal_force).max(axis=(-2, -1))
     regularizers = {
         "action_rate": config.action_rate_weight * ((a - old)**2).mean(-1),
         "action_acceleration": config.action_acceleration_weight * ((a - 2 * old + older)**2).mean(-1),
         "wrist_residual": config.wrist_residual_weight * (a[:, 40:]**2).mean(-1),
-        "collision": config.collision_weight * np.clip(
-            (max_depth - config.collision_slack_m) / config.collision_scale_m, 0, 2,
-        )**2,
-        "force": config.force_weight * np.clip((force - config.force_slack_n) / config.force_scale_n, 0, 2)**2,
         "finger_boundary": config.boundary_weight * np.abs(
             _np(action.requested.finger_q) - _np(action.issued.finger_q),
         ).mean(-1),
     }
     penalty = sum(regularizers.values())
-    total = .45 * obj + .25 * hands + .15 * acquire + .15 * maintain - penalty
-    valid = ~(_np(contact.solver_failure) | _np(contact.overflow))
+    total = .65 * obj + .35 * hands - penalty
+    valid = ~(_np(contact.solver_failure) | _np(contact.overflow) | _np(action.command_infeasible))
+    valid &= np.isfinite(total) & np.isfinite(_np(action.raw_action)).all(axis=-1)
+    contact_fields = ("fraction", "peak_normal_force", "object_penetration", "self_penetration", "cross_penetration")
+    for names, source in ((tuple(field.name for field in fields(state)), state), (contact_fields, contact)):
+        for name in names:
+            valid &= np.isfinite(_np(getattr(source, name))).reshape(len(world), -1).all(axis=-1)
     return {key: np.where(valid, value, 0.) for key, value in dict(
-        total=total, object_tracking=obj, hand_tracking=hands, contact_acquisition=acquire,
-        contact_maintenance=maintain, regularization=penalty,
+        total=total, object_tracking=obj, hand_tracking=hands, regularization=penalty,
         **{"regularizers." + key: value for key, value in regularizers.items()},
     ).items()}
 
@@ -305,13 +284,11 @@ def _contact_diagnostics(native_rows, warp_rows, cpu, gpu, a, b, starts):
     difference = loaded[0].sum(axis=0) - loaded[1].sum(axis=0)
     mismatch = np.argwhere(difference)
     ranked = sorted(mismatch, key=lambda index: -abs(difference[tuple(index)]))
-    intent = _np(a.goal.contact_mask)
     region_examples = []
     for world, side, region in ranked[:12]:
         index = (world, side, region)
         region_examples.append(dict(
             frame=int(starts[world]), world=int(world), side=("left", "right")[side], region=HAND_REGIONS[region],
-            intent=bool(intent[index]),
             native_peak_force_by_substep_n=left[(slice(None), *index)].tolist(),
             warp_peak_force_by_substep_n=right[(slice(None), *index)].tolist(),
             native_total_normal_load_by_substep_n=witnesses[0][0][(slice(None), *index)].tolist(),
@@ -357,17 +334,27 @@ def correctness(args, native_starts, warp_starts):
         error["oracle_reward"] = max(v for rows in oracles.values() for v in rows.values())
         violations = [k for k, value in error.items() if value is None or not value <= PARITY_LIMITS[k]]
         same_termination = all(np.array_equal(_np(getattr(a.transition, name)), _np(getattr(b.transition, name)))
-                               for name in ("failure", "reference_end", "truncated"))
+                               for name in ("failure", "reference_end", "truncated", "numerical_failure"))
         no_faults = not bool((a.contacts.overflow | a.contacts.solver_failure).any()) and not bool(
             (b.contacts.overflow | b.contacts.solver_failure).any(),
         )
+        penetration = {}
+        for tag, row, env in (("native", a, cpu), ("warp", b, gpu)):
+            depths = _np(torch.stack((row.contacts.object_penetration, row.contacts.self_penetration,
+                                      row.contacts.cross_penetration)))
+            threshold = env.config.termination.abnormal_collision_m
+            finite = np.isfinite(depths).all()
+            penetration[tag] = dict(maximum_depth_m=_maximum(depths) if finite else None, threshold_m=threshold,
+                                    safe=bool(finite and np.all(depths <= threshold)))
+        penetration_safe = all(value["safe"] for value in penetration.values())
         measured.append(dict(trial=trial, starts=selected.tolist(), signed_action_std=.06 if trial else 0.,
                              maxima=error, independent_reward_component_absolute_error=oracles,
                              contact_scalar_aggregation=contact_check,
+                             penetration_safety=penetration,
                              observation_start_abs=_max_delta(initial_c, initial_g),
                              observation_end_abs=_max_delta(a.observation, b.observation),
                              violations=violations, flags_match=same_termination, no_solver_faults=no_faults,
-                             status="PASS" if not violations and same_termination and no_faults
+                             status="PASS" if not violations and same_termination and no_faults and penetration_safe
                              and contact_check["status"] == "PASS" else "FAIL"))
     return dict(status="PASS" if all(row["status"] == "PASS" for row in measured) else "FAIL",
                 native_float_bits=64, warp_float_bits=32, reference_sha256=cpu.reference.sha256,

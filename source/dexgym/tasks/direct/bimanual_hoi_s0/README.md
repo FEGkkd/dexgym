@@ -8,6 +8,8 @@
 
 **后续 Bimanual HOI S0 遥控器任务设计和训练统一使用这一版 `reference.npz`。** 它包含完整的 1,233 帧、50 Hz 遥控器与双手轨迹，已包含片尾 23.712 秒附近的手物穿透修正。任务设计与训练配置使用该文件中的双手关节、腕部位姿和遥控器位姿轨迹。[指定的 reference](../../../../../data/hoi/processed/remote_control_0820_take01/reference.npz) · [数据说明与验收结果](../../../../../data/hoi/processed/remote_control_0820_take01/README.md)
 
+V1-D 首版策略使用 757 维观测、52 维手指与双腕残差，以及物体和双手运动跟踪奖励。参考接触标签用于历史数据检查，MuJoCo 仍求解并记录实时碰撞。训练契约见 [V1-D MDP](../../../../../docs/bimanual_hoi_s0/v1d/mdp_spec.md)。
+
 ## 物理契约
 
 - 世界坐标采用 SI 单位，重力为 `[0, 0, -9.81] m/s²`。默认场景将两只手置于独立的自由腕根下，地面可选。

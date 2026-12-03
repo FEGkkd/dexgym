@@ -53,8 +53,7 @@ def _fixture(n=1):
     mask[:, :, 1:3] = True
     state = TrackingState(q, q.clone(), wrist, q.new_zeros((n, 2, 6)), obj, q.new_zeros((n, 6)), points,
                           q.new_zeros((n, 2, 6)))
-    goal = TrackingGoal(q.clone(), wrist.clone(), obj.clone(), state.object_twist.clone(), points.clone(),
-                        mask, mask.clone())
+    goal = TrackingGoal(q.clone(), wrist.clone(), obj.clone(), state.object_twist.clone(), points.clone())
     flags = torch.zeros(n, dtype=torch.bool)
     contacts = ContactSummary(mask.to(q.dtype), q.new_zeros((n, 2, 6)), q.new_zeros(n), q.new_zeros(n),
                               q.new_zeros(n), flags, flags.clone())
@@ -142,10 +141,9 @@ def test_frozen_reference_zero_action_reaches_every_next_control_target():
                 "q_ref", "wrist_pose_ref", "object_pose_ref", "object_twist_ref", "hand_points_ref",
             )
         )
-        masks = [torch.as_tensor(ref[name][1:].copy()) for name in ("contact_mask", "contact_valid")]
         initial_twist = torch.as_tensor(ref["wrist_twist_ref"][[0]].copy(), dtype=wrist.dtype)
     assert q.shape == (1233, 40) and wrist.shape == (1233, 2, 7)
-    goal = TrackingGoal(q[1:], wrist[1:], obj[1:], obj_twist[1:], keypoints[1:], *masks)
+    goal = TrackingGoal(q[1:], wrist[1:], obj[1:], obj_twist[1:], keypoints[1:])
     twist = torch.cat((initial_twist, trajectory_twist(wrist[:-2], wrist[1:-1])), dim=0)
     zeros = q.new_zeros((len(q) - 1, ACTION_DIM))
     history = ActionHistory(Command(q[:-1], wrist[:-1]), twist, zeros, zeros)
@@ -245,7 +243,7 @@ def test_observations_are_finite_fixed_order_and_contain_world_gravity():
     history = reset_history(state)
     gravity = state.finger_q.new_tensor([[0., 0., -9.81], [0., 0., -4.905], [0., 0., -9.81]])
     obs = observation(state, goal, history, gravity)
-    assert obs.shape == (3, OBSERVATION_DIM)
+    assert obs.shape == (3, OBSERVATION_DIM) == (3, 757)
     assert torch.isfinite(obs).all()
     assert sum(size for _, size in OBSERVATION_GROUPS) == obs.shape[1]
     torch.testing.assert_close(obs[:, :40], state.finger_q)
@@ -274,48 +272,38 @@ def test_observation_exposes_history_that_changes_acceleration_reward():
     assert after.total.item() == pytest.approx(0.996)
 
 
-def test_object_score_counted_once_and_independent_of_hand_support():
+def test_pose_tracking_uses_object_and_hand_once():
     state, goal, contacts = _fixture()
     history = reset_history(state)
     decoded = _decode(state, goal)
     r = reward(state, goal, contacts, decoded, history)
     assert r.object_tracking.item() == 1.0
     assert r.hand_tracking.item() == 1.0
-    assert r.contact_acquisition.item() == 1.0
-    assert r.contact_maintenance.item() == 1.0
     assert r.total.item() == pytest.approx(1.0)
-    empty = torch.zeros_like(goal.contact_mask)
-    goal = replace(goal, contact_mask=empty, contact_valid=empty)
-    r = reward(state, goal, contacts, decoded, history)
-    assert r.contact_maintenance.item() == r.contact_acquisition.item() == .5
-    assert r.total.item() == pytest.approx(.85)
     moved = state.object_pose.clone()
     moved[:, 2] += .03
     r = reward(replace(state, object_pose=moved), goal, contacts, decoded, history)
     assert r.object_tracking.item() == pytest.approx(exp(-1))
-    assert r.total.item() == pytest.approx(.45 * r.object_tracking.item() + .25 * r.hand_tracking.item() + .15)
+    assert r.total.item() == pytest.approx(.65 * r.object_tracking.item() + .35 * r.hand_tracking.item())
 
 
-def test_geometry_and_force_are_independent_with_uncertain_and_released_hands():
+def test_contacts_do_not_shape_reward_but_physical_faults_terminate():
     state, goal, contacts = _fixture()
     history = reset_history(state)
     decoded = _decode(state, goal)
-    one = torch.zeros_like(goal.contact_mask)
-    one[:, 0, 2] = True
     far = state.surface_distance.clone()
     far[:, 0, 2] = -.025
-    goal = replace(goal, contact_mask=one, contact_valid=one)
-    fraction = contacts.fraction.clone()
-    fraction[:, 0, 2] = 0.0
-    released = replace(contacts, fraction=fraction)
-    near = reward(state, goal, released, decoded, history)
-    interior = reward(replace(state, surface_distance=far), goal, released, decoded, history)
-    assert near.contact_acquisition.item() == 1.
-    assert near.contact_maintenance.item() == 0.
-    assert interior.contact_acquisition.item() == pytest.approx(exp(-2.5))
-    uncertain = reward(state, replace(goal, contact_valid=torch.zeros_like(one)), released, decoded, history)
-    assert .5 < uncertain.contact_acquisition.item() < near.contact_acquisition.item()
-    assert .0 < uncertain.contact_maintenance.item() < .5
+    released = replace(contacts, fraction=torch.zeros_like(contacts.fraction),
+                       peak_normal_force=torch.full_like(contacts.peak_normal_force, 80.),
+                       object_penetration=torch.full_like(contacts.object_penetration, .01))
+    baseline = reward(state, goal, contacts, decoded, history)
+    changed = reward(replace(state, surface_distance=far), goal, released, decoded, history)
+    torch.testing.assert_close(changed.total, baseline.total)
+    assert set(changed.regularizers) == {"action_rate", "action_acceleration", "wrist_residual", "finger_boundary"}
+    progress = reset_progress(torch.zeros(1, dtype=torch.long))
+    assert not advance(progress, state, goal, released, 50).done.any()
+    harmful = replace(released, object_penetration=torch.full_like(contacts.object_penetration, .03))
+    assert advance(progress, state, goal, harmful, 50).failure.all()
 
 
 def test_convex_contact_pieces_are_unioned_per_substep_and_wrong_side_stays_distinct():

@@ -23,7 +23,7 @@ def trajectory(solved, planned=1232, error_m=0.):
                  actual_object_pose=actual, actual_wrist_pose=wrist[:solved + 1], actual_object_twist=np.zeros((solved + 1, 6)),
                  actual_finger_q=np.zeros((solved + 1, 40)),
                  issued_wrist_pose=wrist[1:solved + 1], gravity_g=np.asarray(1.),
-                 contact_fraction=np.zeros((solved, 2, 6)), target_contact=np.ones((solved, 2, 6), dtype=bool),
+                 contact_fraction=np.zeros((solved, 2, 6)),
                  contact_peak_normal_n=np.zeros((solved, 2, 6)), penetration_m=np.zeros((solved, 3)),
                  bounded_action=np.zeros((solved, 52)), dropped=np.zeros(solved, dtype=bool))
     return trace, reference

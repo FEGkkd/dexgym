@@ -13,16 +13,18 @@ The initial formal experiment uses seed 49, 128 worlds and 64 steps per rollout.
 
 An independent deterministic evaluation pairs the policy with zero residual from each of the same legal starts. Promotion requires at least 80% completion, no solver or clock fault, no abnormal wrist saturation or contact load, and improved matched tracking. At least one mean position or rotation RMSE must improve, while the other must stay within 1 mm or 1 degree of the baseline. A failed promotion triggers a documented review before extending the budget. P4 uses the full-episode qualification in the D7 protocol.
 
-The candidate angular-velocity scale of 2 rad/s amplified differences between the two collision solvers during a single control interval. D2 measured a 3.02 rad/s P95 reference angular speed. The final first-run reward uses 3 rad/s, with the same 30 mm and 20 degree pose scales. D4 acceptance thresholds remain fixed. Contact maintenance thresholds the sum of positive solved normal force per region at 0.05 N, using contacts within 0.5 mm. The region contributes one vote per physical substep. The spike penalty retains the largest individual point load.
+The candidate angular-velocity scale of 2 rad/s amplified differences between the two collision solvers during a single control interval. D2 measured a 3.02 rad/s P95 reference angular speed. The pose-tracking reward uses 3 rad/s, 30 mm and 20 degrees. Positive reward is 65% object tracking and 35% hand tracking. The first policy uses no explicit contact labels or contact shaping. Regional load, peak contact force, and penetration remain physical diagnostics. Existing failure checks cover abnormal penetration and solver faults.
+
+Run IDs for the current policy use the `v1d_pose_tracking_757` checkpoint contract. The pilot with 781 observations and explicit contact shaping stopped after 17 formal updates and 139,264 transitions. Its metrics and smoke checkpoint remain historical evidence. Start the current policy with fresh weights rather than resuming those checkpoints.
 
 ```bash
 V1D=artifacts/bimanual_hoi_s0/v1d
 bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.ppo_train \
-  --qualification "$V1D/d2_final/rsi_qualification.json" --output "$V1D/d6_seed49_p1_a" \
+  --qualification "$V1D/d2_final/rsi_qualification.json" --output "$V1D/d6_pose_seed49_p1_a" \
   --seed 49 --device cuda:0 --num-envs 128 --horizon 50 --gravity 1 --rollout 64 \
   --updates 100 --checkpoint-every 100
 bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.ppo_evaluate \
-  --qualification "$V1D/d2_final/rsi_qualification.json" --checkpoint "$V1D/d6_seed49_p1_a/latest.pt" \
-  --output "$V1D/d6_seed49_p1_a_eval" --device cpu --seed 49 --horizon 50 \
+  --qualification "$V1D/d2_final/rsi_qualification.json" --checkpoint "$V1D/d6_pose_seed49_p1_a/latest.pt" \
+  --output "$V1D/d6_pose_seed49_p1_a_eval" --device cpu --seed 49 --horizon 50 \
   --fixed-starts 0 50 300 600 900 1100
 ```

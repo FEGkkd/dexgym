@@ -149,7 +149,6 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
                     requested_finger_q=tensor_value(step.action.requested.finger_q),
                     issued_wrist_pose=tensor_value(step.action.issued.wrist_pose),
                     issued_finger_q=tensor_value(step.action.issued.finger_q),
-                    target_contact=tensor_value(step.goal.contact_mask),
                     contact_fraction=tensor_value(step.contacts.fraction), contact_peak_normal_n=tensor_value(step.contacts.peak_normal_force),
                     penetration_m=np.asarray([float(step.contacts.object_penetration[0]),
                                               float(step.contacts.self_penetration[0]), float(step.contacts.cross_penetration[0])]),
@@ -270,14 +269,9 @@ def summarize(trace, reference, horizon, failure=None):
                         object_relative_wrist_rotation_deg=distribution(np.rad2deg(angular_error(obj_relative[..., 3:].reshape(-1, 4),
                                                                                                 target_relative[..., 3:].reshape(-1, 4)))))
     contact = trace["contact_fraction"] > 0
-    target_contact = trace["target_contact"]
-    coverage_denominator = target_contact.sum(axis=0)
-    coverage = np.divide((target_contact & contact).sum(axis=0), coverage_denominator,
-                         out=np.zeros((2, 6)), where=coverage_denominator > 0)
     forces = trace["contact_peak_normal_n"]
     metrics = dict(
-        object=pose_metrics, contact_active_fraction=contact.mean(axis=0).tolist(), target_contact_coverage=coverage.tolist(),
-        target_contact_coverage_denominator=coverage_denominator.tolist(), contact_switch_count=np.count_nonzero(
+        object=pose_metrics, contact_active_fraction=contact.mean(axis=0).tolist(), contact_switch_count=np.count_nonzero(
             np.diff(contact.astype(np.int8), axis=0), axis=0).tolist(), positive_peak_normal_force_n=distribution(
                 forces[forces > 0]) if (forces > 0).any() else None,
         max_penetration_mm={name: distribution(1000 * trace["penetration_m"][:, index])["maximum"]

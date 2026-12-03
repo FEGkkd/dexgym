@@ -8,7 +8,7 @@ The remote development base is `2d5fc73286242c149c528bff81ad2de076211039` on `fe
 
 At reference row `k`, the agent receives state and the target at `k+1`. Forty finger, six wrist translation and six wrist rotation residuals produce one pair of pose targets and forty actuator targets. The wrists follow the V1-A interpolation contract for ten 2 ms solves. The remote is initialized at reset and evolves through contact and gravity during control. Task completion and failure terminate the episode. A curriculum time limit preserves the last physical observation for value bootstrapping.
 
-The object tracking reward is shared across both hands, with per-hand interaction goals and separately weighted contact acquisition and maintenance. These design choices follow the object-centered bimanual tracking and trajectory policy ideas of DONIC. [DONIC](https://arxiv.org/abs/2610.29997)
+The first policy uses 757 observations and next-frame hand and object motion targets. Its positive reward is 65% object tracking and 35% bilateral hand tracking. Control regularization applies to residuals and command feasibility. Contact is solved by MuJoCo and recorded as a physical diagnostic. The object-centered tracking design follows DONIC. [DONIC](https://arxiv.org/abs/2610.29997)
 
 The task uses continuous hand–object goals and reference state initialization from physical candidate screening, following the goal representation and tracking setup studied in DexMimicAnything. [DexMimicAnything](https://arxiv.org/abs/2611.39288)
 

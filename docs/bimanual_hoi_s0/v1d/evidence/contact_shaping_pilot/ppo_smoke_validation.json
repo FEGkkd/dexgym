@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "validation_tests": "41 full task tests passed",
+  "independent_math": "reviewer_math_torque.json",
+  "finite_all_logged_metrics": true,
+  "no_solver_faults_or_overflow": true,
+  "training_transitions": 18432,
+  "recorded_updates": [
+    1,
+    36
+  ],
+  "approximate_completed_or_failed_episodes": 555,
+  "checkpoint_index": {
+    "d5_smoke": {
+      "location": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d5_smoke/latest.pt",
+      "sha256": "c54ca2c82060b5325ba0fb4589af343d66ab256e5529f66f0664be9b23ec6968",
+      "bytes": 19274401
+    },
+    "d5_resume": {
+      "location": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d5_resume/latest.pt",
+      "sha256": "bb595e8f903b4c953de8ca1396f124195e3146e4318f50cb6a95dcd9731047ca",
+      "bytes": 19274593
+    }
+  },
+  "training_runs": {
+    "d5_smoke": {
+      "training_executed": true,
+      "update": 32,
+      "updates_this_run": 32,
+      "transitions": 16384,
+      "wall_seconds": 93.93224826804362,
+      "gpu_hours_this_run": 0.026092291185567672,
+      "actor_max_delta": 0.019316816702485085,
+      "critic_max_delta": 0.048957157880067825,
+      "resumed_from": null
+    },
+    "d5_resume": {
+      "training_executed": true,
+      "update": 36,
+      "updates_this_run": 4,
+      "transitions": 18432,
+      "wall_seconds": 105.34459257300477,
+      "gpu_hours_this_run": 0.0031774411077882783,
+      "actor_max_delta": 0.004686557222157717,
+      "critic_max_delta": 0.006728780921548605,
+      "resumed_from": "artifacts/bimanual_hoi_s0/v1d/d5_smoke/latest.pt"
+    }
+  },
+  "independent_native_policy_replay": {
+    "start": 50,
+    "planned": 50,
+    "observed": 50,
+    "report": "policy_evaluation.json",
+    "full_tracking_window_gate": true
+  }
+}
