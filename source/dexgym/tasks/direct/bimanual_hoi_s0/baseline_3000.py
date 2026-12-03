@@ -1,4 +1,4 @@
-"""Run the frozen V1-D 1,024-world PPO baseline and its evaluation schedule."""
+"""Run the frozen V1-D PPO baseline and its evaluation schedule."""
 
 import argparse
 from contextlib import contextmanager
@@ -21,6 +21,8 @@ UPDATES = 3000
 ROLLOUT = 64
 SEED = 49
 SAVE_EVERY = 500
+CONTACTS_PER_WORLD = 256
+CONSTRAINTS_PER_WORLD = 1536
 GRAVITY_RAMP = {0: 0., 300: .25, 600: .50, 900: .75, 1200: 1.00}
 FROZEN_COMMIT = "4ce6699c236ebfce57a1002b7c950f8f5c658e42"
 REFERENCE_SHA = "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33"
@@ -131,11 +133,15 @@ def make_env(qualification, worlds, gravity=GRAVITY_RAMP[0]):
         eligible = start_ids(qualification, stage.horizon, "cuda:0")
         if not np.array_equal(eligible, starts[starts + stage.horizon < 1233]):
             raise ValueError(f"Curriculum eligibility changed for {stage.horizon} controls")
-    env = TrackingEnv(EnvConfig(num_envs=worlds, seed=SEED, horizon=50, gravity=gravity), qualified_frames=starts)
+    config = EnvConfig(num_envs=worlds, seed=SEED, horizon=50, gravity=gravity,
+                       contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD)
+    env = TrackingEnv(config, qualified_frames=starts)
     if (env.config.reward.object_weight, env.config.reward.hand_weight) != (.65, .35):
         raise ValueError("Frozen reward weights differ")
     if env.model.opt.timestep != .002 or len(env.batch.layout.object_geom_ids) != 165:
         raise ValueError("Frozen physical scene differs")
+    if env.batch.data.njmax != CONSTRAINTS_PER_WORLD or len(env.batch._dist) != worlds * CONTACTS_PER_WORLD:
+        raise RuntimeError("The allocated Warp solver buffers differ from the baseline configuration")
     return env
 
 
@@ -144,6 +150,9 @@ def sample_preflight(root, qualification, frozen, worlds):
     screen = next((row for row in scan["rows"] if row["worlds"] == worlds and row["status"] == "PASS"), None)
     if screen is None:
         raise RuntimeError(f"The live {worlds:,}-world physics sweep did not pass")
+    if (screen["solver_contact"]["configured_constraints_per_world"] != CONSTRAINTS_PER_WORLD
+            or screen["solver_contact"]["allocated_global_contact_slots"] != worlds * CONTACTS_PER_WORLD):
+        raise RuntimeError("The live physics sweep used different Warp solver buffers")
     env = make_env(qualification, worlds)
     def preflight_stage(update, _checkpoint, _horizon, _gravity):
         return 150, update / 4
@@ -319,8 +328,10 @@ def main():
             return
         preflight = read(root / "preflight.json")
         if (preflight["status"] != "PASS" or preflight["frozen_source"] != frozen
-                or preflight["world_count"] != args.worlds or "tested_curriculum_stages" not in preflight):
-            raise ValueError("Successful preflight for this frozen source is required")
+                or preflight["world_count"] != args.worlds or "tested_curriculum_stages" not in preflight
+                or preflight["capacity"]["constraints_per_world"] != CONSTRAINTS_PER_WORLD
+                or preflight["capacity"]["global_contact_slots"] != args.worlds * CONTACTS_PER_WORLD):
+            raise ValueError("Successful preflight for this frozen source and solver capacity is required")
         config = PPOConfig(rollout=ROLLOUT, checkpoint_every=SAVE_EVERY, gravity_conditioning=True)
         manifest = dict(
             name="V1-D Baseline-3000", source_commit=FROZEN_COMMIT, world_count=args.worlds, target_updates=UPDATES,
@@ -331,6 +342,7 @@ def main():
             reference_sha256=REFERENCE_SHA, historical_checkpoint_sha256=HISTORICAL_SHA,
             observation_dim=OBSERVATION_DIM, action_dim=ACTION_DIM, policy_contract=POLICY_CONTRACT,
             orchestration_sha256=checksum(Path(__file__)), learner_sha256=checksum(Path(__file__).with_name("ppo_train.py")),
+            solver_buffers=dict(contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD),
             gpu=preflight["gpu"],
         )
         origin, horizon, gravity = 0, 50, GRAVITY_RAMP[0]
@@ -353,7 +365,12 @@ def main():
             gravity = matched["next_training_gravity_g"] if matched else checkpoint["gravity"]
             write(root / f"recovery_{origin:06d}.json", dict(time=now(), checkpoint=str(args.resume),
                   checkpoint_sha256=checksum(args.resume), horizon=horizon, gravity_g=gravity,
+                  solver_buffers=manifest["solver_buffers"], prior_solver_buffers=prior.get("solver_buffers"),
+                  prior_orchestration_sha256=prior.get("orchestration_sha256"),
+                  simulator_lanes_reset_to_qualified_reference=True,
                   learner_sha256=manifest["learner_sha256"]))
+            manifest["started_at"] = prior["started_at"]
+            write(root / "manifest.json", manifest)
             evaluator.state("training", update=origin, horizon=horizon, training_gravity_g=gravity)
         env = make_env(qualification, args.worlds, gravity)
         if horizon != 50:
