@@ -349,7 +349,7 @@ def _vectors(*values: Tensor) -> Tensor:
 
 OBSERVATION_GROUPS = (
     ("proprioception", 80), ("wrist_state", 30), ("object_state", 15), ("relative_geometry", 27),
-    ("surface_geometry", 12), ("reference_goal", 250), ("tracking_error", 190), ("previous_control", 122),
+    ("surface_geometry", 12), ("reference_goal", 250), ("tracking_error", 190), ("previous_control", 174),
     ("gravity", 3),
 )
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
@@ -378,7 +378,8 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
         goal.object_pose[:, :3] - state.object_pose[:, :3],
         orientation_error(state.object_pose[:, 3:], goal.object_pose[:, 3:]), goal.object_twist - state.object_twist,
         goal_points - points,
-        past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action, gravity,
+        past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action,
+        history.previous_action - history.previous_previous_action, gravity,
     )
     return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
 

@@ -3,21 +3,22 @@ platform win32 -- Python 3.14.3, pytest-9.2.0, pluggy-1.7.0 -- C:\Python314\pyth
 cachedir: .pytest_cache
 rootdir: <dexgym-v1d-c worktree>
 configfile: pytest.ini
-collecting ... collected 14 items
+collecting ... collected 15 items
 
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_reference_mapping_rejects_swapped_hands_and_joints PASSED [  7%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_all_52_input_channels_map_to_only_the_declared_coordinate PASSED [ 14%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_wrist_translation_and_rotation_are_reference_local_right_multiplications PASSED [ 21%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_zero_action_tracks_feasible_reference_and_caps_radial_limits PASSED [ 28%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_frozen_reference_zero_action_reaches_every_next_control_target PASSED [ 35%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_wrist_speed_and_acceleration_caps_and_issued_history PASSED [ 42%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_observations_are_finite_fixed_order_and_contain_world_gravity PASSED [ 50%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_object_score_counted_once_and_independent_of_hand_support PASSED [ 57%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_geometry_and_force_are_independent_with_uncertain_and_released_hands PASSED [ 64%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_convex_contact_pieces_are_unioned_per_substep_and_wrong_side_stays_distinct PASSED [ 71%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_timebase_final_goal_and_timeout_gae_semantics PASSED [ 78%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_failure_samples_do_not_look_like_timeouts_and_regularizers_are_finite PASSED [ 85%]
-tests/bimanual_hoi_s0/test_v1d_mdp.py::test_partial_reset_history_cursors_and_world_object_targets_are_isolated PASSED [ 92%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_reference_mapping_rejects_swapped_hands_and_joints PASSED [  6%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_all_52_input_channels_map_to_only_the_declared_coordinate PASSED [ 13%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_wrist_translation_and_rotation_are_reference_local_right_multiplications PASSED [ 20%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_zero_action_tracks_feasible_reference_and_caps_radial_limits PASSED [ 26%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_frozen_reference_zero_action_reaches_every_next_control_target PASSED [ 33%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_wrist_speed_and_acceleration_caps_and_issued_history PASSED [ 40%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_observations_are_finite_fixed_order_and_contain_world_gravity PASSED [ 46%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_observation_exposes_history_that_changes_acceleration_reward PASSED [ 53%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_object_score_counted_once_and_independent_of_hand_support PASSED [ 60%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_geometry_and_force_are_independent_with_uncertain_and_released_hands PASSED [ 66%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_convex_contact_pieces_are_unioned_per_substep_and_wrong_side_stays_distinct PASSED [ 73%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_timebase_final_goal_and_timeout_gae_semantics PASSED [ 80%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_failure_samples_do_not_look_like_timeouts_and_regularizers_are_finite PASSED [ 86%]
+tests/bimanual_hoi_s0/test_v1d_mdp.py::test_partial_reset_history_cursors_and_world_object_targets_are_isolated PASSED [ 93%]
 tests/bimanual_hoi_s0/test_v1d_mdp.py::test_curriculum_needs_qualification_evidence PASSED [100%]
 
-============================= 14 passed in 4.12s ==============================
+============================= 15 passed in 4.75s ==============================

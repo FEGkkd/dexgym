@@ -1,5 +1,5 @@
 {
-  "width": 729,
+  "width": 781,
   "hand_order": ["left", "right"],
   "rotation_representation": "First and second columns of the rotation matrix, with XYZ entries of each column consecutive.",
   "pose_representation": "XYZ then 6D rotation, then flatten by hand for paired poses.",
@@ -13,8 +13,8 @@
     "surface_geometry": [152, 164],
     "reference_goal": [164, 414],
     "tracking_error": [414, 604],
-    "previous_control": [604, 726],
-    "gravity": [726, 729]
+    "previous_control": [604, 778],
+    "gravity": [778, 781]
   },
   "fields_half_open": [
     {"field": "finger_q", "range": [0,40], "unit": "rad", "frame": "joint axis"},
@@ -46,6 +46,7 @@
     {"field": "previous_wrist_command", "range": [644,662], "unit": "m + 6D", "frame": "world"},
     {"field": "previous_wrist_command_twist", "range": [662,674], "unit": "m/s + rad/s", "frame": "world"},
     {"field": "previous_bounded_residual_action", "range": [674,726], "unit": "dimensionless", "frame": "action layout"},
-    {"field": "gravity", "range": [726,729], "unit": "m/s²", "frame": "world"}
+    {"field": "previous_bounded_action_difference", "range": [726,778], "unit": "dimensionless", "frame": "action layout"},
+    {"field": "gravity", "range": [778,781], "unit": "m/s²", "frame": "world"}
   ]
 }

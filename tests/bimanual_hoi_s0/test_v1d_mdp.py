@@ -201,6 +201,24 @@ def test_observations_are_finite_fixed_order_and_contain_world_gravity():
     assert torch.isfinite(observation(replace(state, finger_q=corrupt), goal, history, gravity)).all()
 
 
+def test_observation_exposes_history_that_changes_acceleration_reward():
+    state, goal, contacts = _fixture()
+    initial = reset_history(state)
+    changed = replace(initial, previous_previous_action=torch.ones_like(initial.previous_action))
+    gravity = state.finger_q.new_tensor([0.0, 0.0, -9.81])
+    baseline_observation = observation(state, goal, initial, gravity)
+    changed_observation = observation(state, goal, changed, gravity)
+    difference = changed_observation - baseline_observation
+    start = OBSERVATION_DIM - 3 - ACTION_DIM
+    assert torch.count_nonzero(difference) == ACTION_DIM
+    torch.testing.assert_close(difference[:, start:start + ACTION_DIM], -torch.ones_like(initial.previous_action))
+    action = _decode(state, goal)
+    before = reward(state, goal, contacts, action, initial)
+    after = reward(state, goal, contacts, action, changed)
+    assert before.total.item() == pytest.approx(1.0)
+    assert after.total.item() == pytest.approx(0.996)
+
+
 def test_object_score_counted_once_and_independent_of_hand_support():
     state, goal, contacts = _fixture()
     history = reset_history(state)

@@ -5,7 +5,7 @@
 ## 观测和控制
 
 - `TrackingState` 使用世界系 XYZ 米与 XYZW、世界系线速度与角速度、弧度关节量、机器人手部关键点。近接几何以独立字段传入，保留真实遥控器表面测量或经过校验的近似。
-- Actor 和 Critic 使用相同 729 维观测。位姿的网络旋转分量为旋转矩阵前两列的 6D 表达。观测读取实际重力与上一拍执行命令。完整字段、单位、坐标系及半开区间索引见 [observation_layout.json](observation_layout.json)。
+- Actor 和 Critic 使用相同 781 维观测。位姿的网络旋转分量为旋转矩阵前两列的 6D 表达。观测读取实际重力、上一拍执行命令、上一拍限幅动作及与再上一拍限幅动作的差分。动作差分提供计算动作加速度惩罚所需的历史。完整字段、单位、坐标系及半开区间索引见 [observation_layout.json](observation_layout.json)。
 - `decode_action` 依次读取左手 20 轴、右手 20 轴、左腕平移、右腕平移、左腕旋转、右腕旋转。手指参考值加法偏移，腕部平移和旋转在参考腕局部系计算。三维残差向量分别投影到单位球，再按配置缩放。
 - 控制器保留原始采样、限幅动作、参考锚定的请求指令和速率约束后的发出指令。仿真器的实际执行目标可通过 `commit_history` 写入历史。无界 Gaussian 样本用于 PPO 概率计算。控制器的投影位于环境内部。
 - 请求腕部残差限制为 20 mm 和 10°。发出指令以历史指令与世界系速度执行速度和加速度保护。两层约束的效果分别通过请求、发出和实际状态记录。完整顺序和工程初值见 [action_layout.json](action_layout.json)。
@@ -20,4 +20,4 @@
 
 ## 本地复验
 
-`tests/bimanual_hoi_s0/test_v1d_mdp.py` 的 14 个用例包括 52 轴逐轴注入、非恒等参考旋转、30 个张量字段的观测拼接、凸块去重、部分 Reset、真实终止和超时的独立 GAE 语义等。通过 `DEXGYM_V1D_REMOTE_SCENE` 指定修正场景 MJCF 可同时检查冻结 Reference 和真实执行器命令范围。本地测试记录见 [mdp_validation.json](mdp_validation.json)。
+`tests/bimanual_hoi_s0/test_v1d_mdp.py` 的 15 个用例包括 52 轴逐轴注入、非恒等参考旋转、31 个张量字段的观测拼接、动作加速度历史、凸块去重、部分 Reset、真实终止和超时的独立 GAE 语义等。通过 `DEXGYM_V1D_REMOTE_SCENE` 指定修正场景 MJCF 可同时检查冻结 Reference 和真实执行器命令范围。本地测试记录见 [mdp_validation.json](mdp_validation.json)。
