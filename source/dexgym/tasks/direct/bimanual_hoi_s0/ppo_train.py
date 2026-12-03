@@ -107,7 +107,8 @@ def _checkpoint_payload(actor, critic, algorithm, env, config, update, transitio
                 horizon=env.config.horizon, gravity=env.config.gravity, seed=env.config.seed)
 
 
-def train(env, output, updates, config=PPOConfig(), *, resume=None):
+def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(), evaluate_checkpoint=None,
+          solver_capacity=None):
     from rsl_rl.algorithms import PPO
     from rsl_rl.storage import RolloutStorage
     from torch.utils.tensorboard import SummaryWriter
@@ -161,6 +162,7 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
     updates_done = origin
     transitions = prior_transitions
     in_flight = torch.zeros(env.num_envs, device=env.device)
+    limits = env.config.termination
     with SummaryWriter(log_dir=str(output / "tensorboard")) as tb, (output / "training_metrics.jsonl").open(
             "w", encoding="utf-8", buffering=1) as log:
         for update in range(origin + 1, origin + updates + 1):
@@ -168,6 +170,9 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
             sums = {}
             wrist_residuals = []
             penetration_max = torch.zeros(3, device=env.device)
+            peak_contact_force = torch.zeros((), device=env.device)
+            if solver_capacity is not None:
+                solver_capacity.clear()
             grad.clear()
             with torch.inference_mode():
                 for tick in range(config.rollout):
@@ -200,6 +205,13 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                     penetration_max = torch.maximum(penetration_max, torch.stack((
                         step.contacts.object_penetration.max(), step.contacts.self_penetration.max(),
                         step.contacts.cross_penetration.max())))
+                    contact_force = step.contacts.peak_normal_force.amax(dim=(-1, -2))
+                    peak_contact_force = torch.maximum(peak_contact_force, contact_force.max())
+                    abnormal_depth = torch.maximum(
+                        step.contacts.object_penetration,
+                        torch.maximum(step.contacts.cross_penetration, step.contacts.self_penetration),
+                    ) > limits.abnormal_collision_m
+                    finger_residual = step.action.issued.finger_q - step.goal.finger_q
                     metrics = dict(reward=step.reward.total, object_position_m=step.error[0], object_rotation_rad=step.error[1],
                                    object_linear_velocity_error=step.error[2], object_angular_velocity_error=step.error[3],
                                    physical_drop=step.dropped, numerical_failure=terminal.numerical_failure,
@@ -214,7 +226,12 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                                    left_wrist_error_m=wrist_error[:, 0], right_wrist_error_m=wrist_error[:, 1],
                                    left_wrist_error_rad=wrist_angle_error[:, 0], right_wrist_error_rad=wrist_angle_error[:, 1],
                                    left_contact=step.contacts.fraction[:, 0].mean(-1), right_contact=step.contacts.fraction[:, 1].mean(-1),
-                                   max_force=step.contacts.peak_normal_force.amax(dim=(-1, -2)),
+                                   max_force=contact_force,
+                                   left_finger_residual_rms_rad=finger_residual[:, :20].square().mean(-1),
+                                   right_finger_residual_rms_rad=finger_residual[:, 20:].square().mean(-1),
+                                   failed_position=terminal.failure & (terminal.progress.position_failure_steps >= limits.persistence_steps),
+                                   failed_rotation=terminal.failure & (terminal.progress.rotation_failure_steps >= limits.persistence_steps),
+                                   failed_collision=terminal.failure & abnormal_depth,
                                    wrist_action_rms=step.action.bounded_action[:, 40:].square().mean(-1).sqrt(),
                                    issued_wrist_displacement_m=wrist_displacement.amax(-1),
                                    issued_wrist_rotation_rad=wrist_rotation.amax(-1),
@@ -249,6 +266,16 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
             updates_done = update
             stats = {name: float(v / config.rollout) for name, v in sums.items()}
             stats["episode_length"] = stats["done_length"] / stats["done"] if stats["done"] else 0.
+            stats["episode_drop_fraction"] = stats["physical_drop"] / stats["done"] if stats["done"] else 0.
+            stats["left_finger_residual_rms_rad"] = math.sqrt(stats["left_finger_residual_rms_rad"])
+            stats["right_finger_residual_rms_rad"] = math.sqrt(stats["right_finger_residual_rms_rad"])
+            stats["object_reward_contribution"] = env.config.reward.object_weight * stats["object_tracking"]
+            stats["hand_reward_contribution"] = env.config.reward.hand_weight * stats["hand_tracking"]
+            stats["positive_object_reward_fraction"] = stats["object_reward_contribution"] / max(
+                stats["object_reward_contribution"] + stats["hand_reward_contribution"], 1e-12)
+            stats["peak_contact_force_n"] = float(peak_contact_force)
+            if solver_capacity is not None:
+                stats.update(solver_capacity.metrics())
             stats.update({name: float(value) for name, value in losses.items()})
             residual = torch.cat(wrist_residuals)
             for name, values in (
@@ -281,11 +308,23 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None):
                 tb.add_scalar(name, value, update)
             if stats["overflow"] or stats["numerical_failure"]:
                 raise RuntimeError(f"Physics failure recorded at update {update}; see training_metrics.jsonl")
-            if update % config.checkpoint_every == 0 or update == origin + updates:
+            retain = update % config.checkpoint_every == 0 or update == origin + updates
+            scheduled = update in milestones and evaluate_checkpoint is not None
+            if retain or scheduled:
                 payload = _checkpoint_payload(actor, critic, algorithm, env, config, update, transitions,
                                               time.perf_counter() - started + prior_seconds)
-                path = output / ("latest.pt" if update == origin + updates else f"update_{update:06d}.pt")
+                filename = (("latest.pt" if update == origin + updates else f"update_{update:06d}.pt")
+                            if retain else f"evaluation_{update:06d}.pt")
+                path = output / filename
                 atomic_checkpoint(payload, path)
+                if scheduled:
+                    next_horizon = evaluate_checkpoint(update, path, env.config.horizon)
+                    if not retain:
+                        path.unlink()
+                    if next_horizon != env.config.horizon and update < origin + updates:
+                        env.set_curriculum(next_horizon, env.config.gravity)
+                        obs = to_observation(env.reset())
+                        in_flight.zero_()
         tb.flush()
     actor_change = max(float((p.detach() - old).abs().max()) for p, old in zip(actor.parameters(), before_actor, strict=True))
     critic_change = max(float((p.detach() - old).abs().max()) for p, old in zip(critic.parameters(), before_critic, strict=True))
