@@ -1,0 +1,40 @@
+{
+  "stage": "D2",
+  "reference_sha256": "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33",
+  "expected_sha256": "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33",
+  "source_path": "data/hoi/processed/remote_control_0820_take01/reference.npz",
+  "object_asset_id": "remote_control-a40d7079b9ab",
+  "compiled_object_collision_geoms": 165,
+  "state_count": 1233,
+  "control_intervals": 1232,
+  "duration_s": 24.64,
+  "recorded_hz": 50.0,
+  "joint_mapping_count": 40,
+  "rotation_convention": "world XYZ in meters, XYZW quaternion",
+  "velocity_convention": "world linear m/s and world angular rad/s, one-sided endpoints, central interior",
+  "geometry_invalid_indices": [
+    248,
+    513,
+    1018
+  ],
+  "geometry_start_counts": {
+    "50": 1180,
+    "150": 1080,
+    "400": 831,
+    "1232": 1
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "python": "3.12.11",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "mujoco": "3.12.0"
+  },
+  "command": [
+    "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/source/dexgym/tasks/direct/bimanual_hoi_s0/reference/audit.py",
+    "--output",
+    "artifacts/bimanual_hoi_s0/v1d/d2_final",
+    "--backend",
+    "both"
+  ]
+}
