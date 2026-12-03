@@ -51,9 +51,9 @@ dialog::backdrop{background:#14293caa}dialog video{width:100%;display:block;max-
   <div class="connection off" id="connection"><span class="lamp"></span><span id="link" role="status">正在连接</span><small id="sync">本机面板</small></div></header>
  <section class="run" aria-label="正式训练进度">
   <div class="now"><div><span class="big numeric" id="update">0</span> <span class="total">/ 3,000 轮</span><span class="phase" id="phase">等待预检</span></div>
-   <div class="right"><strong class="numeric" id="transitions">0</strong><label>/ 196,608,000 transitions</label><label id="eta">剩余时间等待实测</label></div></div>
+   <div class="right"><strong class="numeric" id="transitions">0</strong><label id="budget">transitions</label><label id="eta">剩余时间等待实测</label></div></div>
   <div class="progress" aria-hidden="true" id="progress"><div class="fill" id="fill"></div></div>
-  <div class="config"><div><span>并行环境 / Rollout</span><b>1,024 / 64</b></div><div><span>当前课程</span><b id="horizon">1.00 秒</b></div>
+  <div class="config"><div><span>并行环境 / Rollout</span><b id="worlds">等待配置</b></div><div><span>课程长度 / 训练重力</span><b id="horizon">—</b></div>
    <div><span>训练吞吐量</span><b id="speed">—</b></div><div><span>GPU 显存占用</span><b id="vram">—</b></div></div>
   <p id="alert" class="alert"></p>
  </section>
@@ -102,7 +102,7 @@ const chartNodes=charts.map(([title,unit,series])=>{
 });
 const marks=[0,100,300,500,1000,1500,2000,2500,3000];
 marks.slice(1,-1).forEach(i=>{const e=document.createElement('div');e.className='marker';e.style.left=100*i/3000+'%';$('progress').append(e);});
-const labels={preflight:'1,024 环境预检',ready:'预检通过',training:'PPO 训练中',evaluating:'真实物理评估',complete:'训练和评估完成',error:'训练已停止'};
+const labels={preflight:'环境预检',ready:'预检通过',training:'PPO 训练中',evaluating:'真实物理评估',complete:'训练和评估完成',error:'训练已停止'};
 let data,mode='recent';
 function statsList(element,items){
  const nodes=[];for(const [key,value] of items){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=key;dd.textContent=value;nodes.push(dt,dd);}
@@ -147,12 +147,19 @@ function table(d,current){
 function render(d){
  data=d;const l=d.latest,s=d.status,g=d.gpu,p=d.preflight;
  const update=l.update??s.update??0,transitions=l.transitions??0;
+ const worldCount=s.world_count??d.manifest.world_count??p.world_count;
+ const total=s.target_transitions??d.manifest.target_transitions??(worldCount?worldCount*64*3000:null);
+ $('worlds').textContent=worldCount?fmt.format(worldCount)+' / 64':'等待配置';
+ $('budget').textContent=total?'/ '+fmt.format(total)+' transitions':'transitions';
  $('update').textContent=fmt.format(update);$('transitions').textContent=fmt.format(transitions);
  $('fill').style.width=Math.min(100,update/30)+'%';$('phase').textContent=labels[s.phase]??s.phase;
- $('horizon').textContent=n((s.phase==='evaluating'?s.horizon:l.horizon??s.horizon)*.02)+' 秒';
+ const phaseEnds=(s.update??-1)>=(l.update??0);
+ const gravity=phaseEnds?s.training_gravity_g??l.gravity:l.gravity??s.training_gravity_g;
+ const horizon=phaseEnds?s.horizon??l.horizon:l.horizon??s.horizon;
+ $('horizon').textContent=n(horizon*.02)+' 秒 / '+n(gravity)+'g';
  $('speed').textContent=d.speed?fmt.format(Math.round(d.speed))+' transitions/s':'—';
  $('vram').textContent=g?n(g.used_mib/1024,1)+' / '+n(g.total_mib/1024,1)+' GiB':p.minimum_device_vram_free_mib?n(p.minimum_device_vram_free_mib/1024,1)+' GiB 预检余量':'—';
- $('eta').textContent=d.speed&&update<3000?'预计还需 '+n((196608000-transitions)/d.speed/3600,1)+' 小时（训练用时）':update===3000?'训练预算已执行':'剩余时间等待实测';
+ $('eta').textContent=d.speed&&total&&update<3000?'预计还需 '+n((total-transitions)/d.speed/3600,1)+' 小时（训练用时）':update===3000?'训练预算已执行':'剩余时间等待实测';
  $('alert').textContent=s.error??'';
  $('connection').className='connection';$('link').textContent='同步在线';$('sync').textContent=clock.format(new Date())+' 北京时间';
  const floor=d.recent.slice(-100).filter(row=>Number.isFinite(row.learning_rate));

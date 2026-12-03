@@ -34,6 +34,7 @@ class PPOConfig:
     initial_std: float = .25
     max_grad_norm: float = 1.
     checkpoint_every: int = 100
+    gravity_conditioning: bool = False
 
 
 def timeout_corrected_rewards(rewards, terminal_values, truncated, gamma):
@@ -63,6 +64,19 @@ def make_models(observation_tensor, config):
         linear.weight.mul_(.01)
         linear.bias.zero_()
     return actor, critic
+
+
+@torch.no_grad()
+def update_observation_normalization(model, obs, gravity_conditioning):
+    model.update_normalization(obs)
+    if gravity_conditioning:
+        # The last field is gravity Z in m/s². A constant early stage has
+        # zero empirical variance, so use one physical scale across stages.
+        normalizer = model.obs_normalizer
+        spread = 9.81 * .25
+        normalizer._mean[..., -1].fill_(-9.81 * .75)
+        normalizer._var[..., -1].fill_(spread ** 2)
+        normalizer._std[..., -1].fill_(spread)
 
 
 def start_ids(qualification, horizon, device, reference_path=REFERENCE_PATH):
@@ -108,21 +122,23 @@ def _checkpoint_payload(actor, critic, algorithm, env, config, update, transitio
 
 
 def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(), evaluate_checkpoint=None,
-          solver_capacity=None):
+          solver_capacity=None, append_logs=False):
     from rsl_rl.algorithms import PPO
     from rsl_rl.storage import RolloutStorage
     from torch.utils.tensorboard import SummaryWriter
 
     if updates < 1 or config.rollout * env.num_envs % config.mini_batches:
         raise ValueError("Positive updates and an evenly divisible PPO rollout are required")
+    if append_logs and resume is None:
+        raise ValueError("Appending training logs requires an explicit checkpoint")
     output = Path(output)
-    output.mkdir(parents=True, exist_ok=False)
+    output.mkdir(parents=True, exist_ok=append_logs)
     torch.manual_seed(env.config.seed)
     obs_tensor = env.reset()
     obs = to_observation(obs_tensor)
     actor, critic = make_models(obs_tensor, config)
-    actor.update_normalization(obs)
-    critic.update_normalization(obs)
+    update_observation_normalization(actor, obs, config.gravity_conditioning)
+    update_observation_normalization(critic, obs, config.gravity_conditioning)
     storage = RolloutStorage("rl", env.num_envs, config.rollout, obs, (ACTION_DIM,), device=str(env.device))
     algorithm = PPO(actor, critic, storage, learning_rate=config.learning_rate, num_learning_epochs=config.epochs,
                     num_mini_batches=config.mini_batches, clip_param=config.clip_ratio, gamma=config.gamma,
@@ -154,17 +170,19 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(
         grad.append(torch.stack(norms).sum().sqrt().detach())
 
     algorithm.optimizer.register_step_pre_hook(track_grad)
-    (output / "config.json").write_text(json.dumps(dict(ppo=asdict(config), environment=asdict(env.config),
+    config_path = output / (f"config_recovery_{origin:06d}.json" if append_logs else "config.json")
+    config_path.write_text(json.dumps(dict(ppo=asdict(config), environment=asdict(env.config),
                                                       policy_contract=POLICY_CONTRACT, reference_sha256=env.reference.sha256,
                                                       resume=str(resume) if resume else None),
                                                  indent=2) + "\n", encoding="utf-8")
     started = time.perf_counter()
+    evaluation_seconds = 0.
     updates_done = origin
     transitions = prior_transitions
     in_flight = torch.zeros(env.num_envs, device=env.device)
     limits = env.config.termination
     with SummaryWriter(log_dir=str(output / "tensorboard")) as tb, (output / "training_metrics.jsonl").open(
-            "w", encoding="utf-8", buffering=1) as log:
+            "a" if append_logs else "w", encoding="utf-8", buffering=1) as log:
         for update in range(origin + 1, origin + updates + 1):
             step_started = time.perf_counter()
             sums = {}
@@ -260,8 +278,8 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(
                       / (2 * new_std.square()) - .5).sum(-1).mean()
                 clip_fraction = ((torch.exp(new_log_prob - observed_log_prob) - 1).abs() > config.clip_ratio).float().mean()
                 collected_obs = to_observation(storage.observations["policy"].flatten(0, 1))
-                actor.update_normalization(collected_obs)
-                critic.update_normalization(collected_obs)
+                update_observation_normalization(actor, collected_obs, config.gravity_conditioning)
+                update_observation_normalization(critic, collected_obs, config.gravity_conditioning)
             transitions += env.num_envs * config.rollout
             updates_done = update
             stats = {name: float(v / config.rollout) for name, v in sums.items()}
@@ -318,13 +336,20 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(
                 path = output / filename
                 atomic_checkpoint(payload, path)
                 if scheduled:
-                    next_horizon = evaluate_checkpoint(update, path, env.config.horizon)
+                    evaluation_start = time.perf_counter()
+                    next_horizon, next_gravity = evaluate_checkpoint(update, path, env.config.horizon, env.config.gravity)
+                    evaluation_seconds += time.perf_counter() - evaluation_start
+                    changed = (next_horizon, next_gravity) != (env.config.horizon, env.config.gravity)
+                    if changed and update < origin + updates:
+                        with torch.inference_mode():
+                            env.set_curriculum(next_horizon, next_gravity)
+                            with env.batch.stream():
+                                if abs(float(env.batch.gravity()[0, 2]) + 9.81 * next_gravity) > 1.e-5:
+                                    raise RuntimeError("Curriculum gravity does not match solver gravity")
+                            obs = to_observation(env.reset())
+                            in_flight = torch.zeros_like(in_flight)
                     if not retain:
                         path.unlink()
-                    if next_horizon != env.config.horizon and update < origin + updates:
-                        env.set_curriculum(next_horizon, env.config.gravity)
-                        obs = to_observation(env.reset())
-                        in_flight.zero_()
         tb.flush()
     actor_change = max(float((p.detach() - old).abs().max()) for p, old in zip(actor.parameters(), before_actor, strict=True))
     critic_change = max(float((p.detach() - old).abs().max()) for p, old in zip(critic.parameters(), before_critic, strict=True))
@@ -333,7 +358,8 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(
     seconds = time.perf_counter() - started
     summary = dict(training_executed=True, update=updates_done, updates_this_run=updates_done - origin,
                    transitions=transitions, wall_seconds=seconds + prior_seconds,
-                   gpu_hours_this_run=seconds / 3600 if env.device.type == "cuda" else 0.,
+                   evaluation_seconds_this_run=evaluation_seconds,
+                   gpu_hours_this_run=(seconds - evaluation_seconds) / 3600 if env.device.type == "cuda" else 0.,
                    actor_max_delta=actor_change, critic_max_delta=critic_change, resumed_from=str(resume) if resume else None)
     (output / "training_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     return summary

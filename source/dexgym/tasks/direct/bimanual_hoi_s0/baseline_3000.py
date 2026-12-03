@@ -12,7 +12,7 @@ import subprocess
 import numpy as np
 import torch
 
-from .env import ASSET_ID, REFERENCE_PATH, EnvConfig, TrackingEnv
+from .env import REFERENCE_PATH, EnvConfig, TrackingEnv
 from .mdp import ACTION_DIM, NORMAL_GRAVITY_STAGES, OBSERVATION_DIM, promote
 from .ppo_train import POLICY_CONTRACT, PPOConfig, start_ids, train
 
@@ -21,6 +21,7 @@ UPDATES = 3000
 ROLLOUT = 64
 SEED = 49
 SAVE_EVERY = 500
+GRAVITY_RAMP = {0: .50, 100: .75, 300: 1.00}
 FROZEN_COMMIT = "4ce6699c236ebfce57a1002b7c950f8f5c658e42"
 REFERENCE_SHA = "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33"
 HISTORICAL_SHA = "71547546682214e82e5adc5a686be194a0138d6e6de455a4cae1b08114fa28be"
@@ -103,8 +104,8 @@ class SolverCapacity:
 
 
 @contextmanager
-def gpu_log(path):
-    with path.open("w", encoding="utf-8") as stream:
+def gpu_log(path, append=False):
+    with path.open("a" if append else "w", encoding="utf-8") as stream:
         child = subprocess.Popen([
             "nvidia-smi", "--query-gpu=timestamp,name,memory.total,memory.used,memory.free,utilization.gpu",
             "--format=csv,noheader,nounits", "--loop-ms=1000",
@@ -116,7 +117,7 @@ def gpu_log(path):
             child.wait(timeout=15)
 
 
-def make_env(qualification):
+def make_env(qualification, worlds, gravity=GRAVITY_RAMP[0]):
     q = read(qualification)
     for backend in ("native", "warp"):
         if q[backend]["status"] != "PASS" or q[backend]["reference_sha256"] != REFERENCE_SHA:
@@ -126,7 +127,7 @@ def make_env(qualification):
         eligible = start_ids(qualification, stage.horizon, "cuda:0")
         if not np.array_equal(eligible, starts[starts + stage.horizon < 1233]):
             raise ValueError(f"Curriculum eligibility changed for {stage.horizon} controls")
-    env = TrackingEnv(EnvConfig(num_envs=WORLDS, seed=SEED, horizon=50, gravity=1.0), qualified_frames=starts)
+    env = TrackingEnv(EnvConfig(num_envs=worlds, seed=SEED, horizon=50, gravity=gravity), qualified_frames=starts)
     if (env.config.reward.object_weight, env.config.reward.hand_weight) != (.65, .35):
         raise ValueError("Frozen reward weights differ")
     if env.model.opt.timestep != .002 or len(env.batch.layout.object_geom_ids) != 165:
@@ -134,14 +135,19 @@ def make_env(qualification):
     return env
 
 
-def sample_preflight(root, qualification, frozen):
+def sample_preflight(root, qualification, frozen, worlds):
     scan = read(root / "preflight_physics" / "gpu_scaling_benchmark.json")
-    if not any(row["worlds"] == WORLDS and row["status"] == "PASS" for row in scan["rows"]):
-        raise RuntimeError("The live 1,024-world physics sweep did not pass")
-    env = make_env(qualification)
+    screen = next((row for row in scan["rows"] if row["worlds"] == worlds and row["status"] == "PASS"), None)
+    if screen is None:
+        raise RuntimeError(f"The live {worlds:,}-world physics sweep did not pass")
+    env = make_env(qualification, worlds)
+    def preflight_stage(update, _checkpoint, _horizon, _gravity):
+        return 150, .75 if update == 2 else 1.0
+
     with gpu_log(root / "preflight_gpu.csv"):
-        result = train(env, root / "preflight_ppo", 2, PPOConfig(rollout=ROLLOUT, checkpoint_every=SAVE_EVERY),
-                       solver_capacity=SolverCapacity(env))
+        result = train(env, root / "preflight_ppo", 4,
+                       PPOConfig(rollout=ROLLOUT, checkpoint_every=SAVE_EVERY, gravity_conditioning=True),
+                       solver_capacity=SolverCapacity(env), milestones=(2, 3), evaluate_checkpoint=preflight_stage)
     rows = [json.loads(row) for row in (root / "preflight_ppo" / "training_metrics.jsonl").read_text().splitlines()]
     capacity = dict(global_contact_slots=len(env.batch._dist), constraints_per_world=env.config.constraints_per_world,
                     peak_global_contacts=max(row["solver_peak_global_contacts"] for row in rows),
@@ -151,13 +157,17 @@ def sample_preflight(root, qualification, frozen):
         sampled = [row.split(",") for row in stream if len(row.split(",")) == 6]
     if not sampled:
         raise RuntimeError("No physical GPU memory readings were collected")
+    stages = [(row["horizon"], row["gravity"]) for row in rows]
+    if stages != [(50, .50), (50, .50), (150, .75), (150, 1.0)]:
+        raise RuntimeError("The PPO smoke did not exercise both gravity switches and the length switch")
     speed = rows[-1]["transitions_s"]
-    report = dict(status="PASS", frozen_source=frozen, world_count=WORLDS, rollout=ROLLOUT, probe_updates=2,
+    report = dict(status="PASS", frozen_source=frozen, world_count=worlds, rollout=ROLLOUT, probe_updates=4,
                   probe_transitions=result["transitions"], gpu=sampled[-1][1].strip(),
                   total_vram_mib=int(sampled[-1][2]), peak_device_vram_used_mib=max(int(x[3]) for x in sampled),
                   minimum_device_vram_free_mib=min(int(x[4]) for x in sampled),
-                  physics_screen_transitions_s=scan["rows"][0]["control_transitions_s"], ppo_transitions_s=speed,
-                  planning_hours=WORLDS * ROLLOUT * UPDATES / speed / 3600, capacity=capacity, time=now())
+                  physics_screen_transitions_s=screen["control_transitions_s"], ppo_transitions_s=speed,
+                  planning_hours=worlds * ROLLOUT * UPDATES / speed / 3600, capacity=capacity, time=now(),
+                  tested_curriculum_stages=stages)
     if (capacity["overflow_world_substeps"] or capacity["peak_global_contacts"] >= capacity["global_contact_slots"]
             or capacity["peak_world_constraints"] >= capacity["constraints_per_world"]):
         raise RuntimeError(f"Contact capacity exhausted: {capacity}")
@@ -184,16 +194,25 @@ def physical_bounds(report):
     return True
 
 
+def policy_rank(row):
+    errors = sum(value / 30 for key in ("position_rmse_mm", "rotation_rmse_deg")
+                 if (value := row.get(key)) is not None)
+    return int(row["full_qualified"]), row["quality_prefix_intervals"], row["held_reference_intervals"], -errors
+
+
 class EvaluationSchedule:
-    def __init__(self, root, qualification):
+    def __init__(self, root, qualification, worlds, resume=False):
         self.root = root
         self.qualification = qualification
         self.index_path = root / "evaluations.json"
-        self.history = []
-        self.best = None
+        self.worlds = worlds
+        self.history = read(self.index_path) if resume else []
+        self.best = policy_rank(read(root / "best.json")) if resume and (root / "best.json").is_file() else None
 
     def state(self, phase, **fields):
-        write(self.root / "status.json", dict(phase=phase, updated_at=now(), target_updates=UPDATES, **fields))
+        write(self.root / "status.json", dict(
+            phase=phase, updated_at=now(), target_updates=UPDATES, world_count=self.worlds, rollout=ROLLOUT,
+            target_transitions=self.worlds * ROLLOUT * UPDATES, **fields))
 
     def command(self, module, args, log, *, render=False):
         command = ["bash", "scripts/supermimic/host.sh", "-m", PACKAGE + "." + module, *map(str, args)]
@@ -202,11 +221,11 @@ class EvaluationSchedule:
                 command = ["env", "MUJOCO_GL=egl", *command]
             subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, check=True)
 
-    def evaluate(self, update, checkpoint, horizon):
-        self.state("evaluating", update=update, horizon=horizon)
+    def evaluate(self, update, checkpoint, horizon, gravity):
+        self.state("evaluating", update=update, horizon=horizon, training_gravity_g=gravity, evaluation_gravity_g=1.0)
         directory = self.root / "evaluation" / f"update_{update:04d}"
         directory.mkdir(parents=True)
-        common = ["--qualification", self.qualification, "--checkpoint", checkpoint, "--device", "cpu"]
+        common = ["--qualification", self.qualification, "--checkpoint", checkpoint, "--device", "cpu", "--gravity", 1.0]
         full = directory / "full"
         self.command("ppo_evaluate", [*common, "--horizon", 1232, "--output", full,
                       *(["--suite"] if update in (0, UPDATES) else [])], directory / "full.log")
@@ -217,8 +236,6 @@ class EvaluationSchedule:
             prefix = int(np.cumprod(quality.astype(np.int8)).sum())
         observation = policy["observed_time_metrics"]
         errors = observation["object"] if observation else {}
-        rank = (int(policy["qualified_full_motion"]), prefix, policy["observed_control_intervals"],
-                -sum((errors.get(key, {}).get("rms") or 0) / 30 for key in ("position_mm", "rotation_deg")))
 
         reports = {}
         targets = (*SCHEDULE[update], *((horizon,) if horizon in WINDOWS and update > 0 else ()))
@@ -228,7 +245,8 @@ class EvaluationSchedule:
                           "--output", folder], directory / f"window_{length}.log")
             reports[length] = read(folder / "curriculum_evaluation.json")
         next_horizon = horizon
-        if update > 0 and horizon in reports:
+        next_gravity = GRAVITY_RAMP.get(update, gravity)
+        if update > 0 and gravity == 1.0 and horizon in reports:
             current = reports[horizon]
             i = list(WINDOWS).index(horizon)
             next_horizon = NORMAL_GRAVITY_STAGES[promote(
@@ -238,6 +256,7 @@ class EvaluationSchedule:
             )].horizon
         promoted = update < UPDATES and next_horizon != horizon
         row = dict(update=update, time=now(), horizon=horizon, next_horizon=next_horizon if promoted else horizon,
+                   training_gravity_g=gravity, next_training_gravity_g=next_gravity, evaluation_gravity_g=1.0,
                    held_reference_intervals=policy["observed_control_intervals"], quality_prefix_intervals=prefix,
                    zero_intervals=full_report["cases"]["e1_zero"]["observed_control_intervals"],
                    full_qualified=policy["qualified_full_motion"], failure=policy["failure"],
@@ -248,7 +267,9 @@ class EvaluationSchedule:
                        "completed_by_policy", "evaluated_windows", "successful_by_policy",
                        "mean_matched_position_rmse_improvement_mm", "mean_matched_rotation_rmse_improvement_deg",
                    )} for length, report in reports.items()})
-        if update > 0 and (self.best is None or rank > self.best):
+        rank = policy_rank(row)
+        reliable = not (policy["numerical_failure"] or policy["clock_discontinuities"] or policy["mid_episode_resets"])
+        if update > 0 and reliable and (self.best is None or rank > self.best):
             self.best = rank
             destination = self.root / "best.pt"
             temporary = destination.with_suffix(".tmp")
@@ -267,8 +288,8 @@ class EvaluationSchedule:
             except subprocess.CalledProcessError:
                 row["video_error"] = "Render failed. See render.log."
             write(self.index_path, self.history)
-        self.state("training", update=update, horizon=next_horizon)
-        return next_horizon
+        self.state("training", update=update, horizon=next_horizon, training_gravity_g=next_gravity)
+        return next_horizon, next_gravity
 
 
 def main():
@@ -277,40 +298,70 @@ def main():
     parser.add_argument("--qualification", type=Path, required=True)
     parser.add_argument("--historical", type=Path, required=True)
     parser.add_argument("--preflight-only", action="store_true")
+    parser.add_argument("--worlds", type=int, choices=(1024, 4096), default=WORLDS)
+    parser.add_argument("--resume", type=Path)
     args = parser.parse_args()
     root, qualification, historical = (x.resolve() for x in (args.root, args.qualification, args.historical))
     root.mkdir(parents=True, exist_ok=True)
-    evaluator = EvaluationSchedule(root, qualification)
+    evaluator = EvaluationSchedule(root, qualification, args.worlds, resume=args.resume is not None)
     try:
         frozen = check_frozen_source()
         if checksum(historical) != HISTORICAL_SHA:
             raise ValueError("Historical 200-update checkpoint SHA differs")
         if args.preflight_only:
-            evaluator.state("preflight", update=0, horizon=50)
-            sample_preflight(root, qualification, frozen)
-            evaluator.state("ready", update=0, horizon=50)
+            evaluator.state("preflight", update=0, horizon=50, training_gravity_g=GRAVITY_RAMP[0])
+            sample_preflight(root, qualification, frozen, args.worlds)
+            evaluator.state("ready", update=0, horizon=50, training_gravity_g=GRAVITY_RAMP[0])
             return
         preflight = read(root / "preflight.json")
-        if preflight["status"] != "PASS" or preflight["frozen_source"] != frozen:
+        if (preflight["status"] != "PASS" or preflight["frozen_source"] != frozen
+                or preflight["world_count"] != args.worlds or "tested_curriculum_stages" not in preflight):
             raise ValueError("Successful preflight for this frozen source is required")
-        config = PPOConfig(rollout=ROLLOUT, checkpoint_every=SAVE_EVERY)
-        write(root / "manifest.json", dict(
-            name="V1-D Baseline-3000", source_commit=FROZEN_COMMIT, world_count=WORLDS, target_updates=UPDATES,
-            target_transitions=WORLDS * ROLLOUT * UPDATES, rollout=ROLLOUT, seed=SEED, gravity=1.0,
+        config = PPOConfig(rollout=ROLLOUT, checkpoint_every=SAVE_EVERY, gravity_conditioning=True)
+        manifest = dict(
+            name="V1-D Baseline-3000", source_commit=FROZEN_COMMIT, world_count=args.worlds, target_updates=UPDATES,
+            target_transitions=args.worlds * ROLLOUT * UPDATES, rollout=ROLLOUT, seed=SEED, evaluation_gravity_g=1.0,
+            gravity_schedule=[dict(after_update=step, gravity_g=gravity) for step, gravity in GRAVITY_RAMP.items()],
+            gravity_normalization=dict(field="gravity_z", mean_m_s2=-9.81*.75, std_m_s2=9.81*.25),
             save_every=SAVE_EVERY, schedule=list(SCHEDULE), frozen_source=frozen, started_at=now(),
             reference_sha256=REFERENCE_SHA, historical_checkpoint_sha256=HISTORICAL_SHA,
             observation_dim=OBSERVATION_DIM, action_dim=ACTION_DIM, policy_contract=POLICY_CONTRACT,
             orchestration_sha256=checksum(Path(__file__)), learner_sha256=checksum(Path(__file__).with_name("ppo_train.py")),
             gpu=preflight["gpu"],
-        ))
-        evaluator.evaluate(0, historical, 50)
-        env = make_env(qualification)
-        with gpu_log(root / "training_gpu.csv"):
-            result = train(env, root / "training", UPDATES, config, milestones=tuple(SCHEDULE),
-                           evaluate_checkpoint=evaluator.evaluate, solver_capacity=SolverCapacity(env))
-        if result["update"] != UPDATES or result["transitions"] != UPDATES * WORLDS * ROLLOUT:
+        )
+        origin, horizon, gravity = 0, 50, GRAVITY_RAMP[0]
+        if args.resume is None:
+            write(root / "manifest.json", manifest)
+            evaluator.evaluate(0, historical, horizon, gravity)
+        else:
+            checkpoint = torch.load(args.resume, map_location="cpu", weights_only=True)
+            origin = checkpoint["update"]
+            prior = read(root / "manifest.json")
+            keys = ("world_count", "target_updates", "rollout", "seed", "reference_sha256", "frozen_source", "gravity_schedule")
+            if not all(prior[key] == manifest[key] for key in keys):
+                raise ValueError("Resume would change the frozen run configuration")
+            with (root / "training" / "training_metrics.jsonl").open(encoding="utf-8") as stream:
+                row = json.loads(list(stream)[-1])
+            if not 0 < origin < UPDATES or row["update"] != origin or row["transitions"] != checkpoint["transitions"]:
+                raise ValueError("Resume requires the checkpoint at the last logged update")
+            matched = next((row for row in evaluator.history if row["update"] == origin), None)
+            horizon = matched["next_horizon"] if matched else checkpoint["horizon"]
+            gravity = matched["next_training_gravity_g"] if matched else checkpoint["gravity"]
+            write(root / f"recovery_{origin:06d}.json", dict(time=now(), checkpoint=str(args.resume),
+                  checkpoint_sha256=checksum(args.resume), horizon=horizon, gravity_g=gravity,
+                  learner_sha256=manifest["learner_sha256"]))
+            evaluator.state("training", update=origin, horizon=horizon, training_gravity_g=gravity)
+        env = make_env(qualification, args.worlds, gravity)
+        if horizon != 50:
+            env.set_curriculum(horizon, gravity)
+        with gpu_log(root / "training_gpu.csv", append=args.resume is not None):
+            result = train(env, root / "training", UPDATES - origin, config, milestones=tuple(SCHEDULE),
+                           evaluate_checkpoint=evaluator.evaluate, solver_capacity=SolverCapacity(env),
+                           resume=args.resume, append_logs=args.resume is not None)
+        if result["update"] != UPDATES or result["transitions"] != UPDATES * args.worlds * ROLLOUT:
             raise RuntimeError("PPO sample budget was not fulfilled")
-        evaluator.state("complete", update=UPDATES, horizon=env.config.horizon, transitions=result["transitions"])
+        evaluator.state("complete", update=UPDATES, horizon=env.config.horizon, transitions=result["transitions"],
+                        training_gravity_g=env.config.gravity)
     except (Exception, KeyboardInterrupt) as error:
         evaluator.state("error", error=str(error), error_type=type(error).__name__)
         raise
