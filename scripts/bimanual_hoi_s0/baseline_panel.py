@@ -64,6 +64,15 @@ def gpu_row(path):
     return None
 
 
+def evaluation_video(root, update):
+    evaluations = root / "evaluation"
+    filename = "reference_zero_ppo_sync.mp4"
+    cube1 = evaluations / f"update_{update:05d}" / "video" / filename
+    if cube1.is_file():
+        return cube1
+    return evaluations / f"update_{update:04d}" / "full" / "videos" / filename
+
+
 def state(root):
     source = root / "training" / "training_metrics.jsonl"
     rows = training_rows(source)
@@ -73,6 +82,10 @@ def state(root):
     recent = [{key: row[key] for key in CURVES if key in row} for row in rows[-180:]]
     speed = median(row["transitions_s"] for row in rows[-20:]) if rows else None
     evals = read_json(root / "evaluations.json", [])
+    for row in evals:
+        update = row["update"]
+        if evaluation_video(root, update).is_file():
+            row["video"] = f"/video/{update}"
     save_dir = root / "training"
     saved = [int(file.stem.split("_")[-1]) for file in sorted(save_dir.glob("update_*.pt"))]
     manifest = read_json(root / "manifest.json", {})
@@ -144,9 +157,8 @@ class Panel(BaseHTTPRequestHandler):
                 payload = gzip.compress(payload, compresslevel=3)
                 headers["Content_Encoding"] = "gzip"
             self.response(200, "application/json; charset=utf-8", payload, **headers)
-        elif match := re.fullmatch(r"/video/([0-9]{1,4})", url):
-            evaluation = root / "evaluation" / f"update_{int(match[1]):04d}"
-            self.file(evaluation / "full/videos/reference_zero_ppo_sync.mp4", "video/mp4")
+        elif match := re.fullmatch(r"/video/([0-9]{1,5})", url):
+            self.file(evaluation_video(root, int(match[1])), "video/mp4")
         else:
             file = {
                 "/log/metrics": root / "training/training_metrics.jsonl",
