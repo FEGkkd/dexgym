@@ -21,3 +21,9 @@ MUJOCO_GL=egl bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_ho
 ```
 
 `d1_physics.json` 记录实测后端状态、场景哈希、参考哈希、阈值和全部夹具结果。`asset_validation.json` 保存编译后质量、质心、惯量和坐标误差。`backend_parity.json` 比较同一接触夹具的 Native 和 CUDA Warp 末状态。渲染入口保存实际积分状态的短视频以及凸块可视化。夹具结果用于 D1 仿真校验，完整运动跟踪另在策略评估中测量。
+
+## Ubuntu 交叉验收
+
+Native 和 RTX 5090 上的 CUDA Warp 均通过实际物理夹具。接触夹具末态物体位置差为 0.0167 mm，姿态差约 0 rad。Ubuntu 的任务回归共通过 33 项。报告由从冻结基线检出的独立工作树执行，已加载阶段代码和哈希一致的原始资产。[实测报告](evidence/d1/d1_physics.json) · [后端对照](evidence/d1/backend_parity.json)
+
+初次全轨迹 RSI 扫描定位到遥控器宽阶段接触容量达到 132。遥控器验证后端改用每世界 512 个候选接触与 1024 个约束行，并重新通过 D1 两个后端的夹具。该设置保留 Cube1 原有容量与遥控器全部 165 块碰撞几何。

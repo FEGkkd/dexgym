@@ -22,7 +22,10 @@ class WarpPhysics(Physics):
         self.torch_stream = wp.stream_to_torch(self.stream)
         with self.simulation_stream():
             self.sim = mjw.put_model(model)
-            self.data = mjw.make_data(model, nworld=num_envs, nconmax=128, njmax=512)
+            # The compound object can generate many more broad-phase pairs than Cube1.
+            compound = len(self.layout.object_geom_ids) > 1
+            self.data = mjw.make_data(model, nworld=num_envs, nconmax=512 if compound else 128,
+                                      njmax=1024 if compound else 512)
             d = self.data
             self._qpos = wp.to_torch(d.qpos)
             self._qvel = wp.to_torch(d.qvel)

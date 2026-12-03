@@ -1,0 +1,163 @@
+{
+  "stage": "D1",
+  "status": "PASS",
+  "reason": null,
+  "input_commit": "2d5fc73286242c149c528bff81ad2de076211039",
+  "output_commit": "2d5fc73286242c149c528bff81ad2de076211039",
+  "reference_sha256": "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33",
+  "scene_sha256": "a80c4a4d1bd92133a0c665c60124476bad9f14d5d184e63c9ff933cbf52bdece",
+  "command": [
+    "/home/ubuntu/isaacsim-6.0.1/bin/python",
+    "-m",
+    "dexgym.tasks.direct.bimanual_hoi_s0.validation.remote_control",
+    "--backend",
+    "both",
+    "--output",
+    "artifacts/bimanual_hoi_s0/v1d/d1_physics"
+  ],
+  "seed": null,
+  "versions": {
+    "python": "3.12.11",
+    "mujoco": "3.12.0",
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.39",
+    "mujoco-warp": "3.12.0",
+    "warp-lang": "1.17.0",
+    "gpu": "NVIDIA GeForce RTX 5090"
+  },
+  "thresholds": {
+    "aabb_error_m": 5e-07,
+    "mass_error_kg": 1e-10,
+    "com_error_m": 1e-10,
+    "inertia_error_kg_m2": 1e-10,
+    "freefall_position_error_m": 2e-05,
+    "freefall_speed_error_m_s": 0.0005,
+    "force_speed_error_m_s": 0.0005,
+    "parity_contact_position_error_m": 0.002,
+    "parity_contact_angle_error_rad": 0.15
+  },
+  "fixture_count_per_backend": 3,
+  "backends": {
+    "native": {
+      "status": "PASS",
+      "free_body": {
+        "status": "PASS",
+        "control_cycles_per_trial": 5,
+        "physics_substeps_per_trial": 50,
+        "freefall_end_speed_m_s": -0.9809999999999997,
+        "freefall_contact_count": 0,
+        "freefall_position_error_m": 5.551115123125783e-17,
+        "freefall_speed_error_m_s": 3.3306690738754696e-16,
+        "fixture_force_n": 0.02,
+        "known_force_end_speed_m_s": 0.1114774232683309,
+        "force_speed_error_m_s": 0.0
+      },
+      "hand_object_contact": {
+        "status": "PASS",
+        "reference_frame": 25,
+        "solver_steps": 10,
+        "contact_constraints_over_one_cycle": 205,
+        "distinct_object_colliders_touched": 10,
+        "loaded_hand_regions": [
+          [
+            false,
+            true,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        ],
+        "initial_object_pose": [
+          0.016760753467679024,
+          0.011011178605258465,
+          0.15413370728492737,
+          0.31473475080851776,
+          0.3093688106664282,
+          0.45441948593671266,
+          0.7737802701163642
+        ],
+        "end_object_pose": [
+          0.016949225611962913,
+          0.010799350557809824,
+          0.15406138547070963,
+          0.310999851064667,
+          0.30455583996554797,
+          0.4540179674888441,
+          0.7774268571241495
+        ]
+      }
+    },
+    "warp": {
+      "status": "PASS",
+      "free_body": {
+        "status": "PASS",
+        "control_cycles_per_trial": 5,
+        "physics_substeps_per_trial": 50,
+        "freefall_end_speed_m_s": -0.9810001254081726,
+        "freefall_contact_count": 0,
+        "freefall_position_error_m": 5.326843260933245e-08,
+        "freefall_speed_error_m_s": 1.2540817262429726e-07,
+        "fixture_force_n": 0.02,
+        "known_force_end_speed_m_s": 0.11147744208574295,
+        "force_speed_error_m_s": 1.881741204523557e-08
+      },
+      "hand_object_contact": {
+        "status": "PASS",
+        "reference_frame": 25,
+        "solver_steps": 10,
+        "contact_constraints_over_one_cycle": 92,
+        "distinct_object_colliders_touched": 10,
+        "loaded_hand_regions": [
+          [
+            false,
+            true,
+            false,
+            false,
+            true,
+            false
+          ],
+          [
+            true,
+            true,
+            false,
+            false,
+            false,
+            false
+          ]
+        ],
+        "initial_object_pose": [
+          0.016760753467679024,
+          0.011011178605258465,
+          0.15413370728492737,
+          0.3147347569465637,
+          0.3093688189983368,
+          0.45441949367523193,
+          0.7737802863121033
+        ],
+        "end_object_pose": [
+          0.016955599188804626,
+          0.010795414447784424,
+          0.1540464460849762,
+          0.3108121156692505,
+          0.3047816753387451,
+          0.45411399006843567,
+          0.7773574590682983
+        ]
+      }
+    }
+  },
+  "parity": {
+    "status": "PASS",
+    "position_error_m": 1.6712291583792368e-05,
+    "rotation_error_rad": 0.0
+  },
+  "artifact_directory": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d1_physics"
+}
