@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "worlds": 2048,
+  "repetitions": 40,
+  "reward_seconds_per_call": 0.003464572801021859,
+  "observation_seconds_per_call": 0.001224960622494109,
+  "partial_reset_seconds_per_call": 0.007977864975691773,
+  "partial_reset_count": 512,
+  "substeps_per_step": 10,
+  "native_model_physics_dt_s": 0.002,
+  "profile_boundary": "Focused mean synchronized CUDA times. Float32 physical state, reference and intermediates.",
+  "learner_hot_path_transfers": {
+    "status": "PASS",
+    "profiled_steps": 3,
+    "device_to_host_copy_events": 0,
+    "host_scalar_extraction_events": 0
+  },
+  "ppo": {
+    "status": "DEFERRED",
+    "reason": "Use --profile-ppo after D4 or use measured D5 timings"
+  }
+}

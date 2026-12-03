@@ -1,0 +1,11 @@
+# D4 CUDA validation
+
+The final CUDA Warp run passed all six sections on the Ubuntu RTX 5090 with 256 contact slots and 768 constraint slots per world. It used the exact V1-D scene and reference, with ten 2 ms solves per policy step. The result in this directory covers four matched Native/Warp probes, selected and unselected reset lanes, 64 worlds for 1,000 steps, all eight scaling cases, an intentional capacity fault, and the hot-path profile.
+
+The original point-force threshold was sensitive to the collision manifold. In a pinned zero-action probe, Native emitted 2,741 contact rows and Warp 1,242 across the same 80 solves. Summing solved positive normal loads by hand region before applying the same 0.05 N cutoff reduced the largest occupancy difference from 1.00 to 0.30. Each region still contributes at most one vote per physics substep. The maximum single contact force feeds the force penalty. The final correctness report retains the original acceptance limits and the old peak-only counterfactual.
+
+Default CUDA Warp contact ordering produces small run-to-run deviations in contact-rich replays. The reset report retains those comparisons and separately verifies unchanged persistent state, warmstart and clocks at the reset boundary, and lane isolation on a real CUDA fixture with no contact. A single actual trajectory supplies both the pre-reset observation and the environment's recorded terminal observation.
+
+CUDA graph replay uses the same compiled solver and physics state buffers. The final profiler observed zero device-to-host copies or host scalar extractions over its three measured learner steps. The 2,048-world screening peak was 24,293.64 transitions per second. This figure is the measured simulator screening throughput. Training throughput is reported separately.
+
+The stage was tested on an isolated Ubuntu source overlay of the frozen checkout and integrated as source commit `5625f31cd161eda5a66f9ce095967bf39478a81a`. The raw environment receipts retain the checkout identity. The reviewer independently ran installed RSL-RL likelihood and GAE checks on CPU and CUDA, and Native/Warp torque probes. See the corresponding JSON for exact versions and source hashes.

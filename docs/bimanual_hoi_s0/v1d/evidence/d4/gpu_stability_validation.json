@@ -1,0 +1,46 @@
+{
+  "status": "PASS",
+  "worlds": 64,
+  "cycles": 1000,
+  "elapsed_seconds": 78.26590340700932,
+  "transitions": 64000,
+  "world_substeps": 640000,
+  "control_transitions_s": 817.7251806214799,
+  "physics_world_substeps_s": 8177.2518062148,
+  "observation_nonfinite_world_cycles": 0,
+  "reward_nonfinite_world_cycles": 0,
+  "numerical_failure_world_cycles": 0,
+  "completed_or_failed_episodes": 1323,
+  "peak_object_self_cross_depth_m": [
+    0.0065863667987287045,
+    0.0018650306155905128,
+    0.0014130420750007033
+  ],
+  "torch_peak_allocator_bytes": {
+    "allocated": 4651008,
+    "reserved": 8388608
+  },
+  "measured_process_vram_mib_after_time_window": 954,
+  "backend_precision": {
+    "warp_qpos": "torch.float32",
+    "warp_qvel": "torch.float32"
+  },
+  "solver_contact": {
+    "configured_contacts_per_world": 256,
+    "configured_constraints_per_world": 768,
+    "allocated_global_contact_slots": 16384,
+    "max_observed_global_contacts": 879,
+    "maximum_observed_constraints_per_world": 159,
+    "overflow_world_substeps": 0
+  },
+  "smi_csv": "nvidia_smi_stability_64.csv",
+  "smi_by_physical_gpu": {
+    "0": {
+      "name": "NVIDIA GeForce RTX 5090",
+      "samples": 313,
+      "max_total_used_mib": 23902,
+      "utilization_median_pct": 100.0,
+      "utilization_max_pct": 100
+    }
+  }
+}

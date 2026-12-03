@@ -1,0 +1,442 @@
+{
+  "reviewer": "Agent F",
+  "command": [
+    "artifacts/bimanual_hoi_s0/v1d/review_remote_math.py",
+    "--repo",
+    "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d",
+    "--output",
+    "artifacts/bimanual_hoi_s0/v1d/reviewer_math_torque.json"
+  ],
+  "python": "3.12.11",
+  "versions": {
+    "torch": "2.11.0+cu130",
+    "mujoco": "3.12.0",
+    "numpy": "2.5.4"
+  },
+  "commit": "2d5fc73286242c149c528bff81ad2de076211039",
+  "script_sha256": "465171a0eb45fc81dbae11ad3911f99135811dee16acbeebf111e59fb0a94694",
+  "cases": {
+    "installed_rsl_cpu": {
+      "status": "PASS",
+      "device": "cpu",
+      "installed_sources": {
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/algorithms/ppo.py": "01a82cea45fa9d8ccb161bd75e07d8623d25450ff92982e9c9d59ca8a9b78393",
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/storage/rollout_storage.py": "d2728ab2cbc280c163a3d33289216d807ac60e1edf41fb85dd09560e966c9b04",
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/models/mlp_model.py": "86a8ea5c77fdae8167b84d817e5280fe226bf15d2aafab8455c6366155ab2eee",
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/modules/distribution.py": "ef490fac4baa8a6e6c2b6541cddd4c17f8838097c4298fc7c7efdfefa119941f"
+      },
+      "signatures": {
+        "act": "(self, obs: 'TensorDict') -> 'torch.Tensor'",
+        "process_env_step": "(self, obs: 'TensorDict', rewards: 'torch.Tensor', dones: 'torch.Tensor', extras: 'dict[str, torch.Tensor]') -> 'None'",
+        "compute_returns": "(self, obs: 'TensorDict') -> 'None'"
+      },
+      "raw_preserved": true,
+      "raw_max_abs": 1.9391893148422241,
+      "gaussian_logprob_error": 1.1749947321781917e-06,
+      "unchanged_ratio_error": 0.0,
+      "shifted_logratio_error": 5.244758141120798e-07,
+      "clipped_wrong_state_logprob_gap": 14.041185204481733,
+      "normalization_unchanged": true,
+      "gae_expected": [
+        [
+          1.0,
+          7.929999828338623,
+          4.415500164031982
+        ],
+        [
+          13.880000114440918,
+          13.880000114440918,
+          2.0
+        ]
+      ],
+      "gae_observed": [
+        [
+          1.0,
+          7.930000305175781,
+          4.415500640869141
+        ],
+        [
+          13.880000114440918,
+          13.880000114440918,
+          2.0
+        ]
+      ],
+      "gae_error": 4.76837158203125e-07,
+      "timeout_corrected_rewards": [
+        1.0,
+        7.930000305175781,
+        1.0
+      ]
+    },
+    "installed_rsl_cuda": {
+      "status": "PASS",
+      "device": "cuda:0",
+      "installed_sources": {
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/algorithms/ppo.py": "01a82cea45fa9d8ccb161bd75e07d8623d25450ff92982e9c9d59ca8a9b78393",
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/storage/rollout_storage.py": "d2728ab2cbc280c163a3d33289216d807ac60e1edf41fb85dd09560e966c9b04",
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/models/mlp_model.py": "86a8ea5c77fdae8167b84d817e5280fe226bf15d2aafab8455c6366155ab2eee",
+        "/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages/rsl_rl/modules/distribution.py": "ef490fac4baa8a6e6c2b6541cddd4c17f8838097c4298fc7c7efdfefa119941f"
+      },
+      "signatures": {
+        "act": "(self, obs: 'TensorDict') -> 'torch.Tensor'",
+        "process_env_step": "(self, obs: 'TensorDict', rewards: 'torch.Tensor', dones: 'torch.Tensor', extras: 'dict[str, torch.Tensor]') -> 'None'",
+        "compute_returns": "(self, obs: 'TensorDict') -> 'None'"
+      },
+      "raw_preserved": true,
+      "raw_max_abs": 2.1386845111846924,
+      "gaussian_logprob_error": 1.2697662583605052e-06,
+      "unchanged_ratio_error": 0.0,
+      "shifted_logratio_error": 4.898891520221937e-07,
+      "clipped_wrong_state_logprob_gap": 10.015990463680396,
+      "normalization_unchanged": true,
+      "gae_expected": [
+        [
+          1.0,
+          7.929999828338623,
+          4.415500164031982
+        ],
+        [
+          13.880000114440918,
+          13.880000114440918,
+          2.0
+        ]
+      ],
+      "gae_observed": [
+        [
+          1.0,
+          7.930000305175781,
+          4.415500640869141
+        ],
+        [
+          13.880000114440918,
+          13.880000114440918,
+          2.0
+        ]
+      ],
+      "gae_error": 4.76837158203125e-07,
+      "timeout_corrected_rewards": [
+        1.0,
+        7.930000305175781,
+        1.0
+      ]
+    },
+    "known_torque_native": {
+      "status": "PASS",
+      "backend": "native",
+      "threshold": 0.035,
+      "dt_s": 0.002,
+      "elapsed_s": 0.1,
+      "body_principal_inertia": [
+        3.5719898277337755e-05,
+        3.043506916675071e-05,
+        6.167750276191557e-06
+      ],
+      "cases": [
+        {
+          "axis": 0,
+          "sign": -1,
+          "moment_nm": [
+            -0.0001,
+            -0.0,
+            -0.0
+          ],
+          "expected": [
+            -0.2799560044196551,
+            -0.0,
+            -0.0
+          ],
+          "observed": [
+            -0.2799560044196543,
+            -8.558651469422027e-17,
+            4.969428803629427e-16
+          ],
+          "relative_error": 3.47716662569443e-15,
+          "contact_count": 0
+        },
+        {
+          "axis": 0,
+          "sign": 1,
+          "moment_nm": [
+            0.0001,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0.2799560044196551,
+            0.0,
+            0.0
+          ],
+          "observed": [
+            0.2799560044196542,
+            7.46495605478285e-17,
+            8.720512503582954e-17
+          ],
+          "relative_error": 3.3956968642625307e-15,
+          "contact_count": 0
+        },
+        {
+          "axis": 1,
+          "sign": -1,
+          "moment_nm": [
+            -0.0,
+            -0.0001,
+            -0.0
+          ],
+          "expected": [
+            -0.0,
+            -0.3285683349431867,
+            -0.0
+          ],
+          "observed": [
+            1.6116464144309727e-16,
+            -0.32856833494318394,
+            2.8669785153219926e-16
+          ],
+          "relative_error": 8.506528045676763e-15,
+          "contact_count": 0
+        },
+        {
+          "axis": 1,
+          "sign": 1,
+          "moment_nm": [
+            0.0,
+            0.0001,
+            0.0
+          ],
+          "expected": [
+            0.0,
+            0.3285683349431867,
+            0.0
+          ],
+          "observed": [
+            3.768970509948047e-17,
+            0.32856833494318477,
+            2.2034735205585914e-16
+          ],
+          "relative_error": 5.952212676244356e-15,
+          "contact_count": 0
+        },
+        {
+          "axis": 2,
+          "sign": -1,
+          "moment_nm": [
+            -0.0,
+            -0.0,
+            -0.0001
+          ],
+          "expected": [
+            -0.0,
+            -0.0,
+            -1.6213367195817743
+          ],
+          "observed": [
+            8.905803549713885e-18,
+            9.386484000028832e-17,
+            -1.6213367195817632
+          ],
+          "relative_error": 6.84782529835596e-15,
+          "contact_count": 0
+        },
+        {
+          "axis": 2,
+          "sign": 1,
+          "moment_nm": [
+            0.0,
+            0.0,
+            0.0001
+          ],
+          "expected": [
+            0.0,
+            0.0,
+            1.6213367195817743
+          ],
+          "observed": [
+            -2.9791834819545723e-16,
+            -1.7676157479519819e-15,
+            1.621336719581767
+          ],
+          "relative_error": 4.652669970056465e-15,
+          "contact_count": 0
+        }
+      ]
+    },
+    "known_torque_warp": {
+      "status": "PASS",
+      "backend": "warp",
+      "threshold": 0.035,
+      "dt_s": 0.002,
+      "elapsed_s": 0.1,
+      "body_principal_inertia": [
+        3.5719898277337755e-05,
+        3.043506916675071e-05,
+        6.167750276191557e-06
+      ],
+      "cases": [
+        {
+          "axis": 0,
+          "sign": -1,
+          "moment_nm": [
+            -0.0001,
+            -0.0,
+            -0.0
+          ],
+          "expected": [
+            -0.2799560044196551,
+            -0.0,
+            -0.0
+          ],
+          "observed": [
+            -0.27995583415031433,
+            3.458405828382638e-08,
+            3.1985389892241756e-09
+          ],
+          "relative_error": 6.207244391022751e-07,
+          "contact_count": 0
+        },
+        {
+          "axis": 0,
+          "sign": 1,
+          "moment_nm": [
+            0.0001,
+            0.0,
+            0.0
+          ],
+          "expected": [
+            0.2799560044196551,
+            0.0,
+            0.0
+          ],
+          "observed": [
+            0.27995577454566956,
+            -9.340261186707721e-08,
+            -3.9864222145524764e-08
+          ],
+          "relative_error": 8.976663681785291e-07,
+          "contact_count": 0
+        },
+        {
+          "axis": 1,
+          "sign": -1,
+          "moment_nm": [
+            -0.0,
+            -0.0001,
+            -0.0
+          ],
+          "expected": [
+            -0.0,
+            -0.3285683349431867,
+            -0.0
+          ],
+          "observed": [
+            -1.2230739798724244e-07,
+            -0.32856833934783936,
+            1.6365061128453817e-07
+          ],
+          "relative_error": 6.21948834622143e-07,
+          "contact_count": 0
+        },
+        {
+          "axis": 1,
+          "sign": 1,
+          "moment_nm": [
+            0.0,
+            0.0001,
+            0.0
+          ],
+          "expected": [
+            0.0,
+            0.3285683349431867,
+            0.0
+          ],
+          "observed": [
+            4.616858362282983e-08,
+            0.32856830954551697,
+            -6.895180604260531e-08
+          ],
+          "relative_error": 2.6411838676747663e-07,
+          "contact_count": 0
+        },
+        {
+          "axis": 2,
+          "sign": -1,
+          "moment_nm": [
+            -0.0,
+            -0.0,
+            -0.0001
+          ],
+          "expected": [
+            -0.0,
+            -0.0,
+            -1.6213367195817743
+          ],
+          "observed": [
+            9.62329181675159e-07,
+            1.3956256452729576e-06,
+            -1.6213359832763672
+          ],
+          "relative_error": 1.1399487693609397e-06,
+          "contact_count": 0
+        },
+        {
+          "axis": 2,
+          "sign": 1,
+          "moment_nm": [
+            0.0,
+            0.0,
+            0.0001
+          ],
+          "expected": [
+            0.0,
+            0.0,
+            1.6213367195817743
+          ],
+          "observed": [
+            3.6655055168921535e-07,
+            5.102637601339666e-07,
+            1.6213358640670776
+          ],
+          "relative_error": 6.546635649579184e-07,
+          "contact_count": 0
+        }
+      ]
+    }
+  },
+  "source_sha256": {
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/env.py": "bf84060cf6def00f1d68fb102af62d7b1b177d57fcba4b592e752cf72b9b47c7",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/ppo_render.py": "8daac69fae3d0fbd03fd6afe0b4ead060722b45748595eccdcbd16b60d4f4398",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/__init__.py": "902b4bcd012d1b1297244caec237e501723b8331b5d53fa2dd474adac52eeef4",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/sim_batch.py": "d99133e1e11d204ee7f875ec471460e6e70a0ad05e1a3a572f8073828e1de4ea",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/ppo_evaluate.py": "ee55330e412093d2c994a82e8dec99ce6a3cd412371ee7a23168874238b6e1b9",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/ppo_train.py": "7f2cee943f5cf0329931de22ab767a9b172c0f83d6e67921a7e75a84d0b207f4",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/mdp.py": "e07a92e71ed9bbe16f61c12268f8144344820ff2af6f1b29dc8e203136b3c2b5",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validate.py": "fa1d59616aeedc83de2d9102e60880b67963ab5a9255782a4a4a885edc238b01",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/criteria.py": "39b5454fe8955c7fcfed32bc3dd1a6f5fc6e66dbe01baffdca15bd5313bc7856",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/gpu_assets.py": "c447cf89bc179c831d0a95c5fc0375a91c5864ffad0323f77899cdad5a7a32c6",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/__init__.py": "c0dde582ec0714a58a19be59983f261ea7ff58e033e972dd508528f05238e73b",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/contact_checks.py": "3abd2e28793d10b33cdd1b15e505b7882dd27584ad3067d2d9a5c0be42eccb2c",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/remote_control_render.py": "7c8ffb2ca830c48eb0892140d61be4cd606a3294139c7e5f1cfbbe764ea73241",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/validate_training.py": "e0181651e280fc8572350bc273ca5a510b25d84189753433d5bdd783006875bf",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/render.py": "8c86c355ede8c2aa2f99ec24519c3e192fc8b1cb4ccedda9ad6ac742a70ae5a9",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/remote_control.py": "c85f08d6488de3f52b101cffd98df5b1191236780ca35c9573e4d7c164203a08",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/runtime_checks.py": "05654d4b9b1101814757e79e0157cfd81b915f81688a39c2761171b8cd8a1a64",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/negative_controls.py": "309e7502a8b3b375e25a4ee88ee2d6492b84af51294165565e762f5b7c75f2ab",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/validation/backend_checks.py": "af146732dec3a10b4c332a9093f466412d95fd57cf8cc87dfb1a90635f60ff6b",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/reference/__init__.py": "cc3ff0cff94e059fb0540631a8e58e0574bb064b4fb6f5b623c90521189ed63c",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/reference/audit.py": "273dd773b3fdaf19c2f39c874e6f2d082c0bbdc4e3b04141e49ba23af7c224da",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/reference/replay.py": "a05916ea31de93c9d5750e898177210eec9eb32ce7c4805a8a8ce1e948dcebc1",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/reference/video.py": "a24e3366ed828e5ae4a5c073adc5b2ecea1c827df84ff866fb0578e350345268",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/reference/loader.py": "80f744a19309f31808a598bece52477204e8ffe769c6c41b0731b37cbd04d8f4",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/reference/rsi.py": "eddced1c18c12960cc50cadcef7ded6df76eb70df737b5dab297ecb196947663",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/assets/build_assets.py": "d98c3f826c5981e54659e56bb2ccca2208dc21ae4677fefcfaa32660ce946b69",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/assets/__init__.py": "239220589e383360bad529fca8b90dd6ced041993d45ad80358b5f22091a1396",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/assets/object_assets.py": "0c0684823d16822aa029214ec4b5ad60aa4081866e6cac093f66ed0840e9fa27",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/assets/asset_validation.py": "dc76d744ee9be0bda0996c3ed2011b544745a2209f5d488311f21516ff64c3d7",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/physics/warp.py": "0788f1d6a9be26e58e5e6ccf1c26a73b852f29616de71ae88931ea277bdf117e",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/physics/__init__.py": "5a2305a4c7af51529174fcb0b0086da0178e3bb610e62598615110c6cde2251b",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/physics/wrist_control.py": "0ea782fa6d722e3cc3ea730a3ef038258c6067318eb3bc1d49c4de026183f4f2",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/physics/contract.py": "f0b31b8d2dc1b6c3c40333711c2f32c4b6c28455e5731b1309b1dfd165500098",
+    "source/dexgym/tasks/direct/bimanual_hoi_s0/physics/native.py": "353b8583585ba789e77668912c6899cda96accd664785fc7a1335791eb1f431c"
+  },
+  "source_stable": true,
+  "status": "PASS"
+}
