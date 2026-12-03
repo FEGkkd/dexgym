@@ -1,0 +1,180 @@
+{
+  "status": "PASS",
+  "commit": "4ce6699c236ebfce57a1002b7c950f8f5c658e42",
+  "source_sha256": {
+    "mdp.py": "a29df7ec2a53f4376fcecf67bb1e87cc58e7c1ec7e6d7f0f82b13475dff35044",
+    "env.py": "6a85ea438797b1df04339aa105e788ff3c75369db391f987b049fc80db5aa3e6",
+    "ppo_train.py": "a9dddc82991b887ff516c262d57cd0211fe870524f347cb8e7dbd833e8351f66",
+    "sim_batch.py": "446593152149c8de7d33d68879e010fde640a8a6baf4c2a2d944906bd7800e0a",
+    "ppo_evaluate.py": "b5de872f3bf64555330b4944fc694d61308b2f2cb64e149255bd93e4d768a845"
+  },
+  "source_stable": true,
+  "command": [
+    "artifacts/bimanual_hoi_s0/v1d/independent_review/review_no_contact_policy.py"
+  ],
+  "versions": {
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "numpy": "2.5.4"
+  },
+  "pytest": {
+    "exit": 0,
+    "passed": 25,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cases": {
+    "757_dim_geometry_only": {
+      "status": "PASS",
+      "dimensions": [
+        1,
+        757
+      ],
+      "changed_geometry_columns": [
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163
+      ],
+      "goal_fields": [
+        "finger_q",
+        "wrist_pose",
+        "object_pose",
+        "object_twist",
+        "hand_points"
+      ],
+      "observation_groups": [
+        [
+          "proprioception",
+          80
+        ],
+        [
+          "wrist_state",
+          30
+        ],
+        [
+          "object_state",
+          15
+        ],
+        [
+          "relative_geometry",
+          27
+        ],
+        [
+          "surface_geometry",
+          12
+        ],
+        [
+          "reference_goal",
+          226
+        ],
+        [
+          "tracking_error",
+          190
+        ],
+        [
+          "previous_control",
+          174
+        ],
+        [
+          "gravity",
+          3
+        ]
+      ]
+    },
+    "reference_labels_isolated": {
+      "status": "PASS",
+      "reference_fields_read": [
+        "q_ref",
+        "qd_ref",
+        "wrist_pose_ref",
+        "wrist_twist_ref",
+        "object_pose_ref",
+        "object_twist_ref",
+        "hand_points_ref"
+      ],
+      "goal_fields": [
+        "finger_q",
+        "wrist_pose",
+        "object_pose",
+        "object_twist",
+        "hand_points"
+      ],
+      "poisoned_contact_attribute_accesses": 0
+    },
+    "no_contact_reward_or_penalty": {
+      "status": "PASS",
+      "trials": 25,
+      "maximum_reward_change": 0.0,
+      "remaining_regularizers": [
+        "action_rate",
+        "action_acceleration",
+        "wrist_residual",
+        "finger_boundary"
+      ],
+      "reward_fields": [
+        "total",
+        "object_tracking",
+        "hand_tracking",
+        "regularization",
+        "regularizers"
+      ],
+      "positive_weights": {
+        "object": 0.65,
+        "hand": 0.35
+      }
+    },
+    "physical_contact_safety_retained": {
+      "status": "PASS",
+      "numerical_fault_cases": 12,
+      "detected": 12,
+      "abnormal_penetration_26mm_terminates": true
+    },
+    "actor_critic_same_feature_source": {
+      "status": "PASS",
+      "groups": {
+        "actor": [
+          "policy"
+        ],
+        "critic": [
+          "policy"
+        ]
+      },
+      "network_branches": [
+        "actor",
+        "critic"
+      ],
+      "evidence_type": "source AST routing; installed RSL network forward not available in local CPU runtime"
+    },
+    "legacy_checkpoint_rejection": {
+      "status": "PASS",
+      "old_artifacts_rejected": [
+        {
+          "contract": null,
+          "error": "Checkpoint does not use the active v1d_pose_tracking_757 observation and reward contract"
+        },
+        {
+          "contract": "v1d_contact_781",
+          "error": "Checkpoint does not use the active v1d_pose_tracking_757 observation and reward contract"
+        },
+        {
+          "contract": "v1d_pose_tracking_729",
+          "error": "Checkpoint does not use the active v1d_pose_tracking_757 observation and reward contract"
+        }
+      ],
+      "active_contract": "v1d_pose_tracking_757",
+      "resume_calls_same_guard": true,
+      "evidence_type": "actual torch.save/load through untouched loader prefix; current checkpoint network load not exercised locally"
+    }
+  },
+  "actual_gpu_execution": false,
+  "final_policy_qualification": "NOT_ASSESSED_IN_THIS_NARROW_REVIEW"
+}

@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "policy_contract": "v1d_pose_tracking_757",
+  "finite_logged_metrics": true,
+  "zero_solver_faults": true,
+  "training_transitions": 18432,
+  "completed_or_failed_episodes": 559,
+  "checkpoint_index": {
+    "d5_pose_smoke": {
+      "location": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d5_pose_smoke/latest.pt",
+      "sha256": "73aafbba7ff806a2b25e906147f2c501e45121afadeaced445c0130ed1362d8d",
+      "bytes": 18979169
+    },
+    "d5_pose_resume": {
+      "location": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1d/artifacts/bimanual_hoi_s0/v1d/d5_pose_resume/latest.pt",
+      "sha256": "8e68fdee83dc9640b5ab951bb6b3a0ee1770352ec80130fea77d6369fa37318a",
+      "bytes": 18979361
+    }
+  },
+  "training_runs": {
+    "d5_pose_smoke": {
+      "training_executed": true,
+      "update": 32,
+      "updates_this_run": 32,
+      "transitions": 16384,
+      "wall_seconds": 83.61435728194192,
+      "gpu_hours_this_run": 0.023226210356094977,
+      "actor_max_delta": 0.019353047013282776,
+      "critic_max_delta": 0.04871077090501785,
+      "resumed_from": null
+    },
+    "d5_pose_resume": {
+      "training_executed": true,
+      "update": 36,
+      "updates_this_run": 4,
+      "transitions": 18432,
+      "wall_seconds": 94.25235242408235,
+      "gpu_hours_this_run": 0.0029624583883560264,
+      "actor_max_delta": 0.0037859706208109856,
+      "critic_max_delta": 0.004900735802948475,
+      "resumed_from": "artifacts/bimanual_hoi_s0/v1d/d5_pose_smoke/latest.pt"
+    }
+  },
+  "independent_physical_replay": {
+    "planned": 50,
+    "observed": 50,
+    "physical_start": 50,
+    "replay_tracking_gate": true
+  }
+}

@@ -1,0 +1,3413 @@
+{
+  "status": "PASS",
+  "native_float_bits": 64,
+  "warp_float_bits": 32,
+  "reference_sha256": "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33",
+  "intervals_per_input": 1,
+  "substeps_per_interval": 10,
+  "thresholds": {
+    "finger_q_rad": 0.01,
+    "finger_qd_rad_s": 1.0,
+    "wrist_position_m": 0.0001,
+    "wrist_orientation_rad": 0.0017453292519943296,
+    "wrist_twist_max_component": 0.1,
+    "object_position_m": 0.002,
+    "object_orientation_rad": 0.03490658503988659,
+    "object_linear_velocity_m_s": 0.08,
+    "object_angular_velocity_rad_s": 1.0,
+    "hand_points_m": 0.003,
+    "signed_surface_distance_m": 0.003,
+    "object_penetration_m": 0.002,
+    "self_penetration_m": 0.002,
+    "cross_penetration_m": 0.002,
+    "contact_fraction": 0.4,
+    "reward.total": 0.08,
+    "reward.object_tracking": 0.12,
+    "reward.hand_tracking": 0.08,
+    "reward.regularization": 0.06,
+    "reward.regularizers.action_rate": 2e-06,
+    "reward.regularizers.action_acceleration": 2e-06,
+    "reward.regularizers.wrist_residual": 2e-06,
+    "reward.regularizers.finger_boundary": 0.002,
+    "oracle_reward": 3e-06,
+    "control_clock_seconds": 2e-06
+  },
+  "native_physics_dt_s": 0.002,
+  "warp_source_model_physics_dt_s": 0.002,
+  "rows": [
+    {
+      "trial": 0,
+      "starts": [
+        0,
+        168,
+        337,
+        506,
+        675,
+        844,
+        1012,
+        1182
+      ],
+      "signed_action_std": 0.0,
+      "maxima": {
+        "finger_q_rad": 0.0007916092872619629,
+        "finger_qd_rad_s": 0.04452291131019592,
+        "wrist_position_m": 2.1801701777235394e-08,
+        "wrist_orientation_rad": 1.7811379565183833e-07,
+        "wrist_twist_max_component": 5.0067901611328125e-06,
+        "object_position_m": 6.307315197773278e-05,
+        "object_orientation_rad": 0.001036298997356957,
+        "object_linear_velocity_m_s": 0.005488473456352949,
+        "object_angular_velocity_rad_s": 0.10760630667209625,
+        "hand_points_m": 8.472276385873556e-05,
+        "signed_surface_distance_m": 0.0001085326075553894,
+        "contact_fraction": 0.3,
+        "object_penetration_m": 2.6264460757374763e-06,
+        "self_penetration_m": 0.0,
+        "cross_penetration_m": 0.0,
+        "reward.total": 0.007404327392578125,
+        "reward.object_tracking": 0.011406898498535156,
+        "reward.hand_tracking": 0.00020492076873779297,
+        "reward.regularization": 0.0,
+        "reward.regularizers.action_rate": 0.0,
+        "reward.regularizers.action_acceleration": 0.0,
+        "reward.regularizers.wrist_residual": 0.0,
+        "reward.regularizers.finger_boundary": 0.0,
+        "control_clock_seconds": 1.862645149230957e-09,
+        "oracle_reward": 1.8240509058742305e-07
+      },
+      "independent_reward_component_absolute_error": {
+        "native": {
+          "total": 6.69661264218746e-08,
+          "object_tracking": 7.68069770007429e-08,
+          "hand_tracking": 1.1579831360464254e-07,
+          "regularization": 0.0,
+          "regularizers.action_rate": 0.0,
+          "regularizers.action_acceleration": 0.0,
+          "regularizers.wrist_residual": 0.0,
+          "regularizers.finger_boundary": 0.0
+        },
+        "warp": {
+          "total": 4.903994810234735e-08,
+          "object_tracking": 7.779890520698274e-08,
+          "hand_tracking": 1.8240509058742305e-07,
+          "regularization": 0.0,
+          "regularizers.action_rate": 0.0,
+          "regularizers.action_acceleration": 0.0,
+          "regularizers.wrist_residual": 0.0,
+          "regularizers.finger_boundary": 0.0
+        }
+      },
+      "contact_scalar_aggregation": {
+        "status": "PASS",
+        "scalar_oracle": {
+          "native": {
+            "fraction_abs": 2.384185793236071e-08,
+            "normal_force_n_abs": 4.894254473919446e-09,
+            "penetration_m_abs": 5.6625052303332923e-11
+          },
+          "warp": {
+            "fraction_abs": 2.384185793236071e-08,
+            "normal_force_n_abs": 0.0,
+            "penetration_m_abs": 0.0
+          }
+        },
+        "prior_peak_only_control_max_fraction_delta": 1.0,
+        "different_regional_substep_counts": 4,
+        "max_regions_reported": 12,
+        "regional_force_examples": [
+          {
+            "frame": 168,
+            "world": 1,
+            "side": "left",
+            "region": "ring",
+            "native_peak_force_by_substep_n": [
+              0.028822616755937027,
+              0.029109461895081037,
+              0.03262076810339844,
+              0.03121267109975216,
+              0.030728537976918664,
+              0.028638180132634167,
+              0.02498122261657514,
+              0.022274679831815053,
+              0.017538915573452656,
+              0.014413662472375167
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.06255286931991577,
+              0.061489008367061615,
+              0.05951198190450668,
+              0.05659768730401993,
+              0.05308159813284874,
+              0.048144709318876266,
+              0.04387905076146126,
+              0.034322384744882584,
+              0.02677399106323719,
+              0.02734295278787613
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.0966330411197913,
+              0.09450878752807931,
+              0.08619983851942192,
+              0.08166541775887129,
+              0.07997531774340016,
+              0.07352670449085282,
+              0.06241665066187425,
+              0.054246026424977806,
+              0.03996227708463164,
+              0.03062369865138344
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.06255286931991577,
+              0.061489008367061615,
+              0.05951198190450668,
+              0.05659768730401993,
+              0.05308159813284874,
+              0.048144709318876266,
+              0.04387905076146126,
+              0.034322384744882584,
+              0.02677399106323719,
+              0.02734295278787613
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ]
+            ]
+          },
+          {
+            "frame": 506,
+            "world": 3,
+            "side": "right",
+            "region": "thumb",
+            "native_peak_force_by_substep_n": [
+              0.026248950062150094,
+              0.025625213621925318,
+              0.02728183591086502,
+              0.019378724722162233,
+              0.01773027193001896,
+              0.018445980373540734,
+              0.019094110205464282,
+              0.018779437867047555,
+              0.018608280226526348,
+              0.015019942808609877
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.042653195559978485,
+              0.03968465328216553,
+              0.03871527686715126,
+              0.05835921689867973,
+              0.05276186391711235,
+              0.052008867263793945,
+              0.04697864502668381,
+              0.04372090846300125,
+              0.03953764587640762,
+              0.037795279175043106
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.08925344774610777,
+              0.08564798952816427,
+              0.08576048308436346,
+              0.08245996693435641,
+              0.08035582345466408,
+              0.061173702404161215,
+              0.05607027834600224,
+              0.05180484195727887,
+              0.0484157112010237,
+              0.04639961930013318
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.08256100106518716,
+              0.0787322586402297,
+              0.08370136190205812,
+              0.07172183226794004,
+              0.06397461239248514,
+              0.052008867263793945,
+              0.04697864502668381,
+              0.04372090846300125,
+              0.03953764587640762,
+              0.037795279175043106
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_115"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_115"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_115"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger1_tip_sensor_col",
+                "cube1_collision_013"
+              ]
+            ]
+          },
+          {
+            "frame": 844,
+            "world": 5,
+            "side": "left",
+            "region": "ring",
+            "native_peak_force_by_substep_n": [
+              0.03497955274863788,
+              0.036786894408518116,
+              0.039216600124348605,
+              0.0428070528398461,
+              0.6336436881034899,
+              0.049362090267677496,
+              0.05025132344395443,
+              0.05163258423770837,
+              0.052577495364522435,
+              0.05292501202967896
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.030275695025920868,
+              0.03249795362353325,
+              0.03415846452116966,
+              0.0372178740799427,
+              0.03942914679646492,
+              0.041959650814533234,
+              0.044185806065797806,
+              0.04641422629356384,
+              0.04831584542989731,
+              0.05003886669874191
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.03497955274863788,
+              0.036786894408518116,
+              0.039216600124348605,
+              0.0428070528398461,
+              1.3435977812497242,
+              0.05013448997943758,
+              0.0517329965936582,
+              0.0553763710596302,
+              0.0591017752005832,
+              0.06293906923716701
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.036430536303669214,
+              0.037515522446483374,
+              0.03726095170713961,
+              0.04108536569401622,
+              0.043800417333841324,
+              0.047639396507292986,
+              0.051409659907221794,
+              0.05570398084819317,
+              0.05946624465286732,
+              0.06317323632538319
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_tip_sensor_col",
+                "cube1_collision_119"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_045"
+              ]
+            ]
+          },
+          {
+            "frame": 1012,
+            "world": 6,
+            "side": "right",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.06582002210447595,
+              0.056075739515555605,
+              0.09454601331404851,
+              0.08544303855292355,
+              0.03957468172934382,
+              0.03596197458972532,
+              0.0,
+              0.0,
+              0.010312086521517449,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.12080346792936325,
+              0.10334702581167221,
+              0.0919238030910492,
+              0.08263000845909119,
+              0.0700492337346077,
+              0.06541144102811813,
+              0.050406139343976974,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.13004716075228892,
+              0.11105114935118034,
+              0.09454601331404851,
+              0.08544303855292355,
+              0.07757757581964879,
+              0.07114507959874931,
+              0.0,
+              0.0,
+              0.03206530664088794,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.12080346792936325,
+              0.10334702581167221,
+              0.0919238030910492,
+              0.08263000845909119,
+              0.0700492337346077,
+              0.06541144102811813,
+              0.050406139343976974,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              null,
+              null,
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_026"
+              ],
+              null,
+              null,
+              null
+            ]
+          }
+        ]
+      },
+      "penetration_safety": {
+        "native": {
+          "maximum_depth_m": 0.001531457994133234,
+          "threshold_m": 0.025,
+          "safe": true
+        },
+        "warp": {
+          "maximum_depth_m": 0.0015314584597945213,
+          "threshold_m": 0.025,
+          "safe": true
+        }
+      },
+      "observation_start_abs": 3.5762786865234375e-07,
+      "observation_end_abs": 0.1027337908744812,
+      "violations": [],
+      "flags_match": true,
+      "no_solver_faults": true,
+      "status": "PASS"
+    },
+    {
+      "trial": 1,
+      "starts": [
+        0,
+        168,
+        337,
+        506,
+        675,
+        844,
+        1012,
+        1182
+      ],
+      "signed_action_std": 0.06,
+      "maxima": {
+        "finger_q_rad": 0.0013502836227416992,
+        "finger_qd_rad_s": 0.08050327003002167,
+        "wrist_position_m": 2.1400163419116325e-08,
+        "wrist_orientation_rad": 2.563391420707707e-07,
+        "wrist_twist_max_component": 3.933906555175781e-06,
+        "object_position_m": 5.681527909473516e-05,
+        "object_orientation_rad": 0.0029859274384234306,
+        "object_linear_velocity_m_s": 0.003718141932040453,
+        "object_angular_velocity_rad_s": 0.20388787984848022,
+        "hand_points_m": 0.0001107086573028937,
+        "signed_surface_distance_m": 0.00010734179522842169,
+        "contact_fraction": 0.3,
+        "object_penetration_m": 3.6773039028048515e-05,
+        "self_penetration_m": 0.0,
+        "cross_penetration_m": 0.0,
+        "reward.total": 0.01014178991317749,
+        "reward.object_tracking": 0.015651404857635498,
+        "reward.hand_tracking": 0.0002925992012023926,
+        "reward.regularization": 1.4551915228366852e-11,
+        "reward.regularizers.action_rate": 7.275957614183426e-12,
+        "reward.regularizers.action_acceleration": 1.8189894035458565e-12,
+        "reward.regularizers.wrist_residual": 7.275957614183426e-12,
+        "reward.regularizers.finger_boundary": 0.0,
+        "control_clock_seconds": 1.862645149230957e-09,
+        "oracle_reward": 1.0827516572220475e-07
+      },
+      "independent_reward_component_absolute_error": {
+        "native": {
+          "total": 6.445990674563973e-08,
+          "object_tracking": 5.274417680389831e-08,
+          "hand_tracking": 5.162197791452883e-08,
+          "regularization": 7.275957614183426e-12,
+          "regularizers.action_rate": 7.275957614183426e-12,
+          "regularizers.action_acceleration": 1.8189894035458565e-12,
+          "regularizers.wrist_residual": 1.0913936421275139e-11,
+          "regularizers.finger_boundary": 0.0
+        },
+        "warp": {
+          "total": 7.177967964455689e-08,
+          "object_tracking": 7.547182262479524e-08,
+          "hand_tracking": 1.0827516572220475e-07,
+          "regularization": 1.4551915228366852e-11,
+          "regularizers.action_rate": 1.0913936421275139e-11,
+          "regularizers.action_acceleration": 2.7284841053187847e-12,
+          "regularizers.wrist_residual": 7.275957614183426e-12,
+          "regularizers.finger_boundary": 0.0
+        }
+      },
+      "contact_scalar_aggregation": {
+        "status": "PASS",
+        "scalar_oracle": {
+          "native": {
+            "fraction_abs": 2.384185793236071e-08,
+            "normal_force_n_abs": 2.314635239031304e-08,
+            "penetration_m_abs": 5.7163036023405445e-11
+          },
+          "warp": {
+            "fraction_abs": 3.5762786843029915e-08,
+            "normal_force_n_abs": 0.0,
+            "penetration_m_abs": 0.0
+          }
+        },
+        "prior_peak_only_control_max_fraction_delta": 1.0,
+        "different_regional_substep_counts": 5,
+        "max_regions_reported": 12,
+        "regional_force_examples": [
+          {
+            "frame": 1012,
+            "world": 6,
+            "side": "left",
+            "region": "thumb",
+            "native_peak_force_by_substep_n": [
+              0.0,
+              0.012538911561263215,
+              0.023299205836996066,
+              0.032566307785212203,
+              0.0367697077431173,
+              0.029379897036915934,
+              0.033517400807339566,
+              0.015915320267514993,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.0,
+              0.0054990267381072044,
+              0.018301771953701973,
+              0.03495578095316887,
+              0.04415808245539665,
+              0.039580296725034714,
+              0.05009401589632034,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.0,
+              0.018822169971642835,
+              0.03507107452144666,
+              0.0519318643017071,
+              0.06819663773284085,
+              0.05108452026412177,
+              0.0693645023929994,
+              0.028775730709523873,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.0,
+              0.0054990267381072044,
+              0.018301771953701973,
+              0.03495578095316887,
+              0.04415808245539665,
+              0.039580296725034714,
+              0.05009401589632034,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              null,
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              null,
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "frame": 337,
+            "world": 2,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.032982633805053875,
+              0.03699087176023788,
+              0.03157276899317332,
+              0.02297572394562472,
+              0.027481797488144978,
+              0.03090004318149939,
+              0.024311796795636238,
+              0.025446238598734402,
+              0.019730064264947517,
+              0.02100645533744054
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.054538656026124954,
+              0.04883825033903122,
+              0.0520261712372303,
+              0.060439564287662506,
+              0.06333324313163757,
+              0.07098866999149323,
+              0.049639396369457245,
+              0.05484223738312721,
+              0.0576639361679554,
+              0.06220410391688347
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.0531966815504023,
+              0.050891679114036734,
+              0.05450064396300658,
+              0.06352477580847718,
+              0.0699132849907248,
+              0.07577929776737125,
+              0.05173834235440087,
+              0.05513656358765497,
+              0.05876898314374959,
+              0.06277142480701504
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.054538656026124954,
+              0.04883825033903122,
+              0.0520261712372303,
+              0.060439564287662506,
+              0.06333324313163757,
+              0.07098866999149323,
+              0.049639396369457245,
+              0.05484223738312721,
+              0.0576639361679554,
+              0.06220410391688347
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_006"
+              ]
+            ]
+          },
+          {
+            "frame": 506,
+            "world": 3,
+            "side": "right",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.060228870701186626,
+              0.056310667127288515,
+              0.04403741522330363,
+              0.019862331684547097,
+              0.014909211825915248,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.12086684256792068,
+              0.11662895232439041,
+              0.10458959639072418,
+              0.05843516066670418,
+              0.04412207379937172,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.11610263275250324,
+              0.10799924627031114,
+              0.08433192130892336,
+              0.037551536206660074,
+              0.029405508429220142,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.12086684256792068,
+              0.11662895232439041,
+              0.10458959639072418,
+              0.05843516066670418,
+              0.04412207379937172,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_004"
+              ],
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "frame": 675,
+            "world": 4,
+            "side": "right",
+            "region": "ring",
+            "native_peak_force_by_substep_n": [
+              0.027548745557295442,
+              0.026613895569756317,
+              0.024770197324942678,
+              0.022670723870226603,
+              0.02280323727996778,
+              0.020501159811339965,
+              0.020312366227156438,
+              0.01959614420688747,
+              0.019100979142891474,
+              0.018639871886887885
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.06698596477508545,
+              0.06301966309547424,
+              0.05947824940085411,
+              0.05584404245018959,
+              0.058498818427324295,
+              0.0581771656870842,
+              0.05752905458211899,
+              0.052202388644218445,
+              0.050172239542007446,
+              0.0497509241104126
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.08196879812714147,
+              0.07654720678438157,
+              0.0767799489961425,
+              0.06791329255580429,
+              0.0686286132286815,
+              0.06110055700099262,
+              0.060855063049763014,
+              0.05536071879909556,
+              0.053746181975205504,
+              0.052241651780344504
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.08186061400920153,
+              0.0778827890753746,
+              0.07537942565977573,
+              0.06667571514844894,
+              0.06786433607339859,
+              0.0581771656870842,
+              0.05752905458211899,
+              0.052202388644218445,
+              0.050172239542007446,
+              0.0497509241104126
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ],
+              [
+                "r_finger4_tip_sensor_col",
+                "cube1_collision_020"
+              ]
+            ]
+          },
+          {
+            "frame": 844,
+            "world": 5,
+            "side": "left",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.032678653094070885,
+              0.05040597150041345,
+              0.05523176672210463,
+              0.057755977746082425,
+              0.06020896206481149,
+              0.053093223127574224,
+              0.06371469959640452,
+              0.011026908714604877,
+              0.011101628154164097,
+              0.010304334893520025
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.032916359603405,
+              0.051375649869441986,
+              0.055425871163606644,
+              0.05794784799218178,
+              0.060151107609272,
+              0.06243985518813133,
+              0.06392241269350052,
+              0.01678261160850525,
+              0.016962096095085144,
+              0.01570860669016838
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.04831511115625633,
+              0.05040597150041345,
+              0.05523176672210463,
+              0.057755977746082425,
+              0.06020896206481149,
+              0.11405672695729913,
+              0.06371469959640452,
+              0.02260113638078535,
+              0.023807741644650153,
+              0.025405443893028287
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.05103534646332264,
+              0.051375649869441986,
+              0.055425871163606644,
+              0.05794784799218178,
+              0.060151107609272,
+              0.06243985518813133,
+              0.06392241269350052,
+              0.020063739269971848,
+              0.02319080801680684,
+              0.02514181938022375
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ]
+            ]
+          }
+        ]
+      },
+      "penetration_safety": {
+        "native": {
+          "maximum_depth_m": 0.0017691279063001275,
+          "threshold_m": 0.025,
+          "safe": true
+        },
+        "warp": {
+          "maximum_depth_m": 0.001805900945328176,
+          "threshold_m": 0.025,
+          "safe": true
+        }
+      },
+      "observation_start_abs": 3.5762786865234375e-07,
+      "observation_end_abs": 0.17499279975891113,
+      "violations": [],
+      "flags_match": true,
+      "no_solver_faults": true,
+      "status": "PASS"
+    },
+    {
+      "trial": 2,
+      "starts": [
+        0,
+        168,
+        337,
+        506,
+        675,
+        844,
+        1012,
+        1182
+      ],
+      "signed_action_std": 0.06,
+      "maxima": {
+        "finger_q_rad": 0.0016280263662338257,
+        "finger_qd_rad_s": 0.22883880138397217,
+        "wrist_position_m": 1.2105761015845928e-07,
+        "wrist_orientation_rad": 2.951240874874883e-07,
+        "wrist_twist_max_component": 5.288422107696533e-05,
+        "object_position_m": 0.000152293941937387,
+        "object_orientation_rad": 0.00404279800087947,
+        "object_linear_velocity_m_s": 0.02146577648818493,
+        "object_angular_velocity_rad_s": 0.46775543689727783,
+        "hand_points_m": 0.00020552928617689759,
+        "signed_surface_distance_m": 0.00018324796110391617,
+        "contact_fraction": 0.2,
+        "object_penetration_m": 1.721852459013462e-05,
+        "self_penetration_m": 0.0,
+        "cross_penetration_m": 5.0495611503720284e-05,
+        "reward.total": 0.029237210750579834,
+        "reward.object_tracking": 0.04488065838813782,
+        "reward.hand_tracking": 0.0009090900421142578,
+        "reward.regularization": 1.4551915228366852e-11,
+        "reward.regularizers.action_rate": 7.275957614183426e-12,
+        "reward.regularizers.action_acceleration": 1.8189894035458565e-12,
+        "reward.regularizers.wrist_residual": 7.275957614183426e-12,
+        "reward.regularizers.finger_boundary": 0.0,
+        "control_clock_seconds": 1.862645149230957e-09,
+        "oracle_reward": 1.36634182634765e-07
+      },
+      "independent_reward_component_absolute_error": {
+        "native": {
+          "total": 7.537491619746817e-08,
+          "object_tracking": 4.442547196781277e-08,
+          "hand_tracking": 6.936868590656786e-08,
+          "regularization": 1.4551915228366852e-11,
+          "regularizers.action_rate": 3.637978807091713e-12,
+          "regularizers.action_acceleration": 9.094947017729282e-13,
+          "regularizers.wrist_residual": 1.4551915228366852e-11,
+          "regularizers.finger_boundary": 0.0
+        },
+        "warp": {
+          "total": 6.77381961633472e-08,
+          "object_tracking": 4.1155627739097866e-08,
+          "hand_tracking": 1.36634182634765e-07,
+          "regularization": 1.4551915228366852e-11,
+          "regularizers.action_rate": 7.275957614183426e-12,
+          "regularizers.action_acceleration": 1.8189894035458565e-12,
+          "regularizers.wrist_residual": 7.275957614183426e-12,
+          "regularizers.finger_boundary": 0.0
+        }
+      },
+      "contact_scalar_aggregation": {
+        "status": "PASS",
+        "scalar_oracle": {
+          "native": {
+            "fraction_abs": 2.384185793236071e-08,
+            "normal_force_n_abs": 3.510532331496563e-08,
+            "penetration_m_abs": 6.283364540476954e-11
+          },
+          "warp": {
+            "fraction_abs": 3.5762786843029915e-08,
+            "normal_force_n_abs": 0.0,
+            "penetration_m_abs": 0.0
+          }
+        },
+        "prior_peak_only_control_max_fraction_delta": 0.9,
+        "different_regional_substep_counts": 7,
+        "max_regions_reported": 12,
+        "regional_force_examples": [
+          {
+            "frame": 168,
+            "world": 1,
+            "side": "left",
+            "region": "ring",
+            "native_peak_force_by_substep_n": [
+              0.22076325362547045,
+              0.28002965796662616,
+              0.167178739699435,
+              0.369201769591463,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.5783371925354004,
+              0.6055918335914612,
+              0.6052885055541992,
+              0.6071626543998718,
+              0.6062731146812439,
+              0.6000481843948364,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.852259187223138,
+              0.821999923587587,
+              0.4833299764654614,
+              0.7383068842085709,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.5783371925354004,
+              0.6055918335914612,
+              0.6052885055541992,
+              0.6071626543998718,
+              0.6062731146812439,
+              0.6000481843948364,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              [
+                "l_finger4_link4_col",
+                "cube1_collision_033"
+              ],
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "frame": 337,
+            "world": 2,
+            "side": "right",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.022195300879050035,
+              0.01892770400650904,
+              0.026188925266934393,
+              0.021906464502981077,
+              0.02739004182151231,
+              0.03253506107944947,
+              0.03256774452687318,
+              0.03341066369956631,
+              0.03473730724382179,
+              0.03928961206871653
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.0625278502702713,
+              0.04476846009492874,
+              0.04979108273983002,
+              0.030309006571769714,
+              0.03663424775004387,
+              0.041587699204683304,
+              0.046888235956430435,
+              0.049731045961380005,
+              0.052426837384700775,
+              0.0922590047121048
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.0663341515282447,
+              0.05158175181273188,
+              0.05826493820103412,
+              0.062204412767798076,
+              0.07152496796973634,
+              0.0835066935660715,
+              0.08809069983022187,
+              0.09341245148140682,
+              0.09767909206149375,
+              0.1008045722315245
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.0625278502702713,
+              0.04476846009492874,
+              0.04979108273983002,
+              0.059553325176239014,
+              0.06874417141079903,
+              0.07693081721663475,
+              0.08463257551193237,
+              0.08894083648920059,
+              0.09349123388528824,
+              0.0922590047121048
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_013"
+              ]
+            ]
+          },
+          {
+            "frame": 168,
+            "world": 1,
+            "side": "right",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.31028562100716967,
+              0.27395235233775805,
+              0.36076276011837266,
+              0.2366522354277392,
+              0.14135737916341895,
+              0.05401492407374094,
+              0.09859348643906063,
+              0.08542039781446342,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.36240750551223755,
+              0.3165420889854431,
+              0.29476189613342285,
+              0.2865026593208313,
+              0.22952792048454285,
+              0.18372344970703125,
+              0.3030712902545929,
+              0.2645939588546753,
+              0.26801952719688416,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.31028562100716967,
+              0.27395235233775805,
+              0.36076276011837266,
+              0.2366522354277392,
+              0.31526764676512875,
+              0.2986258452054373,
+              0.2947398136730236,
+              0.25618082479819565,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.36240750551223755,
+              0.3165420889854431,
+              0.29476189613342285,
+              0.2865026593208313,
+              0.24764626333490014,
+              0.23491392738651484,
+              0.3030712902545929,
+              0.2645939588546753,
+              0.26801952719688416,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_033"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              null
+            ]
+          },
+          {
+            "frame": 675,
+            "world": 4,
+            "side": "left",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.024766985333967338,
+              0.020276218739392057,
+              0.01980658318045062,
+              0.014378496122540321,
+              0.012709451435349092,
+              0.010775172611137675,
+              0.01053756675965352,
+              0.011841880139672856,
+              0.01299396374568884,
+              0.013988693771941316
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.03596097603440285,
+              0.02825368009507656,
+              0.02424306608736515,
+              0.02165738306939602,
+              0.017570853233337402,
+              0.01333481352776289,
+              0.01654108054935932,
+              0.02009463682770729,
+              0.023069530725479126,
+              0.025709697976708412
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.08004276346397066,
+              0.06974090593706125,
+              0.059318639872775386,
+              0.0431544036941213,
+              0.03538279421651759,
+              0.027424821678079372,
+              0.031991943506788474,
+              0.038902567669230385,
+              0.04509197293884345,
+              0.0505930595979141
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.07095234841108322,
+              0.05376209504902363,
+              0.0450095497071743,
+              0.039376696571707726,
+              0.03232301026582718,
+              0.025785126723349094,
+              0.03195297345519066,
+              0.03898232616484165,
+              0.04506485164165497,
+              0.05062771402299404
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ],
+              [
+                "l_finger3_tip_sensor_col",
+                "cube1_collision_003"
+              ]
+            ]
+          },
+          {
+            "frame": 844,
+            "world": 5,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.3132014435123886,
+              0.21277942938114955,
+              0.10820701582978269,
+              0.2120510355383492,
+              0.19401966817883612,
+              0.17471831626976825,
+              0.06667520491315335,
+              0.04761082975244816,
+              0.04103264359722871,
+              0.03183827066840243
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.34128114581108093,
+              0.2562640309333801,
+              0.25814560055732727,
+              0.20594920217990875,
+              0.21950042247772217,
+              0.1924513876438141,
+              0.05353206768631935,
+              0.04755304008722305,
+              0.04053289815783501,
+              0.04200354218482971
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.4807153608515801,
+              0.4946736704324928,
+              0.2549433926793768,
+              0.43869233084032233,
+              0.4323680363393031,
+              0.373050582758891,
+              0.06667520491315335,
+              0.04761082975244816,
+              0.04103264359722871,
+              0.0502371190206973
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.48353876173496246,
+              0.4552288353443146,
+              0.4246149808168411,
+              0.4166475124657154,
+              0.39219094812870026,
+              0.34732459485530853,
+              0.05353206768631935,
+              0.04755304008722305,
+              0.04053289815783501,
+              0.04200354218482971
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_112"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ]
+            ]
+          },
+          {
+            "frame": 1012,
+            "world": 6,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.2219923601019974,
+              0.19053571411404877,
+              0.09298562399640596,
+              0.09448432019802637,
+              0.07724529926135168,
+              0.10208123970995617,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.3214367926120758,
+              0.2965342402458191,
+              0.17009195685386658,
+              0.16295260190963745,
+              0.15324966609477997,
+              0.18618904054164886,
+              0.19004467129707336,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.32627820276982944,
+              0.28364188966457016,
+              0.14999015116232794,
+              0.15807400769687766,
+              0.1526505308118196,
+              0.2000257347963566,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.3214367926120758,
+              0.2965342402458191,
+              0.17009195685386658,
+              0.16295260190963745,
+              0.15324966609477997,
+              0.18618904054164886,
+              0.19004467129707336,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              null,
+              null,
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "frame": 1182,
+            "world": 7,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.022264460127855133,
+              0.01931414375110588,
+              0.008330170879203905,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.05857987329363823,
+              0.05010032653808594,
+              0.01438000425696373,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.07887648998274671,
+              0.04321012737883835,
+              0.014113675836421868,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.07756480388343334,
+              0.05010032653808594,
+              0.01438000425696373,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        ]
+      },
+      "penetration_safety": {
+        "native": {
+          "maximum_depth_m": 0.002020232379436493,
+          "threshold_m": 0.025,
+          "safe": true
+        },
+        "warp": {
+          "maximum_depth_m": 0.002070727990940213,
+          "threshold_m": 0.025,
+          "safe": true
+        }
+      },
+      "observation_start_abs": 3.5762786865234375e-07,
+      "observation_end_abs": 0.3844517841935158,
+      "violations": [],
+      "flags_match": true,
+      "no_solver_faults": true,
+      "status": "PASS"
+    },
+    {
+      "trial": 3,
+      "starts": [
+        0,
+        168,
+        337,
+        506,
+        675,
+        844,
+        1012,
+        1182
+      ],
+      "signed_action_std": 0.06,
+      "maxima": {
+        "finger_q_rad": 0.0006177350878715515,
+        "finger_qd_rad_s": 0.04386472702026367,
+        "wrist_position_m": 2.107342389479072e-08,
+        "wrist_orientation_rad": 2.418053770614365e-07,
+        "wrist_twist_max_component": 3.0994415283203125e-06,
+        "object_position_m": 0.00013208451855462044,
+        "object_orientation_rad": 0.003575364784240002,
+        "object_linear_velocity_m_s": 0.007983609102666378,
+        "object_angular_velocity_rad_s": 0.24044615030288696,
+        "hand_points_m": 8.175490802386776e-05,
+        "signed_surface_distance_m": 0.0002071242779493332,
+        "contact_fraction": 0.4,
+        "object_penetration_m": 2.3678061552345753e-05,
+        "self_penetration_m": 0.0,
+        "cross_penetration_m": 0.0,
+        "reward.total": 0.009034276008605957,
+        "reward.object_tracking": 0.013662189245223999,
+        "reward.hand_tracking": 0.0006630420684814453,
+        "reward.regularization": 2.1827872842550278e-11,
+        "reward.regularizers.action_rate": 1.0913936421275139e-11,
+        "reward.regularizers.action_acceleration": 2.7284841053187847e-12,
+        "reward.regularizers.wrist_residual": 1.0913936421275139e-11,
+        "reward.regularizers.finger_boundary": 0.0,
+        "control_clock_seconds": 1.862645149230957e-09,
+        "oracle_reward": 1.5292657473686688e-07
+      },
+      "independent_reward_component_absolute_error": {
+        "native": {
+          "total": 1.098657460563146e-07,
+          "object_tracking": 8.734981671310038e-08,
+          "hand_tracking": 9.42924476277085e-08,
+          "regularization": 1.4551915228366852e-11,
+          "regularizers.action_rate": 7.275957614183426e-12,
+          "regularizers.action_acceleration": 1.8189894035458565e-12,
+          "regularizers.wrist_residual": 7.275957614183426e-12,
+          "regularizers.finger_boundary": 0.0
+        },
+        "warp": {
+          "total": 5.754031495719403e-08,
+          "object_tracking": 7.651619360338202e-08,
+          "hand_tracking": 1.5292657473686688e-07,
+          "regularization": 1.4551915228366852e-11,
+          "regularizers.action_rate": 7.275957614183426e-12,
+          "regularizers.action_acceleration": 1.8189894035458565e-12,
+          "regularizers.wrist_residual": 7.275957614183426e-12,
+          "regularizers.finger_boundary": 0.0
+        }
+      },
+      "contact_scalar_aggregation": {
+        "status": "PASS",
+        "scalar_oracle": {
+          "native": {
+            "fraction_abs": 2.384185793236071e-08,
+            "normal_force_n_abs": 7.0334402191285506e-09,
+            "penetration_m_abs": 5.6625052303332923e-11
+          },
+          "warp": {
+            "fraction_abs": 3.5762786843029915e-08,
+            "normal_force_n_abs": 0.0,
+            "penetration_m_abs": 0.0
+          }
+        },
+        "prior_peak_only_control_max_fraction_delta": 1.0,
+        "different_regional_substep_counts": 7,
+        "max_regions_reported": 12,
+        "regional_force_examples": [
+          {
+            "frame": 506,
+            "world": 3,
+            "side": "left",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.03460033020829669,
+              0.02906496197209994,
+              0.02604183617758211,
+              0.01985626419024328,
+              0.016297117348045908,
+              0.015899603991136095,
+              0.015733455633753873,
+              0.013250620055824417,
+              0.016043132963130476,
+              0.016636393156327832
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.09447886049747467,
+              0.08990933001041412,
+              0.08281440287828445,
+              0.06294625997543335,
+              0.052802104502916336,
+              0.05100105702877045,
+              0.04839996621012688,
+              0.04890557751059532,
+              0.05120369791984558,
+              0.052469026297330856
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.10220751799835637,
+              0.08693290159061397,
+              0.077137328834169,
+              0.05779270913696362,
+              0.04662813595990435,
+              0.04543707300497959,
+              0.04232786542390482,
+              0.04469175650403914,
+              0.04645966931381174,
+              0.04853560200938142
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.10254694428294897,
+              0.08990933001041412,
+              0.08281440287828445,
+              0.06294625997543335,
+              0.052802104502916336,
+              0.05100105702877045,
+              0.04839996621012688,
+              0.04890557751059532,
+              0.05120369791984558,
+              0.052469026297330856
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ],
+              [
+                "l_finger3_link3_col",
+                "cube1_collision_043"
+              ]
+            ]
+          },
+          {
+            "frame": 1012,
+            "world": 6,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.1768592106857043,
+              0.17227075877437972,
+              0.15209892587793958,
+              0.12320275252521752,
+              0.07808553807717494,
+              0.1308583044296432,
+              0.07072441358082393,
+              0.062119307016414695,
+              0.056703990973089674,
+              0.028713783524628885
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.28833454847335815,
+              0.2705967128276825,
+              0.25035402178764343,
+              0.19528943300247192,
+              0.08699896186590195,
+              0.0699024349451065,
+              0.057729121297597885,
+              0.04804226756095886,
+              0.04061227664351463,
+              0.018359608948230743
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.3221428001496638,
+              0.30026416139758605,
+              0.25978568553473597,
+              0.1873557955309428,
+              0.07808553807717494,
+              0.19341176903014498,
+              0.07072441358082393,
+              0.062119307016414695,
+              0.056703990973089674,
+              0.028713783524628885
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.28833454847335815,
+              0.2705967128276825,
+              0.25035402178764343,
+              0.19528943300247192,
+              0.08699896186590195,
+              0.0699024349451065,
+              0.057729121297597885,
+              0.04804226756095886,
+              0.04061227664351463,
+              0.018359608948230743
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ],
+              [
+                "l_finger2_link4_col",
+                "cube1_collision_010"
+              ]
+            ]
+          },
+          {
+            "frame": 168,
+            "world": 1,
+            "side": "right",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.13279871423531764,
+              0.13275227910627416,
+              0.048828990364016896,
+              0.04798082616943079,
+              0.050338068040887175,
+              0.0232157255661888,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.12341784685850143,
+              0.11949469894170761,
+              0.08125738799571991,
+              0.07674667239189148,
+              0.07710518687963486,
+              0.040489207953214645,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.13279871423531764,
+              0.13275227910627416,
+              0.09696820568488905,
+              0.09297280707656819,
+              0.09369921934560661,
+              0.0506587710882241,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.12341784685850143,
+              0.11949469894170761,
+              0.08125738799571991,
+              0.07674667239189148,
+              0.07710518687963486,
+              0.040489207953214645,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_050"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_050"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_022"
+              ],
+              null,
+              null,
+              null,
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_050"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_050"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_004"
+              ],
+              [
+                "r_finger2_tip_sensor_col",
+                "cube1_collision_022"
+              ],
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          {
+            "frame": 168,
+            "world": 1,
+            "side": "right",
+            "region": "middle",
+            "native_peak_force_by_substep_n": [
+              0.1449309585057361,
+              0.07652147804063748,
+              0.0699320604209032,
+              0.06225698423880458,
+              0.06508738502541836,
+              0.053631231561498495,
+              0.010971175625660613,
+              0.012500591818232565,
+              0.014107780625595362,
+              0.012820674648199333
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.14269347488880157,
+              0.13630948960781097,
+              0.11592910438776016,
+              0.10821899771690369,
+              0.11040684580802917,
+              0.09087666124105453,
+              0.043974924832582474,
+              0.03778388351202011,
+              0.04135993495583534,
+              0.04383598268032074
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.1449309585057361,
+              0.14757424260048557,
+              0.12980948235322443,
+              0.12262390459766542,
+              0.12559980426765222,
+              0.10133026922068616,
+              0.03507987486848482,
+              0.038551750727471225,
+              0.042170328073556855,
+              0.050191208261455546
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.14269347488880157,
+              0.13630948960781097,
+              0.11592910438776016,
+              0.10821899771690369,
+              0.11040684580802917,
+              0.09087666124105453,
+              0.043974924832582474,
+              0.03778388351202011,
+              0.04135993495583534,
+              0.04383598268032074
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_065"
+              ],
+              [
+                "r_finger3_link4_col",
+                "cube1_collision_038"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ],
+              [
+                "r_finger3_tip_sensor_col",
+                "cube1_collision_036"
+              ]
+            ]
+          },
+          {
+            "frame": 506,
+            "world": 3,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.01893856007248688,
+              0.016232334799086673,
+              0.016370985985762473,
+              0.018670911123314846,
+              0.016348208183892973,
+              0.01760818108941241,
+              0.01862898803286558,
+              0.02596304851123637,
+              0.02612587086013025,
+              0.026780407386602968
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.025524768978357315,
+              0.019891200587153435,
+              0.017160285264253616,
+              0.02338755689561367,
+              0.02651054412126541,
+              0.029764262959361076,
+              0.037558719515800476,
+              0.04500839486718178,
+              0.05180592089891434,
+              0.05916135013103485
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.03684878139083664,
+              0.029869047524093646,
+              0.027972559012350778,
+              0.03245364505159045,
+              0.03812393282594471,
+              0.041483074755019486,
+              0.04435739915400328,
+              0.05017154719578801,
+              0.05776808332438258,
+              0.06535781682930339
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.025524768978357315,
+              0.019891200587153435,
+              0.017160285264253616,
+              0.02338755689561367,
+              0.02651054412126541,
+              0.029764262959361076,
+              0.037558719515800476,
+              0.04500839486718178,
+              0.05180592089891434,
+              0.05916135013103485
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_070"
+              ]
+            ]
+          },
+          {
+            "frame": 1012,
+            "world": 6,
+            "side": "left",
+            "region": "thumb",
+            "native_peak_force_by_substep_n": [
+              0.003766322120265345,
+              0.006701512443535028,
+              0.0,
+              0.014954719013682286,
+              0.024887621096380753,
+              0.03602025984221953,
+              0.030235280138539267,
+              0.03680011606489266,
+              0.02733617618683604,
+              0.0
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.021681180223822594,
+              0.036003340035676956,
+              0.017369069159030914,
+              0.05532502382993698,
+              0.08800157159566879,
+              0.0627019926905632,
+              0.04251246526837349,
+              0.046793438494205475,
+              0.05453043803572655,
+              0.0
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.008054692699077779,
+              0.018328785554627056,
+              0.0,
+              0.02550855349553728,
+              0.05597651068100509,
+              0.06808065723717288,
+              0.07523471571036822,
+              0.07360023212978532,
+              0.07955713202864373,
+              0.0
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.021681180223822594,
+              0.036003340035676956,
+              0.017369069159030914,
+              0.05532502382993698,
+              0.08800157159566879,
+              0.0627019926905632,
+              0.06385603733360767,
+              0.05895863380283117,
+              0.05453043803572655,
+              0.0
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              null,
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              null
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              [
+                "l_finger1_tip_sensor_col",
+                "cube1_collision"
+              ],
+              null
+            ]
+          },
+          {
+            "frame": 1182,
+            "world": 7,
+            "side": "left",
+            "region": "index",
+            "native_peak_force_by_substep_n": [
+              0.03191339959133633,
+              0.02729848011843866,
+              0.04627577997597317,
+              0.04848157354806018,
+              0.02632530114144632,
+              0.02763673836324669,
+              0.05371973152912026,
+              0.049611731321552804,
+              0.044917266637534745,
+              0.04059928697516876
+            ],
+            "warp_peak_force_by_substep_n": [
+              0.08848116546869278,
+              0.05511235445737839,
+              0.10947544872760773,
+              0.07625648379325867,
+              0.04929797723889351,
+              0.027020225301384926,
+              0.10211349278688431,
+              0.09608388692140579,
+              0.08284866809844971,
+              0.07059226185083389
+            ],
+            "native_total_normal_load_by_substep_n": [
+              0.08958002191043472,
+              0.05444783579964531,
+              0.11281563530792177,
+              0.08175889538408773,
+              0.05013332553878178,
+              0.02763673836324669,
+              0.12111755525793133,
+              0.10972475096708775,
+              0.08852116526503553,
+              0.07239795367275244
+            ],
+            "warp_total_normal_load_by_substep_n": [
+              0.08880967166624032,
+              0.05511235445737839,
+              0.10947544872760773,
+              0.07625648379325867,
+              0.04929797723889351,
+              0.027020225301384926,
+              0.10211349278688431,
+              0.09608388692140579,
+              0.08284866809844971,
+              0.07059226185083389
+            ],
+            "native_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ]
+            ],
+            "warp_strongest_pair_by_substep": [
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ],
+              [
+                "l_finger2_tip_sensor_col",
+                "cube1_collision_164"
+              ]
+            ]
+          }
+        ]
+      },
+      "penetration_safety": {
+        "native": {
+          "maximum_depth_m": 0.001531457994133234,
+          "threshold_m": 0.025,
+          "safe": true
+        },
+        "warp": {
+          "maximum_depth_m": 0.0015314584597945213,
+          "threshold_m": 0.025,
+          "safe": true
+        }
+      },
+      "observation_start_abs": 3.5762786865234375e-07,
+      "observation_end_abs": 0.18912744522094727,
+      "violations": [],
+      "flags_match": true,
+      "no_solver_faults": true,
+      "status": "PASS"
+    }
+  ]
+}
