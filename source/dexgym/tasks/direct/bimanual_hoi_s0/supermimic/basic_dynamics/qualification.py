@@ -16,7 +16,7 @@ from ..contact_repair import open_scene
 from ..contact_sampling import _digest
 from ..qualification import PREDICTION_LIMITS, _prediction_errors, constant_velocity
 from ..train import LIBRARY, TEACHER, module_hash
-from .collection import BEHAVIORS, DISTRIBUTIONS, EVENTS, inside, split_ranges, write_json
+from .collection import BEHAVIORS, DISTRIBUTIONS, EVENTS, episode_prefix, inside, split_ranges, write_json
 from .dataset import HORIZONS, ReplayDataset, digest, read_json
 from .world_model import SIM_CONTEXT_DIM, WRIST_CONTEXT_DIM, build_model
 
@@ -90,20 +90,40 @@ def _contact_files(root, split, manifest, manifest_sha256):
     return [_artifact(path) for path in filenames]
 
 
+def _freeze_replays(roots, split, ranges, manifest_sha256):
+    releases, prefixes = [], []
+    for root in roots:
+        info = root / "manifest.json"
+        metadata = read_json(info)
+        _require(metadata["status"] == "PASS" and metadata["split"] == split
+                 and metadata["split_manifest_sha256"] == manifest_sha256 and metadata["reference_ranges"] == ranges,
+                 f"Replay is unsealed or belongs to another physical role: {root}")
+        prefix = episode_prefix(split, metadata["run_id"])
+        _require(metadata["episode_prefix"] == prefix, f"Replay namespace does not match the declared run: {root}")
+        releases.append(_artifact(info))
+        prefixes.append(prefix)
+    return releases, prefixes
+
+
+def _check_replay_ancestry(ancestors, independent):
+    hashes = {row["manifest_sha256"] for row in independent}
+    prefixes = {row["episode_prefix"] for row in independent}
+    _require(all(row["manifest_sha256"] not in hashes and row["episode_prefix"] not in prefixes
+                 for row in ancestors), "Candidate ancestor used an independent evaluation release")
+
+
 def freeze(args):
     _require(args.count > 0 and args.usefulness_cases > 0, "Choose positive evaluation budgets")
     manifest = read_json(args.manifest)
     frozen_manifest = _artifact(args.manifest)
-    replay = []
-    for root in args.replay:
-        info = root / "manifest.json"
-        metadata = read_json(info)
-        _require(metadata["status"] == "PASS" and metadata["split"] == args.split
-                 and metadata["split_manifest_sha256"] == frozen_manifest["sha256"]
-                 and metadata["reference_ranges"] == manifest["splits"][args.split]["reference_ranges"],
-                 f"Replay is unsealed or belongs to another physical role: {root}")
-        replay.append(_artifact(info))
-    _require(len({row["path"] for row in replay}) == len(replay), "Duplicate replay release")
+    replay, prefixes = _freeze_replays(args.replay, args.split, manifest["splits"][args.split]["reference_ranges"],
+                                       frozen_manifest["sha256"])
+    cold_replay, cold_prefixes = _freeze_replays(
+        args.cold_replay, args.split, manifest["splits"][args.split]["reference_ranges"], frozen_manifest["sha256"])
+    namespaces = prefixes + cold_prefixes
+    _require(len(set(namespaces)) == len(namespaces), "Continuous releases share a physical episode namespace")
+    independent = [dict(manifest_sha256=row["sha256"], episode_prefix=prefix)
+                   for row, prefix in zip(cold_replay, cold_prefixes, strict=True)]
     candidates = {}
     for name, value in _named(args.candidate):
         _require(name not in candidates and name not in ("persistence", "constant_velocity"),
@@ -111,8 +131,12 @@ def freeze(args):
         path = Path(value)
         receipt = path.with_suffix(".json")
         weights = _artifact(path)
-        _require(read_json(receipt)["checkpoint_sha256"] == weights["sha256"],
+        metadata = read_json(receipt)
+        _require(metadata["checkpoint_sha256"] == weights["sha256"],
                  f"Candidate checkpoint does not match its training receipt: {name}")
+        if independent:
+            identity = metadata["identity"]
+            _check_replay_ancestry([*identity["train"], *identity["development"]], independent)
         candidates[name] = {"checkpoint": weights, "receipt": _artifact(receipt)}
     primary = args.primary or next(iter(candidates))
     _require(primary in candidates, "The frozen primary predictor must be an E.3 candidate")
@@ -137,7 +161,8 @@ def freeze(args):
     contact = [] if args.contact_data is None else _contact_files(
         args.contact_data, args.split, manifest, frozen_manifest["sha256"])
     registration = dict(schema=SCHEMA, split=args.split, protocol=SETTINGS, manifest=frozen_manifest,
-                        replay=replay, candidates=candidates, primary=primary, historical=historical, contact=contact,
+                        replay=replay, cold_replay=cold_replay, candidates=candidates, primary=primary,
+                        historical=historical, contact=contact,
                         window_seed=args.seed, windows=args.count, usefulness_cases=args.usefulness_cases)
     args.registration.parent.mkdir(parents=True, exist_ok=True)
     with args.registration.open("x", encoding="utf-8") as stream:
@@ -383,7 +408,7 @@ class _HistoricalPredictor(nn.Module):
         return self.model(state, issued, self.dynamics(state, simulator, auxiliary))[0]
 
 
-def _load_basic(definition, model, runs, registration, device):
+def _load_basic(definition, model, runs, registration, device, *, cold_runs=()):
     metadata = read_json(_verified(definition["receipt"]))
     file = _verified(definition["checkpoint"])
     payload = torch.load(file, map_location="cpu", weights_only=True)
@@ -398,14 +423,11 @@ def _load_basic(definition, model, runs, registration, device):
              "Candidate does not preserve the frozen-policy E.3 training contract")
     identity = payload["identity"]
     ancestors = [*identity["train"], *identity["development"]]
-    current_hashes = {row["manifest_sha256"] for row in runs}
-    current_prefixes = {row["episode_prefix"] for row in runs}
     _require(identity["train"] and identity["development"] and all(
         all(ancestor[key] == runs[0][key] for key in ("reference_sha256", "scene_sha256", "split_manifest_sha256"))
         for ancestor in ancestors), "Candidate and evaluator have different frozen physical source contracts")
-    if registration["split"] == "qualification":
-        _require(all(row["manifest_sha256"] not in current_hashes and row["episode_prefix"] not in current_prefixes
-                     for row in ancestors), "Candidate ancestor used the independent qualification release")
+    independent = runs if registration["split"] == "qualification" else cold_runs
+    _check_replay_ancestry(ancestors, independent)
     network.load_state_dict(payload["model"], strict=True)
     _require(int(network.normalization_count) > 0, "Checkpoint has no fitted training normalizer")
     return network.eval().requires_grad_(False).to(device), dict(
@@ -585,6 +607,43 @@ def _measure_predictor(name, predictor, codec, cohorts, output):
     return results, trajectories
 
 
+def _check_continuous_run(run, split, ranges, scene, context, *, cold):
+    metadata = run.meta
+    path = run.root
+    _require(metadata["reference_ranges"] == [list(pair) for pair in ranges]
+             and all(metadata[key] == scene[key] for key in ("reference_sha256", "scene_sha256", "mesh_sha256",
+                                                             "teacher_sha256")),
+             f"Frozen replay differs from the reference or compiled scene: {path}")
+    prefix = episode_prefix(split, metadata["run_id"])
+    episode = run.data["episode_id"] - prefix
+    _require(metadata["episode_prefix"] == prefix and ((episode >= 0) & (episode < 2**42)).all(),
+             f"Replay contains an episode outside its physical namespace: {path}")
+    _require(torch.isclose(run.sim, context, rtol=1e-7, atol=1e-8).all(),
+             f"Replay simulator context differs from the compiled physical environment: {path}")
+    if cold:
+        valid = run.data["valid"]
+        _require((run.data["distribution"][valid] == DISTRIBUTIONS.index("cold_start")).all(),
+                 f"Cold replay contains a valid non-cold control: {path}")
+
+
+def _select_continuous(releases, registration, scene, context, ranges, device, *, cold=False):
+    split = registration["split"]
+    dataset = ReplayDataset([_verified(row).parent for row in releases], split, "cpu")
+    for run in dataset.runs:
+        _require(run.meta["split_manifest_sha256"] == registration["manifest"]["sha256"],
+                 "Frozen continuous release uses a different split registration")
+        _check_continuous_run(run, split, ranges, scene, context, cold=cold)
+    selected = dataset.fixed_windows(registration["windows"], max(HORIZONS), registration["window_seed"])
+    mask = selected["mask"]
+    _require(mask[:, 0].all() and inside(selected["cursor"][mask], ranges, reserve=1).all(),
+             "A measured issued window crosses a frozen reference interval")
+    adjacent = mask[:, 1:]
+    _require(((selected["cursor"][:, 1:] - selected["cursor"][:, :-1])[adjacent] == 1).all()
+             and ((selected["episode_id"][:, 1:] == selected["episode_id"][:, :-1])[adjacent]).all(),
+             "A valid selected window re-enters a reset or skips a measured cursor")
+    return {name: value.to(device) for name, value in selected.items()}, dataset.receipts
+
+
 def evaluate(args):
     _require(args.batch_size > 0 and args.native_worlds >= 0, "Choose positive batch size and nonnegative Native worlds")
     registration = read_json(args.registration)
@@ -600,26 +659,21 @@ def evaluate(args):
     from ..contact_qualification import contact_gradients, load_contact_cases
 
     scene = scene_identity(task, asset, reference)
-    replay = [_verified(row).parent for row in registration["replay"]]
-    dataset = ReplayDataset(replay, registered_split, "cpu")
-    _require(all(row["reference_sha256"] == reference.sha256 and row["scene_sha256"] == scene["scene_sha256"]
-                 and row["split_manifest_sha256"] == registration["manifest"]["sha256"] for row in dataset.receipts),
-             "Frozen continuous release uses a different reference, compiled scene or split")
-    selected = dataset.fixed_windows(registration["windows"], max(HORIZONS), registration["window_seed"])
-    receipts = dataset.receipts
-    del dataset
-    selected = {name: value.to(args.device) for name, value in selected.items()}
-    mask = selected["mask"]
-    _require(mask[:, 0].all() and inside(selected["cursor"][mask], ranges[registered_split], reserve=1).all(),
-             "A measured issued window crosses a frozen reference interval")
-    adjacent = mask[:, 1:]
-    _require(((selected["cursor"][:, 1:] - selected["cursor"][:, :-1])[adjacent] == 1).all()
-             and ((selected["episode_id"][:, 1:] == selected["episode_id"][:, :-1])[adjacent]).all(),
-             "A valid selected window re-enters a reset or skips a measured cursor")
+    context = task.simulator_context[0].detach().cpu()
+    selected, receipts = _select_continuous(registration["replay"], registration, scene, context,
+                                           ranges[registered_split], args.device)
     contexts = selected["sim"]
-    _require(torch.isclose(contexts, task.simulator_context[0], rtol=1e-7, atol=1e-8).all(),
-             "Replay simulator context differs from the compiled physical environment")
     cohorts = {"continuous": selected}
+    cohort_receipts = {"continuous": receipts}
+    cold_receipts = []
+    if registration.get("cold_replay"):
+        cold, cold_receipts = _select_continuous(registration["cold_replay"], registration, scene, context,
+                                                 ranges[registered_split], args.device, cold=True)
+        prefixes = {row["episode_prefix"] for row in receipts}
+        _require(all(row["episode_prefix"] not in prefixes for row in cold_receipts),
+                 "Cold and ordinary releases share a physical episode namespace")
+        cohorts["cold_continuous"] = cold
+        cohort_receipts["cold_continuous"] = cold_receipts
     branch, contact_root = None, None
     if registration["contact"]:
         contact_paths = [_verified(row) for row in registration["contact"]]
@@ -634,7 +688,7 @@ def evaluate(args):
                      ("reference_sha256", "scene_sha256", "mesh_sha256", "physics_context", "teacher_sha256")),
                  "Contact and continuous qualification use different physical scene or reference bytes")
         branch = load_contact_cases(contact_root, args.device, split=registered_split, manifest=manifest)
-        _require(not torch.isin(branch["episode"], selected["episode_id"][:, 0]).any(),
+        _require(not any(torch.isin(branch["episode"], window["episode_id"][:, 0]).any() for window in cohorts.values()),
                  "Continuous and contact stress acquisitions share episode identities")
         cohorts["contact_stress"] = _contact_window(branch, task.simulator_context[:1], (0,))
         cohorts["contact_perturbed"] = _contact_window(branch, task.simulator_context[:1], (2, 3))
@@ -644,6 +698,7 @@ def evaluate(args):
     outcome = dict(schema=SCHEMA, split=registered_split, registration_sha256=digest(args.registration),
                    registration=registration, actor_updates=0, policy_updates=0, critic_updates=0, models={},
                    cohort_windows={name: len(window["mask"]) for name, window in cohorts.items()},
+                   continuous_release_receipts=cohort_receipts,
                    source_episodes={name: len(window["episode_id"][:, 0].unique()) for name, window in cohorts.items()},
                    cohort_contact_labels={name: ("tenth-solve load mode" if "end_contact_mode" in window
                                                  else "measured load in any of the ten control substeps")
@@ -675,7 +730,8 @@ def evaluate(args):
         outcome["models"][name] = details
         del network
     for name, definition in registration["candidates"].items():
-        network, details = _load_basic(definition, model, receipts, registration, args.device)
+        network, details = _load_basic(definition, model, receipts + cold_receipts, registration, args.device,
+                                       cold_runs=cold_receipts)
         fingerprint = module_hash(network)
         results, trajectories = _measure_predictor(
             name, lambda window: open_loop(network, window, batch_size=args.batch_size),
@@ -773,6 +829,8 @@ def main():
     register.add_argument("--registration", type=Path, required=True)
     register.add_argument("--manifest", type=Path, required=True)
     register.add_argument("--replay", type=Path, action="append", required=True)
+    register.add_argument("--cold-replay", type=Path, action="append", default=[],
+                          help="bind separately acquired, exclusively cold-start replay to its own cohort")
     register.add_argument("--candidate", action="append", required=True, help="NAME=CHECKPOINT with adjacent training JSON")
     register.add_argument("--primary")
     register.add_argument("--historical", action="append", default=[], help="NAME=CHECKPOINT or NAME=CHECKPOINT@RECEIPT")

@@ -68,13 +68,14 @@ def test_freeze_rejects_used_or_mismatched_artifact_paths(tmp_path):
     root = tmp_path / "replay"
     root.mkdir()
     metadata = dict(status="PASS", split="qualification", split_manifest_sha256=audit.digest(manifest),
-                    reference_ranges=[[5, 80]])
+                    reference_ranges=[[5, 80]], run_id=0, episode_prefix=audit.episode_prefix("qualification", 0))
     (root / "manifest.json").write_text(json.dumps(metadata))
     checkpoint = tmp_path / "model.pt"
     checkpoint.write_bytes(b"weights")
     checkpoint.with_suffix(".json").write_text(json.dumps({"checkpoint_sha256": audit.digest(checkpoint)}))
     params = SimpleNamespace(count=10, usefulness_cases=24, manifest=manifest, replay=[root], split="qualification",
-                             candidate=[f"D0={checkpoint}"], primary=None, historical=[], no_default_historical=True,
+                             candidate=[f"D0={checkpoint}"], cold_replay=[], primary=None, historical=[],
+                             no_default_historical=True,
                              contact_data=None, registration=tmp_path / "registration.json", seed=49)
     registration = audit.freeze(params)
     assert registration["primary"] == "D0"
@@ -97,3 +98,57 @@ def test_contact_switch_uses_measured_labels_and_keeps_unknown_initial_load_sepa
     assert cohorts["contact_switch"].tolist() == [False, True, False]
     assert cohorts["last_interval_right"].tolist() == [False, True, False]
     assert not any(name.startswith("end_") for name in cohorts)
+
+
+def test_cold_registration_allows_shared_held_out_intervals_and_rejects_namespace_reuse(tmp_path):
+    manifest = tmp_path / "split.json"
+    manifest.write_text(json.dumps({"splits": {"qualification": {"reference_ranges": [[5, 80]]}}}))
+    releases = [tmp_path / name for name in ("mixed", "cold")]
+    for run_id, path in enumerate(releases):
+        path.mkdir()
+        metadata = dict(status="PASS", split="qualification", split_manifest_sha256=audit.digest(manifest),
+                        reference_ranges=[[5, 80]], run_id=run_id,
+                        episode_prefix=audit.episode_prefix("qualification", run_id))
+        (path / "manifest.json").write_text(json.dumps(metadata))
+    checkpoint = tmp_path / "model.pt"
+    checkpoint.write_bytes(b"weights")
+    training = checkpoint.with_suffix(".json")
+    training.write_text(json.dumps({"checkpoint_sha256": audit.digest(checkpoint),
+                                   "identity": {"train": [{"manifest_sha256": "training-run",
+                                                             "episode_prefix": audit.episode_prefix("train", 0)}],
+                                                "development": []}}))
+    args = SimpleNamespace(count=16, usefulness_cases=24, manifest=manifest, replay=releases[:1], split="qualification",
+                           candidate=[f"D0={checkpoint}"], cold_replay=releases[1:], primary=None, historical=[],
+                           no_default_historical=True, contact_data=None,
+                           registration=tmp_path / "cold_registration.json", seed=49)
+    frozen = audit.freeze(args)
+    assert frozen["replay"][0]["path"] == str(releases[0] / "manifest.json")
+    assert frozen["cold_replay"][0]["path"] == str(releases[1] / "manifest.json")
+    args.cold_replay = releases[:1]
+    with pytest.raises(ValueError, match="share a physical episode namespace"):
+        audit.freeze(args)
+    args.cold_replay = releases[1:]
+    ancestry = dict(manifest_sha256="renamed-cold-release", episode_prefix=audit.episode_prefix("qualification", 1))
+    training.write_text(json.dumps({"checkpoint_sha256": audit.digest(checkpoint),
+                                   "identity": {"train": [ancestry], "development": []}}))
+    with pytest.raises(ValueError, match="Candidate ancestor used an independent evaluation release"):
+        audit.freeze(args)
+
+
+def test_cold_checks_all_valid_rows_and_binds_actual_episode_namespace():
+    prefix = audit.episode_prefix("qualification", 1)
+    scene = dict(reference_sha256="reference", scene_sha256="scene", mesh_sha256={"mesh": "hash"},
+                 teacher_sha256="teacher")
+    run = SimpleNamespace(root="cold", sim=torch.ones((2, 10)),
+                          meta=dict(scene, reference_ranges=[[5, 80]], episode_prefix=prefix, run_id=1),
+                          data=dict(episode_id=torch.tensor([[prefix, prefix + 1], [prefix, prefix + 3]]),
+                                    valid=torch.tensor([[True, True], [True, False]]),
+                                    distribution=torch.tensor([[2, 2], [2, 0]])))
+    audit._check_continuous_run(run, "qualification", [(5, 80)], scene, torch.ones(10), cold=True)
+    run.data["distribution"][1, 0] = 0
+    with pytest.raises(ValueError, match="valid non-cold control"):
+        audit._check_continuous_run(run, "qualification", [(5, 80)], scene, torch.ones(10), cold=True)
+    run.data["distribution"][1, 0] = 2
+    run.data["episode_id"][1, 0] = audit.episode_prefix("qualification", 0)
+    with pytest.raises(ValueError, match="outside its physical namespace"):
+        audit._check_continuous_run(run, "qualification", [(5, 80)], scene, torch.ones(10), cold=True)
