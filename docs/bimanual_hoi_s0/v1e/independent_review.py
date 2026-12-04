@@ -727,8 +727,16 @@ def campaign_review(directory):
     require(identity["training_gravity"] == 1. and identity["control_substeps"] == 10
             and all(isclose(x, y, abs_tol=1e-6) for x, y in zip(identity["physics_context"][:3], (0., 0., -9.81))),
             "Campaign recorded incompatible physical gravity or sample rate")
-    with (directory / "metrics.jsonl").open(encoding="utf-8") as stream:
-        logs = [json.loads(line) for line in stream if line.strip()]
+    metrics = directory / "metrics.jsonl"
+    if metrics.is_file():
+        with metrics.open(encoding="utf-8") as stream:
+            logs = [json.loads(line) for line in stream if line.strip()]
+    else:
+        paired = read_json(directory / "paired_training.json")
+        require(horizon is None and not source["actor_started"] and accounting["actor_updates"] == 0
+                and paired["paired_fit_updates"] > 0,
+                "Missing per-update log outside a WM-only paired campaign")
+        logs = []
     actor_logs = [row for row in logs if row["phase"] == "actor_critic"]
     require(bool(actor_logs) == source["actor_started"], "Actor update claim disagrees with optimizer log")
     if not manifest.get("restored_checkpoint_sha256"):
@@ -741,9 +749,11 @@ def campaign_review(directory):
             "An actor or critic update lacks a finite positive gradient witness")
     for stage in source["training_progress"]:
         for burst in stage["watchdog"]:
-            changes = burst["changes"]
-            require(changes["wm_frozen_during_actor_updates"] and changes["actor_maximum_parameter_change"] > 0
-                    and changes["critic_maximum_parameter_change"] > 0, "Actor burst lacks frozen-WM gradient evidence")
+            all_changes = burst["changes"]
+            for changes in all_changes if isinstance(all_changes, list) else [all_changes]:
+                require(changes["wm_frozen_during_actor_updates"] and changes["actor_maximum_parameter_change"] > 0
+                        and changes["critic_maximum_parameter_change"] > 0,
+                        "Actor burst lacks frozen-WM gradient evidence")
     initial, initial_hash = checkpoint_modules(directory, "model_wm.pt", torch)
     selected, selected_hash = checkpoint_modules(directory, Path(source["checkpoint"]).name, torch)
     selected_changes = checkpoint_state_changes(initial, selected, torch)
@@ -758,6 +768,7 @@ def campaign_review(directory):
             require(selected_changes[module]["maximum_tensor_difference"] > 0, f"Selected {module} did not change")
     return dict(qualified_horizon=horizon, status=source["status"], reason=source["reason"],
                 selected_policy=source["selected_policy"], actor_updates_observed=len(actor_logs),
+                per_update_log_present=metrics.is_file(),
                 physical_transitions=accounting["initial_physical_transitions"],
                 physical_substeps=accounting["physical_solver_substeps"],
                 warm_start_sha256=initial_hash, selected_checkpoint_sha256=selected_hash,

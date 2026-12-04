@@ -1,0 +1,5853 @@
+{
+  "split": "development",
+  "seed": 9050,
+  "requested_windows": 1024,
+  "same_reference_new_physics": true,
+  "distinct_episode_cursor_pairs": 1007,
+  "distinct_episode_ids": 336,
+  "static_limits": {
+    "linear_speed_m_s": 0.03,
+    "angular_speed_rad_s": 0.4
+  },
+  "difficult_penetration_m": 0.002,
+  "horizons": {
+    "1": {
+      "pass": false,
+      "thresholds": {
+        "object_position_mm": 2.0,
+        "object_rotation_deg": 2.0,
+        "keypoint_mm": 2.0
+      },
+      "denominators": {
+        "all": 1024,
+        "static": 1,
+        "dynamic": 1023,
+        "no_contact": 26,
+        "single_hand": 577,
+        "double_hand": 421,
+        "contact_switch": 212,
+        "difficult": 979
+      },
+      "predictors": {
+        "world_model": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.06177103891968727,
+              "rms": 0.035029660910367966
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 6.870189189910889,
+              "rms": 4.045017719268799
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.1611552238464355,
+              "rms": 2.4357051849365234
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.0015642853686586022,
+              "rms": 0.0010806105565279722
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 1.4702489352202974e-05,
+              "rms": 9.354795110994019e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.0007804110064171255,
+              "rms": 0.00054022396216169
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 6.44177125650458e-05,
+              "rms": 3.7489855458261445e-05
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 2.6719887256622314,
+              "rms": 1.4825583696365356
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 3.4208574295043945,
+              "rms": 1.7626128196716309
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.18438827991485596,
+              "rms": 0.09965428709983826
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.039963245391846,
+              "rms": 2.0227010250091553
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 2.6727542877197266,
+              "rms": 1.482666254043579
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 3.4208598136901855,
+              "rms": 1.7626153230667114
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.05583348870277405,
+              "rms": 0.05583348870277405
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.64246940612793,
+              "rms": 5.64246940612793
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.0002200603485107,
+              "rms": 3.0002200603485107
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.0010247257305309176,
+              "rms": 0.0010247257305309176
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 1.1737447493942454e-05,
+              "rms": 1.1737447493942454e-05
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.0005114477826282382,
+              "rms": 0.0005114477826282382
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.741663385881111e-05,
+              "rms": 3.741663385881111e-05
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.1715590953826904,
+              "rms": 2.1715590953826904
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 1.6469820737838745,
+              "rms": 1.6469820737838745
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.08105751127004623,
+              "rms": 0.08105751127004623
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.7490324974060059,
+              "rms": 0.7490324974060059
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.1708121299743652,
+              "rms": 2.1708121299743652
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 1.6469814777374268,
+              "rms": 1.6469814777374268
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.061801642179489136,
+              "rms": 0.03500327467918396
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 6.87123966217041,
+              "rms": 4.043147563934326
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.1611809730529785,
+              "rms": 2.435089349746704
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.001564416685141623,
+              "rms": 0.001080663874745369
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 1.4706213733006734e-05,
+              "rms": 9.35216939979e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.0007804596680216491,
+              "rms": 0.0005402513197623193
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 6.446698535000905e-05,
+              "rms": 3.748992821783759e-05
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 2.6724979877471924,
+              "rms": 1.481728196144104
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 3.4216909408569336,
+              "rms": 1.762722134590149
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.18439508974552155,
+              "rms": 0.09967076778411865
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.040288925170898,
+              "rms": 2.0235538482666016
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 2.673253297805786,
+              "rms": 1.4818371534347534
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 3.4216928482055664,
+              "rms": 1.7627246379852295
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.08272891491651535,
+              "rms": 0.06413277238607407
+            },
+            "finger_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 9.750066757202148,
+              "rms": 7.391232490539551
+            },
+            "keypoint_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 5.808934688568115,
+              "rms": 4.190581798553467
+            },
+            "wrist_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.0010145126143470407,
+              "rms": 0.0008834991022013128
+            },
+            "wrist_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 1.1743268260033801e-05,
+              "rms": 8.691836228535976e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.0005066360463388264,
+              "rms": 0.0004417219024617225
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 3.690655285026878e-05,
+              "rms": 2.8244361601537094e-05
+            },
+            "object_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 2.655190944671631,
+              "rms": 1.7056257724761963
+            },
+            "object_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 2.8568742275238037,
+              "rms": 1.7665042877197266
+            },
+            "object_linear_velocity_m_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.1376543641090393,
+              "rms": 0.08464289456605911
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 1.9791535139083862,
+              "rms": 1.2521061897277832
+            },
+            "relative_object_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 2.6544570922851562,
+              "rms": 1.7055671215057373
+            },
+            "relative_object_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 2.856874942779541,
+              "rms": 1.766507863998413
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.04836445674300194,
+              "rms": 0.030041800811886787
+            },
+            "finger_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 5.92164421081543,
+              "rms": 3.588041305541992
+            },
+            "keypoint_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 3.3452653884887695,
+              "rms": 1.9753997325897217
+            },
+            "wrist_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.0010900041088461876,
+              "rms": 0.0009550453396514058
+            },
+            "wrist_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 1.4169794667395763e-05,
+              "rms": 9.189921911456622e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.0005448047886602581,
+              "rms": 0.00047745570191182196
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 3.902573371306062e-05,
+              "rms": 2.987711559399031e-05
+            },
+            "object_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 2.285644769668579,
+              "rms": 1.2530694007873535
+            },
+            "object_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 2.5914578437805176,
+              "rms": 1.3892500400543213
+            },
+            "object_linear_velocity_m_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.15751266479492188,
+              "rms": 0.0852283239364624
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 3.1834938526153564,
+              "rms": 1.669317603111267
+            },
+            "relative_object_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 2.2853150367736816,
+              "rms": 1.2530497312545776
+            },
+            "relative_object_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 2.591461420059204,
+              "rms": 1.3892526626586914
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.06523188948631287,
+              "rms": 0.03864819556474686
+            },
+            "finger_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 7.084091663360596,
+              "rms": 4.333527088165283
+            },
+            "keypoint_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 4.9181904792785645,
+              "rms": 2.8279592990875244
+            },
+            "wrist_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.0018741172971203923,
+              "rms": 0.0012417532270774245
+            },
+            "wrist_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 1.5367926607723348e-05,
+              "rms": 9.614654118195176e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.0009336987277492881,
+              "rms": 0.0006207761471159756
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 8.322559006046504e-05,
+              "rms": 4.6323893911903724e-05
+            },
+            "object_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 3.1361613273620605,
+              "rms": 1.7362266778945923
+            },
+            "object_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 3.9613282680511475,
+              "rms": 2.1722795963287354
+            },
+            "object_linear_velocity_m_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.22310754656791687,
+              "rms": 0.11729121208190918
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 4.903114318847656,
+              "rms": 2.456688404083252
+            },
+            "relative_object_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 3.136164426803589,
+              "rms": 1.7364736795425415
+            },
+            "relative_object_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 3.961333990097046,
+              "rms": 2.1722822189331055
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.06498339027166367,
+              "rms": 0.038706034421920776
+            },
+            "finger_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 7.869585990905762,
+              "rms": 4.59937047958374
+            },
+            "keypoint_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 4.142460823059082,
+              "rms": 2.5781540870666504
+            },
+            "wrist_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.001236279378645122,
+              "rms": 0.0009852267103269696
+            },
+            "wrist_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 1.388754117215285e-05,
+              "rms": 9.198741281579714e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.0006194922025315464,
+              "rms": 0.0004925208049826324
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 4.2440882680239156e-05,
+              "rms": 3.1840638257563114e-05
+            },
+            "object_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 2.6028032302856445,
+              "rms": 1.5280877351760864
+            },
+            "object_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 3.565035104751587,
+              "rms": 1.995314121246338
+            },
+            "object_linear_velocity_m_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.1762603372335434,
+              "rms": 0.10289636999368668
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 4.766524314880371,
+              "rms": 2.4714999198913574
+            },
+            "relative_object_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 2.602235794067383,
+              "rms": 1.528214454650879
+            },
+            "relative_object_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 3.565040349960327,
+              "rms": 1.995316505432129
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.06023453548550606,
+              "rms": 0.03483028709888458
+            },
+            "finger_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 6.958842754364014,
+              "rms": 4.046616077423096
+            },
+            "keypoint_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 4.128774642944336,
+              "rms": 2.408463478088379
+            },
+            "wrist_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.0016006873920559883,
+              "rms": 0.0010863601928576827
+            },
+            "wrist_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 1.4646616364188958e-05,
+              "rms": 9.349734682473354e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.0007975474582053721,
+              "rms": 0.0005430953460745513
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 6.486498023150489e-05,
+              "rms": 3.7835754483239725e-05
+            },
+            "object_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 2.607635259628296,
+              "rms": 1.449821949005127
+            },
+            "object_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 3.4028749465942383,
+              "rms": 1.7317376136779785
+            },
+            "object_linear_velocity_m_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.18450374901294708,
+              "rms": 0.09993573278188705
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 3.9992527961730957,
+              "rms": 1.9863967895507812
+            },
+            "relative_object_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 2.6081624031066895,
+              "rms": 1.4499359130859375
+            },
+            "relative_object_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 3.4028735160827637,
+              "rms": 1.731740117073059
+            }
+          }
+        },
+        "persistence": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.1739690899848938,
+              "rms": 0.1105823963880539
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.946457862854004,
+              "rms": 11.513203620910645
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 25.506370544433594,
+              "rms": 14.662637710571289
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.999922752380371,
+              "rms": 9.943573951721191
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.879148483276367,
+              "rms": 3.562187910079956
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.8002139329910278,
+              "rms": 0.785873532295227
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.2000226974487305,
+              "rms": 5.108558177947998
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 8.243627548217773,
+              "rms": 3.8611981868743896
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 7.350573539733887,
+              "rms": 3.7200493812561035
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.5418208837509155,
+              "rms": 0.3003687560558319
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 8.986756324768066,
+              "rms": 4.355547904968262
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 16.718042373657227,
+              "rms": 9.846447944641113
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 9.388385772705078,
+              "rms": 5.622803211212158
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.11358106136322021,
+              "rms": 0.11358106136322021
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 6.2728400230407715,
+              "rms": 6.2728400230407715
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 33.853878021240234,
+              "rms": 33.853878021240234
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 15.000410079956055,
+              "rms": 15.000410079956055
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.973979949951172,
+              "rms": 5.973979949951172
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.7625434398651123,
+              "rms": 0.7625434398651123
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.1999945640563965,
+              "rms": 5.1999945640563965
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.143573522567749,
+              "rms": 2.143573522567749
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.4134565591812134,
+              "rms": 0.4134565591812134
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.196028932929039,
+              "rms": 0.196028932929039
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.014884554781019688,
+              "rms": 0.014884554781019688
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 25.194265365600586,
+              "rms": 25.194265365600586
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.746982097625732,
+              "rms": 5.746982097625732
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.1739824116230011,
+              "rms": 0.11057942360639572
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.946595191955566,
+              "rms": 11.517160415649414
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 25.39959144592285,
+              "rms": 14.631567001342773
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.999920845031738,
+              "rms": 9.937372207641602
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.873260974884033,
+              "rms": 3.559030771255493
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.8002139329910278,
+              "rms": 0.7858960032463074
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.2000226974487305,
+              "rms": 5.1084675788879395
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 8.245661735534668,
+              "rms": 3.8625035285949707
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 7.3520402908325195,
+              "rms": 3.7218449115753174
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.5418620109558105,
+              "rms": 0.3004530370235443
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 8.991522789001465,
+              "rms": 4.357676029205322
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 16.67522430419922,
+              "rms": 9.819716453552246
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 9.393264770507812,
+              "rms": 5.622680187225342
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.1666286289691925,
+              "rms": 0.11875905096530914
+            },
+            "finger_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 14.444580078125,
+              "rms": 11.220125198364258
+            },
+            "keypoint_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 37.448158264160156,
+              "rms": 28.41425323486328
+            },
+            "wrist_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 15.000473022460938,
+              "rms": 12.602437019348145
+            },
+            "wrist_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 6.678617000579834,
+              "rms": 4.925595283508301
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.800137996673584,
+              "rms": 0.754421055316925
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 5.200014114379883,
+              "rms": 4.998455047607422
+            },
+            "object_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 10.598957061767578,
+              "rms": 6.8198957443237305
+            },
+            "object_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 6.617697238922119,
+              "rms": 4.350911617279053
+            },
+            "object_linear_velocity_m_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.19620004296302795,
+              "rms": 0.19622379541397095
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.16270622611045837,
+              "rms": 0.25005805492401123
+            },
+            "relative_object_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 28.097637176513672,
+              "rms": 19.93627166748047
+            },
+            "relative_object_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 10.037528991699219,
+              "rms": 7.2283244132995605
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.1690179407596588,
+              "rms": 0.10623956471681595
+            },
+            "finger_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 14.758501052856445,
+              "rms": 11.592266082763672
+            },
+            "keypoint_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 24.01344871520996,
+              "rms": 13.701711654663086
+            },
+            "wrist_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 14.999872207641602,
+              "rms": 9.759232521057129
+            },
+            "wrist_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 4.640501022338867,
+              "rms": 3.510265588760376
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.8001813888549805,
+              "rms": 0.7929992079734802
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 5.200014591217041,
+              "rms": 5.1498541831970215
+            },
+            "object_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 6.3151397705078125,
+              "rms": 3.1820929050445557
+            },
+            "object_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 6.751363754272461,
+              "rms": 3.39573073387146
+            },
+            "object_linear_velocity_m_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.45501065254211426,
+              "rms": 0.26600420475006104
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 7.032472133636475,
+              "rms": 3.763521671295166
+            },
+            "relative_object_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 15.504988670349121,
+              "rms": 9.470985412597656
+            },
+            "relative_object_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 8.783723831176758,
+              "rms": 5.285399436950684
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.1773047149181366,
+              "rms": 0.11577215790748596
+            },
+            "finger_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 15.043006896972656,
+              "rms": 11.421980857849121
+            },
+            "keypoint_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 25.71104621887207,
+              "rms": 14.688932418823242
+            },
+            "wrist_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 14.999524116516113,
+              "rms": 10.007516860961914
+            },
+            "wrist_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 4.747364521026611,
+              "rms": 3.5323915481567383
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.8002899289131165,
+              "rms": 0.7779265642166138
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 5.20003080368042,
+              "rms": 5.05820894241333
+            },
+            "object_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 9.105122566223145,
+              "rms": 4.417316913604736
+            },
+            "object_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 8.42634105682373,
+              "rms": 4.085001468658447
+            },
+            "object_linear_velocity_m_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.6545073390007019,
+              "rms": 0.34654077887535095
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 10.782012939453125,
+              "rms": 5.16975212097168
+            },
+            "relative_object_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 15.640156745910645,
+              "rms": 9.39865493774414
+            },
+            "relative_object_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 10.537555694580078,
+              "rms": 5.948607444763184
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.17783121764659882,
+              "rms": 0.12573404610157013
+            },
+            "finger_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 15.812897682189941,
+              "rms": 12.054064750671387
+            },
+            "keypoint_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 29.843135833740234,
+              "rms": 17.071435928344727
+            },
+            "wrist_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 15.000083923339844,
+              "rms": 10.563694953918457
+            },
+            "wrist_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 6.047008991241455,
+              "rms": 3.629502058029175
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.800180196762085,
+              "rms": 0.7761346697807312
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 5.200019836425781,
+              "rms": 5.0297369956970215
+            },
+            "object_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 10.079319953918457,
+              "rms": 5.092687606811523
+            },
+            "object_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 8.277359962463379,
+              "rms": 4.52991247177124
+            },
+            "object_linear_velocity_m_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.539729654788971,
+              "rms": 0.30524417757987976
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 9.954486846923828,
+              "rms": 5.054430961608887
+            },
+            "relative_object_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 21.906646728515625,
+              "rms": 11.197783470153809
+            },
+            "relative_object_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 10.202570915222168,
+              "rms": 6.416386127471924
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.17444846034049988,
+              "rms": 0.11220896244049072
+            },
+            "finger_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 14.978433609008789,
+              "rms": 11.741758346557617
+            },
+            "keypoint_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 24.628263473510742,
+              "rms": 14.522480964660645
+            },
+            "wrist_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 14.999860763549805,
+              "rms": 10.018270492553711
+            },
+            "wrist_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 4.75635290145874,
+              "rms": 3.5668890476226807
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.8002176284790039,
+              "rms": 0.7981911897659302
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 5.2000226974487305,
+              "rms": 5.189011573791504
+            },
+            "object_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 7.684378147125244,
+              "rms": 3.751304864883423
+            },
+            "object_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 6.894688129425049,
+              "rms": 3.5009653568267822
+            },
+            "object_linear_velocity_m_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.5555182099342346,
+              "rms": 0.305591881275177
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 9.056077003479004,
+              "rms": 4.414093971252441
+            },
+            "relative_object_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 15.84415340423584,
+              "rms": 9.590456008911133
+            },
+            "relative_object_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 9.04149341583252,
+              "rms": 5.475437164306641
+            }
+          }
+        },
+        "constant_velocity": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.2091931253671646,
+              "rms": 0.1644165962934494
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.946457862854004,
+              "rms": 11.513203620910645
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 34.433048248291016,
+              "rms": 22.575769424438477
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 16.009231567382812,
+              "rms": 15.719143867492676
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.9587788581848145,
+              "rms": 5.853939056396484
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.8002139329910278,
+              "rms": 0.785873532295227
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.2000226974487305,
+              "rms": 5.108558177947998
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 7.393792152404785,
+              "rms": 3.9743752479553223
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 6.808566570281982,
+              "rms": 3.4144413471221924
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.5418208837509155,
+              "rms": 0.3003687560558319
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 8.986756324768066,
+              "rms": 4.355547904968262
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 22.52455711364746,
+              "rms": 14.493192672729492
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 10.603752136230469,
+              "rms": 7.4041361808776855
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.09569962322711945,
+              "rms": 0.09569962322711945
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 6.2728400230407715,
+              "rms": 6.2728400230407715
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 34.17477798461914,
+              "rms": 34.17477798461914
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 15.247419357299805,
+              "rms": 15.247419357299805
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.958751201629639,
+              "rms": 5.958751201629639
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.7625434398651123,
+              "rms": 0.7625434398651123
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.1999945640563965,
+              "rms": 5.1999945640563965
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.154778480529785,
+              "rms": 2.154778480529785
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.016838354989886284,
+              "rms": 0.016838354989886284
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.196028932929039,
+              "rms": 0.196028932929039
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.014884554781019688,
+              "rms": 0.014884554781019688
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 25.54780387878418,
+              "rms": 25.54780387878418
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.972939491271973,
+              "rms": 5.972939491271973
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.209219291806221,
+              "rms": 0.16446971893310547
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.946595191955566,
+              "rms": 11.517160415649414
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 34.433685302734375,
+              "rms": 22.56151580810547
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 16.009231567382812,
+              "rms": 15.719597816467285
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.9587788581848145,
+              "rms": 5.853835105895996
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.8002139329910278,
+              "rms": 0.7858960032463074
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.2000226974487305,
+              "rms": 5.1084675788879395
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 7.395737648010254,
+              "rms": 3.9757466316223145
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 6.813371658325195,
+              "rms": 3.416109800338745
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.5418620109558105,
+              "rms": 0.3004530370235443
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 8.991522789001465,
+              "rms": 4.357676029205322
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 22.51544189453125,
+              "rms": 14.47825813293457
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 10.60392951965332,
+              "rms": 7.405399799346924
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.2123425155878067,
+              "rms": 0.16531789302825928
+            },
+            "finger_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 14.444580078125,
+              "rms": 11.220125198364258
+            },
+            "keypoint_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 45.10105895996094,
+              "rms": 35.24304962158203
+            },
+            "wrist_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 16.005210876464844,
+              "rms": 15.08948040008545
+            },
+            "wrist_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 5.958768844604492,
+              "rms": 5.72776985168457
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.800137996673584,
+              "rms": 0.754421055316925
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 5.200014114379883,
+              "rms": 4.998455047607422
+            },
+            "object_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 2.1582021713256836,
+              "rms": 2.1586785316467285
+            },
+            "object_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.11320757120847702,
+              "rms": 0.15845414996147156
+            },
+            "object_linear_velocity_m_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.19620004296302795,
+              "rms": 0.19622379541397095
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 0.16270622611045837,
+              "rms": 0.25005805492401123
+            },
+            "relative_object_position_mm": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 33.30076599121094,
+              "rms": 25.569551467895508
+            },
+            "relative_object_rotation_deg": {
+              "count": 26,
+              "nonfinite": 0,
+              "p95": 5.973121643066406,
+              "rms": 5.737648963928223
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.2064594030380249,
+              "rms": 0.1652406007051468
+            },
+            "finger_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 14.758501052856445,
+              "rms": 11.592266082763672
+            },
+            "keypoint_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 31.60957908630371,
+              "rms": 22.06792640686035
+            },
+            "wrist_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 16.009252548217773,
+              "rms": 15.861783981323242
+            },
+            "wrist_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 5.958777904510498,
+              "rms": 5.901272296905518
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.8001813888549805,
+              "rms": 0.7929992079734802
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 5.200014591217041,
+              "rms": 5.1498541831970215
+            },
+            "object_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 6.229001045227051,
+              "rms": 3.582242012023926
+            },
+            "object_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 5.368114471435547,
+              "rms": 2.9227123260498047
+            },
+            "object_linear_velocity_m_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 0.45501065254211426,
+              "rms": 0.26600420475006104
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 7.032472133636475,
+              "rms": 3.763521671295166
+            },
+            "relative_object_position_mm": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 20.863943099975586,
+              "rms": 14.424483299255371
+            },
+            "relative_object_rotation_deg": {
+              "count": 577,
+              "nonfinite": 0,
+              "p95": 9.663532257080078,
+              "rms": 7.218512535095215
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.21209990978240967,
+              "rms": 0.16322429478168488
+            },
+            "finger_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 15.043006896972656,
+              "rms": 11.421980857849121
+            },
+            "keypoint_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 34.422203063964844,
+              "rms": 22.259979248046875
+            },
+            "wrist_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 16.00914192199707,
+              "rms": 15.560064315795898
+            },
+            "wrist_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 5.9587812423706055,
+              "rms": 5.796226978302002
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.8002899289131165,
+              "rms": 0.7779265642166138
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 5.20003080368042,
+              "rms": 5.05820894241333
+            },
+            "object_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 8.624775886535645,
+              "rms": 4.5326128005981445
+            },
+            "object_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 8.612662315368652,
+              "rms": 4.080159664154053
+            },
+            "object_linear_velocity_m_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 0.6545073390007019,
+              "rms": 0.34654077887535095
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 10.782012939453125,
+              "rms": 5.16975212097168
+            },
+            "relative_object_position_mm": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 19.777219772338867,
+              "rms": 13.615095138549805
+            },
+            "relative_object_rotation_deg": {
+              "count": 421,
+              "nonfinite": 0,
+              "p95": 11.90914249420166,
+              "rms": 7.73911190032959
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.21931375563144684,
+              "rms": 0.17251507937908173
+            },
+            "finger_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 15.812897682189941,
+              "rms": 12.054064750671387
+            },
+            "keypoint_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 41.306644439697266,
+              "rms": 24.89915657043457
+            },
+            "wrist_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 16.009225845336914,
+              "rms": 15.524214744567871
+            },
+            "wrist_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 5.958779811859131,
+              "rms": 5.763616561889648
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.800180196762085,
+              "rms": 0.7761346697807312
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 5.200019836425781,
+              "rms": 5.0297369956970215
+            },
+            "object_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 6.980246543884277,
+              "rms": 4.0251970291137695
+            },
+            "object_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 7.77593469619751,
+              "rms": 3.9031736850738525
+            },
+            "object_linear_velocity_m_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 0.539729654788971,
+              "rms": 0.30524417757987976
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 9.954486846923828,
+              "rms": 5.054430961608887
+            },
+            "relative_object_position_mm": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 24.502830505371094,
+              "rms": 15.54124927520752
+            },
+            "relative_object_rotation_deg": {
+              "count": 212,
+              "nonfinite": 0,
+              "p95": 11.941658020019531,
+              "rms": 7.851925373077393
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.20927874743938446,
+              "rms": 0.16763530671596527
+            },
+            "finger_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 14.978433609008789,
+              "rms": 11.741758346557617
+            },
+            "keypoint_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 33.956520080566406,
+              "rms": 22.773880004882812
+            },
+            "wrist_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 16.009233474731445,
+              "rms": 15.96557903289795
+            },
+            "wrist_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 5.9587788581848145,
+              "rms": 5.946131229400635
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.8002176284790039,
+              "rms": 0.7981911897659302
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 5.2000226974487305,
+              "rms": 5.189011573791504
+            },
+            "object_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 7.426158905029297,
+              "rms": 4.049592971801758
+            },
+            "object_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 6.841063499450684,
+              "rms": 3.474207878112793
+            },
+            "object_linear_velocity_m_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 0.5555182099342346,
+              "rms": 0.305591881275177
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 9.056077003479004,
+              "rms": 4.414093971252441
+            },
+            "relative_object_position_mm": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 22.10641860961914,
+              "rms": 14.540712356567383
+            },
+            "relative_object_rotation_deg": {
+              "count": 979,
+              "nonfinite": 0,
+              "p95": 10.693550109863281,
+              "rms": 7.530151844024658
+            }
+          }
+        }
+      }
+    },
+    "4": {
+      "pass": false,
+      "thresholds": {
+        "object_position_mm": 5.0,
+        "object_rotation_deg": 5.0,
+        "keypoint_mm": 4.0
+      },
+      "denominators": {
+        "all": 1024,
+        "static": 1,
+        "dynamic": 1023,
+        "no_contact": 10,
+        "single_hand": 571,
+        "double_hand": 443,
+        "contact_switch": 478,
+        "difficult": 1000
+      },
+      "predictors": {
+        "world_model": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.07920680940151215,
+              "rms": 0.04687228798866272
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.699772834777832,
+              "rms": 3.411099672317505
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.476814270019531,
+              "rms": 3.3292903900146484
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.0016045839292928576,
+              "rms": 0.0011124092852696776
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 1.5377368981717154e-05,
+              "rms": 9.809631592361256e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.0008020494715310633,
+              "rms": 0.0005561450961977243
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 6.923174078110605e-05,
+              "rms": 3.8467296690214425e-05
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.640042781829834,
+              "rms": 2.7298762798309326
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 6.678910732269287,
+              "rms": 4.104132175445557
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.1928291916847229,
+              "rms": 0.10075844824314117
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.150852203369141,
+              "rms": 2.2159745693206787
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.6402974128723145,
+              "rms": 2.7299439907073975
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 6.678918361663818,
+              "rms": 4.104134559631348
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.0947226881980896,
+              "rms": 0.0947226881980896
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 6.027397155761719,
+              "rms": 6.027397155761719
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.3609771728515625,
+              "rms": 4.3609771728515625
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.002593724289909005,
+              "rms": 0.002593724289909005
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 1.36069093059632e-05,
+              "rms": 1.36069093059632e-05
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.0012978723971173167,
+              "rms": 0.0012978723971173167
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.00012068596697645262,
+              "rms": 0.00012068596697645262
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.8012197017669678,
+              "rms": 2.8012197017669678
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.0784034729003906,
+              "rms": 3.0784034729003906
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.07296719402074814,
+              "rms": 0.07296719402074814
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.991708517074585,
+              "rms": 3.991708517074585
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.801711082458496,
+              "rms": 2.801711082458496
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.078415632247925,
+              "rms": 3.078415632247925
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.07876411825418472,
+              "rms": 0.04680158570408821
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.676551342010498,
+              "rms": 3.407559394836426
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.479386806488037,
+              "rms": 3.328125476837158
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.001598097151145339,
+              "rms": 0.0011099945986643434
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 1.5382118363049813e-05,
+              "rms": 9.805199624679517e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.0007998187793418765,
+              "rms": 0.0005549352499656379
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 6.89711669110693e-05,
+              "rms": 3.830067362287082e-05
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.641644477844238,
+              "rms": 2.7298057079315186
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 6.6815338134765625,
+              "rms": 4.10500955581665
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.19284427165985107,
+              "rms": 0.10078185796737671
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.15144681930542,
+              "rms": 2.2135419845581055
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.6418328285217285,
+              "rms": 2.729872941970825
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 6.6815409660339355,
+              "rms": 4.105011940002441
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.11494751274585724,
+              "rms": 0.0858599990606308
+            },
+            "finger_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 7.717987537384033,
+              "rms": 5.493083477020264
+            },
+            "keypoint_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 8.569528579711914,
+              "rms": 5.935430526733398
+            },
+            "wrist_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.0008912605699151754,
+              "rms": 0.0008823250536806881
+            },
+            "wrist_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 1.1594874194997828e-05,
+              "rms": 8.645906746096443e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.00044531040475703776,
+              "rms": 0.00044083030661568046
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 2.7336462153471075e-05,
+              "rms": 2.3824131858418696e-05
+            },
+            "object_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 17.688581466674805,
+              "rms": 10.218584060668945
+            },
+            "object_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 21.384456634521484,
+              "rms": 16.50956916809082
+            },
+            "object_linear_velocity_m_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.2280040979385376,
+              "rms": 0.15956558287143707
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 9.734871864318848,
+              "rms": 5.561704635620117
+            },
+            "relative_object_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 17.68891143798828,
+              "rms": 10.218825340270996
+            },
+            "relative_object_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 21.384458541870117,
+              "rms": 16.509571075439453
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.06827183067798615,
+              "rms": 0.04132596030831337
+            },
+            "finger_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 4.831377029418945,
+              "rms": 3.078597068786621
+            },
+            "keypoint_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 4.767658710479736,
+              "rms": 2.7806873321533203
+            },
+            "wrist_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.0011001781094819307,
+              "rms": 0.0009598294273018837
+            },
+            "wrist_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 1.4753855793969706e-05,
+              "rms": 9.502104148850776e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.000550953671336174,
+              "rms": 0.0004798628797288984
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 3.879227369907312e-05,
+              "rms": 2.9728966183029115e-05
+            },
+            "object_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 3.586869716644287,
+              "rms": 2.156100034713745
+            },
+            "object_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 4.992037296295166,
+              "rms": 2.866403341293335
+            },
+            "object_linear_velocity_m_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.15547096729278564,
+              "rms": 0.08845745027065277
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 3.1399617195129395,
+              "rms": 1.6601306200027466
+            },
+            "relative_object_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 3.586033821105957,
+              "rms": 2.1559996604919434
+            },
+            "relative_object_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 4.992042541503906,
+              "rms": 2.866405963897705
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.08501534163951874,
+              "rms": 0.052064523100852966
+            },
+            "finger_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 6.371032238006592,
+              "rms": 3.741450786590576
+            },
+            "keypoint_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 5.942859649658203,
+              "rms": 3.8548152446746826
+            },
+            "wrist_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.001983730588108301,
+              "rms": 0.0012866056058555841
+            },
+            "wrist_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 1.606478326721117e-05,
+              "rms": 1.0216092050541192e-05
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.0009906924096867442,
+              "rms": 0.0006432387745007873
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 8.747552055865526e-05,
+              "rms": 4.762802927871235e-05
+            },
+            "object_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 5.25141716003418,
+              "rms": 2.9794013500213623
+            },
+            "object_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 7.258574485778809,
+              "rms": 4.710826873779297
+            },
+            "object_linear_velocity_m_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.21981193125247955,
+              "rms": 0.1131669208407402
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 4.939639568328857,
+              "rms": 2.664614677429199
+            },
+            "relative_object_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 5.252547264099121,
+              "rms": 2.9796199798583984
+            },
+            "relative_object_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 7.258570671081543,
+              "rms": 4.71082878112793
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.08547734469175339,
+              "rms": 0.05124784633517265
+            },
+            "finger_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 6.392245769500732,
+              "rms": 3.797712802886963
+            },
+            "keypoint_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 6.150537967681885,
+              "rms": 3.665273666381836
+            },
+            "wrist_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.0018828565953299403,
+              "rms": 0.001194284181110561
+            },
+            "wrist_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 1.5405785234179348e-05,
+              "rms": 9.842750841926318e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.0009439264540560544,
+              "rms": 0.0005970655474811792
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 7.03525947756134e-05,
+              "rms": 4.091018854524009e-05
+            },
+            "object_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 5.858889102935791,
+              "rms": 3.154559373855591
+            },
+            "object_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 9.053689956665039,
+              "rms": 4.846837043762207
+            },
+            "object_linear_velocity_m_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.22537188231945038,
+              "rms": 0.11489537358283997
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 5.263358116149902,
+              "rms": 2.606066942214966
+            },
+            "relative_object_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 5.858254909515381,
+              "rms": 3.1546542644500732
+            },
+            "relative_object_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 9.053694725036621,
+              "rms": 4.84683895111084
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.0769578218460083,
+              "rms": 0.04619891569018364
+            },
+            "finger_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 5.573253631591797,
+              "rms": 3.3688015937805176
+            },
+            "keypoint_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 5.361933708190918,
+              "rms": 3.278433084487915
+            },
+            "wrist_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.0016135371988639235,
+              "rms": 0.001116778701543808
+            },
+            "wrist_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 1.539634286018554e-05,
+              "rms": 9.83256904873997e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.0008060550317168236,
+              "rms": 0.0005583302699960768
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 6.955482967896387e-05,
+              "rms": 3.872211163979955e-05
+            },
+            "object_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 4.239382266998291,
+              "rms": 2.3677818775177
+            },
+            "object_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 5.7198100090026855,
+              "rms": 3.6504926681518555
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.18651999533176422,
+              "rms": 0.09803489595651627
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 4.0042548179626465,
+              "rms": 2.1106512546539307
+            },
+            "relative_object_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 4.238502502441406,
+              "rms": 2.3678371906280518
+            },
+            "relative_object_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 5.719812870025635,
+              "rms": 3.6504950523376465
+            }
+          }
+        },
+        "persistence": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.3837912380695343,
+              "rms": 0.24264177680015564
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.138355255126953,
+              "rms": 8.824445724487305
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 37.4672966003418,
+              "rms": 21.800804138183594
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 21.193702697753906,
+              "rms": 11.276551246643066
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 9.226255416870117,
+              "rms": 5.073251724243164
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.9518628120422363,
+              "rms": 0.45738664269447327
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.583850383758545,
+              "rms": 2.3181889057159424
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 19.19865608215332,
+              "rms": 10.768567085266113
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 20.968114852905273,
+              "rms": 12.090775489807129
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.6295468211174011,
+              "rms": 0.30538511276245117
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 9.306312561035156,
+              "rms": 4.707340717315674
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 27.14090347290039,
+              "rms": 16.028284072875977
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 24.44352149963379,
+              "rms": 13.949459075927734
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.26911213994026184,
+              "rms": 0.26911213994026184
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 8.724285125732422,
+              "rms": 8.724285125732422
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 28.304412841796875,
+              "rms": 28.304412841796875
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 7.939515590667725,
+              "rms": 7.939515590667725
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 8.004556655883789,
+              "rms": 8.004556655883789
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.7399628162384033,
+              "rms": 0.7399628162384033
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.805788040161133,
+              "rms": 5.805788040161133
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 23.50223159790039,
+              "rms": 23.50223159790039
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.413905620574951,
+              "rms": 5.413905620574951
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.32059040665626526,
+              "rms": 0.32059040665626526
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.972322463989258,
+              "rms": 4.972322463989258
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 21.400474548339844,
+              "rms": 21.400474548339844
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 7.813320636749268,
+              "rms": 7.813320636749268
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.38381659984588623,
+              "rms": 0.2426144778728485
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.13886547088623,
+              "rms": 8.824543952941895
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 37.472450256347656,
+              "rms": 21.793495178222656
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 21.195261001586914,
+              "rms": 11.27933120727539
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 9.235055923461914,
+              "rms": 5.069557189941406
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.9519253969192505,
+              "rms": 0.4570249617099762
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.480928421020508,
+              "rms": 2.3122074604034424
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 19.13814926147461,
+              "rms": 10.74874210357666
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 20.968711853027344,
+              "rms": 12.095499038696289
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.629663348197937,
+              "rms": 0.30536988377571106
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 9.313186645507812,
+              "rms": 4.707074165344238
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 27.150249481201172,
+              "rms": 16.02215003967285
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 24.446043014526367,
+              "rms": 13.954136848449707
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.17251767218112946,
+              "rms": 0.12678223848342896
+            },
+            "finger_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 3.4369354248046875,
+              "rms": 2.206712245941162
+            },
+            "keypoint_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 21.294677734375,
+              "rms": 14.417637825012207
+            },
+            "wrist_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 12.456073760986328,
+              "rms": 7.256202220916748
+            },
+            "wrist_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 7.837162494659424,
+              "rms": 4.626030445098877
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.5371911525726318,
+              "rms": 0.25592708587646484
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 1.8934085369110107,
+              "rms": 1.2734497785568237
+            },
+            "object_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 74.20433044433594,
+              "rms": 56.344146728515625
+            },
+            "object_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 81.46113586425781,
+              "rms": 58.317779541015625
+            },
+            "object_linear_velocity_m_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.769015371799469,
+              "rms": 0.6369736790657043
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 12.653637886047363,
+              "rms": 7.125576019287109
+            },
+            "relative_object_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 76.158447265625,
+              "rms": 57.82155990600586
+            },
+            "relative_object_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 82.492919921875,
+              "rms": 59.66523742675781
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.3830651640892029,
+              "rms": 0.23947617411613464
+            },
+            "finger_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 14.06918716430664,
+              "rms": 8.731157302856445
+            },
+            "keypoint_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 35.210174560546875,
+              "rms": 20.444257736206055
+            },
+            "wrist_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 19.92190933227539,
+              "rms": 10.876237869262695
+            },
+            "wrist_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 8.126354217529297,
+              "rms": 4.8277130126953125
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.9437812566757202,
+              "rms": 0.4506039321422577
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 4.411994934082031,
+              "rms": 2.23435115814209
+            },
+            "object_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 15.780189514160156,
+              "rms": 8.492979049682617
+            },
+            "object_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 18.256519317626953,
+              "rms": 10.227924346923828
+            },
+            "object_linear_velocity_m_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.5775986313819885,
+              "rms": 0.278153657913208
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 8.326801300048828,
+              "rms": 4.1302337646484375
+            },
+            "relative_object_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 23.378082275390625,
+              "rms": 14.209135055541992
+            },
+            "relative_object_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 20.087860107421875,
+              "rms": 11.968734741210938
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.3845531642436981,
+              "rms": 0.2486128956079483
+            },
+            "finger_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 14.199668884277344,
+              "rms": 9.034915924072266
+            },
+            "keypoint_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 40.999080657958984,
+              "rms": 23.562192916870117
+            },
+            "wrist_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 22.445444107055664,
+              "rms": 11.843687057495117
+            },
+            "wrist_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 9.960058212280273,
+              "rms": 5.3823137283325195
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.9629400372505188,
+              "rms": 0.46945133805274963
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 4.737996578216553,
+              "rms": 2.439396619796753
+            },
+            "object_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 19.820152282714844,
+              "rms": 10.169208526611328
+            },
+            "object_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 22.601598739624023,
+              "rms": 11.23855209350586
+            },
+            "object_linear_velocity_m_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.6547126173973083,
+              "rms": 0.3266320526599884
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 11.368536949157715,
+              "rms": 5.299717426300049
+            },
+            "relative_object_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 28.501054763793945,
+              "rms": 16.066572189331055
+            },
+            "relative_object_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 26.010173797607422,
+              "rms": 13.59375
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.4001822769641876,
+              "rms": 0.2660399079322815
+            },
+            "finger_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 15.011151313781738,
+              "rms": 9.690258026123047
+            },
+            "keypoint_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 44.09553146362305,
+              "rms": 25.556943893432617
+            },
+            "wrist_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 23.58148765563965,
+              "rms": 12.852887153625488
+            },
+            "wrist_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 10.184693336486816,
+              "rms": 5.58604621887207
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 1.001929759979248,
+              "rms": 0.5389546751976013
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 4.979760646820068,
+              "rms": 2.5563676357269287
+            },
+            "object_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 23.516788482666016,
+              "rms": 13.53612995147705
+            },
+            "object_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 26.382213592529297,
+              "rms": 14.531986236572266
+            },
+            "object_linear_velocity_m_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.6891779899597168,
+              "rms": 0.36697113513946533
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 11.601813316345215,
+              "rms": 5.664778232574463
+            },
+            "relative_object_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 34.15663528442383,
+              "rms": 18.828819274902344
+            },
+            "relative_object_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 28.51557731628418,
+              "rms": 16.584701538085938
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.3843848705291748,
+              "rms": 0.244820699095726
+            },
+            "finger_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 14.173657417297363,
+              "rms": 8.921303749084473
+            },
+            "keypoint_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 37.49658966064453,
+              "rms": 21.954814910888672
+            },
+            "wrist_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 21.251665115356445,
+              "rms": 11.358437538146973
+            },
+            "wrist_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 9.27139663696289,
+              "rms": 5.095168113708496
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.953376293182373,
+              "rms": 0.4612807631492615
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 4.606829643249512,
+              "rms": 2.3382880687713623
+            },
+            "object_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 17.392431259155273,
+              "rms": 9.126184463500977
+            },
+            "object_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 19.520166397094727,
+              "rms": 10.594368934631348
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.6203979253768921,
+              "rms": 0.30007797479629517
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 9.179698944091797,
+              "rms": 4.6503729820251465
+            },
+            "relative_object_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 25.80035972595215,
+              "rms": 14.956908226013184
+            },
+            "relative_object_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 22.556318283081055,
+              "rms": 12.644729614257812
+            }
+          }
+        },
+        "constant_velocity": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.9317283630371094,
+              "rms": 0.600820004940033
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.138355255126953,
+              "rms": 8.824445724487305
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 121.83056640625,
+              "rms": 68.84169006347656
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 68.27753448486328,
+              "rms": 41.93452835083008
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 19.957773208618164,
+              "rms": 13.99915599822998
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.9518628120422363,
+              "rms": 0.45738664269447327
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.583850383758545,
+              "rms": 2.3181889057159424
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 40.22419357299805,
+              "rms": 19.123207092285156
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 32.84260559082031,
+              "rms": 15.698421478271484
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.6295468211174011,
+              "rms": 0.30538511276245117
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 9.306312561035156,
+              "rms": 4.707340717315674
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 69.36273956298828,
+              "rms": 40.52475357055664
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 39.66320037841797,
+              "rms": 22.919513702392578
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.2783275842666626,
+              "rms": 0.2783275842666626
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 8.724285125732422,
+              "rms": 8.724285125732422
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 29.280427932739258,
+              "rms": 29.280427932739258
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 8.176804542541504,
+              "rms": 8.176804542541504
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 6.831943988800049,
+              "rms": 6.831943988800049
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.7399628162384033,
+              "rms": 0.7399628162384033
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 5.805788040161133,
+              "rms": 5.805788040161133
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 23.60845184326172,
+              "rms": 23.60845184326172
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.927182912826538,
+              "rms": 3.927182912826538
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.32059040665626526,
+              "rms": 0.32059040665626526
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.972322463989258,
+              "rms": 4.972322463989258
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 21.9063720703125,
+              "rms": 21.9063720703125
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 6.8609442710876465,
+              "rms": 6.8609442710876465
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.9318838119506836,
+              "rms": 0.601050615310669
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.13886547088623,
+              "rms": 8.824543952941895
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 121.835205078125,
+              "rms": 68.86924743652344
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 68.33839416503906,
+              "rms": 41.95423889160156
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 19.959333419799805,
+              "rms": 14.00436782836914
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.9519253969192505,
+              "rms": 0.4570249617099762
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.480928421020508,
+              "rms": 2.3122074604034424
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 40.225399017333984,
+              "rms": 19.11830711364746
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 32.86051559448242,
+              "rms": 15.705613136291504
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.629663348197937,
+              "rms": 0.30536988377571106
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 9.313186645507812,
+              "rms": 4.707074165344238
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 69.3708267211914,
+              "rms": 40.53877258300781
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 39.69290542602539,
+              "rms": 22.929710388183594
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.21525830030441284,
+              "rms": 0.15025359392166138
+            },
+            "finger_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 3.4369354248046875,
+              "rms": 2.206712245941162
+            },
+            "keypoint_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 50.93183898925781,
+              "rms": 25.817100524902344
+            },
+            "wrist_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 49.29698181152344,
+              "rms": 22.981908798217773
+            },
+            "wrist_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 7.9804582595825195,
+              "rms": 4.601075172424316
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.5371911525726318,
+              "rms": 0.25592708587646484
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 1.8934085369110107,
+              "rms": 1.2734497785568237
+            },
+            "object_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 30.988515853881836,
+              "rms": 23.761226654052734
+            },
+            "object_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 41.50947952270508,
+              "rms": 23.55121612548828
+            },
+            "object_linear_velocity_m_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 0.769015371799469,
+              "rms": 0.6369736790657043
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 12.653637886047363,
+              "rms": 7.125576019287109
+            },
+            "relative_object_position_mm": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 49.34779739379883,
+              "rms": 32.50847244262695
+            },
+            "relative_object_rotation_deg": {
+              "count": 10,
+              "nonfinite": 0,
+              "p95": 43.28065872192383,
+              "rms": 24.536561965942383
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.8960692882537842,
+              "rms": 0.5914397239685059
+            },
+            "finger_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 14.06918716430664,
+              "rms": 8.731157302856445
+            },
+            "keypoint_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 112.68450927734375,
+              "rms": 65.64380645751953
+            },
+            "wrist_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 66.27021789550781,
+              "rms": 41.666046142578125
+            },
+            "wrist_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 19.726184844970703,
+              "rms": 13.984576225280762
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.9437812566757202,
+              "rms": 0.4506039321422577
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 4.411994934082031,
+              "rms": 2.23435115814209
+            },
+            "object_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 36.08815002441406,
+              "rms": 18.022977828979492
+            },
+            "object_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 30.108612060546875,
+              "rms": 14.874605178833008
+            },
+            "object_linear_velocity_m_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 0.5775986313819885,
+              "rms": 0.278153657913208
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 8.326801300048828,
+              "rms": 4.1302337646484375
+            },
+            "relative_object_position_mm": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 68.35203552246094,
+              "rms": 38.79022216796875
+            },
+            "relative_object_rotation_deg": {
+              "count": 571,
+              "nonfinite": 0,
+              "p95": 37.12194061279297,
+              "rms": 22.273056030273438
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.9443997144699097,
+              "rms": 0.6189013123512268
+            },
+            "finger_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 14.199668884277344,
+              "rms": 9.034915924072266
+            },
+            "keypoint_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 128.06866455078125,
+              "rms": 73.3855972290039
+            },
+            "wrist_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 71.04942321777344,
+              "rms": 42.60525894165039
+            },
+            "wrist_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 20.431488037109375,
+              "rms": 14.157973289489746
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.9629400372505188,
+              "rms": 0.46945133805274963
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 4.737996578216553,
+              "rms": 2.439396619796753
+            },
+            "object_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 41.293949127197266,
+              "rms": 20.34416961669922
+            },
+            "object_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 33.438232421875,
+              "rms": 16.49081039428711
+            },
+            "object_linear_velocity_m_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 0.6547126173973083,
+              "rms": 0.3266320526599884
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 11.368536949157715,
+              "rms": 5.299717426300049
+            },
+            "relative_object_position_mm": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 76.6966323852539,
+              "rms": 42.81117248535156
+            },
+            "relative_object_rotation_deg": {
+              "count": 443,
+              "nonfinite": 0,
+              "p95": 40.86701583862305,
+              "rms": 23.69025993347168
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.9763390421867371,
+              "rms": 0.6464917063713074
+            },
+            "finger_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 15.011151313781738,
+              "rms": 9.690258026123047
+            },
+            "keypoint_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 136.54916381835938,
+              "rms": 78.93781280517578
+            },
+            "wrist_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 71.08834838867188,
+              "rms": 45.70481872558594
+            },
+            "wrist_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 20.911771774291992,
+              "rms": 14.55444049835205
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 1.001929759979248,
+              "rms": 0.5389546751976013
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 4.979760646820068,
+              "rms": 2.5563676357269287
+            },
+            "object_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 45.16539001464844,
+              "rms": 22.462087631225586
+            },
+            "object_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 38.83513641357422,
+              "rms": 18.859569549560547
+            },
+            "object_linear_velocity_m_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 0.6891779899597168,
+              "rms": 0.36697113513946533
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 11.601813316345215,
+              "rms": 5.664778232574463
+            },
+            "relative_object_position_mm": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 80.10081481933594,
+              "rms": 45.26485824584961
+            },
+            "relative_object_rotation_deg": {
+              "count": 478,
+              "nonfinite": 0,
+              "p95": 43.91450881958008,
+              "rms": 25.81461524963379
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.9331259727478027,
+              "rms": 0.6076460480690002
+            },
+            "finger_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 14.173657417297363,
+              "rms": 8.921303749084473
+            },
+            "keypoint_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 122.36279296875,
+              "rms": 69.5936279296875
+            },
+            "wrist_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 68.4937515258789,
+              "rms": 42.36285400390625
+            },
+            "wrist_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 19.97793960571289,
+              "rms": 14.150019645690918
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.953376293182373,
+              "rms": 0.4612807631492615
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 4.606829643249512,
+              "rms": 2.3382880687713623
+            },
+            "object_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 40.32720947265625,
+              "rms": 19.144611358642578
+            },
+            "object_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 32.8981819152832,
+              "rms": 15.632333755493164
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 0.6203979253768921,
+              "rms": 0.30007797479629517
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 9.179698944091797,
+              "rms": 4.6503729820251465
+            },
+            "relative_object_position_mm": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 70.11588287353516,
+              "rms": 40.834014892578125
+            },
+            "relative_object_rotation_deg": {
+              "count": 1000,
+              "nonfinite": 0,
+              "p95": 39.756168365478516,
+              "rms": 23.000598907470703
+            }
+          }
+        }
+      }
+    },
+    "8": {
+      "pass": true,
+      "thresholds": {
+        "object_position_mm": 10.0,
+        "object_rotation_deg": 10.0,
+        "keypoint_mm": 8.0
+      },
+      "denominators": {
+        "all": 1024,
+        "static": 1,
+        "dynamic": 1023,
+        "no_contact": 22,
+        "single_hand": 603,
+        "double_hand": 399,
+        "contact_switch": 690,
+        "difficult": 1007
+      },
+      "predictors": {
+        "world_model": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.07801459729671478,
+              "rms": 0.046839773654937744
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.565771102905273,
+              "rms": 3.4200894832611084
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.932122230529785,
+              "rms": 3.5887386798858643
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.0015252793673425913,
+              "rms": 0.0010822274489328265
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 1.5086626262927894e-05,
+              "rms": 9.63214370131027e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.0007640786352567375,
+              "rms": 0.0005410725134424865
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.848707951372489e-05,
+              "rms": 3.5817953175865114e-05
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.178123950958252,
+              "rms": 5.752448558807373
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 7.419885635375977,
+              "rms": 7.3400702476501465
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.19472217559814453,
+              "rms": 0.11137592792510986
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.261446952819824,
+              "rms": 2.2681891918182373
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 5.177933216094971,
+              "rms": 5.752464294433594
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 7.419889450073242,
+              "rms": 7.340071201324463
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.053936004638671875,
+              "rms": 0.053936004638671875
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.129199504852295,
+              "rms": 4.129199504852295
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.3749923706054688,
+              "rms": 3.3749923706054688
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.0009913542307913303,
+              "rms": 0.0009913542307913303
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 7.040397576929536e-06,
+              "rms": 7.040397576929536e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.0004956524353474379,
+              "rms": 0.0004956524353474379
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 3.316525908303447e-05,
+              "rms": 3.316525908303447e-05
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.1223082542419434,
+              "rms": 2.1223082542419434
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.8708600997924805,
+              "rms": 2.8708600997924805
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.03360209986567497,
+              "rms": 0.03360209986567497
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 1.941217303276062,
+              "rms": 1.941217303276062
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.123021125793457,
+              "rms": 2.123021125793457
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 2.8708508014678955,
+              "rms": 2.8708508014678955
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.07802195101976395,
+              "rms": 0.046832311898469925
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.567765712738037,
+              "rms": 3.4193243980407715
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.932229518890381,
+              "rms": 3.5889413356781006
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.0015253410674631596,
+              "rms": 0.001082312548533082
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 1.5092681678652298e-05,
+              "rms": 9.634336493036244e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.0007641577394679189,
+              "rms": 0.0005411150632426143
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.8489829825703055e-05,
+              "rms": 3.5820452467305586e-05
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.186250686645508,
+              "rms": 5.754876613616943
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 7.425853729248047,
+              "rms": 7.3431077003479
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.19477413594722748,
+              "rms": 0.11142539978027344
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.265502452850342,
+              "rms": 2.2684857845306396
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 5.186030387878418,
+              "rms": 5.754892826080322
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 7.4258575439453125,
+              "rms": 7.343109130859375
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.1137540191411972,
+              "rms": 0.08905630558729172
+            },
+            "finger_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 8.832780838012695,
+              "rms": 6.484025478363037
+            },
+            "keypoint_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 9.08265495300293,
+              "rms": 7.1793532371521
+            },
+            "wrist_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.0008948937756940722,
+              "rms": 0.0008835348417051136
+            },
+            "wrist_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 1.5167826859396882e-05,
+              "rms": 9.64958599070087e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.00044740847079083323,
+              "rms": 0.0004417191375978291
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 2.7857515306095593e-05,
+              "rms": 2.442582990624942e-05
+            },
+            "object_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 63.56133270263672,
+              "rms": 31.60763168334961
+            },
+            "object_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 66.22520446777344,
+              "rms": 42.50093078613281
+            },
+            "object_linear_velocity_m_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.97020024061203,
+              "rms": 0.4080757200717926
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 12.474699974060059,
+              "rms": 8.277897834777832
+            },
+            "relative_object_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 63.56050109863281,
+              "rms": 31.607463836669922
+            },
+            "relative_object_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 66.22518920898438,
+              "rms": 42.50093460083008
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.06580480933189392,
+              "rms": 0.041415024548769
+            },
+            "finger_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 4.895040035247803,
+              "rms": 3.07915997505188
+            },
+            "keypoint_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 4.669641494750977,
+              "rms": 2.9352643489837646
+            },
+            "wrist_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.001082400674931705,
+              "rms": 0.0009542026673443615
+            },
+            "wrist_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 1.4408290553546976e-05,
+              "rms": 9.421644790563732e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.0005416640196926892,
+              "rms": 0.0004770772939082235
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 3.6574085243046284e-05,
+              "rms": 2.9191482099122368e-05
+            },
+            "object_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 4.085238456726074,
+              "rms": 2.647148847579956
+            },
+            "object_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 5.155807018280029,
+              "rms": 3.616635799407959
+            },
+            "object_linear_velocity_m_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.15117007493972778,
+              "rms": 0.08297163993120193
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 3.111860752105713,
+              "rms": 1.6280442476272583
+            },
+            "relative_object_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 4.086052417755127,
+              "rms": 2.647043228149414
+            },
+            "relative_object_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 5.155807018280029,
+              "rms": 3.6166374683380127
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.08006136864423752,
+              "rms": 0.05100172013044357
+            },
+            "finger_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 5.834333896636963,
+              "rms": 3.65684175491333
+            },
+            "keypoint_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 6.412191867828369,
+              "rms": 4.146103858947754
+            },
+            "wrist_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.0020037114154547453,
+              "rms": 0.0012596676824614406
+            },
+            "wrist_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 1.5493678802158684e-05,
+              "rms": 9.940879863279406e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.0010030395351350307,
+              "rms": 0.0006297723739407957
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 7.900465425336733e-05,
+              "rms": 4.4404961954569444e-05
+            },
+            "object_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 4.76046895980835,
+              "rms": 4.38739538192749
+            },
+            "object_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 6.809875011444092,
+              "rms": 4.348003387451172
+            },
+            "object_linear_velocity_m_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.211725652217865,
+              "rms": 0.11067702621221542
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 4.357644557952881,
+              "rms": 2.327975034713745
+            },
+            "relative_object_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 4.761185169219971,
+              "rms": 4.387612819671631
+            },
+            "relative_object_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 6.809866905212402,
+              "rms": 4.348005294799805
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.08160842210054398,
+              "rms": 0.048461709171533585
+            },
+            "finger_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 5.809134006500244,
+              "rms": 3.59464168548584
+            },
+            "keypoint_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 6.244924068450928,
+              "rms": 3.6919825077056885
+            },
+            "wrist_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.0016762648010626435,
+              "rms": 0.001104416442103684
+            },
+            "wrist_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 1.4637993444921449e-05,
+              "rms": 9.610035704099573e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.0008391453884541988,
+              "rms": 0.0005521695129573345
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 5.249211972113699e-05,
+              "rms": 3.5656110412674025e-05
+            },
+            "object_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 5.855159759521484,
+              "rms": 6.182883262634277
+            },
+            "object_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 8.327472686767578,
+              "rms": 8.486196517944336
+            },
+            "object_linear_velocity_m_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.20598648488521576,
+              "rms": 0.12171833217144012
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 4.578327655792236,
+              "rms": 2.5136606693267822
+            },
+            "relative_object_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 5.855464935302734,
+              "rms": 6.182884693145752
+            },
+            "relative_object_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 8.32747745513916,
+              "rms": 8.486198425292969
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.07092684507369995,
+              "rms": 0.045937880873680115
+            },
+            "finger_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 5.448691368103027,
+              "rms": 3.3679447174072266
+            },
+            "keypoint_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 5.711112022399902,
+              "rms": 3.5108821392059326
+            },
+            "wrist_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.0015367191517725587,
+              "rms": 0.001084932591766119
+            },
+            "wrist_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 1.5109017112990841e-05,
+              "rms": 9.639776180847548e-06
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.0007696460816077888,
+              "rms": 0.0005424243281595409
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 5.944634904153645e-05,
+              "rms": 3.596314854803495e-05
+            },
+            "object_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 4.704596996307373,
+              "rms": 4.629807472229004
+            },
+            "object_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 5.971355438232422,
+              "rms": 6.4321675300598145
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.18057958781719208,
+              "rms": 0.10243052989244461
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 3.7458019256591797,
+              "rms": 2.1281540393829346
+            },
+            "relative_object_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 4.704871654510498,
+              "rms": 4.629819869995117
+            },
+            "relative_object_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 5.971355438232422,
+              "rms": 6.432168960571289
+            }
+          }
+        },
+        "persistence": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.5021506547927856,
+              "rms": 0.337604820728302
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.231690406799316,
+              "rms": 9.421957969665527
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 46.23736572265625,
+              "rms": 28.86720848083496
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 23.558202743530273,
+              "rms": 14.577613830566406
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 13.080604553222656,
+              "rms": 7.716856002807617
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.9783000349998474,
+              "rms": 0.5111021399497986
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.405142307281494,
+              "rms": 2.385989189147949
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 23.04037094116211,
+              "rms": 22.73540687561035
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 31.283103942871094,
+              "rms": 23.011734008789062
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.6699796915054321,
+              "rms": 0.35359060764312744
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 8.762579917907715,
+              "rms": 4.749765396118164
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 36.052696228027344,
+              "rms": 28.34092903137207
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 35.6131591796875,
+              "rms": 25.582462310791016
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.2804344892501831,
+              "rms": 0.2804344892501831
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 9.121060371398926,
+              "rms": 9.121060371398926
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 22.69922637939453,
+              "rms": 22.69922637939453
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 13.871163368225098,
+              "rms": 13.871163368225098
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 8.068595886230469,
+              "rms": 8.068595886230469
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.5302895307540894,
+              "rms": 0.5302895307540894
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.408358573913574,
+              "rms": 4.408358573913574
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 19.73769760131836,
+              "rms": 19.73769760131836
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 6.437173366546631,
+              "rms": 6.437173366546631
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.02742546983063221,
+              "rms": 0.02742546983063221
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.66134786605835,
+              "rms": 4.66134786605835
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 22.80586051940918,
+              "rms": 22.80586051940918
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 13.381875991821289,
+              "rms": 13.381875991821289
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.5021522641181946,
+              "rms": 0.3376559615135193
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.233843803405762,
+              "rms": 9.422246932983398
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 46.24443435668945,
+              "rms": 28.87259292602539
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 23.55864906311035,
+              "rms": 14.578288078308105
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 13.088269233703613,
+              "rms": 7.7165045738220215
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.9783729910850525,
+              "rms": 0.5110830068588257
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.384118556976318,
+              "rms": 2.3831727504730225
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 23.040546417236328,
+              "rms": 22.738143920898438
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 31.288291931152344,
+              "rms": 23.022098541259766
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.6701599359512329,
+              "rms": 0.35376232862472534
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 8.766999244689941,
+              "rms": 4.749851226806641
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 36.064205169677734,
+              "rms": 28.345809936523438
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 35.63920211791992,
+              "rms": 25.591543197631836
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.25799810886383057,
+              "rms": 0.18487805128097534
+            },
+            "finger_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 3.421384811401367,
+              "rms": 2.6047892570495605
+            },
+            "keypoint_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 35.22314453125,
+              "rms": 23.676321029663086
+            },
+            "wrist_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 18.236677169799805,
+              "rms": 10.55744743347168
+            },
+            "wrist_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 17.106557846069336,
+              "rms": 8.200420379638672
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.5743091106414795,
+              "rms": 0.3553917109966278
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 5.472746849060059,
+              "rms": 2.106973886489868
+            },
+            "object_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 202.28598022460938,
+              "rms": 133.3474884033203
+            },
+            "object_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 172.08448791503906,
+              "rms": 107.89553833007812
+            },
+            "object_linear_velocity_m_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 1.5307282209396362,
+              "rms": 1.1977497339248657
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 20.113245010375977,
+              "rms": 11.931257247924805
+            },
+            "relative_object_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 212.69439697265625,
+              "rms": 138.03343200683594
+            },
+            "relative_object_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 175.1114044189453,
+              "rms": 109.72461700439453
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.5018522143363953,
+              "rms": 0.33934450149536133
+            },
+            "finger_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 14.312291145324707,
+              "rms": 9.439611434936523
+            },
+            "keypoint_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 43.6091194152832,
+              "rms": 28.120376586914062
+            },
+            "wrist_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 23.06586265563965,
+              "rms": 14.201539039611816
+            },
+            "wrist_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 12.054031372070312,
+              "rms": 7.389486789703369
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.9855150580406189,
+              "rms": 0.5028069615364075
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 4.26663064956665,
+              "rms": 2.352760076522827
+            },
+            "object_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 19.136775970458984,
+              "rms": 11.351203918457031
+            },
+            "object_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 28.047086715698242,
+              "rms": 16.787328720092773
+            },
+            "object_linear_velocity_m_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.582511305809021,
+              "rms": 0.2926684021949768
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 7.788084030151367,
+              "rms": 4.1181111335754395
+            },
+            "relative_object_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 33.341461181640625,
+              "rms": 19.968996047973633
+            },
+            "relative_object_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 30.66539764404297,
+              "rms": 19.671146392822266
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.5044681429862976,
+              "rms": 0.3414630889892578
+            },
+            "finger_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 13.946434020996094,
+              "rms": 9.632793426513672
+            },
+            "keypoint_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 51.886138916015625,
+              "rms": 30.21050262451172
+            },
+            "wrist_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 25.170448303222656,
+              "rms": 15.311273574829102
+            },
+            "wrist_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 14.286652565002441,
+              "rms": 8.16083812713623
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.9706814885139465,
+              "rms": 0.5304481983184814
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 4.4957051277160645,
+              "rms": 2.4494974613189697
+            },
+            "object_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 22.68556785583496,
+              "rms": 12.305000305175781
+            },
+            "object_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 31.06321144104004,
+              "rms": 17.065624237060547
+            },
+            "object_linear_velocity_m_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.6417971849441528,
+              "rms": 0.33514222502708435
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 8.838730812072754,
+              "rms": 4.94169807434082
+            },
+            "relative_object_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 32.38821792602539,
+              "rms": 20.203319549560547
+            },
+            "relative_object_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 35.71213912963867,
+              "rms": 20.760440826416016
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.513763427734375,
+              "rms": 0.35343340039253235
+            },
+            "finger_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 14.838542938232422,
+              "rms": 9.97799015045166
+            },
+            "keypoint_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 48.758338928222656,
+              "rms": 30.729461669921875
+            },
+            "wrist_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 24.761348724365234,
+              "rms": 15.314373016357422
+            },
+            "wrist_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 13.839090347290039,
+              "rms": 8.115094184875488
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 1.0068835020065308,
+              "rms": 0.5618359446525574
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 4.511478424072266,
+              "rms": 2.49067759513855
+            },
+            "object_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 24.920251846313477,
+              "rms": 25.570642471313477
+            },
+            "object_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 34.59766387939453,
+              "rms": 25.458925247192383
+            },
+            "object_linear_velocity_m_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.7263855338096619,
+              "rms": 0.3946610689163208
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 10.11658000946045,
+              "rms": 5.296359062194824
+            },
+            "relative_object_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 38.94879150390625,
+              "rms": 31.045175552368164
+            },
+            "relative_object_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 38.6722526550293,
+              "rms": 28.22336769104004
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.5026019811630249,
+              "rms": 0.33946868777275085
+            },
+            "finger_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 14.2897310256958,
+              "rms": 9.4967041015625
+            },
+            "keypoint_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 46.34687042236328,
+              "rms": 28.963254928588867
+            },
+            "wrist_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 23.565641403198242,
+              "rms": 14.63737678527832
+            },
+            "wrist_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 13.12510871887207,
+              "rms": 7.7474517822265625
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.9785728454589844,
+              "rms": 0.5143586993217468
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 4.401927471160889,
+              "rms": 2.3935599327087402
+            },
+            "object_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 20.84872055053711,
+              "rms": 19.313270568847656
+            },
+            "object_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 29.8114070892334,
+              "rms": 21.63608169555664
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.6466026902198792,
+              "rms": 0.3340335786342621
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 8.650665283203125,
+              "rms": 4.696642875671387
+            },
+            "relative_object_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 34.742271423339844,
+              "rms": 25.650890350341797
+            },
+            "relative_object_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 34.53828811645508,
+              "rms": 24.343795776367188
+            }
+          }
+        },
+        "constant_velocity": {
+          "all": {
+            "finger_position_rad": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 1.763116717338562,
+              "rms": 1.166722297668457
+            },
+            "finger_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 14.231690406799316,
+              "rms": 9.421957969665527
+            },
+            "keypoint_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 214.95907592773438,
+              "rms": 126.76341247558594
+            },
+            "wrist_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 126.91092681884766,
+              "rms": 82.10385131835938
+            },
+            "wrist_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 41.75382614135742,
+              "rms": 28.343841552734375
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.9783000349998474,
+              "rms": 0.5111021399497986
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 4.405142307281494,
+              "rms": 2.385989189147949
+            },
+            "object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 82.56114196777344,
+              "rms": 40.07815933227539
+            },
+            "object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 66.47753143310547,
+              "rms": 32.01898193359375
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 0.6699796915054321,
+              "rms": 0.35359060764312744
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 8.762579917907715,
+              "rms": 4.749765396118164
+            },
+            "relative_object_position_mm": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 136.34361267089844,
+              "rms": 79.76838684082031
+            },
+            "relative_object_rotation_deg": {
+              "count": 1024,
+              "nonfinite": 0,
+              "p95": 79.96127319335938,
+              "rms": 46.16154861450195
+            }
+          },
+          "static": {
+            "finger_position_rad": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.2232673168182373,
+              "rms": 0.2232673168182373
+            },
+            "finger_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 9.121060371398926,
+              "rms": 9.121060371398926
+            },
+            "keypoint_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 23.888349533081055,
+              "rms": 23.888349533081055
+            },
+            "wrist_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 16.490720748901367,
+              "rms": 16.490720748901367
+            },
+            "wrist_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 8.758188247680664,
+              "rms": 8.758188247680664
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.5302895307540894,
+              "rms": 0.5302895307540894
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.408358573913574,
+              "rms": 4.408358573913574
+            },
+            "object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 20.741180419921875,
+              "rms": 20.741180419921875
+            },
+            "object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.980558395385742,
+              "rms": 4.980558395385742
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 0.02742546983063221,
+              "rms": 0.02742546983063221
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 4.66134786605835,
+              "rms": 4.66134786605835
+            },
+            "relative_object_position_mm": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 21.874868392944336,
+              "rms": 21.874868392944336
+            },
+            "relative_object_rotation_deg": {
+              "count": 1,
+              "nonfinite": 0,
+              "p95": 13.21794319152832,
+              "rms": 13.21794319152832
+            }
+          },
+          "dynamic": {
+            "finger_position_rad": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 1.7632074356079102,
+              "rms": 1.1672714948654175
+            },
+            "finger_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 14.233843803405762,
+              "rms": 9.422246932983398
+            },
+            "keypoint_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 215.00218200683594,
+              "rms": 126.82315063476562
+            },
+            "wrist_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 126.91609191894531,
+              "rms": 82.14234924316406
+            },
+            "wrist_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 41.75765609741211,
+              "rms": 28.356369018554688
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.9783729910850525,
+              "rms": 0.5110830068588257
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 4.384118556976318,
+              "rms": 2.3831727504730225
+            },
+            "object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 82.65196990966797,
+              "rms": 40.092498779296875
+            },
+            "object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 66.4947738647461,
+              "rms": 32.03424835205078
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 0.6701599359512329,
+              "rms": 0.35376232862472534
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 8.766999244689941,
+              "rms": 4.749851226806641
+            },
+            "relative_object_position_mm": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 136.37173461914062,
+              "rms": 79.80443572998047
+            },
+            "relative_object_rotation_deg": {
+              "count": 1023,
+              "nonfinite": 0,
+              "p95": 79.9977035522461,
+              "rms": 46.182254791259766
+            }
+          },
+          "no_contact": {
+            "finger_position_rad": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.4900284707546234,
+              "rms": 0.30221015214920044
+            },
+            "finger_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 3.421384811401367,
+              "rms": 2.6047892570495605
+            },
+            "keypoint_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 96.62175750732422,
+              "rms": 47.95729446411133
+            },
+            "wrist_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 91.64798736572266,
+              "rms": 36.50142288208008
+            },
+            "wrist_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 14.001302719116211,
+              "rms": 8.816268920898438
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 0.5743091106414795,
+              "rms": 0.3553917109966278
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 5.472746849060059,
+              "rms": 2.106973886489868
+            },
+            "object_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 121.34292602539062,
+              "rms": 86.79765319824219
+            },
+            "object_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 111.6714859008789,
+              "rms": 70.27274322509766
+            },
+            "object_linear_velocity_m_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 1.5307282209396362,
+              "rms": 1.1977497339248657
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 20.113245010375977,
+              "rms": 11.931257247924805
+            },
+            "relative_object_position_mm": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 130.8052978515625,
+              "rms": 97.4970474243164
+            },
+            "relative_object_rotation_deg": {
+              "count": 22,
+              "nonfinite": 0,
+              "p95": 112.24762725830078,
+              "rms": 71.66436767578125
+            }
+          },
+          "single_hand": {
+            "finger_position_rad": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 1.7901901006698608,
+              "rms": 1.1946258544921875
+            },
+            "finger_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 14.312291145324707,
+              "rms": 9.439611434936523
+            },
+            "keypoint_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 216.32559204101562,
+              "rms": 126.95330047607422
+            },
+            "wrist_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 128.21499633789062,
+              "rms": 83.2122802734375
+            },
+            "wrist_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 39.7870979309082,
+              "rms": 28.265642166137695
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.9855150580406189,
+              "rms": 0.5028069615364075
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 4.26663064956665,
+              "rms": 2.352760076522827
+            },
+            "object_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 74.51190185546875,
+              "rms": 37.40498352050781
+            },
+            "object_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 56.25444793701172,
+              "rms": 29.855091094970703
+            },
+            "object_linear_velocity_m_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 0.582511305809021,
+              "rms": 0.2926684021949768
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 7.788084030151367,
+              "rms": 4.1181111335754395
+            },
+            "relative_object_position_mm": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 135.63601684570312,
+              "rms": 78.56571960449219
+            },
+            "relative_object_rotation_deg": {
+              "count": 603,
+              "nonfinite": 0,
+              "p95": 76.81877136230469,
+              "rms": 44.45893096923828
+            }
+          },
+          "double_hand": {
+            "finger_position_rad": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 1.6852422952651978,
+              "rms": 1.1539855003356934
+            },
+            "finger_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 13.946434020996094,
+              "rms": 9.632793426513672
+            },
+            "keypoint_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 214.31236267089844,
+              "rms": 129.4424591064453
+            },
+            "wrist_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 125.46623992919922,
+              "rms": 82.23342895507812
+            },
+            "wrist_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 42.9783821105957,
+              "rms": 29.156030654907227
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.9706814885139465,
+              "rms": 0.5304481983184814
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 4.4957051277160645,
+              "rms": 2.4494974613189697
+            },
+            "object_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 81.39826965332031,
+              "rms": 39.905517578125
+            },
+            "object_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 66.24940490722656,
+              "rms": 31.808820724487305
+            },
+            "object_linear_velocity_m_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 0.6417971849441528,
+              "rms": 0.33514222502708435
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 8.838730812072754,
+              "rms": 4.94169807434082
+            },
+            "relative_object_position_mm": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 137.67019653320312,
+              "rms": 80.48291015625
+            },
+            "relative_object_rotation_deg": {
+              "count": 399,
+              "nonfinite": 0,
+              "p95": 81.24343872070312,
+              "rms": 46.88692092895508
+            }
+          },
+          "contact_switch": {
+            "finger_position_rad": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 1.7941983938217163,
+              "rms": 1.205884575843811
+            },
+            "finger_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 14.838542938232422,
+              "rms": 9.97799015045166
+            },
+            "keypoint_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 225.47113037109375,
+              "rms": 133.85667419433594
+            },
+            "wrist_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 129.42005920410156,
+              "rms": 85.33464050292969
+            },
+            "wrist_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 42.137027740478516,
+              "rms": 28.762964248657227
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 1.0068835020065308,
+              "rms": 0.5618359446525574
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 4.511478424072266,
+              "rms": 2.49067759513855
+            },
+            "object_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 89.58141326904297,
+              "rms": 43.60280227661133
+            },
+            "object_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 72.23180389404297,
+              "rms": 35.5568962097168
+            },
+            "object_linear_velocity_m_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 0.7263855338096619,
+              "rms": 0.3946610689163208
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 10.11658000946045,
+              "rms": 5.296359062194824
+            },
+            "relative_object_position_mm": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 138.0412139892578,
+              "rms": 83.32349395751953
+            },
+            "relative_object_rotation_deg": {
+              "count": 690,
+              "nonfinite": 0,
+              "p95": 83.56221008300781,
+              "rms": 49.40037536621094
+            }
+          },
+          "difficult": {
+            "finger_position_rad": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 1.7636927366256714,
+              "rms": 1.1759699583053589
+            },
+            "finger_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 14.2897310256958,
+              "rms": 9.4967041015625
+            },
+            "keypoint_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 215.46226501464844,
+              "rms": 127.75332641601562
+            },
+            "wrist_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 126.97894287109375,
+              "rms": 82.77527618408203
+            },
+            "wrist_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 41.81647491455078,
+              "rms": 28.562612533569336
+            },
+            "wrist_linear_velocity_m_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.9785728454589844,
+              "rms": 0.5143586993217468
+            },
+            "wrist_angular_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 4.401927471160889,
+              "rms": 2.3935599327087402
+            },
+            "object_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 80.05427551269531,
+              "rms": 39.333961486816406
+            },
+            "object_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 65.8135986328125,
+              "rms": 31.815977096557617
+            },
+            "object_linear_velocity_m_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 0.6466026902198792,
+              "rms": 0.3340335786342621
+            },
+            "object_angular_velocity_rad_s": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 8.650665283203125,
+              "rms": 4.696642875671387
+            },
+            "relative_object_position_mm": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 137.07101440429688,
+              "rms": 79.82304382324219
+            },
+            "relative_object_rotation_deg": {
+              "count": 1007,
+              "nonfinite": 0,
+              "p95": 79.85197448730469,
+              "rms": 46.196250915527344
+            }
+          }
+        }
+      }
+    }
+  }
+}
