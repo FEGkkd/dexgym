@@ -27,6 +27,7 @@ PROTOCOL = {
     "cluster_unit": "original physical acquisition episode",
     "bootstrap_draws": 400,
     "issued_center_max_abs_error": 2.e-5,
+    "smooth_contact_rule": "four branch region signatures agree and loaded hands do not switch from the snapshot",
 }
 
 
@@ -100,6 +101,10 @@ def load_contact_cases(directory, device, *, split, manifest):
                               & data["expected_hand"].any(-1))
     center_flags = data["physical_flags"][:, :, 0]
     data["center_valid"] = (center_flags[..., 0] & ~center_flags[..., 1:].any(-1)).long().cumprod(1).bool()
+    count = len(episodes)
+    before = data["initial_contact"].reshape(count, 2, 6).gt(0).any(-1)
+    centers = data["contact"][:, :, 0].reshape(count, max(HORIZONS), 2, 6).gt(0).any(-1)
+    data["temporal_stable_contact"] = (centers == before[:, None]).all(-1).long().cumprod(1).bool()
     data["split"] = split
     return data
 
@@ -114,7 +119,7 @@ def _anchor_rows(data):
 
 
 @torch.no_grad()
-def contact_prediction(engine, data):
+def contact_prediction(engine, data, *, evidence=None):
     task = engine.task
     anchors = _anchor_rows(data)
     initial = current = data["start"][anchors, 0]
@@ -127,7 +132,7 @@ def contact_prediction(engine, data):
     linear = initial[:, STATE_SLICES["object_linear_velocity"]].norm(dim=-1)
     angular = initial[:, STATE_SLICES["object_angular_velocity"]].norm(dim=-1)
     static = (linear < .03) & (angular < .4)
-    horizons = {}
+    horizons, raw = {}, {}
     for tick in range(max(HORIZONS)):
         command = commands[:, tick]
         current, _ = engine.wm(current, command, task.dynamics(current, sim, auxiliary))
@@ -165,6 +170,14 @@ def contact_prediction(engine, data):
             "pass": passed, "thresholds": thresholds, "predictors": result,
             "denominators": {key: int((mask & valid).sum()) for key, mask in masks.items()},
         }
+        if evidence is not None:
+            raw[str(horizon)] = {
+                "states": {name: value.cpu() for name, value in (alternatives | {"measured": target}).items()},
+                "groups": {name: (mask & valid).cpu() for name, mask in masks.items()},
+            }
+    if evidence is not None:
+        torch.save({"episode": data["episode"][anchors].cpu(), "reference_cursor": data["start_frame"][anchors].cpu(),
+                    "input": initial.cpu(), "commands": commands.cpu(), "horizons": raw}, evidence)
     return {"distinct_episode_cursor_pairs": int(len(anchors)),
             "distinct_episodes": int(data["episode"][anchors].unique().numel()), "horizons": horizons}
 
@@ -254,7 +267,8 @@ def contact_gradients(engine, data, *, batch_size=128, evidence=None):
         state = data["state"][:, t]
         true_delta = code.difference(state[:, 3], state[:, 2]) / (2 * eps)
         noise = code.difference(state[:, 0], state[:, 1])
-        legal = data["valid"][:, t] & data["stable_controller"][:, t] & data["stable_contact"][:, t]
+        legal = (data["valid"][:, t] & data["stable_controller"][:, t] & data["stable_contact"][:, t]
+                 & data["temporal_stable_contact"][:, t])
         eligible = legal & data["action_excited"] & parity & data["solver_match"].all(-1)
         outcomes, truth_group, strong_group, repeated = {}, {}, {}, {}
         for group, selected in selections.items():
@@ -279,6 +293,8 @@ def contact_gradients(engine, data, *, batch_size=128, evidence=None):
                      for channel in OBJECT_RESPONSE_FLOORS)
         report[str(horizon)] = {"pass": passed, "attempted_cases": total, "eligible": int(eligible.sum()),
                                "valid_physics": int(data["valid"][:, t].sum()),
+                               "temporal_loaded_hand_switch": int((data["valid"][:, t]
+                                                                   & ~data["temporal_stable_contact"][:, t]).sum()),
                                "eligible_episodes": int(data["episode"][eligible].unique().numel()),
                                "rejected_command_parity": int((legal & ~parity).sum()), "groups": outcomes}
         raw_rows[str(horizon)] = {"eligible": eligible, "truth": truth_group, "strong": strong_group,

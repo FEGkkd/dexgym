@@ -164,6 +164,7 @@ class CubeReplay(CausalReplayBuffer):
         self.ticks = torch.full((capacity,), -1, dtype=torch.long, device=self.storage_device)
         self.steps_added = 0
         self.generation = 0
+        self.training_reference_ranges = None
         lane = torch.arange(physics.num_envs, device=self.device)
         self.split_id = (lane >= train_end).long() + (lane >= development_end).long()
 
@@ -204,11 +205,26 @@ class CubeReplay(CausalReplayBuffer):
             if holdout:
                 pooled_split = lane >= self.development_end
                 contiguous &= pooled_split == (holdout == "qualification")
+            elif self.training_reference_ranges is not None:
+                first = self.data["reference_cursor"][self.chronological()[time], lane]
+                last = self.data["reference_cursor"][self.chronological()[time + window - 1], lane]
+                inside = torch.zeros_like(contiguous)
+                for begin, end in self.training_reference_ranges:
+                    inside |= (first >= begin) & (last + 1 < end)
+                contiguous &= inside
             selected = pool[contiguous]
             if not len(selected):
                 raise ValueError("No complete Cube1 replay windows in this split")
             self.pools[key] = selected
         return self.pools[key]
+
+    def restrict_training_reference_ranges(self, ranges):
+        """Keep subsequent fitting outside development and qualification reference intervals."""
+        ranges = tuple((int(lo), int(hi)) for lo, hi in ranges)
+        if not ranges or any(lo < 0 or hi <= lo for lo, hi in ranges):
+            raise ValueError("Need nonempty valid reference ranges for model fitting")
+        self.training_reference_ranges = ranges
+        self.pools.clear()
 
     def _failure_membership(self, starts, horizon):
         rows = self.chronological()

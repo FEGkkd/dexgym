@@ -163,12 +163,13 @@ def _loaded_hands(step):
     return (step.contacts.fraction > 0).any(-1)
 
 
-def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, explorer, manifest, target):
+def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, explorer, manifest, target,
+             wrench_tap=None):
     from .physical_snapshot import capture_snapshot, snapshot_payload
 
     obs = physical.reset(frames=reset_frames)
     alive = torch.ones_like(original_ids, dtype=torch.bool)
-    groups, trace = [], []
+    groups, trace, wrench_tables = [], [], []
     excluded = torch.as_tensor(manifest.get("anchor_exclusions", {}).get("frames", []),
                                dtype=torch.long, device=physical.device)
     clock = torch.zeros(2, dtype=torch.long, device=physical.device)
@@ -176,7 +177,12 @@ def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, ex
         proposal = teacher(obs)
         structured = explorer(proposal, original_ids)
         action = torch.where(behavior[:, None], structured, proposal)
-        step, elapsed = _measured_step(physical, action)
+        capture_tick = tick % manifest["capture_stride"] == 0
+        wrench = None
+        if capture_tick and wrench_tap is not None:
+            step, elapsed, wrench = wrench_tap.measure(action)
+        else:
+            step, elapsed = _measured_step(physical, action)
         full = _full_interval(elapsed)
         flags = _physical_flags(step, full)
         alive &= flags[:, 0] & ~flags[:, 1:].any(-1)
@@ -186,7 +192,7 @@ def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, ex
                           contact_peak_normal_force=step.contacts.peak_normal_force,
                           flags=flags, raw_action=action, issued_command=engine.task.commands.encode(step.action.issued),
                           elapsed_seconds=elapsed))
-        if tick % manifest["capture_stride"] == 0:
+        if capture_tick:
             # Preserve all valid, loaded worlds. Scheduling later favors
             # right-hand regimes without discarding left-only evidence.
             eligible = alive & loaded.any(-1)
@@ -202,6 +208,12 @@ def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, ex
                            contact_peak_normal_force=step.contacts.peak_normal_force[rows])
                 snapshot_id = f"{target.stem}-{tick:03d}"
                 _store(target.parent / f"{snapshot_id}-snapshot.pt", dict(candidate=raw, snapshot=snapshot_payload(snapshot)))
+                if wrench is not None:
+                    from .contact_wrench import select_wrench_candidates
+
+                    selected = _cpu(select_wrench_candidates(wrench, rows))
+                    _store(target.parent / f"{snapshot_id}-wrench.pt", selected)
+                    wrench_tables.append(selected["contacts"])
                 groups.append((snapshot_id, snapshot, raw))
         # TrackingEnv auto-resets rejected worlds. Rebind those filler lanes to
         # their registered starts before the next solve, regardless of reason.
@@ -209,7 +221,7 @@ def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, ex
         obs = physical.reset(frames=reset_frames, mask=done) if bool(done.any()) else step.observation
     _store(target, dict(original_episode_id=original_ids, reset_frame=reset_frames, is_structured=behavior,
                         trace={name: torch.stack([row[name] for row in trace]) for name in trace[0]}))
-    return groups, clock
+    return groups, clock, wrench_tables
 
 
 def _hands(x):
@@ -419,7 +431,8 @@ def _record(collected, packet, counts, response_counts):
 
 @torch.no_grad()
 def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=None, budget=INITIAL_BUDGET,
-                          seed=None, extension=False, episode_offset=0, previous_report=None):
+                          seed=None, extension=False, episode_offset=0, previous_report=None,
+                          capture_contact_wrenches=False):
     """Collect matched controls and immutable raw artifacts from one registered split."""
     if split not in SPLITS or not isinstance(budget, int) or not 0 < budget <= MAX_BUDGET:
         raise ValueError("Unknown contact split or invalid physical control budget")
@@ -468,6 +481,14 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
                   penetration_columns=("hand_object", "self", "cross_hand"),
                   saved_states="pre-reset, world-frame codec; snapshot tensors contain solver warmstarts",
                   independent_qualified=False)
+    if "anchor_exclusions" in manifest:
+        method["anchor_exclusions"] = manifest["anchor_exclusions"]
+    wrench_tap = None
+    if capture_contact_wrenches:
+        from .contact_wrench import LastWarpSubstepWrench
+
+        wrench_tap = LastWarpSubstepWrench(physical)
+        method["candidate_wrench_capture"] = wrench_tap.describe()
     _freeze_json(output / "registration.json", method)
     explorer = StructuredExplorer(n, physical.device, seed=seed, proportions=(0., 0., 1., 0.))
     frames = torch.as_tensor(registered["episode_start_frames"][episode_offset:end],
@@ -475,16 +496,17 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
     original = torch.arange(episode_offset, end, device=physical.device) + registered["original_episode_id_start"]
     episode_index = original - registered["original_episode_id_start"]
     behavior = (episode_index // len(registered["reference_ranges"]) % 2).bool()
-    groups, collected = [], []
+    groups, collected, wrench_tables = [], [], []
     acquisition = torch.zeros(2, dtype=torch.long, device=physical.device)
     for idx, (ids, start, structured) in enumerate(zip(original.split(n), frames.split(n), behavior.split(n), strict=True)):
-        captures, clock = _acquire(engine, physical, teacher, ids, start, structured, explorer, manifest,
-                                   output / f"acquisition-{idx:03d}.pt")
+        captures, clock, wrenches = _acquire(engine, physical, teacher, ids, start, structured, explorer, manifest,
+                                             output / f"acquisition-{idx:03d}.pt", wrench_tap=wrench_tap)
         _freeze_json(output / f"acquisition-{idx:03d}.json",
                      dict(attempted_controls=warm_cost, completed_controls=int(clock[0]),
                           physical_solver_substeps=int(clock[1]), snapshot_groups=len(captures)))
         groups.extend(captures)
         acquisition += clock
+        wrench_tables.extend(wrenches)
     attempted = rounds * warm_cost
     completed = torch.zeros_like(acquisition)
     vectors, names = _directions(physical.device)
@@ -557,5 +579,14 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
                   physical_solver_substeps=int((acquisition + completed)[1]), same_world_audit=audited,
                   seconds=elapsed, attempted_controls_per_second=attempted / elapsed,
                   passes_action_gradient_gate=False)
+    if wrench_tap is not None:
+        from .contact_wrench import summarize_wrench_groups
+
+        wrench_report = dict(semantics=wrench_tap.describe(), candidate_snapshot_groups=len(wrench_tables),
+                             groups=summarize_wrench_groups(wrench_tables))
+        _freeze_json(output / "candidate_wrench_summary.json", wrench_report)
+        report["candidate_wrench_capture"] = dict(available=wrench_tap.reason is None,
+                                                  snapshot_groups=len(wrench_tables),
+                                                  report_file="candidate_wrench_summary.json")
     _freeze_json(output / "collection_report.json", report)
     return data, report

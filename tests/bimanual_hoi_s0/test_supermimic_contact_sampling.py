@@ -49,3 +49,32 @@ def test_executed_right_hand_is_required_for_rotation_support():
     assert score["strong_response"][0, :, 1].tolist() == [True, True, True]
     assert score["smooth_strong_response"][0, :, 1].tolist() == [True, True, False]
     assert not score["strong_response"][1].any()
+
+
+def test_historical_anchor_ids_are_excluded_from_registered_resets(tmp_path):
+    physical = SimpleNamespace(starts=torch.arange(491), num_states=641, config=SimpleNamespace(horizon=150),
+                               reference=SimpleNamespace(sha256="reference"))
+    path = tmp_path / "fresh.json"
+    historical = [0, 18, 98, 261, 408]
+    manifest = freeze_contact_manifest(physical, path, excluded_anchor_frames=historical,
+                                       exclusion_source="historical qualification fixture")
+    _check_manifest(physical, manifest)
+    assert manifest["anchor_exclusions"]["applies_to"] == ["episode_reset_frame", "sampled_candidate_cursor"]
+    assert all(not set(historical).intersection(row["episode_start_frames"]) for row in manifest["splits"].values())
+    manifest["splits"]["train"]["episode_start_frames"][0] = 0
+    with pytest.raises(ValueError, match="invalid frames"):
+        _check_manifest(physical, manifest)
+
+
+def test_local_contact_frame_and_geometry_order_resolve_correct_force_and_torque():
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.contact_wrench import resolve_object_wrench
+
+    frame = torch.tensor([[[0., 1., 0.], [0., 0., 1.], [1., 0., 0.]]]).expand(2, -1, -1)
+    contact = torch.tensor([[2., 3., 0., 1., 2., 0.], [2., 3., 0., 1., 2., 0.]])
+    point = torch.tensor([[1., 0., 0.], [1., 0., 0.]])
+    wrench = resolve_object_wrench(frame, contact, point, torch.zeros_like(point), torch.tensor([True, False]))
+    torch.testing.assert_close(wrench["force_on_object_world_n"], torch.tensor([[0., 2., 3.], [0., -2., -3.]]))
+    torch.testing.assert_close(wrench["direct_torsional_torque_world_nm"], torch.tensor([[0., 1., 0.], [0., -1., 0.]]))
+    torch.testing.assert_close(wrench["direct_rolling_torque_world_nm"], torch.tensor([[0., 0., 2.], [0., 0., -2.]]))
+    torch.testing.assert_close(wrench["total_torque_at_object_com_world_nm"],
+                               torch.tensor([[0., -2., 4.], [0., 2., -4.]]))

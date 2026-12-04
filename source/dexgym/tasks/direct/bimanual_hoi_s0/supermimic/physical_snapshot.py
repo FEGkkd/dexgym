@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields, is_dataclass, replace
 from time import perf_counter
 from weakref import ref
 
@@ -274,8 +274,34 @@ def _probe_clock(env, ids):
     return torch.tensor([env.batch.physics.data[i].time for i in ids.tolist()], dtype=torch.float64)
 
 
-def _run_smoke_branch(env, original, source, destinations, actions, horizons):
+def _warp_workspace(batch):
+    """Copy persistent Warp data, including the packed contact/constraint arena, for diagnosis."""
+    import warp as wp
+
+    def arrays(component):
+        if isinstance(component, wp.array) and component.size:
+            yield component
+        elif is_dataclass(component):
+            for field in fields(component):
+                yield from arrays(getattr(component, field.name))
+
+    with batch.stream():
+        return tuple((array, wp.clone(array)) for array in (*arrays(batch.data), batch._force))
+
+
+def _restore_warp_workspace(batch, workspace):
+    import warp as wp
+
+    with batch.stream():
+        for target, saved in workspace:
+            wp.copy(target, saved, stream=batch._stream)
+
+
+def _run_smoke_branch(env, original, source, destinations, actions, horizons, workspace):
+    if workspace:
+        _restore_warp_workspace(env.batch, workspace)
     restore_snapshot(env, original)
+    common = compare_snapshots(original, capture_snapshot(env))
     rows = torch.zeros_like(destinations)
     all_worlds = torch.arange(env.num_envs, device=env.device)
     untouched = all_worlds[~torch.isin(all_worlds, destinations)]
@@ -310,11 +336,11 @@ def _run_smoke_branch(env, original, source, destinations, actions, horizons):
             break
     cost = dict(attempted_intervals=attempted, completed_intervals=completed_all,
                 solver_substeps=substeps_all, measured_wall_seconds=perf_counter() - t0)
-    return start, local, complete, mark, cost
+    return start, local, complete, mark, cost, common
 
 
 def _matrix_smoke_report(anchor, repeat):
-    start, untouched, complete, marks, cost = repeat
+    start, untouched, complete, marks, cost, common = repeat
     evidence = {}
     for horizon in sorted(anchor[3].keys() & marks.keys()):
         expected, expected_contact = anchor[3][horizon]
@@ -334,17 +360,23 @@ def _matrix_smoke_report(anchor, repeat):
         )
     return dict(exact_start=start.exact.tolist(),
                 start_mismatched_fields=[name for name, equal in start.fields.items() if not bool(equal.all())],
+                full_batch_common_state_exact=common.exact.tolist(),
+                full_batch_common_state_mismatched_fields=[name for name, pairs in common.fields.items()
+                                                           if not bool(pairs.all())],
                 untouched_lanes_exact=None if untouched is None else untouched.tolist(),
                 complete_without_terminal=complete.tolist(), horizons=evidence, cost=cost)
 
 
 @torch.no_grad()
-def smoke_snapshot_branching(env, actions, source, destinations=None, *, horizons=(1, 4, 8), pulse=None):
+def smoke_snapshot_branching(env, actions, source, destinations=None, *, horizons=(1, 4, 8), pulse=None,
+                             restore_warp_workspace=False):
     """Measure identical-action repeat noise and optional signed pulse responses.
 
     One physical source lane is compared with another solve in the same lane.
     Optional cross-world results are reported independently. The probe restores
     the complete original environment on exit and never invokes automatic reset.
+    The optional Warp workspace copy also rewinds the shared solver arenas so
+    their effect can be measured independently of indexed restore and repeat noise.
     """
     actions = torch.as_tensor(actions, dtype=torch.float32, device=env.device)
     if (not horizons or min(horizons) < 1 or actions.ndim not in (2, 3) or actions.shape[-1] != ACTION_DIM
@@ -362,13 +394,19 @@ def smoke_snapshot_branching(env, actions, source, destinations=None, *, horizon
             raise ValueError("Expected a finite 52D first-action pulse")
     original = capture_snapshot(env)
     point = capture_snapshot(env, source)
+    if restore_warp_workspace and env.device.type != "cuda":
+        raise ValueError("Only Warp has an optional shared workspace to restore")
+    workspace = _warp_workspace(env.batch) if restore_warp_workspace else ()
     try:
-        anchor = _run_smoke_branch(env, original, point, source, actions, horizons)
+        anchor = _run_smoke_branch(env, original, point, source, actions, horizons, workspace)
         report = {"same_lane": _matrix_smoke_report(
-            anchor, _run_smoke_branch(env, original, point, source, actions, horizons)), "anchor_cost": anchor[4]}
+            anchor, _run_smoke_branch(env, original, point, source, actions, horizons, workspace)),
+            "anchor_cost": anchor[4], "anchor_full_batch_common_state_exact": anchor[5].exact.tolist(),
+            "anchor_exact_start": anchor[0].exact.tolist(), "anchor_complete_without_terminal": anchor[2].tolist(),
+            "restored_warp_workspace_arrays": len(workspace)}
         if targets is not None:
             report["cross_lane"] = _matrix_smoke_report(
-                anchor, _run_smoke_branch(env, original, point, targets, actions, horizons))
+                anchor, _run_smoke_branch(env, original, point, targets, actions, horizons, workspace))
         if pulse is not None:
             for name, sign in (("plus", 1), ("minus", -1)):
                 signed = actions.clone()
@@ -377,14 +415,17 @@ def smoke_snapshot_branching(env, actions, source, destinations=None, *, horizon
                 else:
                     signed[0, source] += sign * pulse
                 report[name] = _matrix_smoke_report(
-                    anchor, _run_smoke_branch(env, original, point, source, signed, horizons))
+                    anchor, _run_smoke_branch(env, original, point, source, signed, horizons, workspace))
         return report
     finally:
+        if workspace:
+            _restore_warp_workspace(env.batch, workspace)
         restore_snapshot(env, original)
 
 
 def _repeat_within_budget(result, position_m, angle_rad):
-    return (all(result["exact_start"]) and all(result["untouched_lanes_exact"] or [])
+    return (all(result["exact_start"]) and all(result["full_batch_common_state_exact"])
+            and all(result["untouched_lanes_exact"] or [])
             and all(result["complete_without_terminal"]) and result["horizons"].keys() == {"1", "4", "8"}
             and all(max(row["object_position_error_m"]) <= position_m
                     and max(row["object_orientation_error_rad"]) <= angle_rad
@@ -413,6 +454,8 @@ def main():
     parser.add_argument("--prefix-steps", type=int, default=4)
     parser.add_argument("--repeat-position-m", type=float, default=2e-5)
     parser.add_argument("--repeat-angle-rad", type=float, default=2e-4)
+    parser.add_argument("--restore-warp-workspace", action="store_true")
+    parser.add_argument("--eager-physics", action="store_true")
     args = parser.parse_args()
     if not 1 <= args.prefix_steps <= 100 or not 0 < args.repeat_position_m or not 0 < args.repeat_angle_rad:
         parser.error("Expected 1–100 prefix steps and positive same-action noise budgets")
@@ -421,6 +464,8 @@ def main():
     reference, _ = load_cube1_reference(args.library, model)
     starts = shared_starts(args.library / "rsi_qualification.json", reference)
     env = make_physical_env(model, reference, starts, num_envs=4, device=args.device)
+    if args.eager_physics and env.device.type == "cuda":
+        env.batch.capture_physics = False
     teacher, _ = load_teacher(args.teacher, reference, env.device)
     teacher.eval()
     source, targets = [0], [1, 2]
@@ -456,8 +501,11 @@ def main():
     pulse = torch.zeros(ACTION_DIM, device=env.device)
     axis = int(actions[0, 0, :40].abs().argmin())
     pulse[axis] = .02
-    report = smoke_snapshot_branching(env, actions, source, targets, pulse=pulse)
-    same_ok = _repeat_within_budget(report["same_lane"], args.repeat_position_m, args.repeat_angle_rad)
+    report = smoke_snapshot_branching(env, actions, source, targets, pulse=pulse,
+                                      restore_warp_workspace=args.restore_warp_workspace)
+    same_ok = (all(report["anchor_full_batch_common_state_exact"]) and all(report["anchor_exact_start"])
+               and all(report["anchor_complete_without_terminal"])
+               and _repeat_within_budget(report["same_lane"], args.repeat_position_m, args.repeat_angle_rad))
     cross_ok = same_ok and _repeat_within_budget(report["cross_lane"], args.repeat_position_m, args.repeat_angle_rad)
     restored_ok = bool(compare_snapshots(warmed, capture_snapshot(env)).exact.all())
     scene_buffer = np.empty(mujoco.mj_sizeModel(model), dtype=np.uint8)
@@ -467,6 +515,7 @@ def main():
         cross_lane_qualified_for_fixture=cross_ok,
         final_batch_restored_exactly=restored_ok,
         device=str(env.device), backend=point.backend, gravity=point.fields["gravity"][0].tolist(),
+        cuda_graph_physics=env.device.type == "cuda" and env.batch.capture_physics,
         teacher_sha256=PPO6000_SHA256, reference_sha256=reference.sha256,
         compiled_scene_sha256=sha256(scene_buffer).hexdigest(),
         source_frame=args.frame, start_reference_cursor=int(point.fields["progress.cursor"][0]),

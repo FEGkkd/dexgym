@@ -1,6 +1,7 @@
 """Run the bounded Cube1 contact repair campaign with the shared SuperMimic engine."""
 
 import argparse
+from copy import deepcopy
 from dataclasses import asdict
 from hashlib import sha256
 import json
@@ -27,7 +28,7 @@ from .evaluate import write_json
 from .exploration import StructuredExplorer
 from .replay import CubeReplay, PhysicalReplayEnv
 from .task_adapter import CubeTask
-from .train import LIBRARY, TEACHER, file_hash, restore
+from .train import LIBRARY, TEACHER, bind_outputs, file_hash, module_hash, restore
 
 
 def read_json(path):
@@ -93,6 +94,7 @@ def build_engine(args, *, with_replay):
         kinematic_loss_weight=getattr(args, "keypoint_weight", .35), horizon=4,
     )
     engine = SuperMimicEngine(task, config, args.output)
+    teacher_digest = module_hash(engine.actor)
     actual = identity(task, asset, reference)
     if dict(actual, num_envs=resume["num_envs"]) != resume or metadata["reward"] != asdict(R0_REWARD):
         raise ValueError("This campaign requires the original Cube1/R0 dynamics and controller")
@@ -102,6 +104,8 @@ def build_engine(args, *, with_replay):
             engine.wm_gradient_graph = WorldModelGradientGraph(engine)
     else:
         engine.load(checkpoint)
+        if module_hash(engine.actor) != teacher_digest:
+            raise ValueError("Contact collection expects the exact frozen PPO6000 Actor")
         history = None
     return engine, asset, reference, starts, actual, history
 
@@ -123,22 +127,195 @@ def collection(args):
     args.output = log
     engine, asset, reference, starts, scene, _ = build_engine(args, with_replay=False)
     args.output = original_output
-    probes = make_physical_env(asset.load_model(), reference, starts, num_envs=args.num_envs,
+    model = asset.load_model()
+    probes = make_physical_env(model, reference, starts, num_envs=args.num_envs,
                                device=args.device, seed=args.seed + 801)
-    if not args.smoke and (receipt["reference_sha256"], receipt["teacher_sha256"]) != (
-        scene["reference_sha256"], scene["teacher_sha256"],
-    ):
-        raise ValueError("Snapshot receipt belongs to a different physical fixture")
-    manifest = freeze_contact_manifest(probes, args.contact_manifest, seed=args.seed)
+    if not args.smoke:
+        import mujoco
+
+        compiled = np.empty(mujoco.mj_sizeModel(model), dtype=np.uint8)
+        mujoco.mj_saveModel(model, None, compiled)
+        if (receipt["reference_sha256"], receipt["teacher_sha256"], receipt["compiled_scene_sha256"],
+                receipt["backend"]) != (scene["reference_sha256"], scene["teacher_sha256"],
+                                        sha256(compiled).hexdigest(), "warp"):
+            raise ValueError("Snapshot receipt belongs to a different physical fixture")
+    exclusions = {}
+    if args.historical_qualification is not None:
+        exclusions = dict(excluded_anchor_frames=read_json(args.historical_qualification)["gradient"]["start_frames"],
+                          exclusion_source=f"V1-E qualifier SHA256 {file_hash(args.historical_qualification)}")
+    if not args.smoke and not exclusions:
+        raise ValueError("Formal split registration must name the historical pulse anchors to exclude")
+    manifest = freeze_contact_manifest(probes, args.contact_manifest, seed=args.seed, **exclusions)
     previous = read_json(args.previous_report) if args.previous_report else None
     _, report = collect_contact_pairs(engine, probes, manifest, split=args.split, output=args.output,
                                       teacher=engine.actor, budget=args.physical_budget,
                                       extension=previous is not None, previous_report=previous,
-                                      episode_offset=previous["original_episode_end_offset"] if previous else 0)
+                                      episode_offset=previous["original_episode_end_offset"] if previous else 0,
+                                      capture_contact_wrenches=args.contact_wrenches)
     record_run(args.output, args, scene, source_wm_sha256=file_hash(args.checkpoint),
                contact_manifest_sha256=file_hash(args.contact_manifest),
-               attempted_controls=report["attempted_controls"], diagnostic_only=args.smoke)
+               attempted_controls=report["attempted_controls"], diagnostic_only=args.smoke,
+               snapshot_receipt_sha256=file_hash(args.snapshot_receipt) if args.snapshot_receipt else None)
     print(json.dumps(report, ensure_ascii=False))
+
+
+def contact_data(directories, manifest, device, split):
+    from .contact_qualification import load_contact_cases
+
+    for path in directories:
+        campaign = read_json(path / "campaign_manifest.json")
+        if campaign.get("diagnostic_only") is not False or not campaign.get("snapshot_receipt_sha256"):
+            raise ValueError("Diagnostic physics is ineligible for formal model fitting or qualification")
+    batches = [load_contact_cases(path, device, split=split, manifest=manifest) for path in directories]
+    if len(batches) == 1:
+        return batches[0]
+    episodes = [set(batch["episode"].cpu().tolist()) for batch in batches]
+    if sum(len(group) for group in episodes) != len(set.union(*episodes)):
+        raise ValueError("Multiple contact collection inputs reuse the same original episode")
+    return {name: (torch.cat([batch[name] for batch in batches]) if isinstance(values, torch.Tensor)
+                   else {key: torch.cat([batch[name][key] for batch in batches]) for key in values}
+                   if isinstance(values, dict) else values)
+            for name, values in batches[0].items()}
+
+
+def development_evaluation(engine, data, *, ordinary=True):
+    from .contact_qualification import contact_gradients, contact_prediction
+    from .qualification import prediction_report
+
+    report = {"prediction": contact_prediction(engine, data), "gradient": contact_gradients(engine, data)}
+    if ordinary:
+        report["historical_replay"] = prediction_report(engine, split="development", batch=1024, seed=7301)
+    return report
+
+
+def development_rank(report):
+    measures = report["prediction"]["horizons"]["4"]
+    metrics = measures["predictors"]["world_model"]["all"]
+    response = report["gradient"]["horizons"]["4"]["groups"]
+    errors = [metrics[name]["p95"] / limit if metrics[name]["p95"] is not None else 100.
+              for name, limit in measures["thresholds"].items()]
+    fore = sum(max(value - 1., 0.) for value in errors)
+    gradient_deficit = 0.
+    for group in ("all", "left", "right"):
+        for values in response[group].values():
+            gradient_deficit += max(.80 - (values["direction_agreement"] or 0.), 0.)
+            gradient_deficit += max(.70 - (values["cosine_median"] or 0.), 0.)
+            gradient_deficit += max(24 - values["compared"], 0) / 24.
+    return (measures["pass"] and report["gradient"]["horizons"]["4"]["pass"],
+            -(fore + gradient_deficit / 6.), -sum(errors))
+
+
+def fit(args):
+    from .contact_fitting import fit_contact_variant
+    from .contact_qualification import PROTOCOL
+
+    args.output.mkdir(parents=True, exist_ok=False)
+    experiment(args.seed)
+    start = perf_counter()
+    engine, _, _, _, scene, history = build_engine(args, with_replay=True)
+    manifest = read_json(args.contact_manifest)
+    if manifest["reference_sha256"] != scene["reference_sha256"]:
+        raise ValueError("The physical split and loaded WM use different references")
+    record_run(args.output, args, scene, history_only=history, gate=PROTOCOL,
+               contact_manifest_sha256=file_hash(args.contact_manifest),
+               source_wm_sha256=file_hash(args.checkpoint), historical_replay_sha256=file_hash(args.replay))
+    engine.buffer.restrict_training_reference_ranges(manifest["splits"]["train"]["reference_ranges"])
+    training = contact_data(args.train_data, manifest, engine.device, "train")
+    development = contact_data([args.development_data], manifest, engine.device, "development")
+    if not bool(training["solver_match"].all(-1).any()):
+        raise RuntimeError("No exact matched dynamic contact-training start")
+    source = {"wm": deepcopy(engine.wm.state_dict()), "failure": deepcopy(engine.fail_head.state_dict()),
+              "optimizer": {name: deepcopy(engine.optimizers[name].state_dict()) for name in ("wm", "fail_head")}}
+    actor = module_hash(engine.actor)
+    assessments = {}
+    base = development_evaluation(engine, development)
+    write_json(args.output / "existing_development.json", base)
+    assessments["existing"] = {"development": base, "checkpoint": str(args.checkpoint), "train_updates": 0}
+    new_physics = sum(read_json(path / "collection_report.json")["attempted_controls"] for path in args.train_data)
+    checkpoint_history = {"historical_training_transitions": history["initial_physical_transitions"]
+                           + history.get("paired_physical_transitions", 0),
+                           "new_training_physical_transitions": new_physics, "actor_updates": 0,
+                           "critic_updates": 0, "imagined_transitions": 0}
+    for name, weight in (("repaired_states", 0.), ("balanced_pairs", args.pair_weight)):
+        root = args.output / name
+        root.mkdir()
+        engine.wm.load_state_dict(source["wm"])
+        engine.fail_head.load_state_dict(source["failure"])
+        for key, parameter in source["optimizer"].items():
+            engine.optimizers[key].load_state_dict(deepcopy(parameter))
+        if getattr(engine, "wm_gradient_graph", None) is not None:
+            engine.wm_gradient_graph.reset()
+        # Equal RNG and minibatch schedules for the ordinary Replay in both arms.
+        experiment(args.seed + 9201)
+        learning = fit_contact_variant(engine, training, updates=args.updates, pair_weight=weight, seed=args.seed)
+        if module_hash(engine.actor) != actor:
+            raise RuntimeError("The Actor changed during WM-only repair")
+        if learning["ordinary_updates"] < 1:
+            raise RuntimeError("Repair did not update the WM")
+        evaluation = development_evaluation(engine, development)
+        write_json(root / "development.json", evaluation)
+        write_json(root / "world_model_training.json", learning)
+        checkpoint = bind_outputs(root, "model_wm", engine, scene,
+                                  {**history, **checkpoint_history, "repair_fit": learning})
+        assessments[name] = {"development": evaluation, "checkpoint": str(checkpoint),
+                             "train_updates": learning["ordinary_updates"] + learning["contact_updates"]}
+    chosen = max(assessments, key=lambda name: development_rank(assessments[name]["development"]))
+    checkpoint = assessments[chosen]["checkpoint"]
+    result = {"selected": chosen, "checkpoint": checkpoint, "checkpoint_sha256": file_hash(checkpoint),
+              "selection_uses": "development data only; independent data not loaded",
+              "scores": {name: development_rank(value["development"]) for name, value in assessments.items()},
+              "candidates": {name: {key: val for key, val in value.items() if key != "development"}
+                             for name, value in assessments.items()},
+              "elapsed_wall_seconds": perf_counter() - start, **checkpoint_history}
+    write_json(args.output / "selection.json", result)
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def qualify(args):
+    from .contact_qualification import PROTOCOL, contact_gradients, contact_prediction
+    from .qualification import prediction_report
+
+    args.output.mkdir(parents=True, exist_ok=False)
+    experiment(args.seed)
+    start = perf_counter()
+    selected = read_json(args.selection)
+    if selected["checkpoint_sha256"] != file_hash(args.checkpoint):
+        raise ValueError("Qualification must use the model selected on development data")
+    engine, asset, reference, starts, scene, _ = build_engine(args, with_replay=True)
+    manifest = read_json(args.contact_manifest)
+    forecasts = prediction_report(engine, split="qualification", batch=1024, seed=7301,
+                                  evidence_path=args.output / "historical_prediction.pt")
+    raw = contact_data([args.qualification_data], manifest, engine.device, "qualification")
+    prediction = contact_prediction(engine, raw, evidence=args.output / "contact_prediction_evidence.pt")
+    gradient = contact_gradients(engine, raw, evidence=args.output / "contact_gradient_evidence.pt")
+    write_json(args.output / "contact_prediction.json", prediction)
+    write_json(args.output / "contact_gradient.json", gradient)
+    write_json(args.output / "historical_prediction.json", forecasts)
+    result = {"primary_horizon": 4, "prediction_pass": prediction["horizons"]["4"]["pass"],
+              "action_gradient_pass": gradient["horizons"]["4"]["pass"],
+              "arm_qualification": False, "reward_usefulness_pass": False, "actor_command_gradient_pass": False,
+              "checkpoint_sha256": selected["checkpoint_sha256"], "formal_actor_training": False}
+    # No optimizer is called by the usefulness test. It is a separate physical qualification.
+    try:
+        from .contact_usefulness import audit_contact_usefulness
+    except ImportError:
+        result["usefulness"] = "unavailable"
+    else:
+        probes = make_physical_env(asset.load_model(), reference, starts, num_envs=args.num_envs,
+                                   device=args.device, seed=args.seed + 9202)
+        usefulness = audit_contact_usefulness(engine, probes, args.qualification_data, manifest,
+                                               output=args.output, seed=args.seed + 9401)
+        result["usefulness"] = usefulness
+        result["reward_usefulness_pass"] = bool(usefulness["reward_usefulness_pass"])
+        result["actor_command_gradient_pass"] = bool(usefulness["actor_command_gradient_pass"])
+    result["arm_qualification"] = all(result[name] for name in (
+        "prediction_pass", "action_gradient_pass", "reward_usefulness_pass", "actor_command_gradient_pass"))
+    result["formal_actor_training_authorized"] = result["arm_qualification"]
+    result["seconds"] = perf_counter() - start
+    record_run(args.output, args, scene, qualification_gate=PROTOCOL, source_wm_sha256=file_hash(args.checkpoint),
+               contact_manifest_sha256=file_hash(args.contact_manifest))
+    write_json(args.output / "qualification_gate.json", result)
+    print(json.dumps({k: v for k, v in result.items() if k != "usefulness"}))
 
 
 def parser():
@@ -158,8 +335,24 @@ def parser():
     sample.add_argument("--physical-budget", type=int, default=100_000)
     sample.add_argument("--previous-report", type=Path)
     sample.add_argument("--snapshot-receipt", type=Path)
+    sample.add_argument("--historical-qualification", type=Path)
+    sample.add_argument("--contact-wrenches", action="store_true")
     sample.add_argument("--smoke", action="store_true", help="use a separate manifest for non-training diagnostics")
     sample.set_defaults(run=collection)
+    repair = modes.add_parser("fit", parents=[common], help="compare two repair objectives on development data")
+    repair.add_argument("--replay", type=Path, required=True)
+    repair.add_argument("--train-data", type=Path, required=True, nargs="+")
+    repair.add_argument("--development-data", type=Path, required=True)
+    repair.add_argument("--updates", type=int, default=240)
+    repair.add_argument("--pair-weight", type=float, default=.30)
+    repair.add_argument("--keypoint-weight", type=float, default=.35)
+    repair.add_argument("--execution-backend", choices=("eager", "cuda_graph"), default="cuda_graph")
+    repair.set_defaults(run=fit)
+    qualify_parser = modes.add_parser("qualify", parents=[common], help="test the selected model on independent data")
+    qualify_parser.add_argument("--replay", type=Path, required=True)
+    qualify_parser.add_argument("--selection", type=Path, required=True)
+    qualify_parser.add_argument("--qualification-data", type=Path, required=True)
+    qualify_parser.set_defaults(run=qualify)
     return parser
 
 
