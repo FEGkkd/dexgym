@@ -171,7 +171,7 @@ def evaluate_development(model, codec, windows, pair):
     results["pair"] = {} if pair is None else pair_metrics(pair, pair_prediction(model, pair))
     terms = selection_terms(results)
     used = {k: SELECTION_WEIGHTS[k] for k, value in terms.items() if value is not None}
-    results["selection"] = dict(terms=terms, weighted_score=sum(w * terms[k] for k, w in used.items()) / sum(used),
+    results["selection"] = dict(terms=terms, weighted_score=sum(w * terms[k] for k, w in used.items()) / sum(used.values()),
                                 effective_weights={k: w / sum(used.values()) for k, w in used.items()})
     model.train()
     return results
