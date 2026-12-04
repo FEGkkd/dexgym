@@ -2,6 +2,10 @@
 
 本阶段学习 Cube1 的物理转移。PPO6000、有限幅值的连续动作和固定初始化策略只负责采集。Cube1、参考轨迹 `1085186d/000165_000543`、1g、50 Hz 控制、500 Hz 求解、R0、757D 策略观测和 52D 残差契约继承 V1-E.2。Actor 更新、Critic 更新和在线策略训练全部为 0。
 
+**结论 · RESEARCH_NEGATIVE_RESULT · BASIC_WORLD_MODEL_NOT_QUALIFIED**
+
+[实验结果](03_results.md) · [执行和复验](02_execution.md) · [归档证据](evidence/seed49/) · [独立复核](evidence/seed49/independent_review.json) · [31.5 秒实测与预测对照](evidence/seed49/visualization/actual_vs_predicted.mp4) · [可续训模型](../../../models/bimanual_hoi_s0/v1e3/)
+
 ## 模型与数据
 
 [固定版本源码分析](01_reference_analysis.md)记录本轮借鉴的 NDM Gym Hand、HDMI 和两套人形操作 World Model。

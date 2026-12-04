@@ -94,15 +94,19 @@ def _series(ax, line, label, color, *, style="-", marker=None):
     return False
 
 
-def _finish(fig, axes, title, subtitle):
-    fig.suptitle(title, fontweight="bold", x=.055, ha="left", fontsize=18, y=.985)
-    fig.text(.055, .95, subtitle, color="#566276", ha="left", fontsize=9)
+def _finish(fig, axes, title, subtitle, *, legend=None):
+    fig.suptitle(title, fontweight="bold", x=.055, ha="left", fontsize=18, y=.979, va="top")
+    fig.text(.055, .92, subtitle, color="#566276", ha="left", va="top", fontsize=9)
+    if legend is not None:
+        handles, labels = legend
+        fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(.055, .875),
+                   frameon=False, fontsize=8, ncol=len(labels), columnspacing=1.3, borderaxespad=0)
     for ax in np.asarray(axes).flatten():
         ax.grid(axis="y", color="#dfe6eb", alpha=.8)
         ax.set_axisbelow(True)
         for key in ("top", "right"):
             ax.spines[key].set_visible(False)
-    fig.tight_layout(rect=(.025, .02, .985, .92))
+    fig.tight_layout(rect=(.025, .02, .985, .83 if legend else .87))
 
 
 def _legend(ax, columns=2):
@@ -118,14 +122,15 @@ def _training_figure(plt, models):
         label, color = model["label"], model["color"]
         train, dev = (_loss_rows(model["training"], phase) for phase in ("train", "development"))
         for ax, target, key, index in zip(axes.flat, (train, dev, dev, train),
-                                         ("wm_loss", "development_loss", "development_score", "supervised_positions"),
+                                         ("wm_loss", "object_position_mm", "development_score", "supervised_positions"),
                                          range(4), strict=True):
-            found[index] |= _series(ax, _points(target, lambda row: row.get("update"), lambda row: row.get(key)),
+            score = (lambda row: row.get("p95", {}).get("4", {}).get(key)) if index == 1 else lambda row: row.get(key)
+            found[index] |= _series(ax, _points(target, lambda row: row.get("update"), score),
                                     label, color)
         for key in sorted({key for row in train for key in row if key.startswith("state_loss/")}):
             _series(axes[0, 0], _points(train, lambda row: row.get("update"), lambda row: row.get(key)),
                     "_nolegend_", color, style=":")
-    for ax, title, present in zip(axes.flat, ("WM training loss", "Development loss", "Development selection score",
+    for ax, title, present in zip(axes.flat, ("WM training loss", "Development H4 position P95 (mm)", "Development selection score",
                                              "Cumulative supervised positions"), found, strict=True):
         ax.set(title=title, xlabel="WM optimizer updates")
         if not present:
@@ -136,6 +141,8 @@ def _training_figure(plt, models):
 
 
 def _development_figure(plt, models):
+    from matplotlib.lines import Line2D
+
     fig, axes = plt.subplots(3, 3, figsize=(15, 10))
     styles = ("-", "--", "-.", ":", "-", "--")
     for (field, title), ax in zip(METRICS.items(), axes.flat):
@@ -152,8 +159,12 @@ def _development_figure(plt, models):
             _annotation(ax, "Metric unavailable in development log")
     for ax in axes.flat[len(METRICS):]:
         ax.axis("off")
-    _legend(axes.flat[0], columns=2)
-    _finish(fig, axes, "Held-out development prediction", "H1/H2/H4/H8/H16 forecasts. Final qualification data never appear in these learning curves.")
+    colors = [Line2D([0], [0], color=model["color"]) for model in models]
+    horizons = [Line2D([0], [0], color="#47566a", ls=style, marker="o" if horizon == 16 else None)
+                for style, horizon in zip(styles[:5], HORIZONS[:5], strict=True)]
+    legend = colors + horizons, [model["label"] for model in models] + [f"H{h}" for h in HORIZONS[:5]]
+    _finish(fig, axes, "Held-out development prediction", "Fixed development windows, 20 ms per predicted control interval.",
+            legend=legend)
     return fig
 
 
@@ -170,8 +181,8 @@ def _horizon_figure(plt, models):
                 _annotation(ax, "No independent forecast rows")
             ax.set(xscale="log", ylabel="P95", title=f"{cohort.capitalize()} · {METRICS[field]}", xlabel="Control steps")
             ax.set_xticks(HORIZONS, labels=HORIZONS)
-            _legend(ax)
-    _finish(fig, axes, "Independent prediction by horizon", "Separate continuous replay and contact-stress cohorts. One control interval is 20 ms.")
+    _finish(fig, axes, "Independent prediction by horizon", "Measured Warp prediction errors. One control interval is 20 ms.",
+            legend=axes[0, 0].get_legend_handles_labels())
     return fig
 
 
