@@ -48,12 +48,14 @@ def evaluate(args):
         score, _ = _measure_predictor(name, lambda w: open_loop(network, w, batch_size=256),
                                       StateCodec(network.features.geometry), {"continuous": tape},
                                       args.output / "predictions")
-        records[name] = dict(predictions=score, weight_sha256=model["checkpoint"]["sha256"])
+        records[name] = dict(status="COMPARED", predictions=score, checkpoint_sha256=model["checkpoint"]["sha256"], update=state["update"])
         del network, state
     result = dict(split="supplemental_same_stage_episodes", status="COMPARED",
                   role="new episodes, training reference phases; not a formal qualification gate",
                   primary=lock["primary"], models=records, registration=lock,
                   locked_models_sha256=digest(args.model_lock), replay=entry, seed=args.seed,
+                  source_episodes={"continuous": int(tape["episode_id"][:, 0].unique().numel())},
+                  cohort_windows={"continuous": len(tape["x"])},
                   actor_updates=0, critic_updates=0, policy_updates=0)
     write_json(args.output / "qualification.json", result)
     print(json.dumps({"status": result["status"], "models": list(records)}), flush=True)
