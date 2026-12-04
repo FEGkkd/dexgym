@@ -1,0 +1,451 @@
+"""Run the versioned, from-scratch Cube1 online SuperMimic experiment."""
+
+import argparse
+from collections import deque
+from dataclasses import asdict
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import random
+import shutil
+import signal
+import subprocess
+from time import monotonic, perf_counter
+
+import numpy as np
+import torch
+
+from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
+
+from .adaptive_reset import enable_full_reference
+from .config import R0_REWARD, make_physical_env
+from .contact_repair import identity as scene_identity, open_scene
+from .online_dynamics import OnlineDynamics, fit_prefill_normalizers
+from .online_engine import OnlineCubeEngine
+from .online_physical_checkpoint import capture_physical_checkpoint, restore_physical_checkpoint
+from .online_replay import OnlineReplay
+from .train import LIBRARY, module_hash
+
+FORMAL_ITERATIONS = tuple(range(5000, 50001, 1500))
+WARMUP_ITERATION = 500
+TASK_VERSION = "Task-R0"
+WATCHDOG_REFRESH = 25
+WATCHDOG_REPAIR_LIMIT = 150
+
+
+def write_json(path, value):
+    temporary = path.with_name("." + path.name + ".tmp")
+    temporary.write_text(json.dumps(value, allow_nan=False, indent=2, default=json_metadata) + "\n",
+                         encoding="utf-8")
+    temporary.replace(path)
+
+
+def json_metadata(value):
+    if isinstance(value, (Path, torch.device, torch.dtype)):
+        return str(value)
+    raise TypeError(f"Cannot serialize experiment metadata of type {type(value).__name__}")
+
+
+def hash_file(path):
+    with path.open("rb") as stream:
+        return sha256_stream(stream)
+
+
+def sha256_stream(stream):
+    digest = sha256()
+    for chunk in iter(lambda: stream.read(8 << 20), b""):
+        digest.update(chunk)
+    return digest.hexdigest()
+
+
+def config(smoke, seed):
+    return SuperMimicConfig(
+        seed=seed, max_iterations=2 if smoke else 50000, buffer_steps=48 if smoke else 1000,
+        warmup_steps=16 if smoke else 64, utd=.5, wm_only_iters=1 if smoke else WARMUP_ITERATION,
+        wm_window=8, wm_batch=16 if smoke else 1024, wm_batches=5,
+        wm_hidden=(2048, 2048, 2048), wm_failure_frac=0., contact_weight=0.,
+        pi_batch=8 if smoke else 1024, horizon=16, actor_bootstrap_weight=.65,
+        critic_epochs=5, critic_minibatches=4, gamma=.99, lam=.95,
+        lr=.0002, actor_lr=.0001, critic_lr=.0002, optimizer="fused-adam",
+        action_noise=.1, failure_warmup_iters=0, amp=False, compile=False,
+        compile_policy=False, profile_training=True, log_interval=1,
+    )
+
+
+def cpu_tree(value):
+    if isinstance(value, torch.Tensor):
+        return value.detach().cpu()
+    if isinstance(value, dict):
+        return {key: cpu_tree(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return type(value)(cpu_tree(item) for item in value)
+    return value
+
+
+def get_rng():
+    algorithm, keys, offset, gaussian, cached = np.random.get_state()
+    return dict(python=random.getstate(), numpy=(algorithm, keys.tolist(), offset, gaussian, cached),
+                torch=torch.get_rng_state(), cuda=torch.cuda.get_rng_state_all())
+
+
+def restore_rng(state):
+    random.setstate(state["python"])
+    algorithm, keys, offset, gaussian, cached = state["numpy"]
+    np.random.set_state((algorithm, np.asarray(keys, dtype=np.uint32), offset, gaussian, cached))
+    torch.set_rng_state(state["torch"])
+    torch.cuda.set_rng_state_all(state["cuda"])
+
+
+def metrics(result):
+    names = tuple(name for name, value in result.items() if isinstance(value, torch.Tensor))
+    if not names:
+        return dict(result)
+    data = torch.stack([result[name].double() for name in names]).tolist()
+    return dict(result) | {name: (int(value) if not result[name].is_floating_point() else value)
+                           for name, value in zip(names, data, strict=True)}
+
+
+def average(updates):
+    summaries = {}
+    for name, first in updates[0].items():
+        values = torch.stack([entry[name] for entry in updates])
+        summaries[name] = values.mean() if first.is_floating_point() else values.sum()
+    return summaries
+
+
+def pointers(output):
+    return output / "latest_checkpoint.json"
+
+
+def load_checkpoint(output, path, identity, device):
+    if path == "latest":
+        current = json.loads(pointers(output).read_text(encoding="utf-8"))
+        path = output / current["checkpoint"]
+        if hash_file(path) != current["sha256"]:
+            raise ValueError("Latest checkpoint SHA-256 differs from its saved pointer")
+    else:
+        path = Path(path)
+    payload = torch.load(path, map_location="cpu", weights_only=True)
+    if payload["schema"] != 1 or payload["identity"] != identity:
+        raise ValueError("Checkpoint cannot resume with a different physical or training contract")
+    sidecar = path.parent / payload["replay"]["file"]
+    if hash_file(sidecar) != payload["replay"]["sha256"]:
+        raise ValueError("Online replay archive SHA-256 differs from checkpoint")
+    raw = sidecar.with_name("." + sidecar.name + ".restore.pt")
+    try:
+        subprocess.run(["zstd", "-q", "-d", "-f", str(sidecar), "-o", str(raw)], check=True)
+        replay = OnlineReplay.load(raw, device=device, identity=identity)
+    finally:
+        raw.unlink(missing_ok=True)
+    return payload, replay
+
+
+def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone):
+    iteration = engine.iteration
+    stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
+    checkpoint = output / (stem + ".pt")
+    sidecar = output / (stem + ".replay.pt.zst")
+    if milestone and checkpoint.exists():
+        raise FileExistsError(checkpoint)
+    pointer = pointers(output)
+    previous = json.loads(pointer.read_text(encoding="utf-8")) if pointer.exists() else {}
+    temp_raw = output / ("." + stem + ".replay.pt")
+    temp_sidecar = output / ("." + sidecar.name + ".tmp")
+    temp_checkpoint = output / ("." + checkpoint.name + ".tmp")
+    retained_bytes = engine.buffer.capacity_bytes * engine.buffer.size / engine.buffer.capacity
+    if shutil.disk_usage(output).free < (2.1 * retained_bytes + (512 << 20)):
+        raise OSError("Insufficient storage to atomically preserve the exact online replay")
+    try:
+        engine.buffer.save(temp_raw, identity=identity)
+        subprocess.run(["zstd", "-q", "-T2", "-3", "-f", str(temp_raw), "-o", str(temp_sidecar)], check=True)
+        replay_record = dict(file=sidecar.name, sha256=hash_file(temp_sidecar), bytes=temp_sidecar.stat().st_size)
+        state = dict(
+            schema=1, identity=identity, reward_config=asdict(R0_REWARD), task_version=TASK_VERSION,
+            engine=cpu_tree(engine.state_dict()), physical=capture_physical_checkpoint(engine.env),
+            rng=get_rng(), prefill=prefill, totals=totals, replay=replay_record,
+            evaluation_pending=iteration in FORMAL_ITERATIONS, watchdog=list(watchdog), watchdog_hold=hold,
+        )
+        torch.save(state, temp_checkpoint)
+        temp_sidecar.replace(sidecar)
+        temp_checkpoint.replace(checkpoint)
+        checkpoint_hash = hash_file(checkpoint)
+        write_json(pointer, dict(iteration=iteration, checkpoint=checkpoint.name, sha256=checkpoint_hash,
+                                 replay=replay_record, milestone=milestone))
+        if previous and not previous["milestone"] and previous["checkpoint"] != checkpoint.name:
+            (output / previous["checkpoint"]).unlink(missing_ok=True)
+            (output / previous["replay"]["file"]).unlink(missing_ok=True)
+    finally:
+        temp_raw.unlink(missing_ok=True)
+        temp_sidecar.unlink(missing_ok=True)
+        temp_checkpoint.unlink(missing_ok=True)
+    return checkpoint
+
+
+def run_identity(args, engine, asset, reference):
+    scene = scene_identity(engine.task, asset, reference, "d0-object-centric-hybrid")
+    scene.pop("teacher_sha256")
+    return dict(
+        campaign="cube1_v1f_from_scratch_online", physical=scene, task_version=TASK_VERSION,
+        reward=asdict(R0_REWARD), learner=engine.cfg.to_dict(), execution_backend=args.backend,
+        model={"physical_state_dim": 134, "feature_dim": 370, "issued_command_dim": 64,
+               "wrist_context_dim": 24, "physics_context_dim": 10, "prediction_dim": 92,
+               "hidden": [2048, 2048, 2048], "activation": "silu", "layer_norm": True},
+        fresh_initialization={"world_model": True, "actor": True, "critic": True,
+                              "historical_replay": False, "teacher": None},
+        reset={"first_frame_fraction": .25, "uniform_rsi_fraction": .5, "adaptive_rsi_fraction": .25},
+    )
+
+
+def version():
+    result = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True)
+    git_status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True)
+    return {"git_commit": result.stdout.strip(), "git_status": git_status.stdout.splitlines(),
+            "torch": str(torch.__version__), "cuda": torch.version.cuda,
+            "gpu": torch.cuda.get_device_name(), "physical_dtype": "float32"}
+
+
+def gpu_utilization():
+    try:
+        raw = subprocess.run(
+            ["nvidia-smi", "--query-gpu=utilization.gpu", "--format=csv,noheader,nounits",
+             "-i", str(torch.cuda.current_device())], text=True, capture_output=True, check=True, timeout=3,
+        )
+        return int(raw.stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def append_log(path, row):
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(json.dumps(row, allow_nan=False, separators=(",", ":")) + "\n")
+
+
+def repair_log(path, checkpoint_iteration):
+    if not path.exists():
+        return {}
+    temporary = path.with_name("." + path.name + ".restore")
+    discarded = []
+    with path.open(encoding="utf-8") as source, temporary.open("w", encoding="utf-8") as target:
+        for line in source:
+            try:
+                record = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if record["iteration"] <= checkpoint_iteration:
+                target.write(line)
+            else:
+                discarded.append(line)
+    if discarded:
+        with path.with_name("reworked_metrics.jsonl").open("a", encoding="utf-8") as history:
+            history.writelines(discarded)
+    temporary.replace(path)
+    rolled_back = [json.loads(line) for line in discarded]
+    return dict(
+        iterations=len(rolled_back),
+        attempted_physical_intervals=sum(row["physical"]["physical_full_intervals"]
+                                         + row["physical"]["partial_interval"] for row in rolled_back),
+        physical_solver_substeps=sum(row["physical"]["physical_solver_substeps"] for row in rolled_back),
+        wm_optimizer_updates=sum(row["world_model"].get("optimizer_updates", 5) for row in rolled_back),
+        actor_updates=sum(bool(row["policy"]) for row in rolled_back),
+        critic_updates=sum(20 * bool(row["policy"]) for row in rolled_back),
+        elapsed_seconds=sum(row["iteration_seconds"] for row in rolled_back),
+    )
+
+
+def evaluate(args, engine, asset, reference, starts, checkpoint, row):
+    from .evaluation_manager import evaluate_milestone
+
+    target = args.output / "evaluations" / f"{engine.iteration:05d}"
+    target.mkdir(parents=True, exist_ok=True)
+    if (target / "completed.json").exists():
+        return
+    # Evaluation does not advance the training sampler, learner or RNG.
+    rng = get_rng()
+    try:
+        review = evaluate_milestone(asset, reference, starts, engine, target, library=args.library)
+    finally:
+        restore_rng(rng)
+    write_json(target / "training_metrics.json", row)
+    write_json(target / "task_config.json", asdict(engine.task.physical.config))
+    write_json(target / "reward_config.json", asdict(R0_REWARD))
+    write_json(target / "completed.json", dict(iteration=engine.iteration, checkpoint=checkpoint.name,
+                                               task_version=TASK_VERSION, review=review))
+
+
+def watch_state(recent):
+    """Warn only on persistent, opposite movement in comparable collection statistics."""
+    if len(recent) < recent.maxlen:
+        return False
+    previous, current = tuple(recent)[:len(recent)//2], tuple(recent)[len(recent)//2:]
+    avg = lambda rows, k: sum(row[k] for row in rows) / len(rows)
+    return (avg(current, "imagined") - avg(previous, "imagined") > .12
+            and avg(previous, "physical") - avg(current, "physical") > .12
+            and avg(current, "drop") - avg(previous, "drop") > .02)
+
+
+def train(args):
+    output = args.output
+    output.mkdir(parents=True, exist_ok=True)
+    ledger = output / "training_metrics.jsonl"
+    if not args.resume and any(path.exists() for path in (pointers(output), ledger)):
+        raise FileExistsError("Choose a fresh experiment directory or explicitly resume")
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.set_float32_matmul_precision("highest")
+    device = torch.device("cuda:0")
+    cfg = config(args.smoke, args.seed)
+    asset, model, reference, starts = open_scene(args)
+    physical = make_physical_env(model, reference, starts, num_envs=16 if args.smoke else 4096,
+                                 device=device, seed=args.seed)
+    sampler = enable_full_reference(physical, adaptive=True)
+    wm = OnlineDynamics(model, device)
+    replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71)
+    engine = OnlineCubeEngine(physical, cfg, output, world_model=wm, replay=replay, backend=args.backend)
+    identity = run_identity(args, engine, asset, reference)
+    watchdog = deque(maxlen=200)
+    hold = None
+    latest_gpu = None
+    if args.resume:
+        payload, replay = load_checkpoint(output, args.resume, identity, device)
+        engine.buffer = replay
+        restore_physical_checkpoint(engine.env, payload["physical"])
+        engine.load_state_dict(payload["engine"])
+        restore_rng(payload["rng"])
+        prefill, totals = payload["prefill"], payload["totals"]
+        watchdog.extend(payload["watchdog"])
+        hold = payload.get("watchdog_hold")
+        reworked = repair_log(ledger, engine.iteration)
+        append_log(output / "resume_events.jsonl", dict(iteration=engine.iteration, version=version(),
+                    origin=str(args.resume), counts=totals, reused_training_cost=reworked))
+        if payload["evaluation_pending"] and not args.smoke:
+            file = output / f"checkpoint_{engine.iteration:05d}.pt"
+            evaluate(args, engine, asset, reference, starts, file, totals["last"])
+    else:
+        write_json(output / "manifest.json", dict(identity=identity, runtime=version(), config=asdict(physical.config),
+                                                   library=str(args.library), planned_formal_evaluations=FORMAL_ITERATIONS,
+                                                   control_hz=50, physics_hz=500, initial_hashes={
+                                                       name: module_hash(module) for name, module in engine.modules().items()}))
+        before = perf_counter()
+        physical_prefill = metrics(engine.collect(cfg.warmup_steps))
+        fitted = fit_prefill_normalizers(engine.wm, engine.fail_head, replay, engine.task.simulator_context,
+                                         expected_steps=cfg.warmup_steps)
+        prefill = dict(physical=physical_prefill, collected_transitions=engine.sim_steps,
+                       actual_solver_substeps=int(engine.solver_substeps), normalization=fitted,
+                       wall_seconds=perf_counter() - before)
+        totals = dict(valid_physical_intervals=0, attempted_physical_intervals=0,
+                      physical_solver_substeps=0, imagined_candidates=0, imagined_active_intervals=0)
+        write_json(output / "prefill.json", prefill)
+        print(json.dumps({"event": "prefill_complete", **prefill}), flush=True)
+
+    stopping = False
+
+    def request_stop(_signum, _frame):
+        nonlocal stopping
+        stopping = True
+
+    signal.signal(signal.SIGINT, request_stop)
+    signal.signal(signal.SIGTERM, request_stop)
+    max_iteration = min(args.stop_after or cfg.max_iterations, cfg.max_iterations)
+    if engine.iteration >= max_iteration:
+        return
+    next_recovery = monotonic() + args.recovery_seconds
+    next_telemetry = 0.
+    prior_probe = (output / "warmup_probe.json").exists()
+    for step in range(engine.iteration + 1, max_iteration + 1):
+        t0 = perf_counter()
+        engine.iteration = step
+        collected = metrics(engine.collect(round(1 / cfg.utd)))
+        t_collect = perf_counter()
+        wm_metrics = metrics(average([engine.fit_world_model() for _ in range(cfg.wm_batches)]))
+        t_wm = perf_counter()
+        if step > cfg.wm_only_iters and not args.smoke and (hold or watch_state(watchdog)):
+            from .evaluation_manager import matched_watchdog
+
+            if hold is None:
+                hold = {"iteration": step, "checks": 0}
+                watchdog.clear()
+            if (step - hold["iteration"]) % WATCHDOG_REFRESH == 0:
+                check = matched_watchdog(asset, reference, starts, engine)
+                hold["checks"] += 1
+                append_log(output / "watchdog.jsonl", dict(iteration=step, event="matched_physical_probe", **check))
+                if check["compatible"]:
+                    hold = None
+        if step > cfg.wm_only_iters and hold is None:
+            policy_metrics = metrics(engine.policy_update())
+        else:
+            policy_metrics = {}
+        t_update = perf_counter()
+        if collected["solver_overflow"] or collected["numerical_failure"] or collected["partial_interval"]:
+            append_log(output / "physics_failures.jsonl", dict(iteration=step, **collected))
+        if policy_metrics:
+            watchdog.append(dict(imagined=policy_metrics["imagined_return"] / cfg.horizon,
+                                 physical=collected["reward"], drop=collected["drop_rate"]))
+        totals["valid_physical_intervals"] += collected["physical_valid_transitions"]
+        totals["attempted_physical_intervals"] = engine.sim_steps - prefill["collected_transitions"]
+        totals["physical_solver_substeps"] = int(engine.solver_substeps) - prefill["actual_solver_substeps"]
+        totals["imagined_candidates"] += policy_metrics.get("imagined_transitions", 0)
+        totals["imagined_active_intervals"] += policy_metrics.get("imag_active_intervals", 0)
+        if monotonic() >= next_telemetry:
+            latest_gpu = gpu_utilization()
+            next_telemetry = monotonic() + 30.
+        free, total = torch.cuda.mem_get_info()
+        elapsed = t_update - t0
+        row = dict(iteration=step, task_version=TASK_VERSION, physical=collected, world_model=wm_metrics,
+                   policy=policy_metrics, counts={key: value for key, value in totals.items() if key != "last"},
+                   actor_paused_for_model_repair=hold is not None,
+                   world_model_updates=engine.wm_updates, actor_updates=engine.policy_updates,
+                   critic_updates=engine.critic_updates, collection_seconds=t_collect - t0,
+                   wm_seconds=t_wm - t_collect, iteration_seconds=elapsed,
+                   attempted_intervals_per_second=physical.num_envs * round(1/cfg.utd) / elapsed,
+                   gpu=dict(used_bytes=total - free, peak_torch_bytes=torch.cuda.max_memory_allocated(),
+                            utilization_percent_sampled=latest_gpu),
+                   wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
+                   replay=engine.buffer.counts())
+        totals["last"] = row
+        append_log(ledger, row)
+        if step == cfg.wm_only_iters and not prior_probe:
+            if engine.policy_updates or engine.critic_updates:
+                raise RuntimeError("Optimizer updates occurred during the frozen WM-only phase")
+            # This uses the actual graph-friendly H16 task with physical replay starts.
+            probe = metrics(engine.probe_policy_gradients())
+            write_json(output / "warmup_probe.json", dict(iteration=step, probe=probe,
+                       wm_updates=engine.wm_updates, actor_updates=engine.policy_updates,
+                       critic_updates=engine.critic_updates, reset=sampler.metrics()))
+        formal = not args.smoke and step in FORMAL_ITERATIONS
+        milestone = formal or step == cfg.wm_only_iters
+        repair_exhausted = hold is not None and step - hold["iteration"] >= WATCHDOG_REPAIR_LIMIT
+        if milestone or stopping or repair_exhausted or step == max_iteration or monotonic() >= next_recovery:
+            checkpoint = save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, milestone=milestone)
+            print(json.dumps(dict(event="checkpoint", iteration=step, path=str(checkpoint))), flush=True)
+            next_recovery = monotonic() + args.recovery_seconds
+            if formal:
+                evaluate(args, engine, asset, reference, starts, checkpoint, row)
+        if step == 1 or step % 25 == 0 or step == max_iteration:
+            print(json.dumps({"event": "progress", **row}), flush=True)
+        if args.smoke and step > cfg.wm_only_iters:
+            if policy_metrics["actor_parameter_change"] <= 0 or policy_metrics["action_gradient_nonzero_fraction"] <= 0:
+                raise RuntimeError("The from-scratch H16 update did not move the actor")
+        if stopping:
+            return
+        if repair_exhausted:
+            raise RuntimeError("Model exploitation watchdog did not recover under the fixed-H16 repair budget")
+
+
+def main():
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--library", type=Path, default=LIBRARY)
+    args.add_argument("--output", type=Path, required=True)
+    args.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
+    args.add_argument("--seed", type=int, default=49)
+    args.add_argument("--resume", nargs="?", const="latest")
+    args.add_argument("--smoke", action="store_true")
+    args.add_argument("--stop-after", type=int)
+    args.add_argument("--recovery-seconds", type=float, default=900.)
+    train(args.parse_args())
+
+
+if __name__ == "__main__":
+    main()

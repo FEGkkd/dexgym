@@ -38,6 +38,7 @@ class EnvConfig:
     action: ActionScales = ActionScales()
     reward: RewardConfig = RewardConfig()
     termination: TerminationConfig = TerminationConfig()
+    full_reference_episode: bool = False
 
 
 @dataclass(frozen=True)
@@ -88,6 +89,7 @@ class TrackingEnv:
         self.history = None
         self._state = None
         self.cycles = 0
+        self.reset_sampler = None
         self.set_curriculum(config.horizon, config.gravity)
 
     def _qualified_frames(self, provided):
@@ -105,7 +107,10 @@ class TrackingEnv:
     def set_curriculum(self, horizon, gravity):
         if not 1 <= horizon <= self.num_states - 1 or not 0 <= gravity <= 1:
             raise ValueError("Curriculum must preserve the source rate and use gravity in [0,1]g")
-        starts = self.qualified[self.qualified + horizon < self.num_states]
+        if self.config.full_reference_episode and (horizon != self.num_states - 1 or gravity != 1.):
+            raise ValueError("Full-reference episodes require the full control count and normal gravity")
+        minimum_remaining = 1 if self.config.full_reference_episode else horizon
+        starts = self.qualified[self.qualified + minimum_remaining < self.num_states]
         if not len(starts):
             raise ValueError(f"No qualified initial state for horizon {horizon}")
         self.config = replace(self.config, horizon=horizon, gravity=gravity)
@@ -119,8 +124,12 @@ class TrackingEnv:
                             d["object_twist_ref"][indices], d["hand_points_ref"][indices])
 
     def _reset(self, mask, frames):
-        frames = frames if frames is not None else self.starts[torch.randint(
-            len(self.starts), (self.num_envs,), generator=self.rng, device=self.device)]
+        if frames is None:
+            frames = (self.reset_sampler.sample(mask) if self.reset_sampler is not None else
+                      self.starts[torch.randint(len(self.starts), (self.num_envs,),
+                                                generator=self.rng, device=self.device)])
+        if self.reset_sampler is not None:
+            self.reset_sampler.clear_contact(mask)
         d = self.ref
         self.batch.reset(mask, *(d[key][frames] for key in (
             "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")))
@@ -178,15 +187,22 @@ class TrackingEnv:
             scores = reward(solved, goal, contacts, decoded, history, self.config.reward)
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, num_states=self.num_states, config=self.config.termination)
+            error = object_errors(solved, goal)
             self.progress = transition.progress
             self.history = commit_history(history, decoded)
             self._state = solved
             final_observation = self._observation()
             # Masked CUDA reset avoids materializing dynamic world IDs in the learner hot path.
             if auto_reset:
+                if self.reset_sampler is not None:
+                    self.reset_sampler.observe(
+                        cursor=transition.progress.cursor, active=progress.cursor < self.num_states - 1,
+                        failure=transition.failure, dropped=dropped, feasible=~rejected,
+                        valid=~(transition.numerical_failure | contacts.overflow), error=error,
+                        reward=scores.total, loaded=contacts.fraction.reshape(self.num_envs, 2, -1).gt(0).any(-1),
+                    )
                 next_observation = self._reset(transition.done, None)
             else:
                 next_observation = final_observation
         self.cycles += 1
-        return EnvStep(next_observation, final_observation, solved, goal, scores, contacts, decoded, transition,
-                       object_errors(solved, goal), dropped)
+        return EnvStep(next_observation, final_observation, solved, goal, scores, contacts, decoded, transition, error, dropped)

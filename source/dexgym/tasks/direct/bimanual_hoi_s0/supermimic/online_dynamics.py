@@ -1,0 +1,112 @@
+"""D0 integration for scratch online learning on real issued commands."""
+
+import torch
+from torch.nn import functional as F
+
+from .basic_dynamics.delta_codec import GROUP_NAMES, GROUP_WIDTHS
+from .basic_dynamics.state_features import StateFeatures
+from .basic_dynamics.world_model import BasicWorldModel, _keypoints, fit_normalizers, rollout_loss
+from .codec import HYBRID_DELTA_DIM
+from .geometry import HandObjectGeometry
+
+
+class OnlineDynamics(BasicWorldModel):
+    """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
+
+    def __init__(self, mujoco_model, device, *, geometry=None):
+        if geometry is None:
+            geometry = HandObjectGeometry(mujoco_model)
+        features = StateFeatures(geometry, mode="object", control_error=True)
+        super().__init__(features, variant="d0", hidden=(2048, 2048, 2048))
+        if features.feature_dim != 370 or HYBRID_DELTA_DIM != 92:
+            raise RuntimeError("V1-F requires the 370-input, 92-delta D0 contract")
+        self.to(device)
+
+
+def _with_context(batch, sim_context):
+    if "sim" in batch:
+        return batch
+    return dict(batch, sim=sim_context[batch["env"]])
+
+
+def d0_losses(wm, fail_head, batch, sim_context, *, keypoint_weight=.05, failure_positive_weight=1.):
+    """Train the autoregressive D0 and one contact-derived failure head.
+
+    D0 consumes real issued controls in order. Only its first physical state is
+    supplied by replay. The failure head is trained against measured penetration
+    failure, independently of the dynamics gradient and the deterministic task
+    completion/termination rules.
+    """
+    batch = _with_context(batch, sim_context)
+    wm_loss, stats = rollout_loss(wm, batch, keypoint_weight=keypoint_weight)
+    mask = batch["mask"] & torch.isfinite(batch["x"]).all(-1) & torch.isfinite(batch["u"]).all(-1)
+    features = fail_head.features(batch["x"], batch["u"])
+    logits = fail_head(torch.where(mask.unsqueeze(-1), features, 0.))
+    label = batch["safety_failure"] & mask
+    per_position = F.binary_cross_entropy_with_logits(logits, label.to(logits), reduction="none",
+                                                      pos_weight=logits.new_full((), failure_positive_weight))
+    positions = mask.sum()
+    failure_loss = torch.where(mask, per_position, 0.).sum() / positions.clamp_min(1)
+    stats.update(failure_loss=failure_loss.detach(), failure_positions=positions.detach(),
+                 failure_positive=label.sum().detach(), wm_state_positions=stats["valid_steps"])
+    return (wm_loss, failure_loss), stats
+
+
+@torch.no_grad()
+def fit_prefill_normalizers(wm, fail_head, replay, sim_context, *, batch_size=8192, expected_steps=None):
+    """Fit once from the current experiment's physical prefill before any updates."""
+    if int(wm.normalization_count) or int(fail_head.norm.count):
+        raise ValueError("Online D0 and failure normalization are already fitted")
+    if expected_steps is not None and replay.steps_added != expected_steps:
+        raise ValueError("World-model normalization must use exactly the configured physical prefill")
+    counts = replay.counts()
+    positives = torch.zeros((), dtype=torch.long, device=sim_context.device)
+
+    def batches():
+        for sample in replay.prefill_batches(batch_size):
+            batch = _with_context(sample, sim_context)
+            valid = batch["mask"]
+            for field in ("x", "x1", "u", "aux", "sim"):
+                valid = valid & torch.isfinite(batch[field]).all(-1)
+            features = fail_head.features(batch["x"], batch["u"])
+            fail_head.norm.update_masked(features, valid)
+            positives.add_((batch["safety_failure"] & valid).sum())
+            yield batch
+
+    report = fit_normalizers(wm, batches())
+    failure_count = int(fail_head.norm.count)
+    if report["fitted_transitions"] != failure_count:
+        raise RuntimeError("D0 and failure normalizers did not use the same physical prefill")
+    report.update(source="scratch_physical_prefill", frozen=True, prefill_steps=replay.steps_added,
+                  physical_prefill_transitions=counts["retained_transitions"], failure_positions=failure_count,
+                  failure_positive=int(positives))
+    return report
+
+
+@torch.no_grad()
+def prediction_metrics(wm, batch, sim_context, *, horizons=(1, 2, 4, 8, 16)):
+    """Compare open-loop rollouts to independently supplied real windows."""
+    batch = _with_context(batch, sim_context)
+    if any(not 0 < horizon <= batch["u"].shape[1] for horizon in horizons):
+        raise ValueError("Requested horizon is outside the measured replay window")
+    _, _, predicted, mask = rollout_loss(wm, batch, return_rollout=True)
+    result = {}
+    for horizon in horizons:
+        index = horizon - 1
+        valid = mask[:, index]
+        count = int(valid.sum())
+        row = {"physical_windows": count}
+        if count:
+            actual = batch["x1"][valid, index]
+            model = predicted[valid, index]
+            error = wm.codec.state_error(model, actual)
+            values = {name: group.norm(dim=-1) for name, group in
+                      zip(GROUP_NAMES, error.split(GROUP_WIDTHS, dim=-1), strict=True)}
+            values["object_position_mm"] = values.pop("object_position") * 1000.
+            values["object_rotation_deg"] = torch.rad2deg(values.pop("object_rotation"))
+            points = _keypoints(wm.features.geometry, model) - _keypoints(wm.features.geometry, actual)
+            values["hand_keypoint_mm"] = points.norm(dim=-1).flatten() * 1000.
+            row.update({name: {"rmse": float(error.square().mean().sqrt()), "p95": float(error.quantile(.95))}
+                        for name, error in values.items()})
+        result[f"h{horizon}"] = row
+    return result

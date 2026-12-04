@@ -1,0 +1,83 @@
+"""Save and restore the full online Warp batch at a control boundary."""
+
+from dataclasses import asdict
+
+import torch
+
+from .physical_snapshot import _require_eligible, _tensor_fields, _warp_buffers
+
+
+_WRAPPER_FIELDS = ("_episode", "_auto_reset", "behavior_id")
+
+
+def _identity(env):
+    return {"config": asdict(env.config), "reference_sha256": env.reference.sha256,
+            "object_asset_id": env.reference.object_asset_id, "num_states": env.num_states}
+
+
+def _require_online_warp(env):
+    if env.device.type != "cuda" or not env.config.full_reference_episode or env.reset_sampler is None:
+        raise ValueError("Online physical resume requires the full-reference Warp training environment")
+
+
+def _fields(wrapper):
+    env = wrapper.physical_env
+    result = dict(_warp_buffers(env.batch))
+    result.update(_tensor_fields(env.progress, "progress"))
+    result.update(_tensor_fields(env.history, "history"))
+    result.update((f"replay_env.{name}", getattr(wrapper, name)) for name in _WRAPPER_FIELDS)
+    return result
+
+
+@torch.no_grad()
+def capture_physical_checkpoint(wrapper):
+    """Capture all lanes, controller history, solver warm start and reset RNGs."""
+    env = wrapper.physical_env
+    _require_online_warp(env)
+    _require_eligible(env)
+    if wrapper.common_step_counter != env.cycles or wrapper._observation is None:
+        raise ValueError("Checkpoint requires the wrapped simulator at a complete control boundary")
+    with env.batch.stream():
+        # The frozen rigid, awake scene rebuilds packed contact and constraint
+        # arenas during the next solve. Its persistent warm start is saved here.
+        return {"schema": 1, "identity": _identity(env), "cycles": env.cycles,
+                "wrapper_steps": wrapper.common_step_counter, "rng": env.rng.get_state(),
+                "reset": env.reset_sampler.state_dict(), "observation": wrapper._observation.cpu().clone(),
+                "fields": {name: value.cpu().clone() for name, value in _fields(wrapper).items()}}
+
+
+@torch.no_grad()
+def restore_physical_checkpoint(wrapper, payload):
+    """Resume a new identical training simulator and return its policy observation."""
+    env = wrapper.physical_env
+    _require_online_warp(env)
+    if payload["schema"] != 1 or payload["identity"] != _identity(env):
+        raise ValueError("Online physical checkpoint differs from the configured simulator")
+    if env.cycles or wrapper.common_step_counter:
+        raise ValueError("Online physical checkpoint restore requires a fresh simulator")
+    if payload["cycles"] != payload["wrapper_steps"]:
+        raise ValueError("Online physical checkpoint has inconsistent control counters")
+    if env.progress is None:
+        env.reset(frames=0)
+    _require_eligible(env)
+    with env.batch.stream():
+        targets = _fields(wrapper)
+        saved = payload["fields"]
+        if targets.keys() != saved.keys():
+            raise ValueError("Online physical checkpoint uses a different Warp data layout")
+        for name, target in targets.items():
+            if saved[name].shape != target.shape or saved[name].dtype != target.dtype:
+                raise ValueError(f"Invalid online checkpoint field {name}")
+        for name, target in targets.items():
+            target.copy_(saved[name])
+        env._state = env.batch.state()
+        observation = env._observation()
+        if not torch.equal(observation, payload["observation"].to(env.device)):
+            raise RuntimeError("Restored physical observation differs from its checkpoint witness")
+        env.rng.set_state(payload["rng"].cpu())
+        env.reset_sampler.load_state_dict(payload["reset"])
+        env.cycles = payload["cycles"]
+        wrapper.common_step_counter = payload["wrapper_steps"]
+        wrapper._observation = observation
+        wrapper.transition = {}
+    return observation

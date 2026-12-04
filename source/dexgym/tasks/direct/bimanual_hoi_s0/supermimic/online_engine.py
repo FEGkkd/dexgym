@@ -1,0 +1,499 @@
+"""From-scratch Cube1 collection, D0 imagination and shared SuperMimic optimization."""
+
+import time
+from collections import deque
+from pathlib import Path
+
+import torch
+from torch import nn
+
+from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
+from dexgym.algorithms.supermimic.dex_reference.engine import SuperMimicEngine
+from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradientGraph
+from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic, FailureHead
+
+from ..mdp import observation
+from .replay import PhysicalReplayEnv
+from .task_adapter import CubeTask, unpack_history
+
+
+def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
+    """True terminations have zero discount. Timeouts bootstrap without another rollout step."""
+    tail = next_values[-1]
+    result = []
+    for step in reversed(range(len(rewards))):
+        next_value = next_values[step]
+        continuation = torch.where(truncated[step], next_value, tail)
+        tail = rewards[step] + gamma * discounts[step] * ((1 - lam) * next_value + lam * continuation)
+        result.append(tail)
+    return torch.stack(result[::-1])
+
+
+class _PolicyGradientGraph:
+    """Policy CUDA work only. Capture never updates weights, optimizers or RNG."""
+
+    def __init__(self, engine, compute):
+        self.engine = engine
+        self.compute = compute
+        self.reset()
+
+    def reset(self):
+        self.graph = self.signature = self.inputs = self.outputs = None
+
+    def __call__(self, inputs):
+        engine = self.engine
+        signature = (
+            tuple((value.shape, value.dtype, value.device) for value in inputs),
+            tuple(tensor.data_ptr() for module in engine.modules().values()
+                  for tensor in (*module.parameters(), *module.buffers())),
+            engine.cfg,
+            engine.task.physical.config.reward,
+            engine.task.physical.config.action,
+            engine.task.physical.config.horizon,
+        )
+        if signature != self.signature:
+            self.reset()
+            self.inputs = tuple(value.detach().clone() for value in inputs)
+            caller = torch.cuda.current_stream(engine.device)
+            side = torch.cuda.Stream(engine.device)
+            side.wait_stream(caller)
+            try:
+                with torch.cuda.stream(side):
+                    for _ in range(3):
+                        self.compute(*self.inputs)
+                caller.wait_stream(side)
+                graph = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(graph, stream=side):
+                    self.outputs = self.compute(*self.inputs)
+            except Exception:
+                self.reset()
+                raise
+            self.graph = graph
+            self.signature = signature
+        else:
+            for saved, value in zip(self.inputs, inputs, strict=True):
+                saved.copy_(value)
+        self.graph.replay()
+        return self.outputs
+
+
+class OnlineCubeEngine(SuperMimicEngine):
+    """Use the shared actor, critic, failure head and optimizers with D0 next states."""
+
+    def __init__(self, physical_env, cfg, log_dir, *, world_model, replay, backend="eager",
+                 exploration_seed=None, critic_calibration_steps=100):
+        self.env = PhysicalReplayEnv(physical_env)
+        self.task = CubeTask(physical_env, engine_env=self.env)
+        self.task.task_id = "bimanual_hoi_s0_cube1_supermimic_v1f"
+        self.task.freeze_actor_norm = False
+        self.cfg = cfg
+        self.device = self.task.device
+        self.log_dir = Path(log_dir)
+        self.log_dir.mkdir(parents=True, exist_ok=True)
+        if backend not in {"eager", "cuda_graph"} or (backend == "cuda_graph" and self.device.type != "cuda"):
+            raise ValueError("Expected eager execution or CUDA graph on a CUDA device")
+        self.backend = backend
+        self.actor = Actor(self.task.policy_dim, self.task.action_dim)
+        self.actor.norm = RunningNorm(self.task.policy_dim, max_count=float("inf"))
+        self.actor.to(self.device)
+        self.critic = Critic(self.task.context_dim, amp=False).to(self.device)
+        self.fail_head = FailureHead(self.task.command_dim, self.task.state_dim).to(self.device)
+        with torch.no_grad():
+            self.fail_head.net[-1].bias.fill_(-4.0)
+            self.critic.net[-1].bias.zero_()
+        self.policy_ema = None
+        self.wm = world_model.to(self.device)
+        self.buffer = replay
+        self.optimizers, self.muon_optimizers = self.make_optimizers()
+        if cfg.actor_lr is not None:
+            for optimizer in self.optimizers_for("actor"):
+                for group in optimizer.param_groups:
+                    group["lr"] = cfg.actor_lr
+        self.generator = torch.Generator(device=self.device)
+        self.generator.manual_seed(cfg.seed + 17 if exploration_seed is None else exploration_seed)
+        self.critic_calibration_steps = critic_calibration_steps
+        self.obs = self.env.reset()[0]["policy"]
+        self.real_critic_batch = None
+        self.iteration = self.sim_steps = 0
+        self.wm_updates = self.policy_updates = self.critic_updates = 0
+        self.solver_substeps = torch.zeros((), device=self.device, dtype=torch.long)
+        self.horizon_discounts = torch.tensor([cfg.gamma**step for step in range(cfg.horizon)],
+                                              device=self.device, dtype=torch.float32).unsqueeze(-1)
+        self.started_at = time.perf_counter()
+        self.wall_offset = 0.0
+        self.last_gradients = {}
+        graph = backend == "cuda_graph"
+        self.wm_gradient_graph = WorldModelGradientGraph(self) if graph else None
+        self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient) if graph else None
+        self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
+
+    @torch.no_grad()
+    def collect(self, steps):
+        if steps < 1:
+            raise ValueError("Collection requires at least one physical control interval")
+        stats = []
+        real_critic_rows = deque(maxlen=self.cfg.wm_window)
+        for _ in range(steps):
+            x, memory, aux = self.task.read()
+            packed_memory = self.task.encode_memory(memory)
+            current = self.obs
+            observed = torch.isfinite(current).all(-1) & torch.isfinite(x).all(-1)
+            observed &= torch.isfinite(packed_memory).all(-1)
+            self.actor.norm.update_masked(current, observed)
+            self.critic.norm.update_masked(current, observed)
+            action = self.actor(torch.where(observed[:, None], current, 0.))
+            if self.cfg.action_noise:
+                noise = torch.randn(action.shape, generator=self.generator, device=self.device)
+                action = (action + self.cfg.action_noise * noise.clamp(-2., 2.)).clamp(-1., 1.)
+            observations, reward, terminated, truncated, info = self.env.step(action)
+            cap = self.env.transition
+            fields = cap["replay_fields"]
+            command_error = (cap["u"] - cap["c"]).abs().amax(-1)
+            matched = torch.isfinite(command_error) & (command_error <= 2e-5)
+            valid = cap["valid"] & observed & matched & torch.isfinite(reward)
+            done = terminated | truncated
+            finite_terminal = torch.isfinite(info["terminal_observation"]).all(-1)
+            self.obs = observations["policy"]
+            self.buffer.add(dict(
+                x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
+                done=done, terminated=terminated, truncated=truncated, valid=valid,
+                safety_failure=cap["safety_failure"], episode_id=fields["episode_id"],
+                reference_cursor=fields["reference_cursor"], next_reference_cursor=fields["next_reference_cursor"],
+                imagination_valid=valid & ~fields["command_infeasible"] & ~cap["safety_failure"],
+            ))
+            real_critic_rows.append((
+                current, info["terminal_observation"], reward, terminated, done, fields["episode_id"],
+                valid & finite_terminal,
+            ))
+            self.sim_steps += self.env.num_envs
+            self.solver_substeps += fields["physical_substeps"].sum()
+            contact = fields["contact_fraction"].unflatten(-1, (2, 6)).gt(0.).any(-1)
+            bounded = fields["bounded_action"]
+            wrist_residual = bounded[:, 40:].unflatten(-1, (2, 2, 3)).norm(dim=-1)
+            stats.append(dict(
+                reward=reward.mean(),
+                valid_fraction=valid.float().mean(),
+                physical_valid_transitions=valid.sum(),
+                physical_full_intervals=cap["full_step"].sum(),
+                physical_solver_substeps=fields["physical_substeps"].sum(),
+                command_mismatch=(~matched).sum(),
+                command_infeasible=fields["command_infeasible"].sum(),
+                numerical_failure=fields["numerical_failure"].sum(),
+                solver_overflow=fields["solver_overflow"].sum(),
+                partial_interval=fields["partial_interval"].sum(),
+                reference_end=fields["reference_end"].sum(),
+                task_failure=fields["task_failure"].sum(),
+                truncated=truncated.sum(),
+                drop_rate=cap["drop"].float().mean(),
+                object_tracking_reward=fields["object_tracking_reward"].mean(),
+                hand_tracking_reward=fields["hand_tracking_reward"].mean(),
+                action_regularization=fields["action_regularization"].mean(),
+                action_saturation=bounded.abs().ge(.9999).float().mean(),
+                wrist_translation_saturation=wrist_residual[:, 0].ge(.9999).float().mean(),
+                wrist_rotation_saturation=wrist_residual[:, 1].ge(.9999).float().mean(),
+                contact_left=contact[:, 0].float().mean(),
+                contact_right=contact[:, 1].float().mean(),
+                contact_both=contact.all(-1).float().mean(),
+                max_object_penetration_m=torch.nan_to_num(cap["depth"], nan=0.).max(),
+            ))
+        # The actual terminal observation is captured before auto-reset. Keep only the most
+        # recent return segments on the device for value calibration.
+        self.real_critic_batch = tuple(torch.stack(values) for values in zip(*real_critic_rows, strict=True))
+        result = {}
+        for name, value in stats[0].items():
+            series = torch.stack([row[name] for row in stats])
+            if name.startswith("max_"):
+                result[name] = series.max()
+            else:
+                result[name] = series.mean() if value.is_floating_point() else series.sum()
+        return result
+
+    def _apply(self, name, loss, gradients):
+        parameters = tuple(self.modules()[name].parameters())
+        for parameter, gradient in zip(parameters, gradients, strict=True):
+            parameter.grad = gradient
+        norm = nn.utils.clip_grad_norm_(parameters, 1.)
+        torch._assert_async(torch.isfinite(loss.detach()) & torch.isfinite(norm), f"Nonfinite {name} update")
+        for optimizer in self.optimizers_for(name):
+            optimizer.step()
+        self.last_gradients[name] = norm.detach()
+        return norm.detach()
+
+    def world_model_losses(self, batch):
+        from .online_dynamics import d0_losses
+
+        return d0_losses(self.wm, self.fail_head, batch, self.task.simulator_context)
+
+    def _world_model_gradient(self, batch):
+        losses, stats = self.world_model_losses(batch)
+        gradients = tuple(
+            torch.autograd.grad(loss, tuple(self.modules()[name].parameters()))
+            for name, loss in zip(("wm", "fail_head"), losses, strict=True)
+        )
+        return losses, stats, gradients
+
+    def fit_world_model(self):
+        batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window)
+        if self.wm_gradient_graph is None:
+            losses, stats, gradients = self._world_model_gradient(batch)
+        else:
+            stats, gradients = self.wm_gradient_graph(batch)
+            losses = (stats["wm_loss"], stats["failure_loss"])
+        for name, loss, values in zip(("wm", "fail_head"), losses, gradients, strict=True):
+            self._apply(name, loss, values)
+        self.wm_updates += 1
+        return {name: value.detach().clone() for name, value in stats.items()}
+
+    def _actor_gradient(self, x, encoded_memory, aux, sim, bootstrap_weight, use_failure):
+        cfg, task = self.cfg, self.task
+        memory = task.decode_memory(encoded_memory)
+        features, actions, rewards = [], [], []
+        masks, discounts, truncations, starts = [], [], [], []
+        alive = memory["cursor"] < task.physical.num_states - 1
+        survival = alive.to(x.dtype)
+        state = task.codec.decode(x)
+        for _ in range(cfg.horizon):
+            goal = task.current_goal(memory)
+            obs = observation(state, goal, unpack_history(memory), sim[:, :3])
+            action = self.actor(obs)
+            decoded = task.decode(action, memory, goal=goal)
+            command = task.commands.encode(decoded.issued)
+            predicted = self.wm(x, command, aux, sim)
+            x1 = torch.where(alive[:, None], predicted, x)
+            state = task.codec.decode(x1)
+            outcome = task.evaluate_transition(x1, memory, decoded, state=state, goal=goal)
+            terminated = outcome.transition.terminated | ~alive
+            truncated = outcome.transition.truncated & ~terminated
+            failure = self.fail_head(self.fail_head.features(x, command)).sigmoid()
+            failure = failure.clamp(max=cfg.failure_clip) * use_failure
+            discount = (~terminated).to(x.dtype) * (1. - failure)
+            features.append(obs)
+            actions.append(action)
+            rewards.append(torch.where(alive, outcome.scores.total, 0.))
+            masks.append(alive)
+            discounts.append(discount)
+            truncations.append(truncated)
+            starts.append(survival)
+            advanced = task.advance_memory(x1, memory, action, command, outcome, None)
+            memory = {
+                key: torch.where(alive.view(-1, *([1] * (value.ndim - 1))), advanced[key], value)
+                for key, value in memory.items()
+            }
+            aux = task.auxiliary(memory)
+            x = x1
+            alive = ~terminated & ~truncated
+            survival = survival * discount * (~truncated)
+        features.append(observation(state, task.current_goal(memory), unpack_history(memory), sim[:, :3]))
+        features = torch.stack(features)
+        values = self.limit_value(self.critic(features))
+        rewards = torch.stack(rewards)
+        discounts, truncations, starts = map(torch.stack, (discounts, truncations, starts))
+        gamma = self.horizon_discounts
+        objective = (gamma * starts * rewards).sum(0)
+        timeout_value = (cfg.gamma * gamma * starts * discounts * truncations * values[1:]).sum(0)
+        horizon_value = (cfg.gamma**cfg.horizon) * survival * values[-1]
+        loss = -(objective + bootstrap_weight * (timeout_value + horizon_value)).mean()
+        params = tuple(self.actor.parameters())
+        gradients = torch.autograd.grad(loss, (*params, *actions))
+        act_grad = torch.stack(gradients[len(params):]).detach()
+        alive_mask = torch.stack(masks)
+        act_denom = alive_mask.sum().clamp_min(1) * act_grad.shape[-1]
+        stats = dict(
+            actor_loss=loss.detach(),
+            imagined_return=objective.detach().mean(),
+            imagined_survival=survival.detach().mean(),
+            imag_active_intervals=alive_mask.sum(),
+            imagined_transitions=alive_mask.new_full((), alive_mask.numel(), dtype=torch.long),
+            action_gradient_nonzero_fraction=((act_grad.abs() > 1e-12) & alive_mask[..., None]).sum() / act_denom,
+            left_finger_gradient_norm=act_grad[..., :20].norm(),
+            right_finger_gradient_norm=act_grad[..., 20:40].norm(),
+            wrist_action_gradient_norm=act_grad[..., 40:].norm(),
+            actor_bootstrap_weight=bootstrap_weight.detach(),
+        )
+        targets = lambda_targets(
+            rewards.detach(), discounts.detach(), truncations, values[1:].detach(), cfg.gamma, cfg.lam,
+        )
+        critic_data = features[:-1].detach(), self.limit_value(targets), starts.detach()
+        return stats, gradients[:len(params)], critic_data
+
+    @torch.no_grad()
+    def _real_targets(self, size):
+        if self.real_critic_batch is None:
+            raise RuntimeError("One real physical collection is required before policy updating")
+        obs, terminal_obs, reward, terminated, done, episode, valid = self.real_critic_batch
+        ids = torch.randint(obs.shape[1], (size,), device=self.device, generator=self.generator)
+        obs, terminal_obs = obs[:, ids], terminal_obs[:, ids]
+        reward, terminated, done, episode, valid = (
+            tensor[:, ids] for tensor in (reward, terminated, done, episode, valid)
+        )
+        obs = torch.where(valid[..., None], obs, 0.)
+        terminal_obs = torch.where(valid[..., None], terminal_obs, 0.)
+        reward = torch.where(valid, reward, 0.)
+        next_value = self.limit_value(self.critic(terminal_obs))
+        # Continue along a measured transition only if the lane retained its episode.
+        continued = (episode[1:] == episode[:-1]) & valid[1:] & ~done[:-1]
+        cut = torch.cat((~continued, torch.ones_like(valid[-1:])), dim=0)
+        targets = self.limit_value(lambda_targets(
+            reward, (~terminated).to(reward.dtype), cut, next_value, self.cfg.gamma, self.cfg.lam,
+        ))
+        mask = valid & torch.isfinite(targets)
+        return obs[0], torch.where(mask[0], targets[0], 0.), mask[0].to(reward.dtype)
+
+    def _critic_gradient(self, features, targets, weight, real_features, real_targets, real_weight):
+        estimate = self.critic(features)
+        real_estimate = self.critic(real_features)
+        imagined_loss = ((estimate - targets).square() * weight).sum() / weight.sum().clamp_min(1.)
+        real_losses = torch.where(real_weight > 0, (real_estimate - real_targets).square(), 0.)
+        real_loss = real_losses.sum() / real_weight.sum().clamp_min(1.)
+        loss = imagined_loss + .25 * real_loss
+        grads = torch.autograd.grad(loss, tuple(self.critic.parameters()))
+        return dict(critic_loss=loss.detach(), imagined_value_loss=imagined_loss.detach(),
+                    real_value_loss=real_loss.detach(), real_value_target_mean=real_targets.detach().mean(),
+                    real_value_mean=real_estimate.detach().mean()), grads
+
+    def _policy_gradient(self, *, eager=False, starts=None):
+        if starts is None:
+            starts = self.buffer.sample_starts(self.cfg.pi_batch)
+        x = starts["x"]
+        fraction = min(1., self.policy_updates / max(1, self.critic_calibration_steps))
+        args = (x, starts["m"], starts["aux"], self.task.simulator_context[starts["env"]],
+                x.new_tensor(self.cfg.actor_bootstrap_weight * fraction),
+                x.new_tensor(float(self.cfg.failure_head and self.iteration >=
+                                   self.cfg.wm_only_iters + self.cfg.failure_warmup_iters)))
+        frozen = self.wm, self.fail_head, self.critic
+        parameters = tuple(p for module in frozen for p in module.parameters() if p.requires_grad)
+        for parameter in parameters:
+            parameter.requires_grad_(False)
+        try:
+            compute = self.actor_gradient_graph
+            return self._actor_gradient(*args) if compute is None or eager else compute(args)
+        finally:
+            for parameter in parameters:
+                parameter.requires_grad_(True)
+
+    def probe_policy_gradients(self):
+        """Run H16 forward/backward without changing actor, critic or optimizer weights."""
+        stats, grads, _ = self._policy_gradient(eager=True)
+        norm = torch.linalg.vector_norm(torch.stack([g.norm().detach() for g in grads]))
+        torch._assert_async(torch.isfinite(norm) & torch.isfinite(stats["actor_loss"]),
+                            "Nonfinite H16 gradient probe")
+        return dict(stats, actor_parameter_gradient_norm=norm)
+
+    def verify_graph_parity(self):
+        """Compare the configured gradient graphs with eager math on matched real replay."""
+        if self.wm_gradient_graph is None:
+            raise ValueError("CUDA graphs are unavailable for this run")
+
+        def compare(eager, graph):
+            maxima = []
+            for a, b in zip(eager, graph, strict=True):
+                torch.testing.assert_close(a, b, rtol=3e-4, atol=3e-6)
+                maxima.append((a - b).abs().max())
+            return torch.stack(maxima).max()
+
+        batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window)
+        _, eager_wm, grad_wm = self._world_model_gradient(batch)
+        graph_wm, captured_wm = self.wm_gradient_graph(batch)
+        reports = {
+            "wm_loss_max_difference": compare(
+                (eager_wm["wm_loss"], eager_wm["failure_loss"]),
+                (graph_wm["wm_loss"], graph_wm["failure_loss"]),
+            ),
+            "wm_gradient_max_difference": compare((*grad_wm[0], *grad_wm[1]), (*captured_wm[0], *captured_wm[1])),
+        }
+        starts = self.buffer.sample_starts(self.cfg.pi_batch)
+        eager_actor, grad_actor, data = self._policy_gradient(eager=True, starts=starts)
+        graph_actor, captured_actor, captured_data = self._policy_gradient(starts=starts)
+        reports.update(
+            actor_loss_difference=compare((eager_actor["actor_loss"],), (graph_actor["actor_loss"],)),
+            actor_gradient_max_difference=compare(grad_actor, captured_actor),
+            critic_input_max_difference=compare(data, captured_data),
+        )
+        count = self.cfg.pi_batch * self.cfg.horizon // self.cfg.critic_minibatches
+        args = tuple(value.flatten(0, 1)[:count].contiguous() for value in data) + self._real_targets(self.cfg.pi_batch)
+        eager_critic, grad_critic = self._critic_gradient(*args)
+        graph_critic, captured_critic = self.critic_gradient_graph(args)
+        reports.update(
+            critic_loss_difference=compare((eager_critic["critic_loss"],), (graph_critic["critic_loss"],)),
+            critic_gradient_max_difference=compare(grad_critic, captured_critic),
+        )
+        return reports
+
+    def policy_update(self):
+        if self.iteration <= self.cfg.wm_only_iters:
+            raise ValueError("Actor and critic are frozen during the WM-only phase")
+        start_time = self.profile_time()
+        stats, grads, critic_data = self._policy_gradient()
+        stats = {name: value.clone() for name, value in stats.items()}
+        bias_before = self.actor.net[-1].bias.detach().clone()
+        stats["actor_parameter_gradient_norm"] = self._apply("actor", stats["actor_loss"], grads)
+        stats["actor_parameter_change"] = (self.actor.net[-1].bias.detach() - bias_before).abs().max()
+        self.policy_updates += 1
+        critic_start = self.profile_time()
+        features, targets, weight = (value.flatten(0, 1) for value in critic_data)
+        count = len(targets)
+        minibatches = self.cfg.critic_minibatches
+        if count % minibatches:
+            raise ValueError("Use a policy batch whose full imagination divides the critic minibatches")
+        real = self._real_targets(self.cfg.pi_batch)
+        totals = None
+        for _ in range(self.cfg.critic_epochs):
+            order = torch.randperm(count, device=self.device, generator=self.generator)
+            for indices in order.chunk(minibatches):
+                args = (features[indices], targets[indices], weight[indices], *real)
+                compute = self.critic_gradient_graph
+                metrics, grads = self._critic_gradient(*args) if compute is None else compute(args)
+                norm = self._apply("critic", metrics["critic_loss"], grads)
+                totals = ({name: value.clone() for name, value in metrics.items()} if totals is None
+                          else {name: totals[name] + value for name, value in metrics.items()})
+                self.critic_updates += 1
+        stats.update({name: value / (self.cfg.critic_epochs * minibatches) for name, value in totals.items()})
+        stats["critic_parameter_gradient_norm"] = norm
+        if self.cfg.profile_training:
+            stats["actor_seconds"] = critic_start - start_time
+            stats["critic_seconds"] = self.profile_time() - critic_start
+        return stats
+
+    def state_dict(self):
+        """Learner and collector metadata. The runner owns physics and replay persistence."""
+        return dict(
+            schema=1, task_id=self.task.task_id, config=self.cfg.to_dict(),
+            modules={name: module.state_dict() for name, module in self.modules().items()},
+            optimizers={name: optimizer.state_dict() for name, optimizer in self.optimizers.items()},
+            muon_optimizers={name: optimizer.state_dict() for name, optimizer in self.muon_optimizers.items()},
+            collector_rng=self.generator.get_state(), obs=self.obs, real_critic_batch=self.real_critic_batch,
+            critic_calibration_steps=self.critic_calibration_steps,
+            episode=self.env._episode, auto_reset=self.env._auto_reset, behavior=self.env.behavior_id,
+            common_step=self.env.common_step_counter, iteration=self.iteration, sim_steps=self.sim_steps,
+            wm_updates=self.wm_updates, policy_updates=self.policy_updates, critic_updates=self.critic_updates,
+            solver_substeps=self.solver_substeps,
+            wall_seconds=self.wall_offset + time.perf_counter() - self.started_at,
+        )
+
+    def load_state_dict(self, state):
+        if state["schema"] != 1 or state["task_id"] != self.task.task_id:
+            raise ValueError("Expected a Cube1 from-scratch online learner checkpoint")
+        for graph in (self.wm_gradient_graph, self.actor_gradient_graph, self.critic_gradient_graph):
+            if graph is not None:
+                graph.reset()
+        for name, module in self.modules().items():
+            module.load_state_dict(state["modules"][name])
+        for name, optimizer in self.optimizers.items():
+            optimizer.load_state_dict(state["optimizers"][name])
+        for name, optimizer in self.muon_optimizers.items():
+            optimizer.load_state_dict(state["muon_optimizers"][name])
+        self.generator.set_state(state["collector_rng"].cpu())
+        self.obs = state["obs"].to(self.device)
+        self.env._observation = self.obs
+        real = state["real_critic_batch"]
+        self.real_critic_batch = None if real is None else tuple(value.to(self.device) for value in real)
+        self.env._episode.copy_(state["episode"])
+        self.env._auto_reset.copy_(state["auto_reset"])
+        self.env.behavior_id.copy_(state["behavior"])
+        self.env.common_step_counter = state["common_step"]
+        self.critic_calibration_steps = state["critic_calibration_steps"]
+        for name in ("iteration", "sim_steps", "wm_updates", "policy_updates", "critic_updates"):
+            setattr(self, name, state[name])
+        self.solver_substeps.copy_(state["solver_substeps"])
+        self.wall_offset = state["wall_seconds"]
+        self.started_at = time.perf_counter()

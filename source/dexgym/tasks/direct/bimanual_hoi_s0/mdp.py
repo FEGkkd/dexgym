@@ -470,7 +470,7 @@ def _finite_contacts(contacts: ContactSummary) -> Tensor:
     return torch.isfinite(_vectors(*fields)).all(dim=-1)
 
 
-def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, decoded: DecodedAction,
+def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None, decoded: DecodedAction,
            history: ActionHistory, config: RewardConfig = RewardConfig()) -> RewardBreakdown:
     p, r, v, w = object_errors(state, goal)
     errors = (p / config.position_m, r / config.rotation_rad,
@@ -503,9 +503,10 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary, d
     }
     regularization = sum(regularizers.values())
     total = config.object_weight * object_score + config.hand_weight * hand_score - regularization
-    finite = (_finite_state(state) & _finite_contacts(contacts)
-              & torch.isfinite(total) & torch.isfinite(decoded.raw_action).all(dim=-1))
-    finite &= ~(contacts.solver_failure | contacts.overflow | decoded.command_infeasible)
+    finite = (_finite_state(state) & torch.isfinite(total)
+              & torch.isfinite(decoded.raw_action).all(dim=-1) & ~decoded.command_infeasible)
+    if contacts is not None:
+        finite &= _finite_contacts(contacts) & ~(contacts.solver_failure | contacts.overflow)
 
     def safe(value):
         return torch.where(finite, value, 0.0)
@@ -529,7 +530,7 @@ def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) 
     return (progress.cursor + 1).clamp(max=num_states - 1)
 
 
-def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary,
+def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None,
             horizon: int | Tensor, *, dropped: Tensor | None = None, raw_action: Tensor | None = None,
             command_infeasible: Tensor | None = None,
             num_states: int = REFERENCE_STATES,
@@ -541,12 +542,16 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
     p, r, _, _ = object_errors(state, goal)
     p_run = torch.where(p > config.position_m, progress.position_failure_steps + 1, 0)
     r_run = torch.where(r > config.rotation_rad, progress.rotation_failure_steps + 1, 0)
-    numerical = ~(_finite_state(state) & _finite_contacts(contacts)) | contacts.solver_failure | contacts.overflow
+    numerical = ~_finite_state(state)
+    if contacts is not None:
+        numerical |= ~_finite_contacts(contacts) | contacts.solver_failure | contacts.overflow
     if raw_action is not None:
         numerical |= ~torch.isfinite(raw_action).all(dim=-1)
-    collision = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
-                              contacts.object_penetration) > config.abnormal_collision_m
-    failure = numerical | collision | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
+    failure = numerical | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
+    if contacts is not None:
+        collision = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
+                                  contacts.object_penetration) > config.abnormal_collision_m
+        failure |= collision
     if dropped is not None:
         failure = failure | dropped
     if command_infeasible is not None:

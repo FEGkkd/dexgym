@@ -7,7 +7,7 @@ import torch
 from torch import nn
 
 from ..mdp import (
-    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, ContactSummary, RewardBreakdown,
+    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
     next_goal_index, object_errors, observation, reward, trajectory_twist,
 )
@@ -93,14 +93,6 @@ def physics_context(env):
         [float(model.body_mass[body]), *model.body_inertia[body], *model.geom_friction[geom]]
     )
     return torch.cat((gravity, constants.expand(len(gravity), -1)), dim=-1)
-
-
-def neutral_contact_checks(state):
-    """Supply the neutral branch of R0's validity checks during imagination."""
-    zeros = state.finger_q.new_zeros(len(state.finger_q))
-    regions = zeros.new_zeros((len(zeros), 2, 6))
-    flags = zeros.bool()
-    return ContactSummary(regions, regions, zeros, zeros, zeros, flags, flags)
 
 
 class ExactPPOActor(nn.Module):
@@ -227,11 +219,11 @@ class CubeTask:
     def flatten_history(history):
         return history[:, -1]
 
-    def decode(self, raw, memory):
+    def decode(self, raw, memory, *, goal=None):
         history = unpack_history(memory)
         cfg = self.physical.config
-        decoded = decode_action(raw, self.current_goal(memory), history, self.physical.lower, self.physical.upper,
-                                cfg.action)
+        goal = self.current_goal(memory) if goal is None else goal
+        decoded = decode_action(raw, goal, history, self.physical.lower, self.physical.upper, cfg.action)
         rejected = decoded.command_infeasible
         hold = history.previous_command
         safe = Command(torch.where(rejected[:, None], hold.finger_q, decoded.issued.finger_q),
@@ -243,11 +235,10 @@ class CubeTask:
         command = self.commands.encode(self.decode(action, memory).issued)
         return command, command
 
-    def evaluate_transition(self, x1, memory, decoded, contacts=None):
-        state = self.codec.decode(x1)
-        goal = self.current_goal(memory)
+    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None):
+        state = self.codec.decode(x1) if state is None else state
+        goal = self.current_goal(memory) if goal is None else goal
         history = unpack_history(memory)
-        contacts = neutral_contact_checks(state) if contacts is None else contacts
         cfg = self.physical.config
         distance = torch.linalg.vector_norm(state.object_pose[:, None, :3] - state.wrist_pose[..., :3], dim=-1)
         downward = goal.object_pose[:, 2] - state.object_pose[:, 2]
