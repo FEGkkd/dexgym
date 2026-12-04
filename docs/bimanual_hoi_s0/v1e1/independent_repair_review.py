@@ -23,6 +23,7 @@ HORIZONS = (1, 4, 8)
 SPLITS = ("train", "development", "qualification")
 FLAGS = ("full", "done", "overflow", "command_infeasible", "numerical_failure")
 CHANNELS = ("object_position", "object_rotation")
+SMOOTH_CONTACT_RULE = "four branch region signatures agree and loaded hands do not switch from the snapshot"
 LEFT = [*range(20), *range(40, 43), *range(46, 49)]
 RIGHT = [*range(20, 40), *range(43, 46), *range(49, 52)]
 LIMITS = (24, .8, .7)
@@ -252,6 +253,7 @@ def audit_packet(packet, np, Rotation, *, source=None):
                 h4_actuating_hand_loaded=(response_hand & loaded & smooth[:, 1, 1, None]).sum(0),
                 h4_both_loaded=(response_hand & loaded.all(-1, keepdims=True) & smooth[:, 1, 1, None]).sum(0),
                 eligible=good_start[:, None] & excitation[:, None] & valid & stable_controller & stable_contact,
+                physical_valid=valid,
                 displacement=displacement, repeat=repeat, initial=packet["initial"], trace=trace)
 
 
@@ -394,7 +396,7 @@ def audit_collection(directory, manifest, registered, torch, np, Rotation):
                 exact(training[name][pair_offset:pair_offset + rows], array, f"training provenance/{name}", np)
         pair_offset += rows
         compact.append(dict(episode=candidate["original_episode_id"], cursor=candidate["reference_cursor"],
-                            direction=packet["direction_id"], eligible=got["eligible"],
+                            direction=packet["direction_id"], eligible=got["eligible"], physical_valid=got["physical_valid"],
                             displacement=got["displacement"], repeat=got["repeat"],
                             center_state=got["initial"]["state"][:, 0], initial_contact=candidate["contact_fraction"],
                             center_contact=got["trace"]["contact_fraction"][:, :, 0],
@@ -467,13 +469,16 @@ def qualify(row):
 
 def audit_gradient(report, raw, pieces, np):
     require(bool(pieces), "Gradient qualification requires raw packets from one qualification collection")
-    fields = ("episode", "cursor", "direction", "eligible")
+    fields = ("episode", "cursor", "direction", "eligible", "physical_valid", "initial_contact", "center_contact")
     combined = {name: np.concatenate([piece[name] for piece in pieces]) for name in fields}
     for raw_name, packet_name in zip(("episode", "reference_cursor", "direction_id"), fields[:3], strict=True):
         exact(raw[raw_name], combined[packet_name], "gradient-to-packet row binding", np)
     epsilon = raw["epsilon"]
     numeric(epsilon, np.full_like(epsilon, PULSE), "gradient perturbation amplitude", np, tolerance=1e-7)
     axes = combined["direction"]
+    initial_hands = (combined["initial_contact"] > 0).any(-1)
+    center_hands = (combined["center_contact"] > 0).any(-1)
+    temporal_stable = np.logical_and.accumulate((center_hands == initial_hands[:, None]).all(-1), axis=1)
     left = np.isin(axes, LEFT)
     right = np.isin(axes, RIGHT)
     selections = {"all": np.ones_like(left), "left": left, "right": right}
@@ -482,20 +487,24 @@ def audit_gradient(report, raw, pieces, np):
     parity = np.isfinite(centers) & (centers <= 2e-5)
     require(report["protocol"]["primary_horizon"] == 4
             and (report["protocol"]["min_strong_responses"], report["protocol"]["direction_agreement"],
-                 report["protocol"]["cosine_median"]) == LIMITS,
-            "Reported action gradient qualification changed its locked primary horizon or thresholds")
+                 report["protocol"]["cosine_median"]) == LIMITS
+            and report["protocol"].get("smooth_contact_rule") == SMOOTH_CONTACT_RULE,
+            "Reported action gradient qualification changed its primary horizon, contact rule or thresholds")
     require((report["first_step_issued_command_parity"]["matched"], report["first_step_issued_command_parity"]["total"])
             == (int(parity.sum()), len(parity)), "Recorded actuator parity count disagrees with its raw errors")
     for i, horizon in enumerate(HORIZONS):
         key = str(horizon)
-        lawful = combined["eligible"][:, horizon - 1] & parity
+        lawful = combined["eligible"][:, horizon - 1] & temporal_stable[:, horizon - 1] & parity
         claimed = raw["horizons"][key]["eligible"]
         escapes = int((claimed & ~lawful).sum())
         require(escapes == 0, f"{horizon}-step gradient gate admitted {escapes} nonqualified physical branch rows")
         require(np.array_equal(lawful, claimed), f"{horizon}-step independently qualified rows were censored")
         receipt = report["horizons"][key]
         require(receipt["eligible"] == int(lawful.sum()) and receipt["attempted_cases"] == len(lawful)
-                and receipt["eligible_episodes"] == len(np.unique(combined["episode"][lawful])),
+                and receipt["eligible_episodes"] == len(np.unique(combined["episode"][lawful]))
+                and receipt["valid_physics"] == int(combined["physical_valid"][:, horizon - 1].sum())
+                and receipt["temporal_loaded_hand_switch"]
+                == int((combined["physical_valid"][:, horizon - 1] & ~temporal_stable[:, horizon - 1]).sum()),
                 f"{horizon}-step receipt misstates independent physical denominators")
         support = {}
         for group, selection in selections.items():
