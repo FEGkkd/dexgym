@@ -366,6 +366,18 @@ def collect(args):
     physical.batch._wrench_substep_observer = end_contact
     fractions = [float(x) for x in args.fractions.split(",")]
     chooser = FrozenBehaviors(args.num_envs,physical.device,seed+150321,fractions,args.random_actor_seed)
+    contact_explorer = None
+    if getattr(args, "contact_targeted", False):
+        from ...mdp import next_goal_index
+        from . import contact_exploration
+        if not fractions[BEHAVIORS.index("structured_pulse")]:
+            raise ValueError("Contact targeting needs a positive structured_pulse fraction")
+        contact_seed = seed + 251897
+        contact_explorer = contact_exploration.ContactExploration(args.num_envs, physical.device, contact_seed)
+        contact_counts = torch.zeros(len(contact_exploration.TARGETS), 5, dtype=torch.long)
+        contact_receipt = dict(behavior="structured_pulse", seed=contact_seed, targets=contact_exploration.TARGETS,
+                               profile_weights=contact_exploration.PROFILE_WEIGHTS,
+                               code_sha256=file_sha(contact_exploration.__file__))
     distribution = torch.tensor(GROUP,device=physical.device,dtype=torch.uint8)
     fk = HandObjectGeometry(model).to(physical.device)
     sim = physics_context(physical).cpu()
@@ -396,6 +408,8 @@ def collect(args):
                     contact_mode_names=["none","left","right","both"], contact_measurement="interval any region >0.05N; end mode and max loaded tangential point speed measured at the tenth solve; initial pre-reset history flagged unknown",
                     legacy_reference_exposure="Earlier models used this source demonstration. Splits measure within-clip dynamics generalization.",
                     shards=[])
+    if contact_explorer is not None:
+        manifest["contact_targeting"] = contact_receipt
     write_json(output/"manifest.json",manifest)
     obs = env.reset()[0]["policy"]
     prev_mode = torch.zeros(args.num_envs,dtype=torch.uint8,device=physical.device)
@@ -415,7 +429,13 @@ def collect(args):
             aux = previous_wrist_context(physical.history)
             initial_distance = physical._state.surface_distance.abs().flatten(1).amin(-1)
             eid = env.episode_id + prefix
-            raw = chooser(teacher(obs),obs,eid)
+            actor = teacher(obs)
+            raw = chooser(actor,obs,eid)
+            if contact_explorer is not None:
+                target_wrist = physical.ref["wrist_pose_ref"][next_goal_index(physical.progress, physical.num_states)]
+                raw = contact_explorer(raw, actor, eid, chooser.kind == BEHAVIORS.index("structured_pulse"),
+                                       physical._state.wrist_pose, physical._state.object_pose, target_wrist,
+                                       prev_mode, known)
             observations, _, terminated, truncated, info = env.step(raw)
             obs = observations["policy"]
             measured = env.transition
@@ -442,6 +462,8 @@ def collect(args):
                        elapsed_s=env._elapsed,physical_substeps=f["physical_substeps"].to(torch.int16),
                        issued_max_error=issued_error,task_failure=f["task_failure"],numerical_failure=f["numerical_failure"],
                        overflow=f["solver_overflow"],command_infeasible=f["command_infeasible"],split_boundary=edge,dropped=f["dropped"])
+            if contact_explorer is not None:
+                row["contact_target"] = contact_explorer.target.byte()
             if not data:
                 data = {key:value.new_empty((count,*value.shape)) for key,value in row.items()}
             for key,value in row.items():
@@ -454,6 +476,16 @@ def collect(args):
         if not inside(shard['cursor'],ranges_here,reserve=1).all():
             raise ValueError('Out-of-partition source or endpoint reached the acquisition shard')
         snapshot = audit_shard(shard,prior)
+        if contact_explorer is not None:
+            measured_modes = shard["valid"] & shard["contact_label_valid"]
+            endpoint = shard["end_contact_mode"]
+            for profile in range(len(contact_counts)):
+                select = shard["contact_target"] == profile
+                contact_counts[profile] += torch.stack((
+                    select.sum(), (select & shard["valid"]).sum(), (select & measured_modes).sum(),
+                    (select & measured_modes & (endpoint == 2)).sum(),
+                    (select & measured_modes & (endpoint == 3)).sum(),
+                ))
         audits.append(snapshot)
         prior = {k:shard[k][-1].clone() for k in ("episode_id","cursor","done","valid","x","x1","u","aux")}
         short = {k:shard[k] for k in ("episode_id","cursor","done","valid")}
@@ -486,6 +518,12 @@ def collect(args):
                  torch_gpu_peak_allocated_bytes=torch.cuda.max_memory_allocated(physical.device),
                  torch_gpu_peak_reserved_bytes=torch.cuda.max_memory_reserved(physical.device),
                  device_memory_free_total_bytes=list(torch.cuda.mem_get_info(physical.device)),**metrics)
+    if contact_explorer is not None:
+        columns = ("controls_attempted", "valid_transitions", "known_load_endpoint", "right_only", "bilateral")
+        audit["contact_target_profiles"] = {
+            name: dict(zip(columns, row, strict=True))
+            for name, row in zip(contact_exploration.TARGETS, contact_counts.tolist(), strict=True)
+        }
     write_json(output/"replay_audit.json",audit)
     manifest.update(status="PASS",audit="replay_audit.json",audit_sha256=file_sha(output/"replay_audit.json"),
                     teacher_final_state_sha256=teacher_end,
@@ -512,6 +550,8 @@ def main():
     cli.add_argument("--audit-report",type=Path)
     cli.add_argument("--fractions",default="0.35,0.30,0.20,0.05,0.05,0.05")
     cli.add_argument("--random-actor-seed",type=int,default=38171)
+    cli.add_argument("--contact-targeted", action="store_true",
+                     help="Use frozen contact-directed controls for structured-pulse episodes")
     args=cli.parse_args()
     if args.audit_dir:
         report=verify_datasets(args.audit_dir)
