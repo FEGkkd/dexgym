@@ -49,7 +49,7 @@ def open_scene(args):
     return asset, model, reference, starts
 
 
-def identity(task, asset, reference):
+def identity(task, asset, reference, learned_codec="hybrid"):
     physical = task.physical
     scene, meshes = _assemble(ground=False)
     return dict(
@@ -57,7 +57,7 @@ def identity(task, asset, reference):
         scene_sha256=sha256(scene.encode()).hexdigest(),
         mesh_sha256={name: sha256(value).hexdigest() for name, value in sorted(meshes.items())},
         hand_scene_sha256=file_hash(SOURCE_XML), cube_asset_metadata_sha256=file_hash(asset.metadata_path),
-        num_envs=physical.num_envs, dynamics="cube1-v1e-issued-command-168d", learned_codec="hybrid",
+        num_envs=physical.num_envs, dynamics="cube1-v1e-issued-command-168d", learned_codec=learned_codec,
         physics_context=task.simulator_context[0].tolist(), control_substeps=SUBSTEPS,
         action=asdict(physical.config.action), termination=asdict(physical.config.termination),
         training_gravity=physical.config.gravity, physical_horizon=physical.config.horizon, replay_schema=1,
@@ -65,13 +65,19 @@ def identity(task, asset, reference):
 
 
 def record_run(output, args, scene_identity, **fields):
+    def encode(value):
+        if isinstance(value, Path):
+            return str(value)
+        if isinstance(value, (list, tuple)):
+            return [encode(item) for item in value]
+        return value
+
     write_json(output / "campaign_manifest.json", {
         "code_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "clean_source": not subprocess.check_output(["git", "status", "--porcelain"], text=True).strip(),
         "scene_identity": scene_identity, "seed": args.seed, "torch": torch.__version__,
         "gpu": torch.cuda.get_device_name(torch.device(args.device)) if str(args.device).startswith("cuda") else None,
-        "parameters": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()
-                       if not callable(v)}, **fields,
+        "parameters": {k: encode(v) for k, v in vars(args).items() if not callable(v)}, **fields,
     })
 
 
@@ -95,7 +101,14 @@ def build_engine(args, *, with_replay):
     )
     engine = SuperMimicEngine(task, config, args.output)
     teacher_digest = module_hash(engine.actor)
-    actual = identity(task, asset, reference)
+    learned = resume["learned_codec"]
+    if learned != "hybrid":
+        from .contact_geometry import CONTACT_GEOMETRY_MODE, enable_contact_geometry
+
+        if not with_replay or learned != CONTACT_GEOMETRY_MODE:
+            raise ValueError(f"Unknown or inadmissible contact repair codec {learned}")
+        enable_contact_geometry(engine)
+    actual = identity(task, asset, reference, learned_codec=learned)
     if dict(actual, num_envs=resume["num_envs"]) != resume or metadata["reward"] != asdict(R0_REWARD):
         raise ValueError("This campaign requires the original Cube1/R0 dynamics and controller")
     if with_replay:
@@ -224,8 +237,6 @@ def fit(args):
     development = contact_data([args.development_data], manifest, engine.device, "development")
     if not bool(training["solver_match"].all(-1).any()):
         raise RuntimeError("No exact matched dynamic contact-training start")
-    source = {"wm": deepcopy(engine.wm.state_dict()), "failure": deepcopy(engine.fail_head.state_dict()),
-              "optimizer": {name: deepcopy(engine.optimizers[name].state_dict()) for name in ("wm", "fail_head")}}
     actor = module_hash(engine.actor)
     assessments = {}
     base = development_evaluation(engine, development)
@@ -236,7 +247,19 @@ def fit(args):
                            + history.get("paired_physical_transitions", 0),
                            "new_training_physical_transitions": new_physics, "actor_updates": 0,
                            "critic_updates": 0, "imagined_transitions": 0}
-    for name, weight in (("repaired_states", 0.), ("balanced_pairs", args.pair_weight)):
+    if args.contact_geometry:
+        from .contact_geometry import CONTACT_GEOMETRY_MODE, enable_contact_geometry
+
+        if scene["learned_codec"] != "hybrid":
+            raise ValueError("The contact-geometry comparison must warm-start from the selected state-only model")
+        enable_contact_geometry(engine)
+        scene = dict(scene, learned_codec=CONTACT_GEOMETRY_MODE)
+        variants = (("geometry_balanced", args.pair_weight),)
+    else:
+        variants = (("repaired_states", 0.), ("balanced_pairs", args.pair_weight))
+    source = {"wm": deepcopy(engine.wm.state_dict()), "failure": deepcopy(engine.fail_head.state_dict()),
+              "optimizer": {name: deepcopy(engine.optimizers[name].state_dict()) for name in ("wm", "fail_head")}}
+    for name, weight in variants:
         root = args.output / name
         root.mkdir()
         engine.wm.load_state_dict(source["wm"])
@@ -318,6 +341,22 @@ def qualify(args):
     print(json.dumps({k: v for k, v in result.items() if k != "usefulness"}))
 
 
+def policy(args):
+    from .contact_policy import run_qualified_policy
+
+    gate = read_json(args.gate)
+    if not gate.get("formal_actor_training_authorized"):
+        raise ValueError("A failed four-step independent gate cannot start formal policy updates")
+    if args.output.exists():
+        raise FileExistsError(args.output)
+    args.output.mkdir(parents=True)
+    experiment(args.seed)
+    engine, asset, reference, starts, scene, _ = build_engine(args, with_replay=True)
+    record_run(args.output, args, scene, source_wm_sha256=file_hash(args.checkpoint),
+               independent_qualification_sha256=file_hash(args.gate))
+    run_qualified_policy(args, engine, asset, reference, starts, scene, gate)
+
+
 def parser():
     parser = argparse.ArgumentParser(description=__doc__)
     common = argparse.ArgumentParser(add_help=False)
@@ -346,6 +385,8 @@ def parser():
     repair.add_argument("--updates", type=int, default=240)
     repair.add_argument("--pair-weight", type=float, default=.30)
     repair.add_argument("--keypoint-weight", type=float, default=.35)
+    repair.add_argument("--contact-geometry", action="store_true",
+                        help="conditional ablation initialized from the selected state-only model")
     repair.add_argument("--execution-backend", choices=("eager", "cuda_graph"), default="cuda_graph")
     repair.set_defaults(run=fit)
     qualify_parser = modes.add_parser("qualify", parents=[common], help="test the selected model on independent data")
@@ -353,6 +394,16 @@ def parser():
     qualify_parser.add_argument("--selection", type=Path, required=True)
     qualify_parser.add_argument("--qualification-data", type=Path, required=True)
     qualify_parser.set_defaults(run=qualify)
+    policy_parser = modes.add_parser("policy", parents=[common], help="train only after the full independent gate")
+    policy_parser.add_argument("--replay", type=Path, required=True)
+    policy_parser.add_argument("--gate", type=Path, required=True)
+    policy_parser.add_argument("--development-data", type=Path, required=True)
+    policy_parser.add_argument("--policy-stage", choices=("P0", "P1", "P2"), default="P0")
+    policy_parser.add_argument("--p0-updates", type=int, default=16)
+    policy_parser.add_argument("--critic-warmup-batches", type=int, default=128)
+    policy_parser.add_argument("--policy-watchdog-worlds", type=int, default=32)
+    policy_parser.add_argument("--policy-watchdog-interval", type=int, default=10)
+    policy_parser.set_defaults(run=policy)
     return parser
 
 

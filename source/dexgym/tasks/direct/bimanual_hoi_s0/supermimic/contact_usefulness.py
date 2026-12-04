@@ -322,13 +322,15 @@ def _metrics(engine, model, branches):
 
 def _gate(rows, valid, objectives):
     delta = [torch.cat([row["metrics"][key] for row in rows])[valid] for key in objectives]
+    repeat_noise = torch.cat([row["metrics"]["center_repeat_delta"].abs() for row in rows])[valid]
     gain = float(torch.quantile(delta[0].double(), .5)) if delta[0].numel() else None
-    fractions = [float((values > 0).double().mean()) if len(values) else None for values in delta]
+    fractions = [float((values > repeat_noise).double().mean()) if len(values) else None for values in delta]
     passed = bool(len(delta[0]) >= MIN_VALID and gain > 0 and min(fractions) >= WIN_FRACTION)
     return dict(valid_distinct_source_cases=int(valid.sum()), median_ascent_minus_center=gain,
                 ascent_greater_than_center_fraction=fractions[0], ascent_greater_than_descent_fraction=fractions[1],
                 ascent_greater_than_random_fraction=fractions[2],
-                ascent_win_counts={key: int((values > 0).sum()) for key, values in zip(
+                wins_exceed_absolute_same_action_repeat_difference=True,
+                ascent_win_counts={key: int((values > repeat_noise).sum()) for key, values in zip(
                     ("center", "descent", "random"), delta, strict=True)},
                 passed=passed)
 
@@ -395,7 +397,9 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
 
     snapshots = {path.name: _sha(path) for path in dict.fromkeys(item["path"] for item in locations)}
     thresholds = dict(min_distinct_source_cases=MIN_VALID, median_ascent_minus_center_strictly_positive=True,
-                      min_win_fraction_for_each_comparison=WIN_FRACTION)
+                      min_win_fraction_for_each_comparison=WIN_FRACTION,
+                      comparison_margin="measured absolute same-action return replicate difference",
+                      minimum_issued_gradient_cases_per_hand_channel=4)
     registration = dict(protocol="matched_open_loop_one_pulse_contact_r0_v1", split=SPLIT,
                         split_manifest_sha256=_digest(manifest), collection_receipt_sha256=_sha(
                             directory / "collection_report.json"), reference_sha256=manifest["reference_sha256"],
@@ -450,7 +454,8 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
         for module, previous_training in modules.items():
             module.training = previous_training
 
-    valid = torch.cat([row["metrics"]["valid"] for row in rows])
+    repeat = torch.cat([row["metrics"]["repeat_valid"] for row in rows])
+    valid = torch.cat([row["metrics"]["valid"] for row in rows]) & repeat
     gate = _gate(rows, valid, ("ascent_advantage", "ascent_minus_descent", "ascent_minus_random"))
     attempted, completed, substeps = torch.stack(costs).sum(0).tolist()
     report = dict(protocol="matched_open_loop_one_pulse_contact_r0_v1", status="PASS" if gate["passed"] else "FAIL",
@@ -483,6 +488,34 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
         issued_jacobian_ascent_jvp_l2=_summary(model_cat("issued_command_jvp").norm(dim=-1)),
         actor_parameter_gradient_l2=_summary(model_cat("actor_parameter_gradient_norm")),
         actor_parameter_nonzero_count=_summary(model_cat("actor_parameter_nonzero_count")))
+    command = model_cat("issued_command_jvp")
+    raw = model_cat("raw_gradient_through_issued")
+    actor_live = model_cat("actor_parameter_gradient_norm") > 1.e-10
+    viable = valid & actor_live & torch.isfinite(command).all(-1) & torch.isfinite(raw).all(-1)
+    clamp = model_cat("raw_at_clamp")
+    nonzero = raw.abs() > 1.e-10
+    issued_groups = {
+        "left_fingers": (slice(0, 20), slice(0, 20)),
+        "right_fingers": (slice(20, 40), slice(20, 40)),
+        "left_wrist": ((40, 41, 42, *range(46, 55)), (40, 41, 42, 46, 47, 48)),
+        "right_wrist": ((43, 44, 45, *range(55, 64)), (43, 44, 45, 49, 50, 51)),
+    }
+    groups = {}
+    for name, (command_channels, raw_channels) in issued_groups.items():
+        magnitude = command[:, command_channels].norm(dim=-1)
+        relevant = raw[:, raw_channels].norm(dim=-1) > 1.e-10
+        groups[name] = {
+            "nonzero_issued_jvp_and_raw_gradient_cases": int((viable & (magnitude > 1.e-8) & relevant).sum()),
+            "issued_jvp": _summary(magnitude[viable]), "raw_vjp": _summary(raw[:, raw_channels].norm(dim=-1)[viable]),
+        }
+    report["gradient_path"]["groups"] = groups
+    report["gradient_path"]["raw_zero_gradient_channels"] = int((~nonzero).sum())
+    report["gradient_path"]["raw_clamp_nonzero_gradient_channels"] = int((clamp & nonzero).sum())
+    report["gradient_path"]["viable_actor_cases"] = int(viable.sum())
+    report["reward_usefulness_pass"] = bool(gate["passed"])
+    report["actor_command_gradient_pass"] = bool(
+        viable.sum() >= MIN_VALID
+        and all(value["nonzero_issued_jvp_and_raw_gradient_cases"] >= 4 for value in groups.values()))
     movement_names = ("issued_finger_delta_rad", "issued_wrist_position_delta_m", "issued_wrist_rotation_delta_rad",
                       "object_position_delta_m", "object_rotation_delta_rad")
     report["first_step"] = {}
@@ -495,7 +528,6 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
                                     for arm in ARMS}
     report["imagined_r0_returns"] = {arm: _summary(
         torch.cat([row["imagined_arms"][arm]["r0_return"] for row in rows])[valid]) for arm in ARMS}
-    repeat = torch.cat([row["metrics"]["repeat_valid"] for row in rows])
     repeat_delta = torch.cat([row["metrics"]["center_repeat_delta"] for row in rows])
     report["center_repeat_absolute_r0_return_difference"] = _summary(repeat_delta[repeat].abs())
     derivative = torch.cat([row["metrics"]["actual_ascent_centered_derivative"] for row in rows])

@@ -573,7 +573,143 @@ def audit_forecast(report, pieces, np, *, raw=None, rotation=None):
     return dict(horizons=rows, verification="Bound saved arrays to actual nominal branches and recomputed P95 with Native geometry")
 
 
-def audit_decision(directory, forecast, gradient, selection):
+def audit_usefulness(directory, collection, manifest, torch, np):
+    report_path = directory / "contact_usefulness_report.json"
+    register_path = directory / "contact_usefulness_registration.json"
+    raw_path = directory / "contact_usefulness_raw.pt"
+    report, register = read_json(report_path), read_json(register_path)
+    raw = take(raw_path, torch)
+    require(raw["report"] == report and not report["learning_performed"], "Reward-only receipt was changed or claims a policy update")
+    require(register["split"] == report["split"] == "qualification"
+            and register["split_manifest_sha256"] == report["split_manifest_sha256"] == canonical_hash(manifest)
+            and register["collection_receipt_sha256"] == digest(collection / "collection_report.json")
+            and report["usefulness_registration_sha256"] == digest(register_path), "Usefulness test declared the wrong holdout")
+    require(register["horizon_control_intervals"] == report["horizon_control_intervals"] == 4
+            and register["raw_action_pulse_l2"] == report["raw_action_pulse_l2"] == .05,
+            "Usefulness test changed the frozen horizon or perturbation")
+    exact_thresholds = dict(min_distinct_source_cases=24, median_ascent_minus_center_strictly_positive=True,
+                            min_win_fraction_for_each_comparison=.55)
+    require(report["thresholds"] == register["thresholds"] == exact_thresholds,
+            "Useful-action thresholds changed")
+    for name, hashed in register["snapshot_sha256"].items():
+        require(Path(name).name == name and digest(collection / name) == hashed, "Usefulness source snapshot differs")
+    @lru_cache(maxsize=2)
+    def source_anchor(name):
+        return take(collection / name, torch)["candidate"]
+
+    for item in register["selected"]:
+        require(item["path"] in register["snapshot_sha256"], "Usefulness row has no source snapshot checksum")
+        witness = source_anchor(item["path"])
+        index = item["row"]
+        for name in ("original_episode_id", "reference_cursor", "reset_frame", "acquisition_control", "source_world"):
+            require(item[name] == int(witness[name][index]), f"Usefulness source anchor misstates {name}")
+        require(item["loaded_hands"] == (witness["contact_fraction"][index] > 0).any(axis=-1).tolist(),
+                "Usefulness source anchor misstates loaded hands")
+    registered_ops = {row["original_episode_id"] for row in register["selected"]}
+    require(len(registered_ops) == len(register["selected"]) == report["attempted_distinct_source_episodes"],
+            "Usefulness repeated an original held-out episode")
+    arms = ("center", "ascent", "descent", "random", "repeat_center")
+    valid_cases, all_deltas, command_path, repeat_cases, row_cases = [], [], [], [], []
+    viable_total = 0
+    issued_groups = {"left_fingers": (list(range(20)), list(range(20))),
+                     "right_fingers": (list(range(20, 40)), list(range(20, 40))),
+                     "left_wrist": ([40, 41, 42, *range(46, 55)], [40, 41, 42, 46, 47, 48]),
+                     "right_wrist": ([43, 44, 45, *range(55, 64)], [43, 44, 45, 49, 50, 51])}
+    gradient_groups = dict.fromkeys(issued_groups, 0)
+    raw_full = raw_substeps = 0
+    gamma = report["gamma"]
+    require(gamma == register["gamma"] and 0 < gamma <= 1., "Usefulness discount changed")
+    discounts = gamma ** np.arange(4)
+    for piece in raw["rows"]:
+        piece = torch_arrays(piece)
+        cases = piece["cases"]
+        row_cases.extend(cases)
+        model = piece["model"]
+        tape = piece["raw_center_tape"]
+        direction = model["ascent_direction"]
+        random = piece["random_direction"]
+        require(tape.shape == (len(cases), 4, 52) and np.allclose(np.linalg.norm(random, axis=-1), 1., atol=1e-6),
+                "Usefulness comparison did not preserve its action space and random-pulse normalization")
+        counts, totals = {}, {}
+        for arm, sign, vector in zip(arms, (0., 1., -1., 1., 0.), (direction, direction, direction, random, direction), strict=True):
+            branch = piece["raw_branches"][arm]
+            numeric(branch["raw_action"][:, 0] - tape[:, 0], sign * .05 * vector, f"{arm} raw pulse", np)
+            exact(branch["raw_action"][:, 1:], tape[:, 1:], f"{arm} frozen future actions", np)
+            full, substeps = count_clock(branch["physical_time_s"], np)
+            raw_full += int(full.sum())
+            raw_substeps += substeps
+            exact(full, branch["flags"][..., 0], f"{arm} measured full intervals", np)
+            restored = np.stack(tuple(branch["exact_snapshot_fields"].values())).all(axis=0)
+            exact(restored, branch["exact_restored"], f"{arm} aggregate snapshot parity", np)
+            valid = np.logical_and.accumulate(full & ~branch["flags"][..., 1:].any(-1)
+                                              & np.isfinite(branch["reward"]), axis=1) & restored[:, None]
+            exact(valid, branch["active"], f"{arm} physical return prefix", np)
+            exact(valid[:, -1], branch["valid"], f"{arm} complete return mask", np)
+            counts[arm] = valid[:, -1]
+            totals[arm] = (branch["reward"] * discounts[None]).sum(-1)
+            numeric(totals[arm], branch["r0_return"], f"{arm} discounted R0", np)
+        valid = np.asarray(model["finite_valid_direction"], dtype=bool) & np.stack([counts[arm] for arm in arms[:4]]).all(0)
+        exact(valid, piece["metrics"]["valid"], "reserved anchor usefulness gate mask", np)
+        repeat_valid = counts["repeat_center"] & counts["center"]
+        exact(repeat_valid, piece["metrics"]["repeat_valid"], "physical repeat-center validity", np)
+        valid &= repeat_valid
+        valid_cases.extend(valid.tolist())
+        conditional = np.stack([totals["ascent"] - totals[arm] for arm in ("center", "descent", "random")], axis=1)
+        all_deltas.append(conditional[valid])
+        repeat_cases.extend(np.abs(totals["repeat_center"] - totals["center"])[repeat_valid].tolist())
+        physical_excitation = np.linalg.norm(piece["raw_branches"]["ascent"]["issued"][:, 0]
+                                             - piece["raw_branches"]["descent"]["issued"][:, 0], axis=-1) > 1e-6
+        command_path.extend((valid & physical_excitation & (model["actor_parameter_gradient_norm"] > 0)
+                             & (np.linalg.norm(model["issued_command_jvp"], axis=-1) > 0)).tolist())
+        command = model["issued_command_jvp"]
+        via_issued = model["raw_gradient_through_issued"]
+        viable = (valid & (model["actor_parameter_gradient_norm"] > 1e-10)
+                  & np.isfinite(command).all(-1) & np.isfinite(via_issued).all(-1))
+        viable_total += int(viable.sum())
+        for name, (issued_indices, raw_indices) in issued_groups.items():
+            issued = np.linalg.norm(command[:, issued_indices], axis=-1) > 1e-8
+            linked = np.linalg.norm(via_issued[:, raw_indices], axis=-1) > 1e-10
+            gradient_groups[name] += int((viable & issued & linked).sum())
+    require(row_cases == register["selected"], "Usefulness arm replay changed evaluated source episode order")
+    deltas = np.concatenate(all_deltas)
+    median = float(np.median(deltas[:, 0])) if len(deltas) else None
+    wins = (deltas > 0).sum(axis=0).tolist()
+    fractions = [count / len(deltas) if len(deltas) else None for count in wins]
+    passed = len(deltas) >= 24 and median > 0 and min(fractions) >= .55
+    recorded = report["r0_four_step_gate"]
+    require(len(deltas) == recorded["valid_distinct_source_cases"] == sum(valid_cases)
+            and passed == recorded["passed"] and report["status"] == ("PASS" if passed else "FAIL")
+            and wins == [recorded["ascent_win_counts"][arm] for arm in ("center", "descent", "random")],
+            "Reward gate differs from the actual four-step physical comparisons")
+    require((median is None and recorded["median_ascent_minus_center"] is None)
+            or (median is not None and isclose(median, recorded["median_ascent_minus_center"], abs_tol=2e-6)),
+            "Reported ascent gain differs from discounted physical returns")
+    for arm, fraction in zip(("center", "descent", "random"), fractions, strict=True):
+        require(fraction == recorded[f"ascent_greater_than_{arm}_fraction"], f"{arm} comparator denominator changed")
+    gradient_pass = viable_total >= 24 and all(total >= 4 for total in gradient_groups.values())
+    require(report["reward_usefulness_pass"] == passed and report["actor_command_gradient_pass"] == gradient_pass
+            and report["gradient_path"]["viable_actor_cases"] == viable_total
+            and {name: values["nonzero_issued_jvp_and_raw_gradient_cases"] for name, values
+                 in report["gradient_path"]["groups"].items()} == gradient_groups,
+            "Actor gradient report differs from correctly separated issued/Actor-path groups")
+    cost = report["physical_cost"]
+    represented = len(row_cases) * len(arms) * 4
+    padding = cost["attempted_control_intervals"] - represented
+    require(0 <= padding and raw_full <= cost["completed_control_intervals"] <= raw_full + padding
+            and raw_substeps <= cost["solver_substeps"] <= raw_substeps + padding * 10
+            and cost["attempted_control_intervals"] <= register["physical_budget_control_intervals"],
+            "Usefulness budget contradicts recorded control intervals")
+    bootstrap = report["bootstrap_diagnostic"]
+    require(bootstrap is None or bootstrap["gate_credit"] is False, "Critic diagnostic was promoted into the no-bootstrap reward gate")
+    return dict(passed=passed, actor_command_gradient_pass=gradient_pass, viable_actor_cases=viable_total,
+                actor_command_group_counts=gradient_groups, valid_distinct_source_cases=len(deltas), median_ascent_minus_center=median,
+                win_counts=dict(zip(("center", "descent", "random"), wins, strict=True)),
+                nonzero_command_and_actor_path_cases=sum(command_path),
+                center_repeat_p95=float(np.percentile(repeat_cases, 95)) if repeat_cases else None,
+                source_sha256={path.name: digest(path) for path in (report_path, register_path, raw_path)})
+
+
+def audit_decision(directory, forecast, gradient, selection, usefulness=None):
     path = directory / "qualification_gate.json"
     gate = read_json(path)
     require(gate["primary_horizon"] == 4, "Actor authorization did not use the frozen four-step horizon")
@@ -591,6 +727,10 @@ def audit_decision(directory, forecast, gradient, selection):
     for name in ("reward_usefulness_pass", "actor_command_gradient_pass"):
         require(gate[name] == (bool(reward[name]) if isinstance(reward, dict) else False),
                 "Actor authorization contradicts its usefulness receipt")
+    if usefulness is not None:
+        require(gate["reward_usefulness_pass"] == usefulness["passed"], "Actor authorization contradicts independent physical reward arithmetic")
+        require(gate["actor_command_gradient_pass"] == usefulness["actor_command_gradient_pass"],
+                "Actor command-gradient gate contradicts independently grouped command-path arrays")
     expected = all(gate[key] for key in ("prediction_pass", "action_gradient_pass",
                                           "reward_usefulness_pass", "actor_command_gradient_pass"))
     require(gate["arm_qualification"] == expected, "Actor authorization bypassed a required four-step gate")
@@ -598,7 +738,7 @@ def audit_decision(directory, forecast, gradient, selection):
     if "formal_actor_training_authorized" in gate:
         require(gate["formal_actor_training_authorized"] == expected, "Actor authorization flag contradicts the evidence conjunction")
     return dict(reported_authorized=expected, sha256=digest(path), manifest_sha256=digest(directory / "campaign_manifest.json"),
-                scope="Gate conjunction checked. Reported reward usefulness does not independently prove reward action gradients.")
+                scope="Gate conjunction checked; model gradients remain trainer-exported evidence.", reward_audit=usefulness)
 
 
 def main():
@@ -669,7 +809,10 @@ def main():
             raw_forecast = take(forecast_evidence, torch) if forecast_evidence.is_file() else None
             forecast = audit_forecast(read_json(qpath / "contact_prediction.json"), held_out, np,
                                       raw=raw_forecast, rotation=Rotation)
-            gate = audit_decision(qpath, forecast, gradient, args.selection)
+            usefulness_path = qpath / "contact_usefulness_raw.pt"
+            collection_path = next(path for path, item in zip(args.collection, items, strict=True) if item[0]["split"] == "qualification")
+            usefulness = (audit_usefulness(qpath, collection_path, manifest, torch, np) if usefulness_path.is_file() else None)
+            gate = audit_decision(qpath, forecast, gradient, args.selection, usefulness)
     result = dict(
         manifest_sha256=canonical_hash(manifest), collections=[item[0] for item in items],
         historical_receipt_sha256=digest(args.historical_qualification) if historical is not None else None,
