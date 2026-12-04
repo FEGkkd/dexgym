@@ -66,6 +66,33 @@ def _bind_context(args, physical, output):
     return ranges
 
 
+def _right_contact_focus(physical, ranges, source, manifest):
+    """Weight future real resets using measured right-hand loading from train Replay."""
+    replay = torch.load(source, weights_only=True, map_location="cpu", mmap=True)
+    receipt, sampled = replay["identity"], replay["data"]
+    if (receipt.get("split") != "train" or receipt.get("split_manifest_sha256") != file_hash(manifest)
+            or receipt.get("reference_sha256") != physical.reference.sha256):
+        raise ValueError("The right-hand focus may only use this campaign's train Replay")
+    cursor = sampled["reference_cursor"].flatten()
+    valid = sampled["valid"].flatten() & sampled["wrench_valid"].all(-1).flatten()
+    loaded = ((sampled["contact_mode"].long() & 2) > 0).any(-1).flatten()
+    valid &= valid_reference_ranges(cursor, ranges)
+    count = torch.bincount(cursor[valid], minlength=physical.num_states).float()[None, None]
+    right = torch.bincount(cursor[valid & loaded], minlength=physical.num_states).float()[None, None]
+    kernel = torch.ones((1, 1, 13))
+    smoothed = torch.nn.functional.conv1d(right, kernel, padding=6) / (
+        torch.nn.functional.conv1d(count, kernel, padding=6) + 40.)
+    starts = physical.starts
+    rates = smoothed.flatten()[starts.cpu()].to(starts.device)
+    # Every permitted frame retains probability. Additional copies favor
+    # measured right-hand support in the six neighboring control ticks.
+    weight = 1 + torch.round(5 * rates).long()
+    physical.starts = starts.repeat_interleave(weight)
+    return dict(source_sha256=file_hash(source), valid_train_source=int(valid.sum()),
+                right_loaded_train_source=int((valid & loaded).sum()), original_starts=len(starts),
+                weighted_reset_pool=len(physical.starts), max_replication=int(weight.max()))
+
+
 @torch.no_grad()
 def continuous(args):
     args.output.mkdir(parents=True, exist_ok=False)
@@ -77,11 +104,19 @@ def continuous(args):
     if not args.manifest.exists():
         freeze(args, physical)
     ranges = _bind_context(args, physical, args.output)
+    focus = (_right_contact_focus(physical, ranges, args.focus_from, args.manifest)
+             if args.focus_from else None)
     wrapped = WrenchReplayEnv(physical, ranges)
     engine = collection_engine(args, physical, teacher, wrapped=wrapped, size=args.controls)
     target = torch.tensor(args.proportions, device=physical.device)
     explorer = StructuredExplorer(physical.num_envs, physical.device, seed=args.seed + args.episode_offset + 901,
                                   proportions=args.proportions)
+    if focus:
+        directions = explorer.templates
+        left = directions[:, (*range(20), *range(40, 43), *range(46, 49))].ne(0).any(-1)
+        right = directions[:, (*range(20, 40), *range(43, 46), *range(49, 52))].ne(0).any(-1)
+        explorer.templates = torch.cat((directions, directions[right & ~left], directions[right]), dim=0)
+        focus["pulse_template_count"] = len(explorer.templates)
 
     def choose(raw, _memory):
         action = explorer(raw, wrapped.episode_id)
@@ -93,7 +128,7 @@ def continuous(args):
     deployed.update(wrench_schema=1, split=args.split, split_manifest_sha256=file_hash(args.manifest),
                     episode_namespace=args.episode_offset)
     record_run(args.output, args, deployed, historical_wm_cost=HISTORICAL_TRANSITIONS,
-               wrench_schema=wrapped.wrenches.describe())
+               wrench_schema=wrapped.wrenches.describe(), adaptive_right_focus=focus)
     started = engine.profile_time()
     measured = torch.zeros_like(target)
     for completed in range(0, args.controls, 32):
@@ -132,6 +167,7 @@ def continuous(args):
         left_loaded_controls=int((loads_left.any(-1) & complete).sum()),
         valid_by_behavior=measured.long().tolist(), valid_coverage=coverage, seconds=seconds,
         replay_sha256=file_hash(path), replay_bytes=path.stat().st_size,
+        adaptive_right_focus=focus,
     ))
 
 
@@ -307,6 +343,7 @@ def main():
     parser.add_argument("--budget", type=int, default=32768)
     parser.add_argument("--episode-offset", type=int, default=0)
     parser.add_argument("--previous-report", type=Path)
+    parser.add_argument("--focus-from", type=Path)
     args = parser.parse_args()
     if args.num_envs < 4 or args.controls < 8 or args.rounds < 1:
         parser.error("Require four worlds, eight controls and one fixture round")
@@ -316,6 +353,8 @@ def main():
         parser.error("Oracle temporal selection uses the registered development split")
     if args.mode == "oracle" and args.split == "qualification" and args.selected_k is None:
         parser.error("Independent Oracle requires the prior development K")
+    if args.focus_from and (args.mode != "continuous" or args.split != "train"):
+        parser.error("Right-contact replay feedback applies only to training data acquisition")
     if args.mode == "paired":
         receipt = read_json(args.snapshot_receipt) if args.snapshot_receipt else {}
         if receipt.get("status") != "PASS" or not receipt.get("cross_lane_qualified_for_fixture"):
