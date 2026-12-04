@@ -1,5 +1,7 @@
 # Cube1 V1-E.2
 
+[实验结果与验收](02_results_and_acceptance.md) · [载荷和 Oracle 复算](01_wrench_oracle.md) · [产物及 SHA-256](evidence/artifact_index.json)
+
 物理与任务沿用 V1-D 的 Cube1、Wuji 双手、1g、50 Hz 控制、500 Hz 求解和 R0 奖励。历史教师 1,572,864,000 条 PPO 转移和历史 WM 1,402,112 条物理控制成本各自记账。本轮保留历史状态监督，旧记录中的载荷通过未标注掩码进入训练。
 
 ## 方法
@@ -56,5 +58,32 @@ done
 ```
 
 用 `train --resume ... --start-update ...` 继续指定候选。用 `qualify` 对锁定模型执行独立预测、动作响应和真实回报方向测试。用 `policy` 消费候选及匹配的资格回执。Level 0 时，`policy` 可对来自当前策略的真实轨迹预热 Critic。默认的 Actor 优化不使用 Critic bootstrap，恢复前需有单独的实际价值校准。
+
+```bash
+bash scripts/supermimic/host.sh -m "$MOD.collect" continuous --split train \
+  --manifest "$RUN/split.json" --num-envs 128 --controls 1024 --episode-offset 700 \
+  --proportions 0.35 0.30 0.30 0.05 \
+  --focus-from "$RUN/d0_train/wrench_replay.pt" --output "$RUN/d1_targeted_train"
+bash scripts/supermimic/host.sh -m "$MOD.collect" paired --split train \
+  --manifest "$RUN/split.json" --snapshot-receipt "$PREV/workspace_118.json" \
+  --num-envs 64 --budget 65536 --episode-offset 700 --output "$RUN/d1_targeted_train_pairs"
+bash scripts/supermimic/host.sh -m "$MOD.collect" paired --split qualification \
+  --manifest "$RUN/split.json" --snapshot-receipt "$PREV/workspace_118.json" \
+  --num-envs 48 --budget 57600 --episode-offset 512 --output "$RUN/final_qualification_pairs"
+
+FINAL_WM="$RUN/fit1500_b_focus/wm_00750.pt"
+QUAL_ARGS=(--checkpoint "$SEED_WM" --candidate "$FINAL_WM" --replay "$HISTORICAL_REPLAY"
+  --manifest "$RUN/split.json" --oracle "$RUN/oracle_development_warp/oracle.json"
+  --protocol "$RUN/readiness_protocol.json" --development-pairs "$RUN/d0_development_pairs"
+  --qualification-pairs "$RUN/final_qualification_pairs")
+bash scripts/supermimic/host.sh -m "$MOD.qualify" "${QUAL_ARGS[@]}" \
+  --formal --output "$RUN/final_readiness"
+bash scripts/supermimic/host.sh -m "$MOD.policy" "${QUAL_ARGS[@]}" \
+  --readiness "$RUN/final_readiness/readiness.json" \
+  --train-rollout "$RUN/d1_targeted_train/wrench_replay.pt" \
+  --train-pairs "$RUN/d0_train_pairs" "$RUN/d1_targeted_train_pairs" \
+  --snapshot-receipt "$PREV/workspace_118.json" --run-native-at-level-zero \
+  --output "$RUN/policy_final"
+```
 
 独立复算脚本 `independent_oracle_review.py` 可以从原始载荷复核符号、子步时序、逐区域归约、动量和递归误差。
