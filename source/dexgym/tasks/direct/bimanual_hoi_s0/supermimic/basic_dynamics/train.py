@@ -70,6 +70,10 @@ def development(model, codec, windows, horizon):
         if h not in (1, 2, 4, 8, 16, 32):
             continue
         measured = windows["x1"][:, tick]
+        if not valid.any():
+            if h <= 4:
+                raise ValueError("Development release has no complete four-step prediction window")
+            break
         errors = _prediction_errors(codec, x[valid], measured[valid], codec.decode(measured[valid]))
         mode = windows["contact_mode"][valid, tick]
         event = windows["contact_events"][valid, :h].int()
@@ -233,7 +237,8 @@ def train(args):
         raise ValueError("CUDA Graph cannot run on a CPU")
     if (args.updates < 1 or args.batch < 1 or args.eval_interval < 1
             or args.warmup_steps < 0 or not 1 <= args.warmup_horizon <= args.window
-            or args.lr <= 0 or args.plateau_patience < 0
+            or args.lr <= 0 or args.plateau_patience < 0 or args.short_every < 0
+            or (args.short_every and args.short_window >= args.window)
             or not 0 < args.lr_floor <= args.lr or not 0 < args.lr_factor < 1):
         raise ValueError("Invalid training shape or update budget")
     args.output.mkdir(parents=True, exist_ok=False)
@@ -310,7 +315,10 @@ def train(args):
         if args.parity_only:
             return
     fixed = dev.fixed_windows(args.eval_windows, args.eval_horizon, args.seed + 2000)
-    execution = UpdateStep(model, optimizer, args.keypoint_weight, args.backend, args.clip)
+    horizons = {args.warmup_horizon, args.window}
+    if args.short_every:
+        horizons.add(args.short_window)
+    execution = {h: UpdateStep(model, optimizer, args.keypoint_weight, args.backend, args.clip) for h in horizons}
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     best_score, best_update = math.inf, None
@@ -325,30 +333,40 @@ def train(args):
     valid_positions = baseline_counters["supervised_positions"]
     train_windows = baseline_counters["drawn_windows"]
     keep = set(args.checkpoints) | {args.updates}
-    accum, accum_updates = None, 0
+    accum, accum_valid = None, None
+    accum_updates = 0
+    interval_horizons = {}
     interval_started = perf_counter()
     while update < args.updates:
-        horizon = args.warmup_horizon if update < args.warmup_steps else args.window
+        if update < args.warmup_steps:
+            horizon = args.warmup_horizon
+        elif args.short_every and (update + 1) % args.short_every == 0:
+            horizon = args.short_window
+        else:
+            horizon = args.window
         batch = train_data.training_batch(args.batch, horizon, generator)
-        stats = execution(batch)
+        stats = execution[horizon](batch)
         update += 1
+        valid = stats.pop("valid_steps")
+        accum_valid = valid.clone() if accum_valid is None else accum_valid + valid
         stacked = torch.stack([value.float() for value in stats.values()])
         accum = stacked if accum is None else accum + stacked
         accum_updates += 1
+        interval_horizons[horizon] = interval_horizons.get(horizon, 0) + args.batch
         if update % args.eval_interval and update not in keep and update != args.warmup_steps:
             continue
         synchronize(device)
         duration = perf_counter() - interval_started
         fit_time += duration
         values = dict(zip(stats.keys(), accum.tolist(), strict=True))
-        positions = round(values.pop("valid_steps"))
-        valid_positions += positions
+        valid_positions += int(accum_valid)
         train_windows += accum_updates * args.batch
         if not all(math.isfinite(v) for v in values.values()):
             emit(args.output, "numerical_failure", update=update, supervised_positions=valid_positions)
             raise RuntimeError("Nonfinite model loss or gradient")
         average = {key: value / accum_updates for key, value in values.items()}
         emit(args.output, "train", update=update, horizon=horizon, interval_updates=accum_updates,
+             drawn_windows_by_horizon=interval_horizons,
              training_seconds=baseline_counters["training_seconds"] + fit_time,
              seconds_per_update=duration / accum_updates, lr=optimizer.param_groups[0]["lr"],
              supervised_positions=valid_positions, drawn_windows=train_windows,
@@ -386,7 +404,8 @@ def train(args):
         if update in keep:
             save_checkpoint(args.output / f"wm_{update:05d}.pt", model, optimizer, generator, update, summary, identity)
         interval_started = perf_counter()
-        accum, accum_updates = None, 0
+        accum, accum_valid, accum_updates = None, None, 0
+        interval_horizons = {}
     result = dict(status="COMPLETE", best_update=best_update, best_score=best_score, best_checkpoint=str(best_path),
                   best_sha256=digest(best_path), updates_this_run=update - main_updates, final_update=update,
                   training_seconds=fit_time, evaluation_seconds=evaluation_time, wall_seconds=perf_counter() - started,
@@ -411,6 +430,8 @@ def main():
     parser.add_argument("--window", type=int, default=8)
     parser.add_argument("--warmup-steps", type=int, default=500)
     parser.add_argument("--warmup-horizon", type=int, default=4)
+    parser.add_argument("--short-every", type=int, default=0)
+    parser.add_argument("--short-window", type=int, choices=[1, 2, 4], default=4)
     parser.add_argument("--updates", type=int, default=5000)
     parser.add_argument("--checkpoints", nargs="*", type=int, default=[1000, 3000, 5000, 10000, 20000, 40000, 80000])
     parser.add_argument("--eval-interval", type=int, default=500)

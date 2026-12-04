@@ -11,14 +11,14 @@ import torch
 from torch import nn
 
 from ...mdp import CONTROL_DT
-from ..codec import DELTA_SLICES, STATE_SLICES
+from ..codec import DELTA_SLICES, STATE_DIM, STATE_SLICES
 from ..contact_repair import open_scene
 from ..contact_sampling import _digest
 from ..qualification import PREDICTION_LIMITS, _prediction_errors, constant_velocity
 from ..train import LIBRARY, TEACHER, module_hash
 from .collection import BEHAVIORS, DISTRIBUTIONS, EVENTS, inside, split_ranges, write_json
 from .dataset import HORIZONS, ReplayDataset, digest, read_json
-from .world_model import build_model
+from .world_model import SIM_CONTEXT_DIM, WRIST_CONTEXT_DIM, build_model
 
 
 SCHEMA = "dexgym.cube1.v1e3.qualification.v1"
@@ -218,10 +218,10 @@ def open_loop(model, window, *, batch_size):
         outputs = []
         for tick in range(window["u"].shape[1]):
             command = window["u"][rows, tick]
-            hold = torch.cat((x[..., :40], previous), dim=-1)
+            hold = torch.cat((x[..., STATE_SLICES["finger_q"]], previous), dim=-1)
             command = torch.where(window["mask"][rows, tick, None], command, hold)
             x = model(x, command, previous, context)
-            previous = command[..., -24:]
+            previous = command[..., -WRIST_CONTEXT_DIM:]
             outputs.append(x)
         results.append(torch.stack(outputs, dim=1))
     return torch.cat(results)
@@ -367,7 +367,7 @@ class _BasicRewardAdapter(nn.Module):
         self.model = model
 
     def forward(self, state, issued, context):
-        auxiliary, simulator = context[..., 134:158], context[..., 158:168]
+        _, auxiliary, simulator = context.split((STATE_DIM, WRIST_CONTEXT_DIM, SIM_CONTEXT_DIM), dim=-1)
         following = self.model(state, issued, auxiliary, simulator)
         # CubeTask.reward supplies neutral imagination checks independently;
         # the old contact-logit argument is unused for Cube1 R0.
@@ -527,11 +527,13 @@ def _native_tape(args, asset, reference, starts, manifest, registration):
     from ..replay import PhysicalReplayEnv
     from ..task_adapter import CubeTask
 
-    horizon = max(HORIZONS)
     ranges = manifest["splits"][registration["split"]]["reference_ranges"]
-    allowed = torch.as_tensor(starts)
-    allowed = allowed[inside(allowed, ranges, reserve=horizon)]
-    _require(len(allowed), "Native test cannot fit 32 controls within a reset-qualified held-out RSI interval")
+    source = torch.as_tensor(starts)
+    for horizon in reversed(HORIZONS):
+        allowed = source[inside(source, ranges, reserve=horizon)]
+        if len(allowed):
+            break
+    _require(len(allowed), "Native test cannot fit even one control within a reset-qualified held-out RSI interval")
     n = min(len(allowed), args.native_worlds)
     physical = make_physical_env(asset.load_model(), reference, starts, num_envs=n, device="cpu",
                                  seed=registration["window_seed"] + 17)
@@ -651,6 +653,7 @@ def evaluate(args):
     if "native_continuous" in cohorts:
         native = cohorts["native_continuous"]
         outcome["native"] = dict(backend="Native MuJoCo", attempted_controls=native["mask"].numel(),
+                                 configured_controls_per_world=native["mask"].shape[1],
                                  total_measured_solver_steps=int(native["actual_physical_substeps"].sum()),
                                  gravity_vectors_m_s2=native["sim"][:, :3].unique(dim=0).tolist())
     predictions_dir = args.output / "predictions"
