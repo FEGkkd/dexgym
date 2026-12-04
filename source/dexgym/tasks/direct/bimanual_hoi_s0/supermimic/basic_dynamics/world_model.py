@@ -185,7 +185,7 @@ def _keypoints(geometry, state):
     return geometry.landmarks(state[..., STATE_SLICES["finger_q"]], wrist)
 
 
-def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0.):
+def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_rollout=False):
     """Train on true initial state and executed commands, recursively feeding only predictions."""
     source, measured, issued, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
     x, memory = source[:, 0], aux[:, 0]
@@ -200,6 +200,7 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0.):
     counts = mask.sum()
     grouped_sum = x.new_zeros(len(GROUP_NAMES))
     point_sum = x.new_zeros(())
+    trajectory = [] if return_rollout else None
     if keypoint_weight and geometry is None:
         geometry = model.features.geometry
     for tick in range(issued.shape[1]):
@@ -207,6 +208,8 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0.):
         hold = torch.cat((x[:, :40], memory), -1)
         u = torch.where(valid[:, None], issued[:, tick], hold)
         x = model(x, u, memory, sim)
+        if trajectory is not None:
+            trajectory.append(x)
         memory = u[..., -WRIST_CONTEXT_DIM:]
         truth = torch.where(valid[:, None], measured[:, tick], x.detach())
         error = model.codec.state_error(x, truth) / model.error_scale
@@ -221,5 +224,8 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0.):
     loss = state + keypoint_weight * point
     metrics = {f"state_loss/{name}": value.detach()
                for name, value in zip(GROUP_NAMES, grouped.unbind(), strict=True)}
-    return loss, dict(wm_loss=loss.detach(), state_loss=state.detach(), keypoint_loss=point.detach(),
-                      valid_steps=counts.detach(), **metrics)
+    stats = dict(wm_loss=loss.detach(), state_loss=state.detach(), keypoint_loss=point.detach(),
+                 valid_steps=counts.detach(), **metrics)
+    if trajectory is not None:
+        return loss, stats, torch.stack(trajectory, dim=1), mask
+    return loss, stats

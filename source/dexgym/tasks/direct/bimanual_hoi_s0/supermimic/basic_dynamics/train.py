@@ -217,14 +217,17 @@ def parity(args, mujoco_model, model, batch):
     emit(args.output, "graph_parity", **result)
 
 
-def save_checkpoint(path, model, optimizer, generator, update, summary, identity):
+def save_checkpoint(path, model, optimizer, generator, update, summary, identity, *, extra_state=None):
     temporary = path.with_suffix(".pt.tmp")
-    torch.save(dict(model=model.state_dict(), model_config=model.export_config(), optimizer=optimizer.state_dict(),
-                    sampler_rng=generator.get_state(), torch_rng=torch.get_rng_state(),
-                    cuda_rng=torch.cuda.get_rng_state(model.input_mean.device) if model.input_mean.is_cuda else None,
-                    numpy_rng=(lambda value: (value[0], value[1].tolist(), *value[2:]))(np.random.get_state()),
-                    python_rng=random.getstate(), update=update, summary=summary, identity=identity,
-                    actor_updates=0, critic_updates=0, policy_updates=0), temporary)
+    checkpoint = dict(model=model.state_dict(), model_config=model.export_config(), optimizer=optimizer.state_dict(),
+                      sampler_rng=generator.get_state(), torch_rng=torch.get_rng_state(),
+                      cuda_rng=torch.cuda.get_rng_state(model.input_mean.device) if model.input_mean.is_cuda else None,
+                      numpy_rng=(lambda value: (value[0], value[1].tolist(), *value[2:]))(np.random.get_state()),
+                      python_rng=random.getstate(), update=update, summary=summary, identity=identity,
+                      actor_updates=0, critic_updates=0, policy_updates=0)
+    if extra_state is not None:
+        checkpoint["extra_state"] = extra_state
+    torch.save(checkpoint, temporary)
     temporary.replace(path)
     write_json(path.with_suffix(".json"), dict(checkpoint_sha256=digest(path), update=update,
                                               summary=summary, identity=identity))

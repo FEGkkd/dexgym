@@ -164,7 +164,7 @@ def _loaded_hands(step):
 
 
 def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, explorer, manifest, target,
-             wrench_tap=None):
+             wrench_tap=None, capture_unloaded=False):
     from .physical_snapshot import capture_snapshot, snapshot_payload
 
     obs = physical.reset(frames=reset_frames)
@@ -195,7 +195,7 @@ def _acquire(engine, physical, teacher, original_ids, reset_frames, behavior, ex
         if capture_tick:
             # Preserve all valid, loaded worlds. Scheduling later favors
             # right-hand regimes without discarding left-only evidence.
-            eligible = alive & loaded.any(-1)
+            eligible = alive.clone() if capture_unloaded else alive & loaded.any(-1)
             if excluded.numel():
                 eligible &= ~torch.isin(physical.progress.cursor, excluded)
             rows = eligible.nonzero().flatten()
@@ -316,20 +316,20 @@ def _cumulative(condition):
     return condition.long().cummin(dim=1).values.bool()
 
 
-def _pulse_actions(physical, center, directions, probe_lanes, *, parallel=True):
+def _pulse_actions(physical, center, directions, probe_lanes, *, parallel=True, epsilon=EPSILON):
     n = physical.num_envs
     raw = center[0].expand(n, ACTION_DIM).clone()
     if parallel:
         raw[probe_lanes] = center[:, None]
         pulse = raw.clone()
-        pulse[probe_lanes[:, 2]] += EPSILON * directions
-        pulse[probe_lanes[:, 3]] -= EPSILON * directions
+        pulse[probe_lanes[:, 2]] += epsilon * directions
+        pulse[probe_lanes[:, 3]] -= epsilon * directions
         return [(pulse, *(raw for _ in range(BRANCH_STEPS - 1)))]
     raw[probe_lanes] = center
     actions = []
     for sign in (0., 0., 1., -1.):
         pulse = raw.clone()
-        pulse[probe_lanes] += sign * EPSILON * directions
+        pulse[probe_lanes] += sign * epsilon * directions
         actions.append((pulse, *(raw for _ in range(BRANCH_STEPS - 1))))
     return actions
 
@@ -341,7 +341,8 @@ def _initial(engine, physical, obs, probe_lanes):
                 auxiliary=task.auxiliary(memory), observation=obs[probe_lanes])
 
 
-def _probe_parallel(engine, physical, teacher, snapshot, source_rows, reset_frames, directions, substeps=None):
+def _probe_parallel(engine, physical, teacher, snapshot, source_rows, reset_frames, directions, substeps=None,
+                    *, epsilon=EPSILON):
     from .physical_snapshot import capture_snapshot, compare_snapshots, restore_snapshot, snapshot_payload
 
     worlds = torch.arange(physical.num_envs, device=physical.device)
@@ -355,7 +356,7 @@ def _probe_parallel(engine, physical, teacher, snapshot, source_rows, reset_fram
     initial = _initial(engine, physical, obs, lanes)
     center = _inset(teacher(obs[lanes[:, 0]]))
     fallback = reset_frames[padded_rows]
-    (actions,) = _pulse_actions(physical, center, directions, lanes)
+    (actions,) = _pulse_actions(physical, center, directions, lanes, epsilon=epsilon)
     trace, clock = _solve_branch(engine, physical, actions, lanes, fallback, substeps)
     raw = dict(initial=initial, restored_snapshot=snapshot_payload(restored), solver_match=exact,
                solver_match_fields={name: mask.reshape(-1, 4) for name, mask in comparison.fields.items()},
@@ -444,10 +445,13 @@ def _record(collected, packet, counts, response_counts):
 @torch.no_grad()
 def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=None, budget=INITIAL_BUDGET,
                           seed=None, extension=False, episode_offset=0, previous_report=None,
-                          capture_contact_wrenches=False, substep_collector=None, direction_schedule=None):
+                          capture_contact_wrenches=False, substep_collector=None, direction_schedule=None,
+                          capture_unloaded=False, amplitude_packets=0):
     """Collect matched controls and immutable raw artifacts from one registered split."""
     if split not in SPLITS or not isinstance(budget, int) or not 0 < budget <= MAX_BUDGET:
         raise ValueError("Unknown contact split or invalid physical control budget")
+    if type(amplitude_packets) is not int or amplitude_packets < 0:
+        raise ValueError("Amplitude probe packet count must be a nonnegative integer")
     if physical is engine.task.physical or physical.device != engine.device or physical.num_envs < 4:
         raise ValueError("Use a separate same-device simulator with at least four probe worlds")
     _check_manifest(physical, manifest)
@@ -497,6 +501,11 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
         method["anchor_exclusions"] = manifest["anchor_exclusions"]
     if direction_schedule is not None:
         method["direction_schedule"] = direction_schedule.__name__
+    if capture_unloaded:
+        method["candidate_capture"] = "all active exact-state candidates, including currently unloaded hands"
+    if amplitude_packets:
+        method["alternate_amplitude"] = dict(epsilon=EPSILON / 2, maximum_packets=amplitude_packets,
+                                             used_as_independent_case=False)
     wrench_tap = None
     if capture_contact_wrenches:
         from .contact_wrench import LastWarpSubstepWrench
@@ -515,8 +524,9 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
     groups, collected, wrench_tables = [], [], []
     acquisition = torch.zeros(2, dtype=torch.long, device=physical.device)
     for idx, (ids, start, structured) in enumerate(zip(original.split(n), frames.split(n), behavior.split(n), strict=True)):
-        captures, clock, wrenches = _acquire(engine, physical, teacher, ids, start, structured, explorer, manifest,
-                                             output / f"acquisition-{idx:03d}.pt", wrench_tap=wrench_tap)
+        captures, clock, wrenches = _acquire(
+            engine, physical, teacher, ids, start, structured, explorer, manifest,
+            output / f"acquisition-{idx:03d}.pt", wrench_tap=wrench_tap, capture_unloaded=capture_unloaded)
         _freeze_json(output / f"acquisition-{idx:03d}.json",
                      dict(attempted_controls=warm_cost, completed_controls=int(clock[0]),
                           physical_solver_substeps=int(clock[1]), snapshot_groups=len(captures)))
@@ -531,6 +541,7 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
     response = torch.zeros((2, len(HORIZONS), 2), dtype=torch.long, device=physical.device)
     packets = probes = 0
     audited = False
+    amplitude_checks = 0
     schedule = _schedule if direction_schedule is None else direction_schedule
     for group, rows, chosen in schedule(groups, vectors, n // 4):
         if attempted + packet_cost > budget:
@@ -568,6 +579,20 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
                               completed_physical_controls=int(cost[0]), physical_solver_substeps=int(cost[1]),
                               used_for_training=False))
             audited = True
+        if (amplitude_checks < amplitude_packets and attempted + packet_cost <= budget
+                and bool(packet["scores"]["smooth_strong_response"][:, HORIZONS.index(4)].any())):
+            alternate, cost = _probe_parallel(engine, physical, teacher, snapshot, rows, candidate["reset_frame"],
+                                              directions, substep_collector, epsilon=EPSILON / 2)
+            alternate.update(candidate=packet["candidate"], source_snapshot_rows=rows, directions=directions,
+                             direction_id=chosen, epsilon=EPSILON / 2)
+            _store(output / f"amplitude-{packets - 1:04d}.pt", alternate)
+            _freeze_json(output / f"amplitude-{packets - 1:04d}.json",
+                         dict(source_snapshot_id=snapshot_id, parent_packet=packets - 1,
+                              attempted_controls=packet_cost, completed_controls=int(cost[0]),
+                              physical_solver_substeps=int(cost[1]), used_for_training=False))
+            attempted += packet_cost
+            completed += cost
+            amplitude_checks += 1
     task = engine.task
     if collected:
         data = tuple(torch.cat(items) for items in zip(*collected, strict=True))
@@ -598,6 +623,9 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
                   physical_solver_substeps=int((acquisition + completed)[1]), same_world_audit=audited,
                   seconds=elapsed, attempted_controls_per_second=attempted / elapsed,
                   passes_action_gradient_gate=False)
+    if amplitude_packets:
+        report["alternate_amplitude_packets"] = amplitude_checks
+        report["alternate_amplitude_attempted_controls"] = amplitude_checks * packet_cost
     if wrench_tap is not None:
         from .contact_wrench import summarize_wrench_groups
 
