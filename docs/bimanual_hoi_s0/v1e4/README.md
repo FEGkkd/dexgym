@@ -32,3 +32,7 @@ bash scripts/supermimic/cube1_v1e4.sh evaluate "$RUN" "$V1E3" "$SPLIT"
 ~~~
 
 目前处于 V1-E.4 实验阶段，V1-F 的开始另行决定。
+
+## 验收与产物
+
+[阶段验收报告](08_final_acceptance.md)记录了四组独立对照、正式门槛和模型选择。配对记录、实际视频、曲线和归档索引位于 [seed49 证据](evidence/seed49/)。

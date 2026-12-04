@@ -1,0 +1,302 @@
+{
+  "acquisition_rows": {
+    "contact_preflight": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 8192,
+      "completed": 8192,
+      "substeps": 81920,
+      "elapsed_s": 3.445220010995399,
+      "valid_transitions": 8192,
+      "episode_ids": 243
+    },
+    "targeted_d0": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 65536,
+      "completed": 65536,
+      "substeps": 655360,
+      "elapsed_s": 7.355870842002332,
+      "valid_transitions": 65536,
+      "episode_ids": 1799
+    },
+    "targeted_d1": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 196608,
+      "completed": 196608,
+      "substeps": 1966080,
+      "elapsed_s": 21.06055692699738,
+      "valid_transitions": 196608,
+      "episode_ids": 4812
+    },
+    "targeted_d2": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 114688,
+      "completed": 114688,
+      "substeps": 1146880,
+      "elapsed_s": 12.545377581001958,
+      "valid_transitions": 114688,
+      "episode_ids": 2960
+    },
+    "focus_pilot": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 32768,
+      "completed": 32768,
+      "substeps": 327680,
+      "elapsed_s": 2.957931152006495,
+      "valid_transitions": 32768,
+      "episode_ids": 2409
+    },
+    "focus_scale": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 360448,
+      "completed": 360448,
+      "substeps": 3604480,
+      "elapsed_s": 27.46875537899905,
+      "valid_transitions": 360448,
+      "episode_ids": 23656
+    },
+    "qualification": {
+      "phase": "independent continuous",
+      "device": "GPU",
+      "attempted": 49152,
+      "completed": 49152,
+      "substeps": 491520,
+      "elapsed_s": 6.942296607005119,
+      "valid_transitions": 49152,
+      "episode_ids": 1533
+    },
+    "qualification_cold": {
+      "phase": "independent continuous",
+      "device": "GPU",
+      "attempted": 49152,
+      "completed": 49152,
+      "substeps": 491520,
+      "elapsed_s": 6.659093237998604,
+      "valid_transitions": 49152,
+      "episode_ids": 3650
+    },
+    "qualification_same_stage": {
+      "phase": "independent continuous",
+      "device": "GPU",
+      "attempted": 49152,
+      "completed": 49152,
+      "substeps": 491520,
+      "elapsed_s": 7.030314048999571,
+      "valid_transitions": 49152,
+      "episode_ids": 1584
+    },
+    "paired_pilot2": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 11520,
+      "completed": 11520,
+      "substeps": 115200,
+      "elapsed_s": 6.490625029000512,
+      "independent_source_episodes": 59,
+      "matched_probe_cases": 140
+    },
+    "paired_train": {
+      "phase": "training acquisition",
+      "device": "GPU",
+      "attempted": 99840,
+      "completed": 99840,
+      "substeps": 998400,
+      "elapsed_s": 51.98627611200209,
+      "independent_source_episodes": 592,
+      "matched_probe_cases": 2369
+    },
+    "paired_development": {
+      "phase": "pair evaluation",
+      "device": "GPU",
+      "attempted": 48000,
+      "completed": 48000,
+      "substeps": 480000,
+      "elapsed_s": 24.562436713000352,
+      "independent_source_episodes": 289,
+      "matched_probe_cases": 1099
+    },
+    "paired_qualification": {
+      "phase": "pair evaluation",
+      "device": "GPU",
+      "attempted": 99840,
+      "completed": 99840,
+      "substeps": 998400,
+      "elapsed_s": 50.244810709002195,
+      "independent_source_episodes": 597,
+      "matched_probe_cases": 2429
+    },
+    "paired_qualification_extension": {
+      "phase": "pair evaluation",
+      "device": "GPU",
+      "attempted": 44800,
+      "completed": 44800,
+      "substeps": 448000,
+      "elapsed_s": 22.6320768029982,
+      "independent_source_episodes": 238,
+      "matched_probe_cases": 1097
+    },
+    "state_native": {
+      "phase": "state diagnostic",
+      "device": "CPU",
+      "attempted": 2688,
+      "completed": null,
+      "substeps": 26880,
+      "elapsed_s": 18.178318662001402
+    },
+    "state_warp": {
+      "phase": "state diagnostic",
+      "device": "GPU",
+      "attempted": 5376,
+      "completed": null,
+      "substeps": 53760,
+      "elapsed_s": 6.624117159000889
+    },
+    "evaluation_native": {
+      "phase": "independent Native",
+      "device": "CPU",
+      "attempted": 768,
+      "completed": null,
+      "substeps": 7680,
+      "elapsed_s": null
+    },
+    "evaluation_r0": {
+      "phase": "independent R0",
+      "device": "GPU",
+      "attempted": 2400,
+      "completed": 2400,
+      "substeps": 24000,
+      "elapsed_s": null
+    }
+  },
+  "optimizer_runs": {
+    "A": {
+      "status": "COMPLETE",
+      "arm": "A",
+      "additional_updates": 5000,
+      "initial_update": 14000,
+      "actor_updates": 0,
+      "critic_updates": 0,
+      "policy_updates": 0,
+      "fit_seconds": 226.7852628900073,
+      "evaluation_seconds": 0.9553741750059999,
+      "wall_seconds": 236.4553794530002,
+      "cumulative_counts": {
+        "ordinary_valid_steps": 35840000,
+        "pair_valid_steps": 2481168,
+        "pair_smooth_responses": 1145092,
+        "pair_switch_responses": 1059069
+      },
+      "best_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-A/wm_01000.pt",
+      "best_sha256": "25e2d634c38114a4995e06780528b1cf9058a0d51a447d6144af20f7bd62c8af",
+      "best_development_score": 2.5244698158739243,
+      "ordinary_admissible": true
+    },
+    "B": {
+      "status": "COMPLETE",
+      "arm": "B",
+      "additional_updates": 5000,
+      "initial_update": 14000,
+      "actor_updates": 0,
+      "critic_updates": 0,
+      "policy_updates": 0,
+      "fit_seconds": 226.2342665680044,
+      "evaluation_seconds": 0.9536691379980766,
+      "wall_seconds": 236.0017068340021,
+      "cumulative_counts": {
+        "ordinary_valid_steps": 35840000,
+        "pair_valid_steps": 2481168,
+        "pair_smooth_responses": 1145092,
+        "pair_switch_responses": 1059069
+      },
+      "best_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-B/wm_05000.pt",
+      "best_sha256": "d0dc7afab8eae71761c9964c5d797d8649f969f2db3e08876ad0043be8c3b9d1",
+      "best_development_score": 2.509205595535391,
+      "ordinary_admissible": true
+    },
+    "C": {
+      "status": "COMPLETE",
+      "arm": "C",
+      "additional_updates": 5000,
+      "initial_update": 14000,
+      "actor_updates": 0,
+      "critic_updates": 0,
+      "policy_updates": 0,
+      "fit_seconds": 226.7196303630044,
+      "evaluation_seconds": 0.9675220120043377,
+      "wall_seconds": 236.5255267869943,
+      "cumulative_counts": {
+        "ordinary_valid_steps": 35840000,
+        "pair_valid_steps": 2481168,
+        "pair_smooth_responses": 1145092,
+        "pair_switch_responses": 1059069
+      },
+      "best_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-C/wm_01000.pt",
+      "best_sha256": "126a01965e96adf60a83ea9ecaafc46a8b00f9f7b425cd383df68c89463f4f6f",
+      "best_development_score": 2.5289943257091094,
+      "ordinary_admissible": true
+    },
+    "D": {
+      "status": "COMPLETE",
+      "arm": "D",
+      "additional_updates": 5000,
+      "initial_update": 14000,
+      "actor_updates": 0,
+      "critic_updates": 0,
+      "policy_updates": 0,
+      "fit_seconds": 226.86503243201878,
+      "evaluation_seconds": 0.9775343879955471,
+      "wall_seconds": 236.4607774909964,
+      "cumulative_counts": {
+        "ordinary_valid_steps": 35840000,
+        "pair_valid_steps": 2481168,
+        "pair_smooth_responses": 1145092,
+        "pair_switch_responses": 1059069
+      },
+      "best_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-D/wm_05000.pt",
+      "best_sha256": "24a552f02eb82ba6f8b80409c842821ecd07e720d85c0de415c545bf8fd4c53e",
+      "best_development_score": 2.4631006329192537,
+      "ordinary_admissible": true
+    }
+  },
+  "provenance": {
+    "A": {
+      "code_commit": "fcca0c58b57200af5f3b38d61e6df2f1897234dc",
+      "seed": 49,
+      "initial_sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+    },
+    "B": {
+      "code_commit": "fcca0c58b57200af5f3b38d61e6df2f1897234dc",
+      "seed": 49,
+      "initial_sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+    },
+    "C": {
+      "code_commit": "fcca0c58b57200af5f3b38d61e6df2f1897234dc",
+      "seed": 49,
+      "initial_sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+    },
+    "D": {
+      "code_commit": "fcca0c58b57200af5f3b38d61e6df2f1897234dc",
+      "seed": 49,
+      "initial_sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+    }
+  },
+  "new_training_physical_controls": 889600,
+  "new_training_solver_substeps": 8896000,
+  "total_new_physical_controls": 1240928,
+  "total_new_solver_substeps": 12409280,
+  "ordinary_training_controls_used": 770048,
+  "fit_seconds": 906.6041922530349,
+  "development_scoring_seconds": 3.8540997130039614,
+  "measured_gpu_physical_collection_seconds": 258.00575831101014,
+  "measured_gpu_evaluator_pipeline_seconds": 154.30023779000476,
+  "fit_gpu_hours": 0.2518344978480652,
+  "additional_adam_updates": 20000,
+  "actor_updates": 0,
+  "critic_updates": 0,
+  "notes": "No charge for reusing historical tapes; evaluator wall includes R0 and Native where enabled. Physical-diagnostic cache edits are isolated and never used during model fitting."
+}

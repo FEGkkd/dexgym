@@ -1,0 +1,854 @@
+{
+  "schema": "dexgym.cube1.v1e3.qualification.v1",
+  "split": "qualification",
+  "protocol": {
+    "horizons": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32
+    ],
+    "prediction_p95": {
+      "1": {
+        "object_position_mm": 2.0,
+        "object_rotation_deg": 2.0,
+        "keypoint_mm": 2.0
+      },
+      "4": {
+        "object_position_mm": 5.0,
+        "object_rotation_deg": 5.0,
+        "keypoint_mm": 4.0
+      },
+      "8": {
+        "object_position_mm": 10.0,
+        "object_rotation_deg": 10.0,
+        "keypoint_mm": 8.0
+      }
+    },
+    "primary_prediction_horizon": 4,
+    "gradient": {
+      "minimum_responses": 24,
+      "direction_agreement": 0.8,
+      "cosine_median": 0.7,
+      "required_groups": [
+        "all",
+        "left",
+        "right"
+      ],
+      "physical_repeat_multiplier": 5.0
+    },
+    "r0_diagnostic": {
+      "minimum_distinct_effective_cases": 24,
+      "minimum_each_win_fraction": 0.55,
+      "positive_paired_median": true,
+      "margin": "absolute center-repeat physical R0 difference"
+    }
+  },
+  "manifest": {
+    "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e2_seed49/split.json",
+    "sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c"
+  },
+  "replay": [
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/qualification/manifest.json",
+      "sha256": "c9f1626490d38400c8b2cf3ab2b9dbbb479153b63f43109a4d96132a5e539aa0"
+    }
+  ],
+  "cold_replay": [
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/qualification_cold/manifest.json",
+      "sha256": "e48a2402a636c611ef8295891a987b10359f8f872baebf5c799d76a425e50682"
+    }
+  ],
+  "candidates": {
+    "d0_14k": {
+      "checkpoint": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/long_main/best.pt",
+        "sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+      },
+      "receipt": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/long_main/best.json",
+        "sha256": "d352cfb0062a608ed28a45cf12dd2f399fd6e30a08f4d3989ac45056c3452a28"
+      }
+    },
+    "d0_40k": {
+      "checkpoint": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/long_main/wm_40000.pt",
+        "sha256": "60bf2f134c488bcbf068c452ea3a94a70e8d48ebfb4e2498f2ae5b5a39ec2a9f"
+      },
+      "receipt": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/long_main/wm_40000.json",
+        "sha256": "4a24d76d30ecb732a97118a03bf529429333c0189b10c451383b0b1bf1d7010f"
+      }
+    },
+    "e4a": {
+      "checkpoint": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-A/wm_05000.pt",
+        "sha256": "656b582bc66be6df1aa6f94f491dec4e00ee68b926d1c1b17a23342531167a0e"
+      },
+      "receipt": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-A/wm_05000.json",
+        "sha256": "90cbebf8648f58119d103a241ae4730a3a35047889812cd548ff0c4097807b77"
+      }
+    },
+    "e4b": {
+      "checkpoint": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-B/wm_05000.pt",
+        "sha256": "d0dc7afab8eae71761c9964c5d797d8649f969f2db3e08876ad0043be8c3b9d1"
+      },
+      "receipt": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-B/wm_05000.json",
+        "sha256": "809dfc0d80f9e175a717a7db3f528e0bec9706b4e7e3fb682adf76f24c2aa587"
+      }
+    },
+    "e4c": {
+      "checkpoint": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-C/wm_05000.pt",
+        "sha256": "22c34f5aea069d9a2918cce0c259c06ad42b32c328fbabaefae22ff4d964ee57"
+      },
+      "receipt": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-C/wm_05000.json",
+        "sha256": "8edefb82bf9cacb30d61b70faeb3aec4050ed27920a6d8c4ab38cb81bdb99ff2"
+      }
+    },
+    "e4d": {
+      "checkpoint": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-D/wm_05000.pt",
+        "sha256": "24a552f02eb82ba6f8b80409c842821ecd07e720d85c0de415c545bf8fd4c53e"
+      },
+      "receipt": {
+        "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/E4-D/wm_05000.json",
+        "sha256": "d07a5cbb9c5ffd14efd99639c66a93ec923249e2010cafc9818c29ba34894ea2"
+      }
+    }
+  },
+  "primary": "e4d",
+  "historical": {},
+  "contact": [
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/registration.json",
+      "sha256": "54265c954ea0ae2f19bd8d9ca5d0180ab1ef650d21952e54ae18fce94f9db4d7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/collection_report.json",
+      "sha256": "3049e6e7d346fccde9f59150e83473b8be72546356c37ad7c30389acaa7cdd58"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/directions.json",
+      "sha256": "16590518bee9566a10cb32adc4a89ff960fd11a85ea1ef75c29dc36a924d236e"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/campaign_manifest.json",
+      "sha256": "acee4b2d1fdf06f78a37a780653e94229308a5e6dd3d5507e2c8139dc021dae1"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0000.pt",
+      "sha256": "e0aeb88073f15f5ec04efbbff249f5979a100d49b99de71e168320bd58ec3d75"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0001.pt",
+      "sha256": "4578f55173e3b0a343b0f784eb7824775784ef42863369d5a7f8345be03b6c72"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0002.pt",
+      "sha256": "c07ff5c35f03b15352b5eefd00f9afff52752aede6e3abadb4917b2ef6073b9f"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0003.pt",
+      "sha256": "c21c95a40363a4e12a3153044bb2564422bf3aa13c2f18841fabb7f769bed04c"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0004.pt",
+      "sha256": "70c5186df1bf1bd280a7e70646ceed02bebf1489aa4dba5f9e31f82de5ebe28b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0005.pt",
+      "sha256": "926d7f802307c6779e500843ea61261c6a18e7b81cd6c6d1d03ce375f77da873"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0006.pt",
+      "sha256": "8040179ca29757b84bf267136b9da68cabbd15e7db479c6aba93ef41f53f88c9"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0007.pt",
+      "sha256": "d737debca092a675cafd303c1d7edcee4044edba1e7fc2392b1c86068b48b5c4"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0008.pt",
+      "sha256": "7be83003ad3275fcd13f9659eb7d43fde29016f8756db5118565b9fbd29deb32"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0009.pt",
+      "sha256": "209e90455e6dffb0204b527d5d37337f31246a4aa1da820dbd05c04d2e48c1f0"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0010.pt",
+      "sha256": "28c5fbbb62cd94e21112365351d6e7ca5e23cf21c681ab14789eaf053bc257b5"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0011.pt",
+      "sha256": "8150368d818936572dbb2f7039dd8cef67b52e578606cf12c32b6548e46ffdde"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0012.pt",
+      "sha256": "d886536d4c872239566dc880cf06129eb93b1bc4223217b32398f7c31a4bbfe2"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0013.pt",
+      "sha256": "9e6053f9bcaee0a2a407e074dcce21cc03d87581040163b74e364c44acd31752"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0014.pt",
+      "sha256": "2dccdc49ed8ca0daca12b8e967ec3f40fb452610d660f0c5c5e378b1ec968024"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0015.pt",
+      "sha256": "0f00e9ba8355df17bf4f7ac0eb1ef3567b71b68a37c2c2f345c3206f449e4f6f"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0016.pt",
+      "sha256": "0d55395e082c1539099f93a5e79ac7b3f6dd777b48d5feafef8dadab96b0812a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0017.pt",
+      "sha256": "3bd71930a748d4c2007a81e8f8c926cf4c0408355d8b142a24b0d736fe7902e7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0018.pt",
+      "sha256": "84ca07b2b0e92ce0178ae041c8a5add35b9984175b02dfbbe17656859b90b155"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0019.pt",
+      "sha256": "18a32c432391b33f6a47a8e9c5cadef9914feafc8a11af6124b245920a94fb30"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0020.pt",
+      "sha256": "538112944301dfde9b37a449770f009279176f666970a6dedc268c71dbf59f30"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0021.pt",
+      "sha256": "63e9b157f1c08956cca8a2bad5e66104fb6362c76b0a6cd52eb79bb34ecf2820"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0022.pt",
+      "sha256": "b06eee3e0b1bc5e769ae4ce7eeddace4079c98ae150da037e26328a1ef85f4c9"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0023.pt",
+      "sha256": "e11ed9796084a71112b12159e48e58c8a62b913955c5d372ecbeb8072f9d4714"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0024.pt",
+      "sha256": "c089e79f2c2e9e554929c0485abd9eb2dddcbc10cb3cd00fcaa15cccae895e3d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0025.pt",
+      "sha256": "7873fc4c83ab5eebae504cafe73adbd32391950c9e85391d3dbee35ce4f2fedf"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0026.pt",
+      "sha256": "fc864fd9c34f64c1d7dca8d64505c0ae0ff394e0077ed948380c84b6d57b15f0"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0027.pt",
+      "sha256": "555ebbf78cd18a777a4cc9e5359e27e31d79bb1894c956fa3ed729db5423a7d7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0028.pt",
+      "sha256": "2561c234f0041c3d11d1817bb85c76957fcd8e6a2762c7bdaff6d3a5b43ef5b4"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0029.pt",
+      "sha256": "964dce35bf775b07ff0ff971c48352d525c49ead6d3b1560bb3cc14b185e21ae"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0030.pt",
+      "sha256": "4cf7c533943926205c12913fb95ff44bf827e557aba0a305b378903b3f8a13e8"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0031.pt",
+      "sha256": "a1554ea581987bcc1a4658497030e289ce8a349fd3968db16b87a29767c68292"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0032.pt",
+      "sha256": "b0834de92d594e3af94a0bbda02d7af5ce005842e94c6f4151be2f07cfbbe23a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0033.pt",
+      "sha256": "8678601da55c2ecbb2c6351b38a77507e08cc4f6f726664cc6609f57b08d7f53"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0034.pt",
+      "sha256": "dfe4c5a656072379b6d7c2d7b1725c6b661dadd406992e140528fc2502355c62"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0035.pt",
+      "sha256": "674267a9de86e41bbeadbab245d41c8f75d707a079a3cad29b3926a779e2d55c"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0036.pt",
+      "sha256": "7ebcacfa99cb445ff4dcd68307b3adffcc10dd6fee95ea1c5d6326b69cc91f5b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0037.pt",
+      "sha256": "1d83992751031f9f5b8315d8f22a36c9bc985fb0c50aa9a1f3ac99b3967cefcd"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0038.pt",
+      "sha256": "7189ec2a0c90ca8f6f597200c470c63bba9c212deaf63bf82b356a116cdd9dea"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0039.pt",
+      "sha256": "e6ddbdd822869f956c57fde313b31bcf3cfd9cc6dce3e8d35e661d077fd6db56"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0040.pt",
+      "sha256": "df907426035925fbd5b2bf666eed20358295cad825ec38f9d1069b5a79e5ef93"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0041.pt",
+      "sha256": "b59c97daf341c0e73235060c5f26ca6780b9a3fcda2376882f618cc0e57c8a0b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0042.pt",
+      "sha256": "0f8f6bbf565df7d1b9dc36c1700bd6b8aece99f9f44e475ad1324427c91ea6d4"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0043.pt",
+      "sha256": "020fadaaf8655c4fddcedd79ca89c53917d29fffd53322425dcf7c969b9e9f07"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0044.pt",
+      "sha256": "dd737c455166f8895420224e865a61fa486079998b576e24afb7f9d182105061"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0045.pt",
+      "sha256": "352842924a79cb1bd8fec52f7288aa8b4d9e9a3dcecde9a5a01cd3944b6d69ab"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0046.pt",
+      "sha256": "33e1ee75fb842028c982ccb0ad390710da4ab0a78d2abeaeea9dee506dd87327"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0047.pt",
+      "sha256": "0aa69db25fcae9a0596e361793c6687ff34ffb7fa78909e7478ddd93e3af80da"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0048.pt",
+      "sha256": "786f98ada1aa850c8c1e3f1a0fd9831702830252096bdb0f3b95eb519c1acd9a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0049.pt",
+      "sha256": "be3f492165c5da63a2e3fb9fd1a497520390fce5c62df6978328665327ef3526"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0050.pt",
+      "sha256": "8d81f6328c7d7e2e3a1c639e0f79eedd75817965b7e7f2362fed877517a74f6f"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0051.pt",
+      "sha256": "3bc8964a9bcc43f00e503252b6c4b530171c660bbc81a63e264f7c544e0b065b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0052.pt",
+      "sha256": "bbe5f6cc8056fd20f28958aaa4a6b21ca27634a852a973dfa7ba0147b5e6f09e"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0053.pt",
+      "sha256": "c0db154162ebe7e20b359ee5e1ba0d91d31830c1ff95594db88bbb4de986b685"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0054.pt",
+      "sha256": "170590a2ba29aa85b5d2135ae7633b40bf79277c864daea0189fd38f00a93830"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0055.pt",
+      "sha256": "35cdff453eed908372c708e2016a81ac50799c1b541d449d2dfc8af703d9c32b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0056.pt",
+      "sha256": "7822464a262d88678fc8d65b003b287c87babb0e1afc04e253d773ebcbe5fde1"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0057.pt",
+      "sha256": "f362d3f9b41a4728d2e2c22730b314ab7c4bd5655e52835a6a434a47bd4af670"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0058.pt",
+      "sha256": "ccc9ad1d2b7dcd6702204565b022e8f6cbd2df23733da87266c099b231690c64"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0059.pt",
+      "sha256": "9f5eb3107f0aa47927b11cd967e8b34dea0d8b9f5cadb8813bb65cd5bf641834"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0060.pt",
+      "sha256": "523ef759b2993e11a35fb14a560d30da16fa15d9aef65953022df6eaa7c92e79"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0061.pt",
+      "sha256": "81d28bed87805d39347245ccf10fc7a5eb4f50c1fb86f6002a7365f3b63dfe69"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0062.pt",
+      "sha256": "6043d6c2fc6ba10c2dfb8138c479275ce22ab6f608cdcb6cff89c813cff933a8"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0063.pt",
+      "sha256": "5633b9124b868970ccbb3eb0234492cadaf8ddc92f4181c4e0474b0695fa57ac"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0064.pt",
+      "sha256": "2f59f10aa307b071c40a876724ec2a4e90c2e19d3d57efb73027c3c08a63ca6d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0065.pt",
+      "sha256": "af893640437979c0292e41db6f0aa8ee136d94bafc4ebde539cf44b6bd78a484"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0066.pt",
+      "sha256": "0d0cfd41878402a684dcae8dc7a4bf56e4d2e56f7a224138bc99e49c75f074d3"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0067.pt",
+      "sha256": "f2c68c8233daf8d15889ded46c7be0bfdc26d6361bbdbf4672e16ee86da4621c"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0068.pt",
+      "sha256": "86e891dfab0622b8ea7331c31bcc8a6b1428eea35b7332e8e6d4a0d80ad47ebc"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0069.pt",
+      "sha256": "da93806fe7ca0c4a4ac66ef4c5f142c1ca73c60037a88fb76a861403e5bb8ed6"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0070.pt",
+      "sha256": "d6d6d25f96e18e46adf69e056052d9f22d1aa6362ffddf0ad3ba98da857d8b9a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0071.pt",
+      "sha256": "1840d37649148a1df0b2283df645560afe8a8d95d01e0c7b26dc0a2782bfeccc"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0072.pt",
+      "sha256": "feb810c309538efa1fadec51b4158a244e7bdd86cab43f09d87b90d65c9692ac"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0073.pt",
+      "sha256": "6e6f609315b81276654a0e85035c016b88ad266c393192ef4c17a1ae68c902f5"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0074.pt",
+      "sha256": "54f5db32027d9bba0adefe56660bb7c1ead19c34af1cdc801870e15d0993a8cf"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0075.pt",
+      "sha256": "b41feea23122633b13db95e4ae54b17aad9de578b2287e1545132460e79f6270"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0076.pt",
+      "sha256": "ad4964cad9c9f199a0d3a62d84b0b074ce61093de0bd69e569b150cbfbe24565"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0077.pt",
+      "sha256": "3888b11e552dc97a1acf668e578e92b18ffd888de7eba312eb4808270a9d72b8"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0078.pt",
+      "sha256": "92e238f1749373b0f6bfd56667ba2a732acdf11daf93d399e59ea17e317a9a95"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0079.pt",
+      "sha256": "6283efba73fae9f876fb6130d51ae237c8a20f19cf1653a5038384b91ef5cef7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0080.pt",
+      "sha256": "249e9bc19cb86378cccdcdafd02014864523b1711bd2c4cd0bdff9feb8dad4f5"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0081.pt",
+      "sha256": "44aecaaab647c47fd330c6f7877f5c4d776d57d3e1640d1410bb1cf1985de30e"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0082.pt",
+      "sha256": "45930b795348ed11aef088969ef05dd9199dd925bf3b9250de7906a30be7e48d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0083.pt",
+      "sha256": "694d9f84b3f73474744280727ecfb1bcc6e9f5b6517216e3663d5cae0372f719"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0084.pt",
+      "sha256": "490f7a651ed97f391f2758b70c07f1031f5b7cd3698c79132572e5f58a5c1335"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0085.pt",
+      "sha256": "717e7c017b07fb929f9dcaa1e89b12e93d53897ffe21fc387fdc7dfc0a4ed56b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0086.pt",
+      "sha256": "09fdc512e074f42038082b5f028b3ad9a6dfc79563df9969a4f4f23e05bd53d2"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0087.pt",
+      "sha256": "b32325047de37a1d5c0e0c892b9a9bcdd38ea03c626393f1990fa7b6e335d8fc"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0088.pt",
+      "sha256": "12368ab26cfdeaf3b486569b37a4b98a12f8d357d4a020e4be32450a5c3db7e0"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0089.pt",
+      "sha256": "9ac5ff436015a43b94427fe360a016351242707ad1f90dc4e218a4e0f274fb0a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0090.pt",
+      "sha256": "5809e63e7848803510481eef87829e1f54ba115dfcc57a8cd3e31f41d9a5eeea"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0091.pt",
+      "sha256": "962aec5af10455cced1ba7db33f7b99107e152222f1c680e98afef5bacd531b8"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0092.pt",
+      "sha256": "b678b99533740bb7f3a1511359c370ec1f389fbe3797eaf38ae21e8c60cfb3ed"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0093.pt",
+      "sha256": "0f01c1e975c922827c3ce2dcb11d24b2569f474b6dede052560e90e6db0c65ad"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0094.pt",
+      "sha256": "8d98737fec2324420cc9afa28fc960889258dc342d26ab1f1c24012656ed299d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0095.pt",
+      "sha256": "e50ff69e3dbbae3d9dd463680eb5dcd6d178809f21ca92a7d37606c9838f8b05"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0096.pt",
+      "sha256": "1a3b2ca7b274508bdf7b8e667c9075845d76fb01514a471a29b2383b362f9ead"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0097.pt",
+      "sha256": "8824264722428efec26aa662b2f4a7482fc02abf364dd00dfd1969911c0623d2"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0098.pt",
+      "sha256": "3fbf445083bd885e2d726c9dd30efdeb406100dcdf0b769a7e3825bc0b2fe408"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0099.pt",
+      "sha256": "ba6fe94ba0d2499c3494d948dc84af3a0b57516f039d535f8f7194068d6d080b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0100.pt",
+      "sha256": "d5a2fb4395f6c8344814cc6f2562122393428966f96718b8a27f59cf8611791a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0101.pt",
+      "sha256": "4998af181b42f39f7a9a10439410ffa970420851c3f2aa458c156eea95070ed0"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0102.pt",
+      "sha256": "e85e15eecb8d504bca8e4961e280d80350233a2efbf5d4029302138a99439660"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0103.pt",
+      "sha256": "c58a095041ec4ef0ae00f6f8204b87bdb2b472395fa9058e76b2c58e66c5d1f6"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0104.pt",
+      "sha256": "8195048e39f158c508f2d7e3666051d46af7c67fbc24e03beb6bdefd6c69f6d7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0105.pt",
+      "sha256": "6a9ba0fc3ab76f071ddb69ffa04e72bd85f00a879f5a95e0a34bfd4b0fdc09c5"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0106.pt",
+      "sha256": "b1584ca881b0d8f696ccb65ffb6907a48215267fccf9c92d30b0338133339b96"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0107.pt",
+      "sha256": "3d56d61820e8ebda31626fef2a13919e8a08b0267444d1df1072b5bd0643cd91"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0108.pt",
+      "sha256": "4da04f2a8074912b43788c7d9f0a00fe2e87fa03fe710d533dd79d10913472f1"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0109.pt",
+      "sha256": "9fdcf066080ffeaf385df7d8a69db5757cf74ba664c257887ab6873f28ec9061"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0110.pt",
+      "sha256": "a3c9334713b861b5e16b27c30d5032532380ffb118336fcff6ffbb0ccbe91b15"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0111.pt",
+      "sha256": "1f3fdf643efc9cd61a936c3bae9838803c7be6b67742cfc8363708092a470ecc"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0112.pt",
+      "sha256": "8a660dea500ec6f0bde05f9731db3ca777003cb9da7ee5936b9a3e478150ad22"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0113.pt",
+      "sha256": "bd124422a839124263a1dfcbf2fb053d9d8d36cb54fbb205fb8bb0d8584a41f5"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0114.pt",
+      "sha256": "818aeb43ac0877e0d838268cd256f57f271d1cd1fae1ef22241c247299dced5b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0115.pt",
+      "sha256": "5fdd52c68702b1bb2a102338aa470c38ac647963018d428f3e9668fc3883fcc9"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0116.pt",
+      "sha256": "4d9431d665a8f10682391c930ff8d4a3536e81d6d39b319eda0c0616c86bc2a5"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0117.pt",
+      "sha256": "415f26100e928a7f52eb4a3bf8a97060d2e7ec9520e00e5271b728c618352eda"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0118.pt",
+      "sha256": "45bde3ebfe12c06d33398fa46b377a9252e3dedf2d469fc511c96052e1ac7e6d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0119.pt",
+      "sha256": "856f3b6818d9f2760a410ba3c5eac13db6e9c713fe8bc1c011eca70ef5381254"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0120.pt",
+      "sha256": "076e8ff9349db61416665bcb7b1505672f17bb8959f69985b79e62ebb4f7b467"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0121.pt",
+      "sha256": "db02b5b15770085e6d754f279243de7a39d680817886f92a15fc5051861e392b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0122.pt",
+      "sha256": "d0cc2896f0bb83ccc423332aa8a1b67427ccb9f9f569e466bd12bf8bb383cafc"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0123.pt",
+      "sha256": "74d606057be7c4609f08def79a0acae469a3abe3fced3a4a8bc02a4c8dc8721a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0124.pt",
+      "sha256": "bee9d1c4fa1071ae21c963c1a2732f3dbf13d4cbf89ad71dc75535c16be73b82"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0125.pt",
+      "sha256": "ea34ca5bd95ac0086490cec2d6aeca601d2922ba67737a34d3bcafd11f58eda4"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0126.pt",
+      "sha256": "6c9f038fde3971c9be82abda09f5b4dc19c7ebbd575cd145d005c97d1125f3ad"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/branches-0127.pt",
+      "sha256": "a43ed9ef3c42695e057bae83f8ef7a052a751ec18ad32429af713a65450e5f2e"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-000-004-snapshot.pt",
+      "sha256": "e3cf05639af35e3e1ec6749aa826c5f03b3b65f60f6862b46fa92455a8928118"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-000-008-snapshot.pt",
+      "sha256": "90d9fb02c3cde3f0a7748924deec66dfc0df227dd2bf6ada74bef33c775c95de"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-000-012-snapshot.pt",
+      "sha256": "79a71628e9dc5a7a473790b127422d155fd9463543c525865d067eb871a89897"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-000-016-snapshot.pt",
+      "sha256": "d3d6cffbca72fd66262f8ed93196d1654ba566773b6664913966fb3fb6b93055"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-000-020-snapshot.pt",
+      "sha256": "dd26e3a4358fa90a8f6fb50df465de672d39ed939cf1def767c0b893d27922f4"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-000-024-snapshot.pt",
+      "sha256": "ba59a588abd9f6827a1396d4971bd0fd1efa103e7e1fdf14448ca1371054e6d9"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-001-004-snapshot.pt",
+      "sha256": "e3d78213d935544851e981e103f4bc2a7b4519222016318e92f44a5f1dd82ce7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-001-008-snapshot.pt",
+      "sha256": "12f20a74e8fe0b14b9d76b2656cb32b2f30f04e0601e8c69d24d6a4f362f95aa"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-001-012-snapshot.pt",
+      "sha256": "99fb6282457f1e7e09e19d654235f2288e866f8816707260b6a074a5a7e3487c"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-001-016-snapshot.pt",
+      "sha256": "9e05802c3af7af0888c5adf06fe336b9648e9eb4b01f2eae86a08bd38153351d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-001-020-snapshot.pt",
+      "sha256": "12c45423ec6df96bdeb552e8be5cc1a5bc005b49676c308621e330a9354ece65"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-001-024-snapshot.pt",
+      "sha256": "7ad8c72b8b8ec0c1b18dfa68942245c0ddb39fc79d764e945c3617b184ccfcb6"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-002-004-snapshot.pt",
+      "sha256": "60c0b8413faff5a00c838ce809c15ebb0b668c114a7e1ab03bf13bac29474966"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-002-008-snapshot.pt",
+      "sha256": "369c3bba29b4d3696f69a6ad9b20abd37dd186044b09a0c67bf262fba48e8cdb"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-002-012-snapshot.pt",
+      "sha256": "be55c07988a81c3c61de28ac7b69f2446cdc3b7487077a4eff481223d85a1f8a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-002-016-snapshot.pt",
+      "sha256": "1c0bf2ddb093a4fe5ec169db2b23c02b5f27d7fd12590e3e9bc1ef69ce028ab8"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-002-020-snapshot.pt",
+      "sha256": "940e6a28658c02d8a1b8f7f2ed040a44a785deb27f63ae2a4fc7a32bf8543855"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-002-024-snapshot.pt",
+      "sha256": "b4559aa13d012bc2dd777f428b86309dfec2bef4b3f3bce32d42d2f4db3731b6"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-003-004-snapshot.pt",
+      "sha256": "6b3912681e2da89a379f4e1ccc599fbf67e33338481caf30443b8eda6b4d7c70"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-003-008-snapshot.pt",
+      "sha256": "9d02e42344657c64c29a31e17cde91bbdc8a822f12a3359809de112f5e35bfd3"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-003-012-snapshot.pt",
+      "sha256": "b65bc2a76483259f3bbac2d257cee4dbcc3ef6f9769bc10b9119cfd948c96c2a"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-003-016-snapshot.pt",
+      "sha256": "c0f389b066abfebc1bc221152091aeb74120a1592c2bb491320bb5d21f2c8027"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-003-020-snapshot.pt",
+      "sha256": "a77cbbafc29554d08f072a3671746c1cebd3cc854a74e39e508d46de417a1ec0"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-003-024-snapshot.pt",
+      "sha256": "b08e2c67c47f99fc43383444e0d96f27396b67ea7c121aa744f0d257d5ae6379"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-004-004-snapshot.pt",
+      "sha256": "3020b4cc4d98b6efba3704b8f6f2a0d0d4f1a051a0d3abf98a3344b9fbc52c34"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-004-008-snapshot.pt",
+      "sha256": "22c0a0bc933eb29a51ea21fb98e9882237be91591d5d8dc4cfc69e2822a3b2e1"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-004-012-snapshot.pt",
+      "sha256": "04138e11e3d71d02243b4ff73e359c7b93768571758dd1d443b90f1ff09007d7"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-004-016-snapshot.pt",
+      "sha256": "4413d54679235db33bb3cf7999e0b580e36172a84805af374bd772e081653a6b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-004-020-snapshot.pt",
+      "sha256": "ce8980966a3d462fece917e32e2f00621e84ffb87f5918899225190702b59dbb"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-004-024-snapshot.pt",
+      "sha256": "f9190df7c988351d8faa1564308e85ffef8df4690ec154f3bf71c15230fffd57"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-005-004-snapshot.pt",
+      "sha256": "78bf8d6059b3d0743bdc1dd6a7519a84a3d2626a39f3f032450279098447c77b"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-005-008-snapshot.pt",
+      "sha256": "0fdb99de3525f1607e4709542e497268604ec0d47d2895b2666e4033b8c0d317"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-005-012-snapshot.pt",
+      "sha256": "09defa60124ac82b7c53f5bd0892cd9601d914763682d12dd67f0fd8222a0fdc"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-005-016-snapshot.pt",
+      "sha256": "100c67d698523c435ec78becd2e2b3b7df3b605baf988ea41c2e91934c3ba6bf"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-005-020-snapshot.pt",
+      "sha256": "aa01b79be2b77769e74825d15fe690704f3649c2fef1d713433cb5fc51f004ea"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-005-024-snapshot.pt",
+      "sha256": "41633ce2f2c77b6ca6007f8be3d193c5387c5ed472a44124968cf51152a85353"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-006-004-snapshot.pt",
+      "sha256": "1acff827c43fcaac12fb04a375d9d6cf094a4cbbcec7f3f0b3006e5d9bc302ae"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-006-008-snapshot.pt",
+      "sha256": "836436b734aad450d90d71a6bac18d2f0e4c2cefb7c98e3d172507fb206fe085"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-006-012-snapshot.pt",
+      "sha256": "d841a5c23c59845f3accc1f1e7d58f14689456421434f8719d94c3e18802f6e4"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-006-016-snapshot.pt",
+      "sha256": "ebeade6a3123ee3d4cddcdece0ecb88cd2f21e0b2b1eecd33a7a9de32ca7e605"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-006-020-snapshot.pt",
+      "sha256": "b8759a704a163180b893b6ea283eb627ad337fac33cc141b4aca4a26cc000f5d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-006-024-snapshot.pt",
+      "sha256": "2fe4699778dccb2be6e49216b02a4ee6e6a9f42faf372606a4269613a14e1e00"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-007-004-snapshot.pt",
+      "sha256": "d28cddafbff499aa12542fe670f162d4f4b139495e4edef1bef4c6791612f16d"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-007-008-snapshot.pt",
+      "sha256": "50530106388a525f1c66827580ae0f583fc653cca5c4161ecaaa4ba968927430"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-007-012-snapshot.pt",
+      "sha256": "779375e4f0bc3a16e70b964b99d856a3be43735161b0f1e2f6e9eed093c39255"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-007-016-snapshot.pt",
+      "sha256": "b90671d49ab975155bf144745ef4df92650de7e7e3fa7572edea09fa8b84d976"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-007-020-snapshot.pt",
+      "sha256": "d42f04c96170f953aa3f65c5d8fc3f8e7250da6559a14b8f29f04797d3ecffbe"
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/contact_qualification/acquisition-007-024-snapshot.pt",
+      "sha256": "b0238f4a54cb4c94ca5bbb9c48c91d28b326f60495e161e0b6ee9562c0be74a5"
+    }
+  ],
+  "window_seed": 7301,
+  "windows": 2048,
+  "usefulness_cases": 64
+}

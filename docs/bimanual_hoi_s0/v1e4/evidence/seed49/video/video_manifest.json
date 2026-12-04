@@ -1,0 +1,266 @@
+{
+  "measured_source": "continuous",
+  "sample_seconds": 0.02,
+  "slow_playback_fps": 12,
+  "encoded_frames": 120,
+  "role": "independent qualification",
+  "winner": "e4d",
+  "report_sha256": "4544ddd2efd829e0b4130d15f8139b7dc3b1179ca308b0fa1476106f37b4c42b",
+  "exact_physical_tape_sha256": "1ce4e596b24f053f87cc75a286001d95a81c3246f0a1dbb70b31d0f925fbe204",
+  "predictions": {
+    "d0_14k": {
+      "prediction_sha256": "86f0a527e67e26f210559d6b405d233e52bee54d083ccc86b5e6792cc7a22f19",
+      "checkpoint_sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+    },
+    "d0_40k": {
+      "prediction_sha256": "ecea7f771a7ccab6b753ed1c59a0441b5d52f43a9f01cbeed86d1a6684e8ceb1",
+      "checkpoint_sha256": "60bf2f134c488bcbf068c452ea3a94a70e8d48ebfb4e2498f2ae5b5a39ec2a9f"
+    },
+    "e4d": {
+      "prediction_sha256": "bac278db095876933d739872497b021f0fd35830136c838eb0113499b245fb14",
+      "checkpoint_sha256": "24a552f02eb82ba6f8b80409c842821ecd07e720d85c0de415c545bf8fd4c53e"
+    }
+  },
+  "controls": 12,
+  "distinct_eligible_starts": {
+    "right_contact_establishment": 183,
+    "right_stable_push": 2,
+    "bilateral_rotation": 920,
+    "inter_hand_load_transfer": 15,
+    "contact_switch_failure": 951
+  },
+  "missing_events": [],
+  "selection": {
+    "ordinary": "Median H4 winner pose error among eligible successful cases when available",
+    "failure": "Contact switch plus either model divergence or winner H4 error over 5 mm / 5 deg; worst winner first",
+    "right_push": "Right-only throughout H4, measured object speed >= 0.02 m/s during H4",
+    "bilateral_rotation": "Bilateral measured contact and object angular speed >= 0.5 rad/s at the same endpoint",
+    "transfer": "Endpoint load-mode switch between opposite unilateral hands within H4"
+  },
+  "clips": [
+    {
+      "event": "right_contact_establishment",
+      "source_row": 654,
+      "event_control": 1,
+      "event_ms": 20,
+      "trace_controls": 12,
+      "run_id": 61,
+      "episode": 3459032794657719344,
+      "reference_cursor": 331,
+      "source_contact_mode": "left",
+      "measured_contact_mode": [
+        "both",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "both",
+        "both",
+        "left",
+        "left"
+      ],
+      "h4_errors": {
+        "D0-14k": {
+          "object_position_mm": 2.5249757766723633,
+          "object_rotation_deg": 3.5597008383791446,
+          "object_linear_velocity_m_s": 0.03611227497458458,
+          "object_angular_velocity_rad_s": 3.732062578201294
+        },
+        "D0-40k": {
+          "object_position_mm": 5.1935248374938965,
+          "object_rotation_deg": 5.460423711126635,
+          "object_linear_velocity_m_s": 0.03165493160486221,
+          "object_angular_velocity_rad_s": 3.7730445861816406
+        },
+        "E4-D": {
+          "object_position_mm": 3.8299314975738525,
+          "object_rotation_deg": 2.7781243071250774,
+          "object_linear_velocity_m_s": 0.06839361041784286,
+          "object_angular_velocity_rad_s": 4.846946716308594
+        }
+      }
+    },
+    {
+      "event": "right_stable_push",
+      "source_row": 1062,
+      "event_control": 1,
+      "event_ms": 20,
+      "trace_controls": 12,
+      "run_id": 61,
+      "episode": 3459032794657718765,
+      "reference_cursor": 280,
+      "source_contact_mode": "right",
+      "measured_contact_mode": [
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "right",
+        "both",
+        "right",
+        "right",
+        "right",
+        "none",
+        "both"
+      ],
+      "h4_errors": {
+        "D0-14k": {
+          "object_position_mm": 31.249252319335938,
+          "object_rotation_deg": 48.5931021818242,
+          "object_linear_velocity_m_s": 0.424633651971817,
+          "object_angular_velocity_rad_s": 12.689923286437988
+        },
+        "D0-40k": {
+          "object_position_mm": 27.128694534301758,
+          "object_rotation_deg": 46.7279840150969,
+          "object_linear_velocity_m_s": 0.3521502912044525,
+          "object_angular_velocity_rad_s": 10.915419578552246
+        },
+        "E4-D": {
+          "object_position_mm": 25.704608917236328,
+          "object_rotation_deg": 46.723428700692125,
+          "object_linear_velocity_m_s": 0.4178728461265564,
+          "object_angular_velocity_rad_s": 11.628325462341309
+        }
+      }
+    },
+    {
+      "event": "bilateral_rotation",
+      "source_row": 2042,
+      "event_control": 3,
+      "event_ms": 60,
+      "trace_controls": 12,
+      "run_id": 61,
+      "episode": 3459032794657718312,
+      "reference_cursor": 307,
+      "source_contact_mode": "none",
+      "measured_contact_mode": [
+        "none",
+        "none",
+        "both",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left",
+        "left"
+      ],
+      "h4_errors": {
+        "D0-14k": {
+          "object_position_mm": 6.814332485198975,
+          "object_rotation_deg": 8.136317129231859,
+          "object_linear_velocity_m_s": 0.23260380327701569,
+          "object_angular_velocity_rad_s": 5.985745429992676
+        },
+        "D0-40k": {
+          "object_position_mm": 7.103135585784912,
+          "object_rotation_deg": 8.476019013632383,
+          "object_linear_velocity_m_s": 0.15980923175811768,
+          "object_angular_velocity_rad_s": 6.9695234298706055
+        },
+        "E4-D": {
+          "object_position_mm": 3.358161449432373,
+          "object_rotation_deg": 3.978134160406216,
+          "object_linear_velocity_m_s": 0.20500876009464264,
+          "object_angular_velocity_rad_s": 5.4611663818359375
+        }
+      }
+    },
+    {
+      "event": "inter_hand_load_transfer",
+      "source_row": 1028,
+      "event_control": 2,
+      "event_ms": 40,
+      "trace_controls": 12,
+      "run_id": 61,
+      "episode": 3459032794657719060,
+      "reference_cursor": 327,
+      "source_contact_mode": "right",
+      "measured_contact_mode": [
+        "both",
+        "left",
+        "left",
+        "left",
+        "left",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "h4_errors": {
+        "D0-14k": {
+          "object_position_mm": 4.785433292388916,
+          "object_rotation_deg": 17.468801244108985,
+          "object_linear_velocity_m_s": 0.10154350847005844,
+          "object_angular_velocity_rad_s": 8.257037162780762
+        },
+        "D0-40k": {
+          "object_position_mm": 7.503490447998047,
+          "object_rotation_deg": 20.03934301716353,
+          "object_linear_velocity_m_s": 0.13317863643169403,
+          "object_angular_velocity_rad_s": 9.0256986618042
+        },
+        "E4-D": {
+          "object_position_mm": 6.687381267547607,
+          "object_rotation_deg": 19.95589398181078,
+          "object_linear_velocity_m_s": 0.1623535007238388,
+          "object_angular_velocity_rad_s": 9.607699394226074
+        }
+      }
+    },
+    {
+      "event": "contact_switch_failure",
+      "source_row": 367,
+      "event_control": 1,
+      "event_ms": 20,
+      "trace_controls": 7,
+      "run_id": 61,
+      "episode": 3459032794657718533,
+      "reference_cursor": 328,
+      "source_contact_mode": "right",
+      "measured_contact_mode": [
+        "both",
+        "right",
+        "none",
+        "none",
+        "none",
+        "left",
+        "none"
+      ],
+      "h4_errors": {
+        "D0-14k": {
+          "object_position_mm": 22.676733016967773,
+          "object_rotation_deg": 58.201156849195385,
+          "object_linear_velocity_m_s": 0.4527868330478668,
+          "object_angular_velocity_rad_s": 17.593488693237305
+        },
+        "D0-40k": {
+          "object_position_mm": 23.083436965942383,
+          "object_rotation_deg": 62.58863982461583,
+          "object_linear_velocity_m_s": 0.4630885720252991,
+          "object_angular_velocity_rad_s": 17.700733184814453
+        },
+        "E4-D": {
+          "object_position_mm": 20.053983688354492,
+          "object_rotation_deg": 66.95139882028283,
+          "object_linear_velocity_m_s": 0.39609426259994507,
+          "object_angular_velocity_rad_s": 18.24469757080078
+        }
+      }
+    }
+  ],
+  "files": {
+    "actual_vs_predicted_trace.npz": "e19f1e36b8cb9d1ef32cd977c04fe3b385360f92d2aa773bd63c4e238f26ec4d",
+    "actual_vs_predicted.mp4": "1b6bb2b48ea7ddff3cf2da5c3c0d5cb43a5c54e0f7cb26ed5d339b2270eed01f"
+  }
+}

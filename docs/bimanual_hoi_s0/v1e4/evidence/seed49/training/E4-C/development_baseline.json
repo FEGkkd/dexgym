@@ -1,0 +1,604 @@
+{
+  "pose": {
+    "ordinary": {
+      "1": {
+        "n": 1024,
+        "episodes": 845,
+        "p95": {
+          "object_position_mm": 4.388399124145508,
+          "object_rotation_deg": 7.217206001281738,
+          "keypoint_mm": 6.64420223236084
+        }
+      },
+      "2": {
+        "n": 987,
+        "episodes": 817,
+        "p95": {
+          "object_position_mm": 7.62662410736084,
+          "object_rotation_deg": 13.562031745910645,
+          "keypoint_mm": 10.884288787841797
+        }
+      },
+      "4": {
+        "n": 907,
+        "episodes": 755,
+        "p95": {
+          "object_position_mm": 13.185477256774902,
+          "object_rotation_deg": 25.474815368652344,
+          "keypoint_mm": 14.223575592041016
+        }
+      },
+      "8": {
+        "n": 787,
+        "episodes": 668,
+        "p95": {
+          "object_position_mm": 26.117765426635742,
+          "object_rotation_deg": 51.284446716308594,
+          "keypoint_mm": 18.51163101196289
+        }
+      }
+    },
+    "stable_right": {
+      "1": {
+        "n": 0,
+        "episodes": 0,
+        "p95": null
+      },
+      "2": {
+        "n": 0,
+        "episodes": 0,
+        "p95": null
+      },
+      "4": {
+        "n": 0,
+        "episodes": 0,
+        "p95": null
+      },
+      "8": {
+        "n": 0,
+        "episodes": 0,
+        "p95": null
+      }
+    }
+  },
+  "onset": {
+    "n": 512,
+    "episodes": 458,
+    "measured_change_median": 3.276146650314331,
+    "predicted_change_median": 3.4246721267700195,
+    "angular_error_p95": 9.625255584716797,
+    "pose_error_p95": 7.553114891052246
+  },
+  "pair": {
+    "1": {
+      "left": {
+        "smooth": {
+          "position": {
+            "n": 80,
+            "direction": 0.8125,
+            "cosine": 0.8462691307067871,
+            "magnitude_ratio": 0.6396064758300781
+          },
+          "rotation": {
+            "n": 103,
+            "direction": 0.7864077687263489,
+            "cosine": 0.6832054853439331,
+            "magnitude_ratio": 0.4748612642288208
+          },
+          "angular_velocity": {
+            "n": 106,
+            "direction": 0.8113207817077637,
+            "cosine": 0.6516050100326538,
+            "magnitude_ratio": 0.450641393661499
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 39,
+            "direction": 0.8205128312110901,
+            "cosine": 0.7766324877738953,
+            "magnitude_ratio": 0.6359107494354248
+          },
+          "rotation": {
+            "n": 51,
+            "direction": 0.6470588445663452,
+            "cosine": 0.5906665325164795,
+            "magnitude_ratio": 0.4032094180583954
+          },
+          "angular_velocity": {
+            "n": 48,
+            "direction": 0.6458333730697632,
+            "cosine": 0.4193662703037262,
+            "magnitude_ratio": 0.32711169123649597
+          }
+        }
+      },
+      "right": {
+        "smooth": {
+          "position": {
+            "n": 61,
+            "direction": 0.6393442153930664,
+            "cosine": 0.41653162240982056,
+            "magnitude_ratio": 0.526525616645813
+          },
+          "rotation": {
+            "n": 75,
+            "direction": 0.6399999856948853,
+            "cosine": 0.4028835892677307,
+            "magnitude_ratio": 0.49929583072662354
+          },
+          "angular_velocity": {
+            "n": 82,
+            "direction": 0.707317054271698,
+            "cosine": 0.3512708842754364,
+            "magnitude_ratio": 0.4781433343887329
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 29,
+            "direction": 0.7931034564971924,
+            "cosine": 0.4687000811100006,
+            "magnitude_ratio": 0.563063383102417
+          },
+          "rotation": {
+            "n": 35,
+            "direction": 0.7142857313156128,
+            "cosine": 0.6054019927978516,
+            "magnitude_ratio": 0.41678211092948914
+          },
+          "angular_velocity": {
+            "n": 41,
+            "direction": 0.6097560524940491,
+            "cosine": 0.424780011177063,
+            "magnitude_ratio": 0.2973584830760956
+          }
+        }
+      },
+      "coupled": {
+        "smooth": {
+          "position": {
+            "n": 126,
+            "direction": 0.888888955116272,
+            "cosine": 0.8511397838592529,
+            "magnitude_ratio": 0.7171208262443542
+          },
+          "rotation": {
+            "n": 128,
+            "direction": 0.8515625,
+            "cosine": 0.6857686042785645,
+            "magnitude_ratio": 0.6213675737380981
+          },
+          "angular_velocity": {
+            "n": 132,
+            "direction": 0.7803030610084534,
+            "cosine": 0.6213837265968323,
+            "magnitude_ratio": 0.5571512579917908
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 73,
+            "direction": 0.835616409778595,
+            "cosine": 0.6950830221176147,
+            "magnitude_ratio": 0.6207876205444336
+          },
+          "rotation": {
+            "n": 75,
+            "direction": 0.7333333492279053,
+            "cosine": 0.5933341383934021,
+            "magnitude_ratio": 0.7088587284088135
+          },
+          "angular_velocity": {
+            "n": 77,
+            "direction": 0.649350643157959,
+            "cosine": 0.4883216917514801,
+            "magnitude_ratio": 0.4899720251560211
+          }
+        }
+      }
+    },
+    "2": {
+      "left": {
+        "smooth": {
+          "position": {
+            "n": 72,
+            "direction": 0.8055555820465088,
+            "cosine": 0.7134194374084473,
+            "magnitude_ratio": 0.5293633937835693
+          },
+          "rotation": {
+            "n": 82,
+            "direction": 0.6829267740249634,
+            "cosine": 0.5197073221206665,
+            "magnitude_ratio": 0.5051308870315552
+          },
+          "angular_velocity": {
+            "n": 61,
+            "direction": 0.5573770403862,
+            "cosine": 0.21712985634803772,
+            "magnitude_ratio": 0.5679507851600647
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 79,
+            "direction": 0.8227848410606384,
+            "cosine": 0.6774217486381531,
+            "magnitude_ratio": 0.5479524731636047
+          },
+          "rotation": {
+            "n": 99,
+            "direction": 0.6565656661987305,
+            "cosine": 0.35039258003234863,
+            "magnitude_ratio": 0.48744723200798035
+          },
+          "angular_velocity": {
+            "n": 73,
+            "direction": 0.6712328791618347,
+            "cosine": 0.27019667625427246,
+            "magnitude_ratio": 0.43782225251197815
+          }
+        }
+      },
+      "right": {
+        "smooth": {
+          "position": {
+            "n": 67,
+            "direction": 0.641791045665741,
+            "cosine": 0.35524848103523254,
+            "magnitude_ratio": 0.5019813776016235
+          },
+          "rotation": {
+            "n": 73,
+            "direction": 0.698630154132843,
+            "cosine": 0.3104467988014221,
+            "magnitude_ratio": 0.46344366669654846
+          },
+          "angular_velocity": {
+            "n": 57,
+            "direction": 0.5789473652839661,
+            "cosine": 0.31404420733451843,
+            "magnitude_ratio": 0.4167078137397766
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 79,
+            "direction": 0.5822784900665283,
+            "cosine": 0.3208979368209839,
+            "magnitude_ratio": 0.4577787220478058
+          },
+          "rotation": {
+            "n": 83,
+            "direction": 0.5783132314682007,
+            "cosine": 0.23137229681015015,
+            "magnitude_ratio": 0.29784974455833435
+          },
+          "angular_velocity": {
+            "n": 73,
+            "direction": 0.602739691734314,
+            "cosine": 0.05951091647148132,
+            "magnitude_ratio": 0.3686550259590149
+          }
+        }
+      },
+      "coupled": {
+        "smooth": {
+          "position": {
+            "n": 86,
+            "direction": 0.8139534592628479,
+            "cosine": 0.6694377660751343,
+            "magnitude_ratio": 0.5325381755828857
+          },
+          "rotation": {
+            "n": 84,
+            "direction": 0.5833333730697632,
+            "cosine": 0.403822660446167,
+            "magnitude_ratio": 0.37616997957229614
+          },
+          "angular_velocity": {
+            "n": 77,
+            "direction": 0.6363636255264282,
+            "cosine": 0.3875685930252075,
+            "magnitude_ratio": 0.6192835569381714
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 132,
+            "direction": 0.7424242496490479,
+            "cosine": 0.5227823257446289,
+            "magnitude_ratio": 0.5593817234039307
+          },
+          "rotation": {
+            "n": 137,
+            "direction": 0.6788321137428284,
+            "cosine": 0.31577450037002563,
+            "magnitude_ratio": 0.5088493227958679
+          },
+          "angular_velocity": {
+            "n": 117,
+            "direction": 0.5726495981216431,
+            "cosine": 0.2298314869403839,
+            "magnitude_ratio": 0.5130676627159119
+          }
+        }
+      }
+    },
+    "4": {
+      "left": {
+        "smooth": {
+          "position": {
+            "n": 41,
+            "direction": 0.6829267740249634,
+            "cosine": 0.1139872670173645,
+            "magnitude_ratio": 0.40320345759391785
+          },
+          "rotation": {
+            "n": 51,
+            "direction": 0.7450980544090271,
+            "cosine": 0.3362196981906891,
+            "magnitude_ratio": 0.4225480854511261
+          },
+          "angular_velocity": {
+            "n": 20,
+            "direction": 0.699999988079071,
+            "cosine": 0.41604936122894287,
+            "magnitude_ratio": 0.30295926332473755
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 104,
+            "direction": 0.5480769276618958,
+            "cosine": 0.11172785609960556,
+            "magnitude_ratio": 0.3421185612678528
+          },
+          "rotation": {
+            "n": 114,
+            "direction": 0.5350877046585083,
+            "cosine": 0.018032802268862724,
+            "magnitude_ratio": 0.36198365688323975
+          },
+          "angular_velocity": {
+            "n": 74,
+            "direction": 0.5270270109176636,
+            "cosine": 0.11091357469558716,
+            "magnitude_ratio": 0.20572860538959503
+          }
+        }
+      },
+      "right": {
+        "smooth": {
+          "position": {
+            "n": 40,
+            "direction": 0.4749999940395355,
+            "cosine": 0.08021397888660431,
+            "magnitude_ratio": 0.47129565477371216
+          },
+          "rotation": {
+            "n": 39,
+            "direction": 0.4615384638309479,
+            "cosine": 0.06934299319982529,
+            "magnitude_ratio": 0.43993571400642395
+          },
+          "angular_velocity": {
+            "n": 23,
+            "direction": 0.47826087474823,
+            "cosine": -0.02837931364774704,
+            "magnitude_ratio": 0.26033496856689453
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 107,
+            "direction": 0.5140186548233032,
+            "cosine": 0.04343625530600548,
+            "magnitude_ratio": 0.3248104751110077
+          },
+          "rotation": {
+            "n": 112,
+            "direction": 0.5178571939468384,
+            "cosine": 0.02784600481390953,
+            "magnitude_ratio": 0.30387234687805176
+          },
+          "angular_velocity": {
+            "n": 78,
+            "direction": 0.41025641560554504,
+            "cosine": -0.27363890409469604,
+            "magnitude_ratio": 0.14039966464042664
+          }
+        }
+      },
+      "coupled": {
+        "smooth": {
+          "position": {
+            "n": 49,
+            "direction": 0.4693877398967743,
+            "cosine": 0.012768268585205078,
+            "magnitude_ratio": 0.5692446827888489
+          },
+          "rotation": {
+            "n": 51,
+            "direction": 0.5882353186607361,
+            "cosine": 0.32281967997550964,
+            "magnitude_ratio": 0.4199890196323395
+          },
+          "angular_velocity": {
+            "n": 29,
+            "direction": 0.3448275923728943,
+            "cosine": -0.5380530953407288,
+            "magnitude_ratio": 0.31885039806365967
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 156,
+            "direction": 0.5833333134651184,
+            "cosine": 0.1512974053621292,
+            "magnitude_ratio": 0.4163406193256378
+          },
+          "rotation": {
+            "n": 160,
+            "direction": 0.5375000238418579,
+            "cosine": 0.13592323660850525,
+            "magnitude_ratio": 0.4237743616104126
+          },
+          "angular_velocity": {
+            "n": 108,
+            "direction": 0.5092592835426331,
+            "cosine": 0.10117408633232117,
+            "magnitude_ratio": 0.33959686756134033
+          }
+        }
+      }
+    },
+    "8": {
+      "left": {
+        "smooth": {
+          "position": {
+            "n": 28,
+            "direction": 0.6428571939468384,
+            "cosine": 0.29907944798469543,
+            "magnitude_ratio": 0.295492947101593
+          },
+          "rotation": {
+            "n": 39,
+            "direction": 0.5384615659713745,
+            "cosine": 0.33801746368408203,
+            "magnitude_ratio": 0.5101211667060852
+          },
+          "angular_velocity": {
+            "n": 11,
+            "direction": 0.4545454680919647,
+            "cosine": 0.09177639335393906,
+            "magnitude_ratio": 0.09322557598352432
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 105,
+            "direction": 0.5142857432365417,
+            "cosine": -0.026774168014526367,
+            "magnitude_ratio": 0.267375111579895
+          },
+          "rotation": {
+            "n": 113,
+            "direction": 0.5309734344482422,
+            "cosine": -0.1896229237318039,
+            "magnitude_ratio": 0.4039120078086853
+          },
+          "angular_velocity": {
+            "n": 47,
+            "direction": 0.5106382966041565,
+            "cosine": -0.012063711881637573,
+            "magnitude_ratio": 0.11979785561561584
+          }
+        }
+      },
+      "right": {
+        "smooth": {
+          "position": {
+            "n": 24,
+            "direction": 0.5416666865348816,
+            "cosine": -0.10254155099391937,
+            "magnitude_ratio": 0.32404428720474243
+          },
+          "rotation": {
+            "n": 26,
+            "direction": 0.6153846383094788,
+            "cosine": 0.08721385896205902,
+            "magnitude_ratio": 0.749944806098938
+          },
+          "angular_velocity": {
+            "n": 14,
+            "direction": 0.5714285969734192,
+            "cosine": -0.048884060233831406,
+            "magnitude_ratio": 0.1105409562587738
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 108,
+            "direction": 0.49074074625968933,
+            "cosine": 0.05818323791027069,
+            "magnitude_ratio": 0.23854613304138184
+          },
+          "rotation": {
+            "n": 115,
+            "direction": 0.573913037776947,
+            "cosine": 0.024504467844963074,
+            "magnitude_ratio": 0.3078153133392334
+          },
+          "angular_velocity": {
+            "n": 67,
+            "direction": 0.4029850661754608,
+            "cosine": -0.1326507031917572,
+            "magnitude_ratio": 0.08598753809928894
+          }
+        }
+      },
+      "coupled": {
+        "smooth": {
+          "position": {
+            "n": 29,
+            "direction": 0.6896551847457886,
+            "cosine": 0.31217125058174133,
+            "magnitude_ratio": 0.4563373625278473
+          },
+          "rotation": {
+            "n": 31,
+            "direction": 0.7419354915618896,
+            "cosine": 0.21828536689281464,
+            "magnitude_ratio": 0.6819561123847961
+          },
+          "angular_velocity": {
+            "n": 11,
+            "direction": 0.8181818723678589,
+            "cosine": 0.17350932955741882,
+            "magnitude_ratio": 0.24633634090423584
+          }
+        },
+        "switch": {
+          "position": {
+            "n": 158,
+            "direction": 0.5822784900665283,
+            "cosine": 0.1709129810333252,
+            "magnitude_ratio": 0.2871042490005493
+          },
+          "rotation": {
+            "n": 166,
+            "direction": 0.5662650465965271,
+            "cosine": 0.08294527232646942,
+            "magnitude_ratio": 0.44271767139434814
+          },
+          "angular_velocity": {
+            "n": 95,
+            "direction": 0.5894737243652344,
+            "cosine": 0.16276586055755615,
+            "magnitude_ratio": 0.15470081567764282
+          }
+        }
+      }
+    }
+  },
+  "selection": {
+    "terms": {
+      "ordinary_pose": 3.762650807698568,
+      "stable_right_pose": null,
+      "onset_angular_error": 1.9250511169433593,
+      "pair_left": 1.108474961714819,
+      "pair_right": 1.2878022454679012,
+      "pair_coupled": 1.1488662417978048
+    },
+    "weighted_score": 2.5274498064929216,
+    "effective_weights": {
+      "ordinary_pose": 0.47058823529411764,
+      "onset_angular_error": 0.1764705882352941,
+      "pair_left": 0.11764705882352941,
+      "pair_right": 0.11764705882352941,
+      "pair_coupled": 0.11764705882352941
+    }
+  }
+}

@@ -411,7 +411,7 @@ def _gradient_source(path, name, gate, *, draws, seed):
 def analyze(directory, role, model_names, baseline, output, *, draws, seed):
     report_path = directory / "qualification.json"
     report = read_json(report_path)
-    expected = "development" if role == "development" else "qualification"
+    expected = {"development": "development", "same_stage": "supplemental_same_stage_episodes"}.get(role, "qualification")
     if report["split"] != expected or report.get("policy_updates") != 0 or report.get("critic_updates") != 0:
         raise ValueError(f"{role}: wrong frozen evidence split or nonzero Actor/Critic updates")
     tape_file = directory / "physical_tapes.pt"

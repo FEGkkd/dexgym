@@ -1,0 +1,129 @@
+{
+  "grid_encoded_units": 0.0001,
+  "definition": "Visible starts contain reset frame, start cursor, x, previous wrist command, and physics context. Window input fingerprints also contain actual issued command endpoints across that horizon. Fingerprints omit solver cache and are diversity diagnostics, not independence counts.",
+  "groups": {
+    "reset": {
+      "combined": {
+        "rows": 26065,
+        "exact_visible_starts": 8,
+        "grid_visible_starts": 8
+      },
+      "releases": [
+        {
+          "run_id": 45,
+          "rows": 2409,
+          "exact_visible_starts": 8,
+          "grid_visible_starts": 8
+        },
+        {
+          "run_id": 46,
+          "rows": 23656,
+          "exact_visible_starts": 8,
+          "grid_visible_starts": 8
+        }
+      ]
+    },
+    "4": {
+      "combined": {
+        "rows": 61355,
+        "exact_visible_starts": 61355,
+        "grid_visible_starts": 47510,
+        "reset_frame_start_cursor_pairs": 34,
+        "grid_visible_inputs_and_commands": 55512,
+        "grid_visible_inputs_commands_and_outcomes": 61334,
+        "distinct_solver_episode_ids": 25361
+      },
+      "releases": [
+        {
+          "run_id": 45,
+          "rows": 5104,
+          "exact_visible_starts": 5104,
+          "grid_visible_starts": 4599,
+          "distinct_solver_episode_ids": 2167,
+          "reset_frame_start_cursor_pairs": 28,
+          "grid_visible_inputs_and_commands": 4958,
+          "grid_visible_inputs_commands_and_outcomes": 5104
+        },
+        {
+          "run_id": 46,
+          "rows": 56251,
+          "exact_visible_starts": 56251,
+          "grid_visible_starts": 43885,
+          "distinct_solver_episode_ids": 23194,
+          "reset_frame_start_cursor_pairs": 34,
+          "grid_visible_inputs_and_commands": 51097,
+          "grid_visible_inputs_commands_and_outcomes": 56232
+        }
+      ]
+    },
+    "8": {
+      "combined": {
+        "rows": 7156,
+        "exact_visible_starts": 7156,
+        "grid_visible_starts": 5289,
+        "reset_frame_start_cursor_pairs": 9,
+        "grid_visible_inputs_and_commands": 6997,
+        "grid_visible_inputs_commands_and_outcomes": 7156,
+        "distinct_solver_episode_ids": 4662
+      },
+      "releases": [
+        {
+          "run_id": 45,
+          "rows": 556,
+          "exact_visible_starts": 556,
+          "grid_visible_starts": 515,
+          "distinct_solver_episode_ids": 366,
+          "reset_frame_start_cursor_pairs": 6,
+          "grid_visible_inputs_and_commands": 554,
+          "grid_visible_inputs_commands_and_outcomes": 556
+        },
+        {
+          "run_id": 46,
+          "rows": 6600,
+          "exact_visible_starts": 6600,
+          "grid_visible_starts": 4920,
+          "distinct_solver_episode_ids": 4296,
+          "reset_frame_start_cursor_pairs": 9,
+          "grid_visible_inputs_and_commands": 6463,
+          "grid_visible_inputs_commands_and_outcomes": 6600
+        }
+      ]
+    }
+  },
+  "releases": [
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/focus_pilot",
+      "manifest_sha256": "84bca6523e111d501ccdde6a7eb1b3caa6bf330fb174591ca34eadac830fc08c",
+      "run_id": 45,
+      "registration_sha256": "7919da32c5a99300d9c4c7e58b91a98f508922f929e98b205e8cc607a0a66494",
+      "controller_seed": 38171,
+      "recorded_initial_frames": [
+        393,
+        395,
+        397,
+        398,
+        399,
+        414,
+        440,
+        442
+      ]
+    },
+    {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e4_seed49/focus_scale",
+      "manifest_sha256": "de2de5481857b5f3760bb721f0dd367a0cee702324dad1435a988772854fc97c",
+      "run_id": 46,
+      "registration_sha256": "7919da32c5a99300d9c4c7e58b91a98f508922f929e98b205e8cc607a0a66494",
+      "controller_seed": 38171,
+      "recorded_initial_frames": [
+        393,
+        395,
+        397,
+        398,
+        399,
+        414,
+        440,
+        442
+      ]
+    }
+  ]
+}

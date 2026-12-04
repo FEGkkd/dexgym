@@ -1,0 +1,39 @@
+{
+  "diagnostic_only": true,
+  "policy_updates": 0,
+  "perturbations": [
+    "baseline",
+    "repeat",
+    "zero_warmstart"
+  ],
+  "same_issued_rule": "bitwise equality at all preceding steps",
+  "response_floor": {
+    "object_position": 5e-05,
+    "object_rotation": 0.0008726646259971648,
+    "object_linear_velocity": 0.005,
+    "object_angular_velocity": 0.05
+  },
+  "numeric_floor": {
+    "object_position": 1e-07,
+    "object_rotation": 1e-06,
+    "object_linear_velocity": 1e-06,
+    "object_angular_velocity": 1e-05
+  },
+  "split": "development",
+  "seed": 14911,
+  "registered_ranges": [
+    [
+      87,
+      174
+    ]
+  ],
+  "evaluated_horizons": [
+    1,
+    2,
+    4,
+    8
+  ],
+  "warmup": 12,
+  "rounds": 2,
+  "worlds": 16
+}
