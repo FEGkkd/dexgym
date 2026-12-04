@@ -79,3 +79,42 @@ bash scripts/supermimic/host.sh -m "$MODULE.train" \
 随机种子使用 49。复算独立证据使用本目录的 `independent_review.py`，渲染使用 `render_warm_start.py`。
 
 最后一次回归共 **83 通过**，覆盖 Cube1 V1-E、V1-D、S0-5 共享适配与 Replay。 [回归输出](evidence/seed49/regression_final_exact.log) · [文件 SHA-256](evidence/seed49/sha256.json)
+
+其余实测阶段可用下列命令重建。默认每组 512 个世界，`ACTUAL` 是上一段命令的实验输出目录。复跑早期模型时使用相应归档的部署 ZIP，以保留当时的源码。
+
+```bash
+MODULE=dexgym.tasks.direct.bimanual_hoi_s0.supermimic
+RUN=artifacts/v1e
+REPLAY="$RUN/initial/initial_replay.pt"
+for CODEC in full structured hybrid-structured; do
+  bash scripts/supermimic/host.sh -m "$MODULE.train" \
+    --output "$RUN/ablation_$CODEC" --codec "$CODEC" \
+    --replay "$REPLAY" --replay-source-manifest "$RUN/initial/manifest.json" \
+    --physical-budget 0 --wm-width 1024 --wm-iterations 300 --wm-batch 384 --kinematic-loss-weight .2
+done
+
+bash scripts/supermimic/host.sh -m "$MODULE.train" \
+  --output "$RUN/landmarks" --resume "$RUN/initial/model_wm.pt" --replay "$REPLAY" \
+  --physical-budget 0 --codec hybrid --wm-iterations 600 --wm-batch 384 --kinematic-loss-weight .2
+
+bash scripts/supermimic/host.sh -m "$MODULE.train" \
+  --output "$RUN/pairs" --resume "$RUN/landmarks/model_wm.pt" --replay "$REPLAY" \
+  --physical-budget 0 --codec hybrid --wm-iterations 0 --wm-batch 384 --kinematic-loss-weight .2 \
+  --paired-fit-batches 200 --paired-anchors 24 --exclude-probe-frames "$RUN/landmarks/initial_qualification.json"
+
+bash scripts/supermimic/host.sh -m "$MODULE.train" \
+  --output "$RUN/angular" --resume "$RUN/pairs/model_wm.pt" --replay "$REPLAY" \
+  --physical-budget 0 --codec hybrid --wm-iterations 0 --wm-batch 384 --kinematic-loss-weight .2 \
+  --paired-fit-batches 300 --paired-anchors 64 --exclude-probe-frames "$RUN/pairs/initial_qualification.json" \
+  --paired-rotation-weight .7 --paired-angular-response-weight .15 --paired-replay-period 2
+
+bash scripts/supermimic/host.sh -m "$MODULE.benchmark" \
+  --output "$RUN/benchmark" --checkpoint "$RUN/landmarks/model_wm.pt" --replay "$REPLAY" \
+  --steps 10 --collect-steps 24 --profile
+bash scripts/supermimic/host.sh -m "$MODULE.benchmark" \
+  --output "$RUN/benchmark_compile" --checkpoint "$RUN/landmarks/model_wm.pt" --replay "$REPLAY" \
+  --steps 10 --collect-steps 0 --modes eager compile
+bash scripts/supermimic/host.sh docs/bimanual_hoi_s0/v1e/independent_review.py \
+  --actor-checkpoint "$ACTUAL/model_wm.pt" --qualification-artifacts "$ACTUAL" \
+  --campaign-artifacts "$ACTUAL" --physical-evaluation "$ACTUAL/warm_start"
+```
