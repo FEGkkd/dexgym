@@ -1,7 +1,7 @@
 """Read-only independent review of V1-E.3 saved solver and qualification data."""
 
 import argparse
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 import json
 from math import pi
 from pathlib import Path
@@ -50,11 +50,15 @@ def _summary(values):
 
 
 def _object_pose_errors(actual, future):
-    """Independently compute geodesic angle from Frobenius chord distance."""
+    """Compute geodesic angle from the relative matrix, stable near 0 and pi."""
     matrix_a = actual[:, 119:128].reshape(-1, 3, 3).astype(np.float64)
     matrix_b = future[:, 119:128].reshape(-1, 3, 3).astype(np.float64)
-    chord = np.linalg.norm(matrix_a - matrix_b, axis=(1, 2)) / np.sqrt(8.)
-    angle = np.rad2deg(2. * np.arcsin(np.clip(chord, 0., 1.)))
+    relative = matrix_b @ matrix_a.swapaxes(-1, -2)
+    skew = np.stack((relative[:, 2, 1] - relative[:, 1, 2], relative[:, 0, 2] - relative[:, 2, 0],
+                     relative[:, 1, 0] - relative[:, 0, 1]), axis=-1)
+    sine = .5 * np.linalg.norm(skew, axis=-1)
+    cosine = .5 * (np.trace(relative, axis1=-2, axis2=-1) - 1.)
+    angle = np.rad2deg(np.arctan2(sine, cosine))
     length = np.linalg.norm(actual[:, 116:119].astype(np.float64) - future[:, 116:119], axis=1) * 1000.
     bad = ~np.isfinite(future).all(-1)
     angle[bad], length[bad] = np.nan, np.nan
@@ -128,6 +132,65 @@ def audit_prediction(tapes, actual, report):
                         f"{cohort}/H{h}: overall prediction gate contradicts its recomputed object channels")
         all_checks[cohort] = physical
     return all_checks
+
+
+class NativeHandLandmarks:
+    """Read the same 42 named landmarks as NativeBatch using isolated position FK."""
+
+    def __init__(self, model, layout):
+        import mujoco
+
+        self.model, self.layout = model, layout
+        self.data = mujoco.MjData(model)
+        self.anchors = layout.joint_ids.reshape(2, 5, 4)[..., [0, 2, 3]]
+
+    def positions(self, states):
+        import mujoco
+        from scipy.spatial.transform import Rotation
+
+        require(states.ndim == 2 and states.shape[1] == 134 and np.isfinite(states).all(),
+                "Native landmark audit needs finite packed states")
+        points = np.empty((len(states), 2, 21, 3), dtype=np.float64)
+        if not len(states):
+            return points
+        matrix = states[:, 86:104].reshape(-1, 3, 3).astype(np.float64)
+        orthogonality = np.max(np.abs(matrix @ matrix.swapaxes(-1, -2) - np.eye(3)))
+        determinant = np.max(np.abs(np.linalg.det(matrix) - 1.))
+        require(max(orthogonality, determinant) <= 2.e-4, "Packed wrist orientation is not a valid SO(3) state")
+        wrist = Rotation.from_matrix(matrix).as_quat()[:, [3, 0, 1, 2]].reshape(-1, 2, 4)
+        layout, data = self.layout, self.data
+        for i, state in enumerate(states):
+            data.qpos[layout.finger_qpos] = state[:40]
+            data.qpos[layout.wrist_qpos[:, :3]] = state[80:86].reshape(2, 3)
+            data.qpos[layout.wrist_qpos[:, 3:]] = wrist[i]
+            mujoco.mj_kinematics(self.model, data)
+            fingers = np.concatenate((data.xanchor[self.anchors], data.site_xpos[layout.tip_ids][..., None, :]), -2)
+            points[i, :, 0] = data.xpos[layout.wrist_ids]
+            points[i, :, 1:] = fingers.reshape(2, 20, 3)
+        return points
+
+
+def audit_native_keypoints(kinematics, tapes, predictions, report):
+    result = {}
+    for cohort, scores in report.items():
+        h4 = scores.get("4")
+        if h4 is None:
+            continue
+        data = tapes[cohort]
+        groups = _cohort_masks(data, 4)
+        truth = _num(data["measured"])[:, 3]
+        forecast = _num(predictions[cohort])[:, 3]
+        valid = groups["all"] & np.isfinite(forecast).all(-1)
+        distance = kinematics.positions(truth[valid]) - kinematics.positions(forecast[valid])
+        maximum_mm = np.full(len(truth), np.nan)
+        maximum_mm[valid] = np.linalg.norm(distance, axis=-1).max(axis=(1, 2)) * 1000.
+        summaries = {}
+        for name, selected in groups.items():
+            stats = _summary(maximum_mm[selected])
+            _match_stats(stats, h4["predictors"][name]["keypoint_mm"], f"{cohort}/H4/{name}/Native keypoint", .002)
+            summaries[name] = {"physical_windows": int(selected.sum()), **stats}
+        result[cohort] = summaries
+    return result
 
 
 def _direction_groups(direction):
@@ -328,19 +391,45 @@ def review_recurrence(checkpoint, tape, recorded, expected_sha):
                 cpu_tolerance_atol=2.e-3, cpu_tolerance_rtol=2.e-3, checkpoint_sha256=expected_sha)
 
 
-def review(directory, *, releases=(), model_names=None, contact_source=None, primary_checkpoint=None):
+def review(directory, *, releases=(), model_names=None, contact_source=None, primary_checkpoint=None,
+           evidence_split="qualification", native_keypoints=False):
     root = Path(directory)
     report = _json(root / "qualification.json")
-    require(report["split"] == "qualification" and report["policy_updates"] == report["critic_updates"] == 0,
-            "Expected independent World Model evaluation with zero actor and critic optimizer updates")
+    require(evidence_split in ("qualification", "development") and report["split"] == evidence_split
+            and report["policy_updates"] == report["critic_updates"] == 0,
+            "Expected the explicitly selected physical evaluation split and zero actor/critic optimizer updates")
     raw = _load(root / "physical_tapes.pt")
     names = [report["primary"]] if model_names is None else model_names
     forecasts = {}
+    landmarks = None
+    keypoints = None
+    if native_keypoints:
+        import mujoco
+
+        from dexgym.tasks.direct.bimanual_hoi_s0.assets.build_assets import _assemble
+        from dexgym.tasks.direct.bimanual_hoi_s0.physics.contract import Layout
+        scene_xml, meshes = _assemble(ground=False)
+        scene_sha = sha256(scene_xml.encode()).hexdigest()
+        verified_scene_manifests = 0
+        for release in report["registration"]["replay"]:
+            manifest_path = Path(release["path"])
+            if manifest_path.is_file():
+                require(digest(manifest_path) == release["sha256"] and
+                        _json(manifest_path)["scene_sha256"] == scene_sha,
+                        "Native landmark scene differs from the frozen physical release")
+                verified_scene_manifests += 1
+        model = mujoco.MjModel.from_xml_string(scene_xml, dict(meshes))
+        landmarks = NativeHandLandmarks(model, Layout(model))
+        keypoints = dict(horizon=4, landmarks_per_state=42, compiled_scene_xml_sha256=scene_sha,
+                         verified_scene_manifests=verified_scene_manifests,
+                         motion_method="Native MuJoCo position kinematics in scratch MjData", models={})
     for name in names:
         named = report["models"][name]
         require(named["status"] == "COMPARED", f"No independent physical prediction for {name}")
         rows = _load(root / "predictions" / f"{name}.pt")
         forecasts[name] = audit_prediction(raw, rows, named["predictions"])
+        if landmarks is not None:
+            keypoints["models"][name] = audit_native_keypoints(landmarks, raw, rows, named["predictions"])
     gradients = audit_gradients(root / "physical_gradients.pt", report["gradients"], raw) if report["gradients"] else None
     snapshots = (review_snapshot_branches(contact_source, report["registration"]["contact"])
                  if contact_source is not None else None)
@@ -350,36 +439,43 @@ def review(directory, *, releases=(), model_names=None, contact_source=None, pri
         recorded = _load(root / "predictions" / f"{name}.pt")["continuous"]
         recurrence = review_recurrence(primary_checkpoint, raw["continuous"], recorded,
                                        report["registration"]["candidates"][name]["checkpoint"]["sha256"])
-    return dict(status="RECOMPUTED", official_status=report["status"], primary=report["primary"],
+    return dict(status="RECOMPUTED", evidence_scope="DEVELOPMENT_ONLY" if evidence_split == "development" else "QUALIFICATION",
+                official_status=report["status"], primary=report["primary"],
                 object_pose_and_denominator_recalculation=forecasts, matched_gradient_recalculation=gradients,
+                native_keypoint_recalculation=keypoints,
                 matched_snapshot_recalculation=snapshots,
                 causal_recurrence_witness=recurrence,
                 distinct_physical_releases=review_releases(releases) if releases else [],
                 source_sha256={"qualification": digest(root / "qualification.json"),
                                "physical_tapes": digest(root / "physical_tapes.pt")},
                 independently_recomputed=["Object position", "SO(3) rotation", "cohort denominators",
-                                            "matched gradient signs and cosine", "repeat-noise filter"],
+                                            "matched gradient signs and cosine", "repeat-noise filter"]
+                + (["H4 maximum error over 42 Native MuJoCo hand landmarks"] if native_keypoints else []),
                 review_limits=["The tape alone cannot certify the model implementation omitted future-state features",
-                               "FK hand-point errors need a separate compiled-scene check",
-                               "Physical optimizer and dataset budgets need all registered release directories"])
+                               "Physical optimizer and dataset budgets need all registered release directories"]
+                + (["Native hand keypoints checked at H4 only"] if native_keypoints
+                   else ["FK hand-point errors need a separate compiled-scene check"]))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qualification", type=Path, required=True)
+    parser.add_argument("--evidence-split", choices=("qualification", "development"), default="qualification")
     parser.add_argument("--release", type=Path, action="append", default=[])
     parser.add_argument("--model", action="append")
     parser.add_argument("--contact-source", type=Path)
     parser.add_argument("--primary-checkpoint", type=Path, help="Independently replay frozen model with the real issued tape on CPU")
+    parser.add_argument("--native-keypoints", action="store_true", help="Check all 42 native hand landmarks at every valid H4 endpoint")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     evidence = review(args.qualification, releases=args.release, model_names=args.model,
-                      contact_source=args.contact_source, primary_checkpoint=args.primary_checkpoint)
+                      contact_source=args.contact_source, primary_checkpoint=args.primary_checkpoint,
+                      evidence_split=args.evidence_split, native_keypoints=args.native_keypoints)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open("x", encoding="utf-8") as stream:
         json.dump(evidence, stream, indent=2, allow_nan=False)
         stream.write("\n")
-    print(evidence["status"], evidence["official_status"], evidence["primary"], flush=True)
+    print(evidence["status"], evidence["evidence_scope"], evidence["official_status"], evidence["primary"], flush=True)
 
 
 if __name__ == "__main__":

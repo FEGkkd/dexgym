@@ -111,6 +111,73 @@ def test_reviewer_computes_rotation_geodesic_and_rejects_wrong_denominators():
         review.audit_prediction({"continuous": tape}, {"continuous": model}, {"continuous": {"4": row}})
 
 
+def test_independent_rotation_stays_well_conditioned_near_pi():
+    from scipy.spatial.transform import Rotation
+
+    observed = _states(1, 1)[:, 0]
+    predicted = observed.copy()
+    nominal_deg = 179.7853
+    nearly_orthogonal = Rotation.from_euler("z", nominal_deg, degrees=True).as_matrix() * 1.0000002
+    predicted[:, 119:128] = nearly_orthogonal.flatten()
+    _, observed_deg = review._object_pose_errors(observed, predicted)
+    assert abs(float(observed_deg[0]) - nominal_deg) < .0001
+
+
+def test_h4_native_landmarks_match_per_case_maximum():
+    import mujoco
+
+    def finger(side, digit):
+        serial = f"{side}_{digit}"
+        chain = f'<site name="{serial}_tip" pos="0.015 0 0"/>'
+        for joint in reversed(range(4)):
+            chain = (f'<body name="{serial}_{joint}" pos="0.02 0 0">'
+                     f'<joint name="{serial}_{joint}_j" axis="0 0 1"/>'
+                     f'<geom size="0.003" mass="0.01"/>{chain}</body>')
+        return chain
+
+    hands = []
+    for side in ("left", "right"):
+        digits = "".join(finger(side, digit) for digit in range(5))
+        hands.append(f'<body name="{side}_wrist"><freejoint name="{side}_free"/>'
+                     f'<geom size="0.01" mass="0.1"/>{digits}</body>')
+    model = mujoco.MjModel.from_xml_string(f"<mujoco><worldbody>{''.join(hands)}</worldbody></mujoco>")
+    sides = ("left", "right")
+    fingers = np.asarray([model.joint(f"{side}_{digit}_{joint}_j").id for side in sides
+                          for digit in range(5) for joint in range(4)])
+    wrists = np.asarray([model.joint(f"{side}_free").qposadr.item() + np.arange(7) for side in sides])
+    layout = SimpleNamespace(joint_ids=fingers, wrist_qpos=wrists, finger_qpos=model.jnt_qposadr[fingers],
+                             wrist_ids=np.asarray([model.body(f"{side}_wrist").id for side in sides]),
+                             tip_ids=np.asarray([[model.site(f"{side}_{digit}_tip").id for digit in range(5)]
+                                                for side in sides]))
+    native = review.NativeHandLandmarks(model, layout)
+    measured = _states(2, 4)
+    forecast = measured.copy()
+    forecast[0, 3, 80:82] = (.003, .004)
+    probe = native.positions(np.concatenate((measured[:1, 3], forecast[:1, 3])))
+    assert probe.shape == (2, 2, 21, 3)
+    np.testing.assert_allclose(probe[1, 0] - probe[0, 0], np.tile((.003, .004, 0.), (21, 1)), atol=1.e-9)
+    np.testing.assert_array_equal(probe[1, 1], probe[0, 1])
+    assert native.data.time == 0.
+
+    shape = (2, 4)
+    known = np.zeros(shape, dtype=bool)
+    tape = dict(initial=measured[:, 0], issued=np.zeros((*shape, 64)), mask=np.ones(shape, dtype=bool),
+                measured=measured, cursor=np.broadcast_to(np.arange(4), shape),
+                episode_id=np.broadcast_to(np.arange(2)[:, None], shape), contact_label_valid=known,
+                current_contact_known=known, current_contact_mode=np.zeros(shape), contact_mode=np.zeros(shape))
+    masks = review._cohort_masks(tape, 4)
+    official = {name: {"keypoint_mm": review._summary(np.asarray([5., 0.])[mask])} for name, mask in masks.items()}
+    summary = review.audit_native_keypoints(native, {"continuous": tape}, {"continuous": forecast},
+                                             {"continuous": {"4": {"predictors": official}}})
+    assert summary["continuous"]["all"]["physical_windows"] == 2
+    assert np.isclose(summary["continuous"]["all"]["p95"], 4.75)
+    broken = official["all"]["keypoint_mm"]
+    broken["p95"] = 2.375
+    with pytest.raises(ValueError, match="Native keypoint: p95 mismatches"):
+        review.audit_native_keypoints(native, {"continuous": tape}, {"continuous": forecast},
+                                      {"continuous": {"4": {"predictors": official}}})
+
+
 def test_plot_reads_actual_qualification_layout_and_preserves_missing_data():
     data = {"continuous": {"4": {"predictors": {"all": {"object_position_mm": {"p95": .75}}}}},
             "contact_stress": {"4": {"predictors": {"start_left": {"object_position_mm": {"p95": 2.}}}}}}
