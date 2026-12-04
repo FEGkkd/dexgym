@@ -1,0 +1,15 @@
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+.....................                                                    [100%]
+=============================== warnings summary ===============================
+tests/bimanual_hoi_s0/test_basic_dynamics_state_features.py: 18 warnings
+  /home/ubuntu/isaacsim-6.0.1/lib/python3.12/site-packages/torch/jit/_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+tests/bimanual_hoi_s0/test_basic_dynamics_state_features.py::test_actual_native_and_warp_state_conversion_at_same_legal_starts
+tests/bimanual_hoi_s0/test_supermimic_wrench_collection.py::test_free_flight_collector_reads_every_substep_without_changing_execution[warp]
+  /home/ubuntu/dexgym_data/marvin_supermimic_m42/runtime_overrides/mujoco_warp/_src/io.py:709: UserWarning: MULTICCD is enabled, but the scene contains CCD pairs without multicontact support: [('CAPSULE', 'MESH')]. At most 1 contact will be generated for these pairs.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+165 passed, 20 warnings in 7.25s

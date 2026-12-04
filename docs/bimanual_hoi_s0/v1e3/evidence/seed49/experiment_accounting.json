@@ -1,0 +1,342 @@
+{
+  "physical": {
+    "pilot512": {
+      "group": "preview",
+      "attempted": 38400,
+      "completed": 38400,
+      "valid": 38400,
+      "substeps": 384000,
+      "episodes": 1342,
+      "measured_seconds": 4.791024628000741
+    },
+    "pilot1024": {
+      "group": "preview",
+      "attempted": 76800,
+      "completed": 76800,
+      "valid": 76800,
+      "substeps": 768000,
+      "episodes": 2730,
+      "measured_seconds": 5.1917089900016435
+    },
+    "pilot2048": {
+      "group": "preview",
+      "attempted": 153600,
+      "completed": 153600,
+      "valid": 153600,
+      "substeps": 1536000,
+      "episodes": 5384,
+      "measured_seconds": 6.2660731409996515
+    },
+    "d0_train": {
+      "group": "train",
+      "attempted": 1048576,
+      "completed": 1048576,
+      "valid": 1048576,
+      "substeps": 10485760,
+      "episodes": 28389,
+      "measured_seconds": 79.03154665799957
+    },
+    "d1_extra": {
+      "group": "train",
+      "attempted": 2097152,
+      "completed": 2097152,
+      "valid": 2097152,
+      "substeps": 20971520,
+      "episodes": 85243,
+      "measured_seconds": 78.58082512100373
+    },
+    "d2_extra": {
+      "group": "train",
+      "attempted": 2097152,
+      "completed": 2097152,
+      "valid": 2097152,
+      "substeps": 20971520,
+      "episodes": 75374,
+      "measured_seconds": 78.81347675200232
+    },
+    "development": {
+      "group": "heldout",
+      "attempted": 114688,
+      "completed": 114688,
+      "valid": 114688,
+      "substeps": 1146880,
+      "episodes": 3485,
+      "measured_seconds": 14.993246647994965
+    },
+    "qualification": {
+      "group": "heldout",
+      "attempted": 131072,
+      "completed": 131072,
+      "valid": 131072,
+      "substeps": 1310720,
+      "episodes": 3710,
+      "measured_seconds": 15.008099459999357
+    },
+    "qualification_cold": {
+      "group": "heldout",
+      "attempted": 49152,
+      "completed": 49152,
+      "valid": 49152,
+      "substeps": 491520,
+      "episodes": 4057,
+      "measured_seconds": 10.024626791004266
+    },
+    "contact_development_v2": {
+      "group": "heldout_contact",
+      "attempted": 99840,
+      "completed": 99840,
+      "substeps": 998400,
+      "matched_snapshot_branches": 2306,
+      "measured_seconds": 53.41442399700463
+    },
+    "contact_qualification": {
+      "group": "heldout_contact",
+      "attempted": 99840,
+      "completed": 99840,
+      "substeps": 998400,
+      "matched_snapshot_branches": 2287,
+      "measured_seconds": 53.84402906300238
+    },
+    "contact_all_axes": {
+      "group": "supplemental_contact",
+      "attempted": 48000,
+      "completed": 48000,
+      "substeps": 480000,
+      "matched_snapshot_branches": 1052,
+      "measured_seconds": 25.94550049999816
+    },
+    "native": {
+      "group": "native_qualification",
+      "attempted": 768,
+      "substeps": 7680
+    },
+    "r0": {
+      "group": "warp_reward_diagnostic",
+      "attempted": 1600,
+      "completed": 1600,
+      "substeps": 16000
+    }
+  },
+  "training": {
+    "screen_2048_0.0002": {
+      "code_commit": "e2c2b8b032eb28b817a10521bbc14bc322d59eca",
+      "variant": "d0",
+      "optimizer_updates": 250,
+      "endpoint": 250,
+      "supervised_positions": 3360638,
+      "fit_seconds": 14.245268915998167,
+      "evaluation_seconds": 0.16204604900849517,
+      "run_wall_seconds": 17.296457750002446,
+      "max_torch_allocated_mib": 3471.912109375,
+      "best_checkpoint_sha256": "bc8f508074f4bf772d3bced0dc00d0d165e72702fb78520b3d66da8e155a6fd0"
+    },
+    "matched_d0": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "d0",
+      "optimizer_updates": 5000,
+      "endpoint": 5000,
+      "supervised_positions": 35361508,
+      "fit_seconds": 196.2682771710024,
+      "evaluation_seconds": 1.9833768530006637,
+      "run_wall_seconds": 201.64990418100206,
+      "max_torch_allocated_mib": 2666.48486328125,
+      "best_checkpoint_sha256": "899f8f0bc9a64852ed788645dc2ac83d4419524856599846ff110a2411fff67e"
+    },
+    "screen_1024_0.0002": {
+      "code_commit": "e2c2b8b032eb28b817a10521bbc14bc322d59eca",
+      "variant": "d0",
+      "optimizer_updates": 250,
+      "endpoint": 250,
+      "supervised_positions": 1680083,
+      "fit_seconds": 10.07290996699885,
+      "evaluation_seconds": 0.16406192399881547,
+      "run_wall_seconds": 12.968637657999352,
+      "max_torch_allocated_mib": 2650.74072265625,
+      "best_checkpoint_sha256": "cc449f407b89e69338a72f41958d9fa84b4ee1ec0f9cb2928273613d2e7ce838"
+    },
+    "screen_512_0.0002": {
+      "code_commit": "e2c2b8b032eb28b817a10521bbc14bc322d59eca",
+      "variant": "d0",
+      "optimizer_updates": 250,
+      "endpoint": 250,
+      "supervised_positions": 839403,
+      "fit_seconds": 8.13957803601079,
+      "evaluation_seconds": 0.1742066650040215,
+      "run_wall_seconds": 11.194334918000095,
+      "max_torch_allocated_mib": 2241.10107421875,
+      "best_checkpoint_sha256": "3932c766f659c8bae7ee15d2433cc5d28f7244f3a58fea7cc23bac1eb5964e22"
+    },
+    "scale_1m_10k": {
+      "code_commit": "d645b55909a3fc5029e4dddde15bb9840c7e9c00",
+      "variant": "d0",
+      "optimizer_updates": 5000,
+      "endpoint": 10000,
+      "supervised_positions": 32736845,
+      "fit_seconds": 180.46432869200362,
+      "evaluation_seconds": 1.870046147996618,
+      "run_wall_seconds": 185.35631023000315,
+      "max_torch_allocated_mib": 2604.09814453125,
+      "best_checkpoint_sha256": "fc1f585e6dae2938032beeb39df6b1ed9f2873f1a3b60449f6350259ef3d6584"
+    },
+    "long_main": {
+      "code_commit": "167b1997e8caabb74c276bf352ff7bae4b8bc157",
+      "variant": "d0",
+      "optimizer_updates": 30000,
+      "endpoint": 40000,
+      "supervised_positions": 190359581,
+      "fit_seconds": 1093.4655482920207,
+      "evaluation_seconds": 11.481570406998799,
+      "run_wall_seconds": 1110.616747783999,
+      "max_torch_allocated_mib": 5543.20751953125,
+      "best_checkpoint_sha256": "a389aec289dfa5c444f88c79b5c3268cc7edb6b8845cb0d3d9886398ef65108b"
+    },
+    "screen_1024_0.0001": {
+      "code_commit": "e2c2b8b032eb28b817a10521bbc14bc322d59eca",
+      "variant": "d0",
+      "optimizer_updates": 250,
+      "endpoint": 250,
+      "supervised_positions": 1680083,
+      "fit_seconds": 10.050284827011637,
+      "evaluation_seconds": 0.15819746699708048,
+      "run_wall_seconds": 13.083194373997685,
+      "max_torch_allocated_mib": 2650.74072265625,
+      "best_checkpoint_sha256": "5928652b3e09955db1ea11355c6a04212d0a16c6718a3189d923420395abfb55"
+    },
+    "scale_5m_10k": {
+      "code_commit": "d8721fd0b34fbbf3fea7f66a85e44c2e0c88e4c3",
+      "variant": "d0",
+      "optimizer_updates": 5000,
+      "endpoint": 10000,
+      "supervised_positions": 31734842,
+      "fit_seconds": 184.01933709300647,
+      "evaluation_seconds": 1.9459148529858794,
+      "run_wall_seconds": 194.47016721299588,
+      "max_torch_allocated_mib": 8480.9267578125,
+      "best_checkpoint_sha256": "decb2893ef6d7dbd993c7f6ec07b009e72cea6e544e1e87591b4d08d03e0e551"
+    },
+    "scale_3m_10k": {
+      "code_commit": "d645b55909a3fc5029e4dddde15bb9840c7e9c00",
+      "variant": "d0",
+      "optimizer_updates": 5000,
+      "endpoint": 10000,
+      "supervised_positions": 31722385,
+      "fit_seconds": 183.277630356999,
+      "evaluation_seconds": 1.9128684880051878,
+      "run_wall_seconds": 190.75507680600276,
+      "max_torch_allocated_mib": 5543.20751953125,
+      "best_checkpoint_sha256": "32d695bcdca28effa8dc94d85c11795636bc72ced37da4bd5355b9509d79722d"
+    },
+    "ablation_d0_no_error": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "d0",
+      "optimizer_updates": 1000,
+      "endpoint": 1000,
+      "supervised_positions": 7420176,
+      "fit_seconds": 41.2398690800037,
+      "evaluation_seconds": 0.4171262870077044,
+      "run_wall_seconds": 44.64548562900018,
+      "max_torch_allocated_mib": 2536.69970703125,
+      "best_checkpoint_sha256": "b54cab0dc1a0d44eb847b4619a06c7516e18c03cdad23366266b90275aeb87f0"
+    },
+    "fit_preflight": {
+      "code_commit": "e2c2b8b032eb28b817a10521bbc14bc322d59eca",
+      "variant": "d0",
+      "optimizer_updates": 20,
+      "endpoint": 20,
+      "supervised_positions": 120070,
+      "fit_seconds": 1.3810123010043753,
+      "evaluation_seconds": 0.3625609919981798,
+      "run_wall_seconds": 6.331400153001596,
+      "max_torch_allocated_mib": 2672.37744140625,
+      "best_checkpoint_sha256": "32517d93ffdb586fd79cacbc4d387456bac9c82b7c006308f81b4d02f0fd0ce4"
+    },
+    "matched_baseline": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "baseline",
+      "optimizer_updates": 5000,
+      "endpoint": 5000,
+      "supervised_positions": 35361508,
+      "fit_seconds": 184.12740363301418,
+      "evaluation_seconds": 1.8949310070092906,
+      "run_wall_seconds": 190.80259040799865,
+      "max_torch_allocated_mib": 2652.46240234375,
+      "best_checkpoint_sha256": "87ca23f641f588a0d6f0a7ee2a89646ee2f74d7b56017b17ed80ec10e614f64d"
+    },
+    "ablation_d0_fixed4": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "d0",
+      "optimizer_updates": 1000,
+      "endpoint": 1000,
+      "supervised_positions": 3929748,
+      "fit_seconds": 20.25167141899874,
+      "evaluation_seconds": 0.40064570400863886,
+      "run_wall_seconds": 23.661020690997248,
+      "max_torch_allocated_mib": 2127.08251953125,
+      "best_checkpoint_sha256": "0629a9f9334198029d69f54eb06042d1c7f69e4470b0ae62dea69aa036106b7e"
+    },
+    "ablation_d0_palm": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "d0",
+      "optimizer_updates": 1000,
+      "endpoint": 1000,
+      "supervised_positions": 7420176,
+      "fit_seconds": 42.369396374990174,
+      "evaluation_seconds": 0.4106879220053088,
+      "run_wall_seconds": 45.637031168997055,
+      "max_torch_allocated_mib": 2554.53564453125,
+      "best_checkpoint_sha256": "87a9d4ca16826078a61305e2971a0abd1913228d430adb2ffc85fe3b815e86a5"
+    },
+    "ablation_d0_object": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "d0",
+      "optimizer_updates": 1000,
+      "endpoint": 1000,
+      "supervised_positions": 7420176,
+      "fit_seconds": 41.78974729599577,
+      "evaluation_seconds": 0.4119796389932162,
+      "run_wall_seconds": 45.04095776499889,
+      "max_torch_allocated_mib": 2540.63720703125,
+      "best_checkpoint_sha256": "70a9119003db338f2516cc6ced963074f92069d60440ae3a4dd4a171849bb777"
+    },
+    "matched_d1": {
+      "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+      "variant": "d1",
+      "optimizer_updates": 5000,
+      "endpoint": 5000,
+      "supervised_positions": 35361508,
+      "fit_seconds": 204.732789906986,
+      "evaluation_seconds": 1.9722406499931822,
+      "run_wall_seconds": 210.10613855400152,
+      "max_torch_allocated_mib": 2667.25341796875,
+      "best_checkpoint_sha256": "f3d1aca5112b47790474c746af543850bf34c2a516d349533bca547e422a474f"
+    },
+    "screen_1024_0.0004": {
+      "code_commit": "e2c2b8b032eb28b817a10521bbc14bc322d59eca",
+      "variant": "d0",
+      "optimizer_updates": 250,
+      "endpoint": 250,
+      "supervised_positions": 1680083,
+      "fit_seconds": 10.055155793001177,
+      "evaluation_seconds": 0.1586732550058514,
+      "run_wall_seconds": 12.964009459996305,
+      "max_torch_allocated_mib": 2650.74072265625,
+      "best_checkpoint_sha256": "0bb43d43a24307bfeb7025c7fdb430c62cbb05acabc875571597f15b14a1f5c2"
+    }
+  },
+  "new_attempted_controls": 6056640,
+  "new_solver_substeps": 60566400,
+  "new_valid_training_controls": 5242880,
+  "historical_wm_physical_sampling_controls": 1698560,
+  "historical_ppo6000_controls": 1572864000,
+  "optimizer_updates_disjoint_runs": 65270,
+  "supervised_positions_disjoint_runs": 428188813,
+  "measured_wm_fit_seconds": 2425.9502091550457,
+  "measured_warp_acquisition_seconds": 425.9045817490114,
+  "measured_gpu_hours_fit_plus_acquisition": 0.7921818863622381,
+  "qualified_evaluation_wall_seconds": 78.01972816600028,
+  "gpu_hours_scope": "Model optimizer wall time and measured Warp acquisitions on one RTX 5090. Separate Native, qualification model/gradient scoring and packaging elapsed are not included.",
+  "actor_updates": 0,
+  "critic_updates": 0,
+  "policy_training_transitions": 0,
+  "selected_update": 14000
+}

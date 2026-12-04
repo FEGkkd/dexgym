@@ -1,0 +1,24 @@
+{
+  "selected_data": "3m",
+  "scores": {
+    "1m": {
+      "score": 15.297252061963079,
+      "continuous": 12.919863941669462,
+      "contact": 19.712401428222655,
+      "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/scale_1m_10k/wm_10000.pt",
+      "sha256": "c2df6ced3b364d84adbaf62353661b00b19b8e614339fe12da10d2bde4a3cdcc"
+    },
+    "3m": {
+      "score": 13.472854507923124,
+      "continuous": 11.280932941436765,
+      "contact": 17.543565988540646,
+      "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/scale_3m_10k/wm_10000.pt",
+      "sha256": "79781dcf651885201efdb0e305e6cf0b5a6e1d686360d2694093e5a4dbdd991d"
+    }
+  },
+  "variant": "d0",
+  "short_every": 4,
+  "selection": "65% continuous and 35% restored difficult-contact 4-step development P95 normalized by physical thresholds at update 10000",
+  "continued_from_optimizer_update": 10000,
+  "planned_final_update": 40000
+}

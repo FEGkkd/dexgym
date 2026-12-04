@@ -1,0 +1,137 @@
+{
+  "code_commit": "d645b55909a3fc5029e4dddde15bb9840c7e9c00",
+  "train": [
+    {
+      "run_id": 0,
+      "seed": 31049,
+      "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+      "scene_sha256": "6badfe089d0d7237ece4fd351f5cf432f1d9f35c76bab1477c71b0e0bd76193e",
+      "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c",
+      "episode_prefix": 1152921504606846976,
+      "manifest_sha256": "2f5dbfe6405ce8c63285dd47b30d2bf90ec5569067bf15eb94f659001b27c2be",
+      "valid_transitions": 1048576
+    },
+    {
+      "run_id": 1,
+      "seed": 31080,
+      "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+      "scene_sha256": "6badfe089d0d7237ece4fd351f5cf432f1d9f35c76bab1477c71b0e0bd76193e",
+      "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c",
+      "episode_prefix": 1152925902653358080,
+      "manifest_sha256": "ac97bce4044dac504c7ed7bfcbd8779e90f24494857190810eddb8993ea9eedf",
+      "valid_transitions": 2097152
+    }
+  ],
+  "development": [
+    {
+      "run_id": 0,
+      "seed": 131052,
+      "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+      "scene_sha256": "6badfe089d0d7237ece4fd351f5cf432f1d9f35c76bab1477c71b0e0bd76193e",
+      "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c",
+      "episode_prefix": 2305843009213693952,
+      "manifest_sha256": "844170a196a41fefd3b8f83e7bd4cdab3ae56818c6f837ffea660a670aa44636",
+      "valid_transitions": 114688
+    }
+  ],
+  "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+  "seed": 49,
+  "sampler_device_type": "cpu",
+  "runtime": {
+    "torch": "2.11.0+cu130",
+    "python": "3.12.11",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "device": "cuda:0",
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 5090"
+  },
+  "args": {
+    "train": [
+      "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/d0_train",
+      "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/d1_extra"
+    ],
+    "development": [
+      "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/development"
+    ],
+    "output": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/scale_3m_10k",
+    "library": "data/hoi/processed/cube1_1085186d_000165_000543",
+    "variant": "d0",
+    "feature_mode": null,
+    "no_control_error": false,
+    "d1_velocity": "semi_implicit",
+    "hidden": [
+      2048,
+      2048,
+      2048
+    ],
+    "batch": 1024,
+    "window": 8,
+    "warmup_steps": 500,
+    "warmup_horizon": 4,
+    "short_every": 4,
+    "short_window": 4,
+    "updates": 10000,
+    "checkpoints": [
+      1000,
+      3000,
+      5000,
+      10000,
+      20000,
+      40000,
+      80000
+    ],
+    "eval_interval": 500,
+    "eval_windows": 1024,
+    "eval_horizon": 16,
+    "norm_samples": 196608,
+    "lr": 0.0002,
+    "plateau_patience": 4,
+    "lr_floor": 1e-05,
+    "lr_factor": 0.5,
+    "clip": 1.0,
+    "keypoint_weight": 0.05,
+    "resume": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/matched_d0/wm_05000.pt",
+    "continue_with_more_data": true,
+    "backend": "cuda_graph",
+    "matmul": "highest",
+    "parity": false,
+    "parity_only": false,
+    "device": "cuda:0",
+    "seed": 49
+  },
+  "normalization": {
+    "restored_from": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/matched_d0/wm_05000.pt",
+    "normalized_transitions": 196608
+  },
+  "model": {
+    "variant": "d0",
+    "hidden": [
+      2048,
+      2048,
+      2048
+    ],
+    "feature_mode": "object",
+    "control_error": true,
+    "input_dim": 370,
+    "output_dim": 92,
+    "input_std_floor": 0.01,
+    "d1_velocity": "semi_implicit",
+    "d1_velocity_weight": 1.0,
+    "new_initialization": "zero normalized state increment head",
+    "error_floors": {
+      "finger_position": 0.002,
+      "finger_velocity": 0.05,
+      "object_position": 0.001,
+      "object_rotation": 0.01,
+      "object_linear_velocity": 0.04,
+      "object_angular_velocity": 0.2
+    },
+    "output_coordinates": "start object frame",
+    "error_coordinates": "world, isotropic per object error group",
+    "dtype": "float32",
+    "parameter_count": 9353308
+  },
+  "actor_updates": 0,
+  "critic_updates": 0,
+  "policy_updates": 0
+}

@@ -1,0 +1,42 @@
+{
+  "selection": "lowest pre-registered development score at exactly 5000 updates",
+  "selected_variant": "d0",
+  "candidates": {
+    "baseline": {
+      "score": 14.013138561248779,
+      "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/matched_baseline/wm_05000.pt",
+      "sha256": "99e4d7a11101841535237e02e9e62174f5469b4d9963365d097aa4964bcf64a4"
+    },
+    "d0": {
+      "score": 13.686008338928223,
+      "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/matched_d0/wm_05000.pt",
+      "sha256": "65df0b3d46eb9cc86557279320fa2667822aea3cadd9e260fa84b865ba4c300d"
+    },
+    "d1": {
+      "score": 15.651319971084597,
+      "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/matched_d1/wm_05000.pt",
+      "sha256": "9db053c8cceed9c6af6ad916a363d711c10b1dc1ad9518b5be122f22a0140664"
+    }
+  },
+  "fixed_window_scores_at_1000": {
+    "fixed4": 12.785118308067322,
+    "object": 15.03940181732178
+  },
+  "short_every": 4,
+  "short_window": 4,
+  "main_window": 8,
+  "cold_exploration_episode_probabilities": [
+    0.15,
+    0.13,
+    0.34,
+    0.08,
+    0.16,
+    0.14
+  ],
+  "data_selection": "same split, new episode namespace, corrected for early exploration termination",
+  "comparison_end": 10000,
+  "normalization": "same frozen one-million-transition training normalizer",
+  "actor_updates": 0,
+  "critic_updates": 0,
+  "policy_updates": 0
+}

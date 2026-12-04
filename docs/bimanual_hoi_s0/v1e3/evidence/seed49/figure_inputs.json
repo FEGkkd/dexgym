@@ -1,0 +1,63 @@
+{
+  "models": [
+    {
+      "label": "Baseline",
+      "qualification_model": "baseline",
+      "training_log": "training/matched_baseline/train.jsonl",
+      "prediction_report": "evaluation/independent/qualification.json"
+    },
+    {
+      "label": "WM-D0",
+      "qualification_model": "d0",
+      "training_log": "training/matched_d0/train.jsonl",
+      "prediction_report": "evaluation/independent/qualification.json"
+    },
+    {
+      "label": "WM-D1",
+      "qualification_model": "d1",
+      "training_log": "training/matched_d1/train.jsonl",
+      "prediction_report": "evaluation/independent/qualification.json"
+    },
+    {
+      "label": "WM-D0 40k",
+      "qualification_model": "long40",
+      "training_log": "training/long_lineage_train.jsonl",
+      "prediction_report": "evaluation/independent/qualification.json",
+      "scaling": [
+        {
+          "new_distinct_valid_training_controls": 1048576,
+          "wm_optimizer_updates": 10000,
+          "h4_p95": {
+            "object_position_mm": 18.12374496459961,
+            "object_rotation_deg": 29.338459014892578,
+            "keypoint_mm": 15.728730201721191
+          }
+        },
+        {
+          "new_distinct_valid_training_controls": 3145728,
+          "wm_optimizer_updates": 10000,
+          "h4_p95": {
+            "object_position_mm": 14.3311128616333,
+            "object_rotation_deg": 26.961034774780273,
+            "keypoint_mm": 14.236668586730957
+          }
+        },
+        {
+          "new_distinct_valid_training_controls": 5242880,
+          "wm_optimizer_updates": 10000,
+          "h4_p95": {
+            "object_position_mm": 15.712030410766602,
+            "object_rotation_deg": 25.731740951538086,
+            "keypoint_mm": 14.636977195739746
+          }
+        }
+      ]
+    },
+    {
+      "label": "Locked WM 14000 updates",
+      "qualification_model": "locked",
+      "training_log": "training/locked_lineage_train.jsonl",
+      "prediction_report": "evaluation/independent/qualification.json"
+    }
+  ]
+}

@@ -1,0 +1,4875 @@
+{
+  "checkpoint_sha256": "87ca23f641f588a0d6f0a7ee2a89646ee2f74d7b56017b17ed80ec10e614f64d",
+  "update": 4000,
+  "summary": {
+    "supervised_positions": 27939719,
+    "drawn_windows": 4096000,
+    "training_seconds": 145.477883165011,
+    "score": 13.494410748481751,
+    "development": {
+      "1": {
+        "all": {
+          "finger_position_rad": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 0.04773172736167908,
+            "p95": 0.07349496334791183
+          },
+          "finger_velocity_rad_s": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 4.2866058349609375,
+            "p95": 6.356639385223389
+          },
+          "keypoint_mm": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 4.372008323669434,
+            "p95": 7.139858245849609
+          },
+          "wrist_position_mm": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 0.0010521160438656807,
+            "p95": 0.00145822879858315
+          },
+          "wrist_rotation_deg": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 9.558108104101848e-06,
+            "p95": 1.4812419067311566e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 0.0005260391626507044,
+            "p95": 0.0007316827541217208
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 3.53356335835997e-05,
+            "p95": 5.429956581792794e-05
+          },
+          "object_position_mm": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 2.680696487426758,
+            "p95": 5.045943737030029
+          },
+          "object_rotation_deg": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 4.190398216247559,
+            "p95": 7.396762371063232
+          },
+          "object_linear_velocity_m_s": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 0.14858411252498627,
+            "p95": 0.26694726943969727
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 3.8840577602386475,
+            "p95": 6.89166259765625
+          },
+          "relative_object_position_mm": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 2.6805622577667236,
+            "p95": 5.045483589172363
+          },
+          "relative_object_rotation_deg": {
+            "count": 1024,
+            "nonfinite": 0,
+            "rms": 4.19040060043335,
+            "p95": 7.396762847900391
+          }
+        },
+        "loaded": {
+          "finger_position_rad": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 0.04776875302195549,
+            "p95": 0.07396000623703003
+          },
+          "finger_velocity_rad_s": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 4.281670093536377,
+            "p95": 6.316439151763916
+          },
+          "keypoint_mm": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 4.3838958740234375,
+            "p95": 7.225341796875
+          },
+          "wrist_position_mm": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 0.0010678604012355208,
+            "p95": 0.0015073321992531419
+          },
+          "wrist_rotation_deg": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 9.572133421897888e-06,
+            "p95": 1.4942554116714746e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 0.0005339123890735209,
+            "p95": 0.0007506030960939825
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 3.617082256823778e-05,
+            "p95": 5.8971225371351466e-05
+          },
+          "object_position_mm": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 2.7286741733551025,
+            "p95": 5.055784225463867
+          },
+          "object_rotation_deg": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 4.308826923370361,
+            "p95": 7.538999080657959
+          },
+          "object_linear_velocity_m_s": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 0.15363359451293945,
+            "p95": 0.2770075500011444
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 4.031688690185547,
+            "p95": 7.004929542541504
+          },
+          "relative_object_position_mm": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 2.728548765182495,
+            "p95": 5.054888725280762
+          },
+          "relative_object_rotation_deg": {
+            "count": 936,
+            "nonfinite": 0,
+            "rms": 4.308829307556152,
+            "p95": 7.539002418518066
+          }
+        },
+        "cold": {
+          "finger_position_rad": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 0.05760696902871132,
+            "p95": 0.0770212933421135
+          },
+          "finger_velocity_rad_s": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 4.602776050567627,
+            "p95": 6.141908645629883
+          },
+          "keypoint_mm": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 5.545787811279297,
+            "p95": 8.29426383972168
+          },
+          "wrist_position_mm": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 0.0009801519336178899,
+            "p95": 0.0014712982811033726
+          },
+          "wrist_rotation_deg": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 8.40283519210061e-06,
+            "p95": 1.2340662578935735e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 0.0004902748041786253,
+            "p95": 0.0007366472273133695
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 3.1406889320351183e-05,
+            "p95": 4.9547612434253097e-05
+          },
+          "object_position_mm": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 4.57300329208374,
+            "p95": 7.522885799407959
+          },
+          "object_rotation_deg": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 6.080663204193115,
+            "p95": 9.390214920043945
+          },
+          "object_linear_velocity_m_s": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 0.24479307234287262,
+            "p95": 0.4246295392513275
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 6.631927967071533,
+            "p95": 10.904680252075195
+          },
+          "relative_object_position_mm": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 4.57319974899292,
+            "p95": 7.523390293121338
+          },
+          "relative_object_rotation_deg": {
+            "count": 37,
+            "nonfinite": 0,
+            "rms": 6.080666542053223,
+            "p95": 9.390220642089844
+          }
+        },
+        "no_contact": {
+          "finger_position_rad": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 0.04733610525727272,
+            "p95": 0.07079411298036575
+          },
+          "finger_velocity_rad_s": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 4.338759422302246,
+            "p95": 7.304484844207764
+          },
+          "keypoint_mm": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 4.243505477905273,
+            "p95": 6.3816094398498535
+          },
+          "wrist_position_mm": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 0.000867138325702399,
+            "p95": 0.0009662377997301519
+          },
+          "wrist_rotation_deg": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 9.407647667103447e-06,
+            "p95": 1.3578703146777116e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 0.0004335374105721712,
+            "p95": 0.0004836504813283682
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 2.4766730348346755e-05,
+            "p95": 3.376103632035665e-05
+          },
+          "object_position_mm": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 2.103731870651245,
+            "p95": 3.935392141342163
+          },
+          "object_rotation_deg": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 2.617903709411621,
+            "p95": 5.31602144241333
+          },
+          "object_linear_velocity_m_s": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 0.0764571949839592,
+            "p95": 0.16377568244934082
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 1.629773736000061,
+            "p95": 3.532125473022461
+          },
+          "relative_object_position_mm": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 2.10347318649292,
+            "p95": 3.9351084232330322
+          },
+          "relative_object_rotation_deg": {
+            "count": 88,
+            "nonfinite": 0,
+            "rms": 2.6179051399230957,
+            "p95": 5.316028594970703
+          }
+        },
+        "left_only": {
+          "finger_position_rad": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 0.04769353196024895,
+            "p95": 0.06908179074525833
+          },
+          "finger_velocity_rad_s": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 4.255883693695068,
+            "p95": 6.1199140548706055
+          },
+          "keypoint_mm": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 4.178103446960449,
+            "p95": 6.53621768951416
+          },
+          "wrist_position_mm": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 0.0009577001910656691,
+            "p95": 0.0010879123583436012
+          },
+          "wrist_rotation_deg": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 9.310462701250799e-06,
+            "p95": 1.4214432667358778e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 0.000478845729958266,
+            "p95": 0.000543849659152329
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 2.9737615477642976e-05,
+            "p95": 3.86894098483026e-05
+          },
+          "object_position_mm": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 2.5078024864196777,
+            "p95": 4.7334394454956055
+          },
+          "object_rotation_deg": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 4.358932018280029,
+            "p95": 7.6124067306518555
+          },
+          "object_linear_velocity_m_s": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 0.13382229208946228,
+            "p95": 0.24403955042362213
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 3.423184394836426,
+            "p95": 6.060819625854492
+          },
+          "relative_object_position_mm": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 2.507605791091919,
+            "p95": 4.733561038970947
+          },
+          "relative_object_rotation_deg": {
+            "count": 466,
+            "nonfinite": 0,
+            "rms": 4.35893440246582,
+            "p95": 7.612407684326172
+          }
+        },
+        "right_only": {
+          "finger_position_rad": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 0.04661432281136513,
+            "p95": 0.06502172350883484
+          },
+          "finger_velocity_rad_s": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 4.081010818481445,
+            "p95": 5.371519088745117
+          },
+          "keypoint_mm": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 4.663854122161865,
+            "p95": 6.68349552154541
+          },
+          "wrist_position_mm": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 0.0009027310879901052,
+            "p95": 0.0009359744726680219
+          },
+          "wrist_rotation_deg": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 6.966985438339179e-06,
+            "p95": 9.868451343209017e-06
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 0.00045143268653191626,
+            "p95": 0.00046802032738924026
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 2.6433715902385302e-05,
+            "p95": 3.15207289531827e-05
+          },
+          "object_position_mm": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 3.275846004486084,
+            "p95": 6.214412212371826
+          },
+          "object_rotation_deg": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 3.5748605728149414,
+            "p95": 4.834118366241455
+          },
+          "object_linear_velocity_m_s": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 0.18598809838294983,
+            "p95": 0.3769310414791107
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 4.408874034881592,
+            "p95": 7.669644355773926
+          },
+          "relative_object_position_mm": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 3.275696277618408,
+            "p95": 6.214749813079834
+          },
+          "relative_object_rotation_deg": {
+            "count": 14,
+            "nonfinite": 0,
+            "rms": 3.5748636722564697,
+            "p95": 4.834124565124512
+          }
+        },
+        "both": {
+          "finger_position_rad": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 0.047880448400974274,
+            "p95": 0.07767660915851593
+          },
+          "finger_velocity_rad_s": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 4.31383752822876,
+            "p95": 6.376682758331299
+          },
+          "keypoint_mm": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 4.576178550720215,
+            "p95": 7.868602275848389
+          },
+          "wrist_position_mm": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 0.0011740296613425016,
+            "p95": 0.0020167198963463306
+          },
+          "wrist_rotation_deg": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 9.899390533973929e-06,
+            "p95": 1.52846951095853e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 0.0005869836895726621,
+            "p95": 0.0010131344897672534
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 4.195646397420205e-05,
+            "p95": 8.358740160474554e-05
+          },
+          "object_position_mm": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 2.9200589656829834,
+            "p95": 5.134713649749756
+          },
+          "object_rotation_deg": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 4.277828216552734,
+            "p95": 7.280033111572266
+          },
+          "object_linear_velocity_m_s": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 0.17054525017738342,
+            "p95": 0.3109728693962097
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 4.559886932373047,
+            "p95": 8.018880844116211
+          },
+          "relative_object_position_mm": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 2.9199960231781006,
+            "p95": 5.134288787841797
+          },
+          "relative_object_rotation_deg": {
+            "count": 456,
+            "nonfinite": 0,
+            "rms": 4.277830123901367,
+            "p95": 7.28003454208374
+          }
+        },
+        "contact_switch": {
+          "finger_position_rad": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 0.04761895164847374,
+            "p95": 0.07316707819700241
+          },
+          "finger_velocity_rad_s": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 4.373532295227051,
+            "p95": 6.181304931640625
+          },
+          "keypoint_mm": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 4.639747619628906,
+            "p95": 8.331901550292969
+          },
+          "wrist_position_mm": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 0.0009960094466805458,
+            "p95": 0.0012942362809553742
+          },
+          "wrist_rotation_deg": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 9.179764674627222e-06,
+            "p95": 1.410921413480537e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 0.0004979210207238793,
+            "p95": 0.0006472894456237555
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 3.1353625672636554e-05,
+            "p95": 4.3831998482346535e-05
+          },
+          "object_position_mm": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 2.8961453437805176,
+            "p95": 5.171796798706055
+          },
+          "object_rotation_deg": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 4.498630046844482,
+            "p95": 7.922160625457764
+          },
+          "object_linear_velocity_m_s": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 0.1624993085861206,
+            "p95": 0.31982865929603577
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 4.946765899658203,
+            "p95": 9.065535545349121
+          },
+          "relative_object_position_mm": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 2.895962715148926,
+            "p95": 5.172597408294678
+          },
+          "relative_object_rotation_deg": {
+            "count": 190,
+            "nonfinite": 0,
+            "rms": 4.498631477355957,
+            "p95": 7.922155857086182
+          }
+        },
+        "difficult": {
+          "finger_position_rad": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 0.04898204281926155,
+            "p95": 0.07498898357152939
+          },
+          "finger_velocity_rad_s": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 4.391136169433594,
+            "p95": 6.496942043304443
+          },
+          "keypoint_mm": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 4.47955322265625,
+            "p95": 7.297131538391113
+          },
+          "wrist_position_mm": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 0.001066064229235053,
+            "p95": 0.0015188257675617933
+          },
+          "wrist_rotation_deg": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 9.585502084519248e-06,
+            "p95": 1.4821636796114035e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 0.0005330127314664423,
+            "p95": 0.0007590450695715845
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 3.6288867704570293e-05,
+            "p95": 6.0704147472279146e-05
+          },
+          "object_position_mm": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 2.750095844268799,
+            "p95": 5.056874752044678
+          },
+          "object_rotation_deg": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 4.29071569442749,
+            "p95": 7.519685745239258
+          },
+          "object_linear_velocity_m_s": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 0.15327811241149902,
+            "p95": 0.2797709107398987
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 4.024316310882568,
+            "p95": 7.008703708648682
+          },
+          "relative_object_position_mm": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 2.74995493888855,
+            "p95": 5.055981159210205
+          },
+          "relative_object_rotation_deg": {
+            "count": 915,
+            "nonfinite": 0,
+            "rms": 4.290718078613281,
+            "p95": 7.51969051361084
+          }
+        }
+      },
+      "2": {
+        "all": {
+          "finger_position_rad": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 0.079147107899189,
+            "p95": 0.12168489396572113
+          },
+          "finger_velocity_rad_s": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 4.310596466064453,
+            "p95": 6.221511363983154
+          },
+          "keypoint_mm": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 7.492834568023682,
+            "p95": 11.968218803405762
+          },
+          "wrist_position_mm": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 0.0010504858801141381,
+            "p95": 0.0013832877157256007
+          },
+          "wrist_rotation_deg": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 9.559673344483599e-06,
+            "p95": 1.467677066102624e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 0.0005251879920251667,
+            "p95": 0.0006921463645994663
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 3.484262924757786e-05,
+            "p95": 4.8951933422358707e-05
+          },
+          "object_position_mm": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 4.4940643310546875,
+            "p95": 7.822415351867676
+          },
+          "object_rotation_deg": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 8.202621459960938,
+            "p95": 15.063983917236328
+          },
+          "object_linear_velocity_m_s": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 0.1682710349559784,
+            "p95": 0.2948053777217865
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 4.36866569519043,
+            "p95": 7.840639114379883
+          },
+          "relative_object_position_mm": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 4.493912696838379,
+            "p95": 7.822448253631592
+          },
+          "relative_object_rotation_deg": {
+            "count": 994,
+            "nonfinite": 0,
+            "rms": 8.202625274658203,
+            "p95": 15.063989639282227
+          }
+        },
+        "loaded": {
+          "finger_position_rad": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 0.0796457901597023,
+            "p95": 0.12288869917392731
+          },
+          "finger_velocity_rad_s": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 4.294353485107422,
+            "p95": 6.194377899169922
+          },
+          "keypoint_mm": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 7.551391124725342,
+            "p95": 12.071905136108398
+          },
+          "wrist_position_mm": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 0.0010619572130963206,
+            "p95": 0.0013976303162053227
+          },
+          "wrist_rotation_deg": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 9.619260708859656e-06,
+            "p95": 1.4726041627000086e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 0.0005309252883307636,
+            "p95": 0.0007009358378127217
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 3.54584954038728e-05,
+            "p95": 5.1839677325915545e-05
+          },
+          "object_position_mm": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 4.50629997253418,
+            "p95": 7.835183143615723
+          },
+          "object_rotation_deg": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 8.32569694519043,
+            "p95": 15.12363052368164
+          },
+          "object_linear_velocity_m_s": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 0.17136609554290771,
+            "p95": 0.2967979311943054
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 4.406095027923584,
+            "p95": 7.855891227722168
+          },
+          "relative_object_position_mm": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 4.506163120269775,
+            "p95": 7.835182189941406
+          },
+          "relative_object_rotation_deg": {
+            "count": 931,
+            "nonfinite": 0,
+            "rms": 8.325698852539062,
+            "p95": 15.123632431030273
+          }
+        },
+        "cold": {
+          "finger_position_rad": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 0.09342512488365173,
+            "p95": 0.11955051124095917
+          },
+          "finger_velocity_rad_s": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 5.912577152252197,
+            "p95": 7.698987007141113
+          },
+          "keypoint_mm": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 8.824095726013184,
+            "p95": 12.101079940795898
+          },
+          "wrist_position_mm": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 0.0009800581028684974,
+            "p95": 0.0012720098020508885
+          },
+          "wrist_rotation_deg": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 7.844471838325262e-06,
+            "p95": 1.2595586667885073e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 0.0004901462234556675,
+            "p95": 0.0006355467485263944
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 2.858932020899374e-05,
+            "p95": 3.7578080082312226e-05
+          },
+          "object_position_mm": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 9.40324592590332,
+            "p95": 15.410091400146484
+          },
+          "object_rotation_deg": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 13.219078063964844,
+            "p95": 22.061031341552734
+          },
+          "object_linear_velocity_m_s": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 0.3101489543914795,
+            "p95": 0.5584967136383057
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 8.802766799926758,
+            "p95": 14.293680191040039
+          },
+          "relative_object_position_mm": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 9.403311729431152,
+            "p95": 15.410207748413086
+          },
+          "relative_object_rotation_deg": {
+            "count": 31,
+            "nonfinite": 0,
+            "rms": 13.219080924987793,
+            "p95": 22.06102752685547
+          }
+        },
+        "no_contact": {
+          "finger_position_rad": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 0.07137266546487808,
+            "p95": 0.10308527201414108
+          },
+          "finger_velocity_rad_s": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 4.543866157531738,
+            "p95": 6.3151445388793945
+          },
+          "keypoint_mm": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 6.566910266876221,
+            "p95": 10.187418937683105
+          },
+          "wrist_position_mm": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 0.0008633749675936997,
+            "p95": 0.0009070647065527737
+          },
+          "wrist_rotation_deg": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 8.631282980786636e-06,
+            "p95": 1.3526880138670094e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 0.0004316026752348989,
+            "p95": 0.0004535915213637054
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 2.3962242266861722e-05,
+            "p95": 2.7503461751621217e-05
+          },
+          "object_position_mm": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 4.309202671051025,
+            "p95": 7.474996566772461
+          },
+          "object_rotation_deg": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 6.100973129272461,
+            "p95": 11.040517807006836
+          },
+          "object_linear_velocity_m_s": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 0.11305233091115952,
+            "p95": 0.2280888706445694
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 3.772493839263916,
+            "p95": 7.3448686599731445
+          },
+          "relative_object_position_mm": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 4.308809280395508,
+            "p95": 7.474358558654785
+          },
+          "relative_object_rotation_deg": {
+            "count": 63,
+            "nonfinite": 0,
+            "rms": 6.100976467132568,
+            "p95": 11.04052734375
+          }
+        },
+        "left_only": {
+          "finger_position_rad": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 0.07854719460010529,
+            "p95": 0.11463557928800583
+          },
+          "finger_velocity_rad_s": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 4.151607513427734,
+            "p95": 6.0382609367370605
+          },
+          "keypoint_mm": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 7.340993404388428,
+            "p95": 11.338827133178711
+          },
+          "wrist_position_mm": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 0.0009472582023590803,
+            "p95": 0.001071025151759386
+          },
+          "wrist_rotation_deg": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 9.63611455517821e-06,
+            "p95": 1.4874730368319433e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 0.00047359656309708953,
+            "p95": 0.0005356333567760885
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 2.915060758823529e-05,
+            "p95": 3.761426341952756e-05
+          },
+          "object_position_mm": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 4.0708231925964355,
+            "p95": 7.586525917053223
+          },
+          "object_rotation_deg": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 8.726949691772461,
+            "p95": 15.571573257446289
+          },
+          "object_linear_velocity_m_s": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 0.1549459844827652,
+            "p95": 0.25980040431022644
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 3.92193341255188,
+            "p95": 7.139602184295654
+          },
+          "relative_object_position_mm": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 4.070682525634766,
+            "p95": 7.586357593536377
+          },
+          "relative_object_rotation_deg": {
+            "count": 459,
+            "nonfinite": 0,
+            "rms": 8.726950645446777,
+            "p95": 15.571582794189453
+          }
+        },
+        "right_only": {
+          "finger_position_rad": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 0.06354615092277527,
+            "p95": 0.08331555128097534
+          },
+          "finger_velocity_rad_s": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 4.721705436706543,
+            "p95": 7.421087265014648
+          },
+          "keypoint_mm": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 6.099966049194336,
+            "p95": 8.20205020904541
+          },
+          "wrist_position_mm": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 0.0009098013397306204,
+            "p95": 0.0009545183274894953
+          },
+          "wrist_rotation_deg": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 8.579694622312672e-06,
+            "p95": 1.3571509043686092e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 0.00045482549467124045,
+            "p95": 0.0004772329702973366
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 2.5131201255135238e-05,
+            "p95": 2.9654253012267873e-05
+          },
+          "object_position_mm": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 8.355596542358398,
+            "p95": 16.330801010131836
+          },
+          "object_rotation_deg": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 10.232808113098145,
+            "p95": 15.13828182220459
+          },
+          "object_linear_velocity_m_s": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 0.2674288749694824,
+            "p95": 0.5192192196846008
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 7.056800842285156,
+            "p95": 13.557233810424805
+          },
+          "relative_object_position_mm": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 8.355226516723633,
+            "p95": 16.33003044128418
+          },
+          "relative_object_rotation_deg": {
+            "count": 17,
+            "nonfinite": 0,
+            "rms": 10.232810974121094,
+            "p95": 15.138284683227539
+          }
+        },
+        "both": {
+          "finger_position_rad": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 0.08127055317163467,
+            "p95": 0.1329474002122879
+          },
+          "finger_velocity_rad_s": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 4.417436122894287,
+            "p95": 6.320565223693848
+          },
+          "keypoint_mm": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 7.805426597595215,
+            "p95": 13.280879974365234
+          },
+          "wrist_position_mm": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 0.001171086565591395,
+            "p95": 0.001972996164113283
+          },
+          "wrist_rotation_deg": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 9.638964911573566e-06,
+            "p95": 1.4696313883177936e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 0.0005854730261489749,
+            "p95": 0.0009867988992482424
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 4.113166141905822e-05,
+            "p95": 8.031949255382642e-05
+          },
+          "object_position_mm": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 4.71433162689209,
+            "p95": 7.600069046020508
+          },
+          "object_rotation_deg": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 7.816154956817627,
+            "p95": 13.71402645111084
+          },
+          "object_linear_velocity_m_s": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 0.1821993887424469,
+            "p95": 0.32023391127586365
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 4.727153778076172,
+            "p95": 8.697991371154785
+          },
+          "relative_object_position_mm": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 4.7142109870910645,
+            "p95": 7.599100589752197
+          },
+          "relative_object_rotation_deg": {
+            "count": 455,
+            "nonfinite": 0,
+            "rms": 7.816157817840576,
+            "p95": 13.714025497436523
+          }
+        },
+        "contact_switch": {
+          "finger_position_rad": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.08184496313333511,
+            "p95": 0.13200384378433228
+          },
+          "finger_velocity_rad_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 4.590393543243408,
+            "p95": 6.677340507507324
+          },
+          "keypoint_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 7.9636430740356445,
+            "p95": 13.31484603881836
+          },
+          "wrist_position_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.001143971923738718,
+            "p95": 0.0019962589722126722
+          },
+          "wrist_rotation_deg": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 9.480756489210762e-06,
+            "p95": 1.4438623111345805e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.0005719113978557289,
+            "p95": 0.0009988093515858054
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 3.784479122259654e-05,
+            "p95": 6.64605395286344e-05
+          },
+          "object_position_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 5.153404712677002,
+            "p95": 9.537748336791992
+          },
+          "object_rotation_deg": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 8.73087215423584,
+            "p95": 15.998470306396484
+          },
+          "object_linear_velocity_m_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.1837887316942215,
+            "p95": 0.3428080379962921
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 5.230798244476318,
+            "p95": 10.082972526550293
+          },
+          "relative_object_position_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 5.153205394744873,
+            "p95": 9.538551330566406
+          },
+          "relative_object_rotation_deg": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 8.730874061584473,
+            "p95": 15.998470306396484
+          }
+        },
+        "difficult": {
+          "finger_position_rad": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 0.08033009618520737,
+            "p95": 0.12290211766958237
+          },
+          "finger_velocity_rad_s": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 4.359188556671143,
+            "p95": 6.251145362854004
+          },
+          "keypoint_mm": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 7.609593391418457,
+            "p95": 12.073899269104004
+          },
+          "wrist_position_mm": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 0.0010587031720206141,
+            "p95": 0.0013981213560327888
+          },
+          "wrist_rotation_deg": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 9.58054715738399e-06,
+            "p95": 1.472851636208361e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 0.0005292933783493936,
+            "p95": 0.0007009830442257226
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 3.540125544532202e-05,
+            "p95": 5.188745853956789e-05
+          },
+          "object_position_mm": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 4.543638229370117,
+            "p95": 7.883097171783447
+          },
+          "object_rotation_deg": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 8.30910873413086,
+            "p95": 15.163370132446289
+          },
+          "object_linear_velocity_m_s": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 0.16867391765117645,
+            "p95": 0.297086626291275
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 4.423855304718018,
+            "p95": 7.908467769622803
+          },
+          "relative_object_position_mm": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 4.543474197387695,
+            "p95": 7.882706642150879
+          },
+          "relative_object_rotation_deg": {
+            "count": 929,
+            "nonfinite": 0,
+            "rms": 8.309111595153809,
+            "p95": 15.163366317749023
+          }
+        }
+      },
+      "4": {
+        "all": {
+          "finger_position_rad": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 0.10734672844409943,
+            "p95": 0.15519975125789642
+          },
+          "finger_velocity_rad_s": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 4.176743030548096,
+            "p95": 6.6644182205200195
+          },
+          "keypoint_mm": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 11.040931701660156,
+            "p95": 18.46620750427246
+          },
+          "wrist_position_mm": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 0.0010329062351956964,
+            "p95": 0.0012984398053959012
+          },
+          "wrist_rotation_deg": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 9.783416317077354e-06,
+            "p95": 1.5051542504807003e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 0.0005164089379832149,
+            "p95": 0.0006469934596680105
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 3.4200322261312976e-05,
+            "p95": 4.781679672305472e-05
+          },
+          "object_position_mm": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 8.167381286621094,
+            "p95": 15.068713188171387
+          },
+          "object_rotation_deg": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 15.973495483398438,
+            "p95": 30.653776168823242
+          },
+          "object_linear_velocity_m_s": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 0.1885288506746292,
+            "p95": 0.36884036660194397
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 4.594329833984375,
+            "p95": 8.281636238098145
+          },
+          "relative_object_position_mm": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 8.167253494262695,
+            "p95": 15.068901062011719
+          },
+          "relative_object_rotation_deg": {
+            "count": 932,
+            "nonfinite": 0,
+            "rms": 15.97349739074707,
+            "p95": 30.653776168823242
+          }
+        },
+        "loaded": {
+          "finger_position_rad": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 0.10809371620416641,
+            "p95": 0.15612518787384033
+          },
+          "finger_velocity_rad_s": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 4.166173934936523,
+            "p95": 6.6878156661987305
+          },
+          "keypoint_mm": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 11.141036987304688,
+            "p95": 18.56869125366211
+          },
+          "wrist_position_mm": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 0.0010408884845674038,
+            "p95": 0.0013212037738412619
+          },
+          "wrist_rotation_deg": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 9.807015885598958e-06,
+            "p95": 1.5104793419595808e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 0.0005203987821005285,
+            "p95": 0.0006609194097109139
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 3.468336944933981e-05,
+            "p95": 4.9939160817302763e-05
+          },
+          "object_position_mm": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 7.2573957443237305,
+            "p95": 13.131397247314453
+          },
+          "object_rotation_deg": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 15.452259063720703,
+            "p95": 29.50033187866211
+          },
+          "object_linear_velocity_m_s": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 0.18109354376792908,
+            "p95": 0.3502090573310852
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 4.37060022354126,
+            "p95": 7.915797233581543
+          },
+          "relative_object_position_mm": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 7.257313251495361,
+            "p95": 13.13111400604248
+          },
+          "relative_object_rotation_deg": {
+            "count": 881,
+            "nonfinite": 0,
+            "rms": 15.45226001739502,
+            "p95": 29.50031852722168
+          }
+        },
+        "cold": {
+          "finger_position_rad": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 0.1209649071097374,
+            "p95": 0.16176743805408478
+          },
+          "finger_velocity_rad_s": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 5.984974384307861,
+            "p95": 7.9070916175842285
+          },
+          "keypoint_mm": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 12.01143741607666,
+            "p95": 16.76580047607422
+          },
+          "wrist_position_mm": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 0.0010084210662171245,
+            "p95": 0.001143038971349597
+          },
+          "wrist_rotation_deg": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 9.525220775685739e-06,
+            "p95": 1.4126938367553521e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 0.000504325027577579,
+            "p95": 0.0005718619213439524
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 3.285397178842686e-05,
+            "p95": 4.150735549046658e-05
+          },
+          "object_position_mm": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 22.18975067138672,
+            "p95": 37.836181640625
+          },
+          "object_rotation_deg": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 28.437349319458008,
+            "p95": 50.27657699584961
+          },
+          "object_linear_velocity_m_s": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 0.4382370114326477,
+            "p95": 0.743439793586731
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 11.400298118591309,
+            "p95": 19.143035888671875
+          },
+          "relative_object_position_mm": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 22.18966293334961,
+            "p95": 37.83540725708008
+          },
+          "relative_object_rotation_deg": {
+            "count": 25,
+            "nonfinite": 0,
+            "rms": 28.43735122680664,
+            "p95": 50.27656936645508
+          }
+        },
+        "no_contact": {
+          "finger_position_rad": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 0.09350557625293732,
+            "p95": 0.129068523645401
+          },
+          "finger_velocity_rad_s": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 4.3552703857421875,
+            "p95": 6.072137832641602
+          },
+          "keypoint_mm": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 9.140215873718262,
+            "p95": 11.811542510986328
+          },
+          "wrist_position_mm": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 0.0008837102795951068,
+            "p95": 0.0009120061295107007
+          },
+          "wrist_rotation_deg": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 9.366364793095272e-06,
+            "p95": 1.4529590771417134e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 0.0004418371245265007,
+            "p95": 0.0004554659244604409
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 2.4389913960476406e-05,
+            "p95": 2.9199145501479506e-05
+          },
+          "object_position_mm": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 17.583431243896484,
+            "p95": 39.011444091796875
+          },
+          "object_rotation_deg": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 23.19727897644043,
+            "p95": 45.64440155029297
+          },
+          "object_linear_velocity_m_s": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 0.2881282567977905,
+            "p95": 0.6836954355239868
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 7.466975688934326,
+            "p95": 15.13035774230957
+          },
+          "relative_object_position_mm": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 17.582923889160156,
+            "p95": 39.010643005371094
+          },
+          "relative_object_rotation_deg": {
+            "count": 51,
+            "nonfinite": 0,
+            "rms": 23.19727897644043,
+            "p95": 45.64440155029297
+          }
+        },
+        "left_only": {
+          "finger_position_rad": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 0.11172319203615189,
+            "p95": 0.15791773796081543
+          },
+          "finger_velocity_rad_s": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 4.055253505706787,
+            "p95": 6.688864707946777
+          },
+          "keypoint_mm": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 11.732340812683105,
+            "p95": 19.01571273803711
+          },
+          "wrist_position_mm": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 0.0009460801957175136,
+            "p95": 0.0010731482179835439
+          },
+          "wrist_rotation_deg": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 9.627595318306703e-06,
+            "p95": 1.4488889064523391e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 0.000473061139928177,
+            "p95": 0.0005372173618525267
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 2.915283403126523e-05,
+            "p95": 3.8621958083240315e-05
+          },
+          "object_position_mm": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 6.355579376220703,
+            "p95": 10.755770683288574
+          },
+          "object_rotation_deg": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 15.444966316223145,
+            "p95": 30.512527465820312
+          },
+          "object_linear_velocity_m_s": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 0.15602070093154907,
+            "p95": 0.28600043058395386
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 3.792342185974121,
+            "p95": 7.058388710021973
+          },
+          "relative_object_position_mm": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 6.355560302734375,
+            "p95": 10.754901885986328
+          },
+          "relative_object_rotation_deg": {
+            "count": 469,
+            "nonfinite": 0,
+            "rms": 15.444969177246094,
+            "p95": 30.512535095214844
+          }
+        },
+        "right_only": {
+          "finger_position_rad": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 0.12434122711420059,
+            "p95": 0.15473023056983948
+          },
+          "finger_velocity_rad_s": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 6.499723434448242,
+            "p95": 8.685800552368164
+          },
+          "keypoint_mm": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 12.52306079864502,
+            "p95": 16.87563705444336
+          },
+          "wrist_position_mm": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 0.0009481496526859701,
+            "p95": 0.0010336688719689846
+          },
+          "wrist_rotation_deg": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 9.113990017795004e-06,
+            "p95": 1.3185788702685386e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 0.00047403963981196284,
+            "p95": 0.0005167503841221333
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 2.836129533534404e-05,
+            "p95": 3.421922156121582e-05
+          },
+          "object_position_mm": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 17.475557327270508,
+            "p95": 29.410343170166016
+          },
+          "object_rotation_deg": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 34.449275970458984,
+            "p95": 54.75703811645508
+          },
+          "object_linear_velocity_m_s": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 0.3340872526168823,
+            "p95": 0.5743651390075684
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 10.436395645141602,
+            "p95": 19.689353942871094
+          },
+          "relative_object_position_mm": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 17.47528648376465,
+            "p95": 29.41000747680664
+          },
+          "relative_object_rotation_deg": {
+            "count": 11,
+            "nonfinite": 0,
+            "rms": 34.449275970458984,
+            "p95": 54.75703430175781
+          }
+        },
+        "both": {
+          "finger_position_rad": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.1031869426369667,
+            "p95": 0.14920943975448608
+          },
+          "finger_velocity_rad_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 4.211984634399414,
+            "p95": 6.437583923339844
+          },
+          "keypoint_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 10.363731384277344,
+            "p95": 17.03569793701172
+          },
+          "wrist_position_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.0011440430535003543,
+            "p95": 0.0018380788387730718
+          },
+          "wrist_rotation_deg": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 1.0030730663856957e-05,
+            "p95": 1.52846951095853e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.0005719111068174243,
+            "p95": 0.0009210951975546777
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 4.033344521303661e-05,
+            "p95": 7.885394734330475e-05
+          },
+          "object_position_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 7.752120018005371,
+            "p95": 14.637145042419434
+          },
+          "object_rotation_deg": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 14.59559440612793,
+            "p95": 27.398847579956055
+          },
+          "object_linear_velocity_m_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 0.2012920379638672,
+            "p95": 0.39625105261802673
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 4.7073445320129395,
+            "p95": 8.166101455688477
+          },
+          "relative_object_position_mm": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 7.751984596252441,
+            "p95": 14.6378755569458
+          },
+          "relative_object_rotation_deg": {
+            "count": 401,
+            "nonfinite": 0,
+            "rms": 14.595596313476562,
+            "p95": 27.39884376525879
+          }
+        },
+        "contact_switch": {
+          "finger_position_rad": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 0.10648013651371002,
+            "p95": 0.15179434418678284
+          },
+          "finger_velocity_rad_s": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 4.310150623321533,
+            "p95": 6.982692241668701
+          },
+          "keypoint_mm": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 10.90102767944336,
+            "p95": 18.460832595825195
+          },
+          "wrist_position_mm": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 0.0010633169440552592,
+            "p95": 0.0013708019396290183
+          },
+          "wrist_rotation_deg": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 9.725772542878985e-06,
+            "p95": 1.501750375609845e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 0.000531593628693372,
+            "p95": 0.0006845722673460841
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 3.496099088806659e-05,
+            "p95": 5.121466892887838e-05
+          },
+          "object_position_mm": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 8.955187797546387,
+            "p95": 17.652040481567383
+          },
+          "object_rotation_deg": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 16.17282485961914,
+            "p95": 30.87225914001465
+          },
+          "object_linear_velocity_m_s": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 0.1997186690568924,
+            "p95": 0.3944261372089386
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 4.996528148651123,
+            "p95": 8.937836647033691
+          },
+          "relative_object_position_mm": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 8.954981803894043,
+            "p95": 17.651918411254883
+          },
+          "relative_object_rotation_deg": {
+            "count": 593,
+            "nonfinite": 0,
+            "rms": 16.172826766967773,
+            "p95": 30.87226676940918
+          }
+        },
+        "difficult": {
+          "finger_position_rad": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 0.10803014039993286,
+            "p95": 0.15593776106834412
+          },
+          "finger_velocity_rad_s": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 4.181779384613037,
+            "p95": 6.685781478881836
+          },
+          "keypoint_mm": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 11.135302543640137,
+            "p95": 18.562742233276367
+          },
+          "wrist_position_mm": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 0.0010371047537773848,
+            "p95": 0.00132066011428833
+          },
+          "wrist_rotation_deg": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 9.748434422363061e-06,
+            "p95": 1.4899749658070505e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 0.0005185098852962255,
+            "p95": 0.0006608694093301892
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 3.447900598985143e-05,
+            "p95": 4.972112947143614e-05
+          },
+          "object_position_mm": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 8.05352783203125,
+            "p95": 14.965807914733887
+          },
+          "object_rotation_deg": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 15.929134368896484,
+            "p95": 30.649301528930664
+          },
+          "object_linear_velocity_m_s": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 0.18509164452552795,
+            "p95": 0.3687884211540222
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 4.559377670288086,
+            "p95": 8.280709266662598
+          },
+          "relative_object_position_mm": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 8.053382873535156,
+            "p95": 14.966532707214355
+          },
+          "relative_object_rotation_deg": {
+            "count": 894,
+            "nonfinite": 0,
+            "rms": 15.9291353225708,
+            "p95": 30.64929962158203
+          }
+        }
+      },
+      "8": {
+        "all": {
+          "finger_position_rad": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 0.12831006944179535,
+            "p95": 0.20596963167190552
+          },
+          "finger_velocity_rad_s": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 3.9646694660186768,
+            "p95": 6.536341667175293
+          },
+          "keypoint_mm": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 13.278056144714355,
+            "p95": 23.96109390258789
+          },
+          "wrist_position_mm": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 0.0010136825731024146,
+            "p95": 0.0012544819619506598
+          },
+          "wrist_rotation_deg": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 9.672353371570352e-06,
+            "p95": 1.5126794096431695e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 0.0005067512975074351,
+            "p95": 0.0006277112406678498
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 3.2276650017593056e-05,
+            "p95": 4.483827069634572e-05
+          },
+          "object_position_mm": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 17.816089630126953,
+            "p95": 38.478797912597656
+          },
+          "object_rotation_deg": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 31.89493751525879,
+            "p95": 62.237186431884766
+          },
+          "object_linear_velocity_m_s": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 0.24061793088912964,
+            "p95": 0.5003193020820618
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 5.350725173950195,
+            "p95": 11.27026653289795
+          },
+          "relative_object_position_mm": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 17.816028594970703,
+            "p95": 38.47962951660156
+          },
+          "relative_object_rotation_deg": {
+            "count": 822,
+            "nonfinite": 0,
+            "rms": 31.894939422607422,
+            "p95": 62.2371711730957
+          }
+        },
+        "loaded": {
+          "finger_position_rad": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 0.12882684171199799,
+            "p95": 0.2072649747133255
+          },
+          "finger_velocity_rad_s": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 3.884718894958496,
+            "p95": 6.450204372406006
+          },
+          "keypoint_mm": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 13.394627571105957,
+            "p95": 24.036823272705078
+          },
+          "wrist_position_mm": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 0.0010237726382911205,
+            "p95": 0.0012918934226036072
+          },
+          "wrist_rotation_deg": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 9.740750101627782e-06,
+            "p95": 1.513011102360906e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 0.000511791615281254,
+            "p95": 0.0006457882700487971
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 3.285829006927088e-05,
+            "p95": 4.63498909084592e-05
+          },
+          "object_position_mm": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 12.002573013305664,
+            "p95": 18.15114402770996
+          },
+          "object_rotation_deg": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 28.00299644470215,
+            "p95": 57.377750396728516
+          },
+          "object_linear_velocity_m_s": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 0.21154476702213287,
+            "p95": 0.39916887879371643
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 4.6172356605529785,
+            "p95": 8.959110260009766
+          },
+          "relative_object_position_mm": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 12.002598762512207,
+            "p95": 18.150524139404297
+          },
+          "relative_object_rotation_deg": {
+            "count": 760,
+            "nonfinite": 0,
+            "rms": 28.00299644470215,
+            "p95": 57.37775802612305
+          }
+        },
+        "cold": {
+          "finger_position_rad": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 0.1550724059343338,
+            "p95": 0.19545328617095947
+          },
+          "finger_velocity_rad_s": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 6.606451988220215,
+            "p95": 8.437999725341797
+          },
+          "keypoint_mm": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 15.395203590393066,
+            "p95": 20.69903564453125
+          },
+          "wrist_position_mm": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 0.000983649748377502,
+            "p95": 0.0013120080111548305
+          },
+          "wrist_rotation_deg": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 7.568889941467205e-06,
+            "p95": 1.1562518920982257e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 0.0004917403566651046,
+            "p95": 0.0006560547626577318
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 3.27736051985994e-05,
+            "p95": 5.846868589287624e-05
+          },
+          "object_position_mm": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 53.70861053466797,
+            "p95": 85.65348815917969
+          },
+          "object_rotation_deg": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 70.19161224365234,
+            "p95": 127.95291900634766
+          },
+          "object_linear_velocity_m_s": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 0.6987485885620117,
+            "p95": 1.3378764390945435
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 14.999197959899902,
+            "p95": 26.401737213134766
+          },
+          "relative_object_position_mm": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 53.70850372314453,
+            "p95": 85.65274047851562
+          },
+          "relative_object_rotation_deg": {
+            "count": 19,
+            "nonfinite": 0,
+            "rms": 70.19161987304688,
+            "p95": 127.95294189453125
+          }
+        },
+        "no_contact": {
+          "finger_position_rad": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 0.12179743498563766,
+            "p95": 0.18963459134101868
+          },
+          "finger_velocity_rad_s": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 4.83852481842041,
+            "p95": 7.5796732902526855
+          },
+          "keypoint_mm": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 11.755565643310547,
+            "p95": 16.076284408569336
+          },
+          "wrist_position_mm": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 0.0008806543191894889,
+            "p95": 0.0008960464037954807
+          },
+          "wrist_rotation_deg": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 8.790805622993503e-06,
+            "p95": 1.233543298440054e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 0.00044030300341546535,
+            "p95": 0.0004487627884373069
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 2.402881182206329e-05,
+            "p95": 2.871624383260496e-05
+          },
+          "object_position_mm": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 49.42028045654297,
+            "p95": 95.11910247802734
+          },
+          "object_rotation_deg": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 62.24851989746094,
+            "p95": 118.13065338134766
+          },
+          "object_linear_velocity_m_s": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 0.4680160582065582,
+            "p95": 0.9833617210388184
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 10.874457359313965,
+            "p95": 18.22154998779297
+          },
+          "relative_object_position_mm": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 49.419918060302734,
+            "p95": 95.11824035644531
+          },
+          "relative_object_rotation_deg": {
+            "count": 62,
+            "nonfinite": 0,
+            "rms": 62.24851989746094,
+            "p95": 118.13065338134766
+          }
+        },
+        "left_only": {
+          "finger_position_rad": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 0.1358022689819336,
+            "p95": 0.21368378400802612
+          },
+          "finger_velocity_rad_s": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 3.6608381271362305,
+            "p95": 5.746244430541992
+          },
+          "keypoint_mm": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 14.408801078796387,
+            "p95": 24.79648208618164
+          },
+          "wrist_position_mm": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 0.0009470305521972477,
+            "p95": 0.001060274662449956
+          },
+          "wrist_rotation_deg": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 9.724724804982543e-06,
+            "p95": 1.5197382708720397e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 0.0004734781105071306,
+            "p95": 0.0005301915225572884
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 2.8975789973628707e-05,
+            "p95": 3.690215453389101e-05
+          },
+          "object_position_mm": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 8.759011268615723,
+            "p95": 12.246938705444336
+          },
+          "object_rotation_deg": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 26.25834083557129,
+            "p95": 47.667640686035156
+          },
+          "object_linear_velocity_m_s": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 0.16366085410118103,
+            "p95": 0.27253106236457825
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 4.033537864685059,
+            "p95": 7.861741542816162
+          },
+          "relative_object_position_mm": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 8.759099006652832,
+            "p95": 12.247285842895508
+          },
+          "relative_object_rotation_deg": {
+            "count": 417,
+            "nonfinite": 0,
+            "rms": 26.258342742919922,
+            "p95": 47.667640686035156
+          }
+        },
+        "right_only": {
+          "finger_position_rad": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 0.11578771471977234,
+            "p95": 0.1461656540632248
+          },
+          "finger_velocity_rad_s": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 5.520605087280273,
+            "p95": 7.908552169799805
+          },
+          "keypoint_mm": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 11.974872589111328,
+            "p95": 16.442195892333984
+          },
+          "wrist_position_mm": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 0.0009306273423135281,
+            "p95": 0.0010079104686155915
+          },
+          "wrist_rotation_deg": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 8.551599421480205e-06,
+            "p95": 1.2465078725654166e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 0.00046535354340448976,
+            "p95": 0.0005042759003117681
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 2.741868229350075e-05,
+            "p95": 3.4649085137061775e-05
+          },
+          "object_position_mm": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 25.096601486206055,
+            "p95": 44.01156234741211
+          },
+          "object_rotation_deg": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 36.47984313964844,
+            "p95": 45.3361701965332
+          },
+          "object_linear_velocity_m_s": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 0.40299391746520996,
+            "p95": 0.6585487127304077
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 8.131160736083984,
+            "p95": 12.38139820098877
+          },
+          "relative_object_position_mm": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 25.09634017944336,
+            "p95": 44.010833740234375
+          },
+          "relative_object_rotation_deg": {
+            "count": 10,
+            "nonfinite": 0,
+            "rms": 36.47984313964844,
+            "p95": 45.33616638183594
+          }
+        },
+        "both": {
+          "finger_position_rad": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 0.11991916596889496,
+            "p95": 0.18128032982349396
+          },
+          "finger_velocity_rad_s": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 4.091996192932129,
+            "p95": 7.00108003616333
+          },
+          "keypoint_mm": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 12.049367904663086,
+            "p95": 22.270870208740234
+          },
+          "wrist_position_mm": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 0.0011148868361487985,
+            "p95": 0.0015106229111552238
+          },
+          "wrist_rotation_deg": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 9.794183824851643e-06,
+            "p95": 1.4831848602625541e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 0.0005572834052145481,
+            "p95": 0.0007558487704955041
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 3.728461524588056e-05,
+            "p95": 6.370746268657967e-05
+          },
+          "object_position_mm": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 14.62198257446289,
+            "p95": 26.94695472717285
+          },
+          "object_rotation_deg": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 29.770795822143555,
+            "p95": 59.89879608154297
+          },
+          "object_linear_velocity_m_s": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 0.252421110868454,
+            "p95": 0.5376632809638977
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 5.128039360046387,
+            "p95": 8.88440990447998
+          },
+          "relative_object_position_mm": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 14.621977806091309,
+            "p95": 26.947837829589844
+          },
+          "relative_object_rotation_deg": {
+            "count": 333,
+            "nonfinite": 0,
+            "rms": 29.770795822143555,
+            "p95": 59.898807525634766
+          }
+        },
+        "contact_switch": {
+          "finger_position_rad": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 0.12381016463041306,
+            "p95": 0.19887672364711761
+          },
+          "finger_velocity_rad_s": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 3.984952688217163,
+            "p95": 6.574633598327637
+          },
+          "keypoint_mm": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 12.724821090698242,
+            "p95": 23.732379913330078
+          },
+          "wrist_position_mm": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 0.0010234876535832882,
+            "p95": 0.0013021675404161215
+          },
+          "wrist_rotation_deg": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 9.736981155583635e-06,
+            "p95": 1.512890503363451e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 0.0005116489483043551,
+            "p95": 0.0006513489061035216
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 3.2515774364583194e-05,
+            "p95": 4.640743281925097e-05
+          },
+          "object_position_mm": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 19.178730010986328,
+            "p95": 45.133087158203125
+          },
+          "object_rotation_deg": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 33.13236618041992,
+            "p95": 64.24381256103516
+          },
+          "object_linear_velocity_m_s": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 0.2532491981983185,
+            "p95": 0.5376178622245789
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 5.60125207901001,
+            "p95": 11.476099967956543
+          },
+          "relative_object_position_mm": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 19.17863655090332,
+            "p95": 45.13389587402344
+          },
+          "relative_object_rotation_deg": {
+            "count": 677,
+            "nonfinite": 0,
+            "rms": 33.13236618041992,
+            "p95": 64.24378967285156
+          }
+        },
+        "difficult": {
+          "finger_position_rad": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 0.12845700979232788,
+            "p95": 0.20603631436824799
+          },
+          "finger_velocity_rad_s": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 3.9710259437561035,
+            "p95": 6.546700954437256
+          },
+          "keypoint_mm": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 13.306129455566406,
+            "p95": 23.974082946777344
+          },
+          "wrist_position_mm": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 0.0010140023659914732,
+            "p95": 0.001255329349078238
+          },
+          "wrist_rotation_deg": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 9.699370821181219e-06,
+            "p95": 1.512890503363451e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 0.0005069125327281654,
+            "p95": 0.0006284908158704638
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 3.234266478102654e-05,
+            "p95": 4.503021409618668e-05
+          },
+          "object_position_mm": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 17.757831573486328,
+            "p95": 38.57527160644531
+          },
+          "object_rotation_deg": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 31.93203353881836,
+            "p95": 62.39954376220703
+          },
+          "object_linear_velocity_m_s": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 0.23881860077381134,
+            "p95": 0.49513405561447144
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 5.353536128997803,
+            "p95": 11.291044235229492
+          },
+          "relative_object_position_mm": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 17.75776481628418,
+            "p95": 38.57600784301758
+          },
+          "relative_object_rotation_deg": {
+            "count": 815,
+            "nonfinite": 0,
+            "rms": 31.932035446166992,
+            "p95": 62.399532318115234
+          }
+        }
+      },
+      "16": {
+        "all": {
+          "finger_position_rad": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 0.1406780630350113,
+            "p95": 0.25669074058532715
+          },
+          "finger_velocity_rad_s": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 3.7805027961730957,
+            "p95": 6.395484924316406
+          },
+          "keypoint_mm": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 13.83960247039795,
+            "p95": 25.568313598632812
+          },
+          "wrist_position_mm": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 0.0010335001861676574,
+            "p95": 0.0012447441695258021
+          },
+          "wrist_rotation_deg": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 9.682110430730972e-06,
+            "p95": 1.532620080979541e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 0.0005166811752133071,
+            "p95": 0.0006238637724891305
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 3.301910692243837e-05,
+            "p95": 4.448620165931061e-05
+          },
+          "object_position_mm": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 35.42042922973633,
+            "p95": 80.15361022949219
+          },
+          "object_rotation_deg": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 57.563743591308594,
+            "p95": 94.3931884765625
+          },
+          "object_linear_velocity_m_s": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 0.299335241317749,
+            "p95": 0.6381553411483765
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 4.930973052978516,
+            "p95": 10.97996997833252
+          },
+          "relative_object_position_mm": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 35.420528411865234,
+            "p95": 80.15457916259766
+          },
+          "relative_object_rotation_deg": {
+            "count": 591,
+            "nonfinite": 0,
+            "rms": 57.563743591308594,
+            "p95": 94.39320373535156
+          }
+        },
+        "loaded": {
+          "finger_position_rad": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 0.14142417907714844,
+            "p95": 0.25723814964294434
+          },
+          "finger_velocity_rad_s": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 3.6691884994506836,
+            "p95": 6.191939353942871
+          },
+          "keypoint_mm": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 13.942482948303223,
+            "p95": 25.750926971435547
+          },
+          "wrist_position_mm": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 0.0010416321456432343,
+            "p95": 0.0012462263694033027
+          },
+          "wrist_rotation_deg": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 9.73221813183045e-06,
+            "p95": 1.5674071619287133e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 0.0005207456415519118,
+            "p95": 0.0006239157519303262
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 3.351058330736123e-05,
+            "p95": 4.497452391660772e-05
+          },
+          "object_position_mm": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 22.562135696411133,
+            "p95": 12.863842010498047
+          },
+          "object_rotation_deg": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 54.12352752685547,
+            "p95": 91.01459503173828
+          },
+          "object_linear_velocity_m_s": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 0.2481190264225006,
+            "p95": 0.3032297194004059
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 4.183143615722656,
+            "p95": 7.7493672370910645
+          },
+          "relative_object_position_mm": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 22.562185287475586,
+            "p95": 12.862995147705078
+          },
+          "relative_object_rotation_deg": {
+            "count": 558,
+            "nonfinite": 0,
+            "rms": 54.12352752685547,
+            "p95": 91.01458740234375
+          }
+        },
+        "cold": {
+          "finger_position_rad": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 0.15250445902347565,
+            "p95": 0.20861300826072693
+          },
+          "finger_velocity_rad_s": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 7.069572925567627,
+            "p95": 9.14065170288086
+          },
+          "keypoint_mm": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 14.695697784423828,
+            "p95": 18.939382553100586
+          },
+          "wrist_position_mm": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 0.0009051261004060507,
+            "p95": 0.0009456705884076655
+          },
+          "wrist_rotation_deg": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 7.683962394366972e-06,
+            "p95": 8.02710019343067e-06
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 0.00045274890726432204,
+            "p95": 0.00047261978033930063
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 2.4628110622870736e-05,
+            "p95": 2.995088289026171e-05
+          },
+          "object_position_mm": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 148.41224670410156,
+            "p95": 227.2589111328125
+          },
+          "object_rotation_deg": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 98.70555877685547,
+            "p95": 158.63076782226562
+          },
+          "object_linear_velocity_m_s": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 0.879489541053772,
+            "p95": 1.3167698383331299
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 10.62919807434082,
+            "p95": 15.422602653503418
+          },
+          "relative_object_position_mm": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 148.41294860839844,
+            "p95": 227.25979614257812
+          },
+          "relative_object_rotation_deg": {
+            "count": 5,
+            "nonfinite": 0,
+            "rms": 98.70555114746094,
+            "p95": 158.63076782226562
+          }
+        },
+        "no_contact": {
+          "finger_position_rad": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 0.12740179896354675,
+            "p95": 0.1687827706336975
+          },
+          "finger_velocity_rad_s": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 5.321109771728516,
+            "p95": 8.907021522521973
+          },
+          "keypoint_mm": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 11.966800689697266,
+            "p95": 16.154151916503906
+          },
+          "wrist_position_mm": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 0.0008847500430420041,
+            "p95": 0.0008968693437054753
+          },
+          "wrist_rotation_deg": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 8.791707841737662e-06,
+            "p95": 1.3126727026246954e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 0.00044233506196178496,
+            "p95": 0.00044847052777186036
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 2.3181253709481098e-05,
+            "p95": 2.6195053578703664e-05
+          },
+          "object_position_mm": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 117.73400115966797,
+            "p95": 210.3809051513672
+          },
+          "object_rotation_deg": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 99.04815673828125,
+            "p95": 171.13156127929688
+          },
+          "object_linear_velocity_m_s": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 0.7508047223091125,
+            "p95": 1.3163331747055054
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 11.813699722290039,
+            "p95": 18.82069969177246
+          },
+          "relative_object_position_mm": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 117.73436737060547,
+            "p95": 210.3817901611328
+          },
+          "relative_object_rotation_deg": {
+            "count": 33,
+            "nonfinite": 0,
+            "rms": 99.04817199707031,
+            "p95": 171.13156127929688
+          }
+        },
+        "left_only": {
+          "finger_position_rad": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 0.15644606947898865,
+            "p95": 0.2672337591648102
+          },
+          "finger_velocity_rad_s": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 3.6427254676818848,
+            "p95": 6.307778358459473
+          },
+          "keypoint_mm": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 15.143359184265137,
+            "p95": 26.797592163085938
+          },
+          "wrist_position_mm": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 0.0009523319895379245,
+            "p95": 0.0010610960889607668
+          },
+          "wrist_rotation_deg": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 9.271769158658572e-06,
+            "p95": 1.491051534685539e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 0.00047613910282962024,
+            "p95": 0.0005309690022841096
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 2.924876935139764e-05,
+            "p95": 3.727642251760699e-05
+          },
+          "object_position_mm": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 18.24949836730957,
+            "p95": 11.699678421020508
+          },
+          "object_rotation_deg": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 50.63200378417969,
+            "p95": 88.74072265625
+          },
+          "object_linear_velocity_m_s": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 0.20223471522331238,
+            "p95": 0.255361944437027
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 3.6316428184509277,
+            "p95": 7.695574760437012
+          },
+          "relative_object_position_mm": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 18.24953842163086,
+            "p95": 11.699691772460938
+          },
+          "relative_object_rotation_deg": {
+            "count": 304,
+            "nonfinite": 0,
+            "rms": 50.63200378417969,
+            "p95": 88.74073028564453
+          }
+        },
+        "right_only": {
+          "finger_position_rad": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 0.11143746972084045,
+            "p95": 0.13006283342838287
+          },
+          "finger_velocity_rad_s": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 4.109664440155029,
+            "p95": 4.844599723815918
+          },
+          "keypoint_mm": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 11.962751388549805,
+            "p95": 13.787391662597656
+          },
+          "wrist_position_mm": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 0.0008957474492490292,
+            "p95": 0.0009162073256447911
+          },
+          "wrist_rotation_deg": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 1.0286701581208035e-05,
+            "p95": 1.2455757314455695e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 0.000447537109721452,
+            "p95": 0.00045794021571055055
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 2.5219731469405815e-05,
+            "p95": 2.761648465821054e-05
+          },
+          "object_position_mm": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 51.75352478027344,
+            "p95": 70.85380554199219
+          },
+          "object_rotation_deg": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 115.89936828613281,
+            "p95": 144.58248901367188
+          },
+          "object_linear_velocity_m_s": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 0.5369654893875122,
+            "p95": 0.7204079627990723
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 14.82417106628418,
+            "p95": 16.167604446411133
+          },
+          "relative_object_position_mm": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 51.7542839050293,
+            "p95": 70.85470581054688
+          },
+          "relative_object_rotation_deg": {
+            "count": 3,
+            "nonfinite": 0,
+            "rms": 115.89936828613281,
+            "p95": 144.58248901367188
+          }
+        },
+        "both": {
+          "finger_position_rad": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 0.121128149330616,
+            "p95": 0.21226471662521362
+          },
+          "finger_velocity_rad_s": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 3.6954495906829834,
+            "p95": 6.181611061096191
+          },
+          "keypoint_mm": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 12.357263565063477,
+            "p95": 23.97431755065918
+          },
+          "wrist_position_mm": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 0.0011419437360018492,
+            "p95": 0.0018191735725849867
+          },
+          "wrist_rotation_deg": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 1.02558014987153e-05,
+            "p95": 1.599518145667389e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 0.0005708594108000398,
+            "p95": 0.0009099539602175355
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 3.811463466263376e-05,
+            "p95": 5.700526526197791e-05
+          },
+          "object_position_mm": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 26.38733673095703,
+            "p95": 14.518089294433594
+          },
+          "object_rotation_deg": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 56.98075485229492,
+            "p95": 92.67747497558594
+          },
+          "object_linear_velocity_m_s": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 0.2896207571029663,
+            "p95": 0.42654949426651
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 4.505682945251465,
+            "p95": 7.26798677444458
+          },
+          "relative_object_position_mm": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 26.387378692626953,
+            "p95": 14.517823219299316
+          },
+          "relative_object_rotation_deg": {
+            "count": 251,
+            "nonfinite": 0,
+            "rms": 56.98075485229492,
+            "p95": 92.67747497558594
+          }
+        },
+        "contact_switch": {
+          "finger_position_rad": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 0.13693362474441528,
+            "p95": 0.2497979998588562
+          },
+          "finger_velocity_rad_s": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 3.746615409851074,
+            "p95": 6.353527069091797
+          },
+          "keypoint_mm": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 13.590302467346191,
+            "p95": 25.448726654052734
+          },
+          "wrist_position_mm": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 0.0010359473526477814,
+            "p95": 0.0012459498830139637
+          },
+          "wrist_rotation_deg": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 9.645260433899239e-06,
+            "p95": 1.4978735634940676e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 0.0005179061554372311,
+            "p95": 0.000623879546765238
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 3.304791607661173e-05,
+            "p95": 4.4422675273381174e-05
+          },
+          "object_position_mm": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 34.172943115234375,
+            "p95": 79.21440124511719
+          },
+          "object_rotation_deg": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 57.47517395019531,
+            "p95": 93.1531753540039
+          },
+          "object_linear_velocity_m_s": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 0.28538134694099426,
+            "p95": 0.5804271101951599
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 4.883700847625732,
+            "p95": 10.909293174743652
+          },
+          "relative_object_position_mm": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 34.17302703857422,
+            "p95": 79.21357727050781
+          },
+          "relative_object_rotation_deg": {
+            "count": 567,
+            "nonfinite": 0,
+            "rms": 57.47517776489258,
+            "p95": 93.15318298339844
+          }
+        },
+        "difficult": {
+          "finger_position_rad": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 0.14063648879528046,
+            "p95": 0.2567099630832672
+          },
+          "finger_velocity_rad_s": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 3.782064199447632,
+            "p95": 6.39979362487793
+          },
+          "keypoint_mm": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 13.85212516784668,
+            "p95": 25.588037490844727
+          },
+          "wrist_position_mm": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 0.0010337323183193803,
+            "p95": 0.0012449570931494236
+          },
+          "wrist_rotation_deg": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 9.680255061539356e-06,
+            "p95": 1.5340465324698016e-05
+          },
+          "wrist_linear_velocity_m_s": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 0.0005167971830815077,
+            "p95": 0.0006238669157028198
+          },
+          "wrist_angular_velocity_rad_s": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 3.304881465737708e-05,
+            "p95": 4.4489945139503106e-05
+          },
+          "object_position_mm": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 35.064109802246094,
+            "p95": 78.99872589111328
+          },
+          "object_rotation_deg": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 57.383827209472656,
+            "p95": 93.09668731689453
+          },
+          "object_linear_velocity_m_s": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 0.29567012190818787,
+            "p95": 0.5757195949554443
+          },
+          "object_angular_velocity_rad_s": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 4.883018970489502,
+            "p95": 10.892173767089844
+          },
+          "relative_object_position_mm": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 35.0641975402832,
+            "p95": 78.99790954589844
+          },
+          "relative_object_rotation_deg": {
+            "count": 589,
+            "nonfinite": 0,
+            "rms": 57.383827209472656,
+            "p95": 93.09669494628906
+          }
+        }
+      }
+    },
+    "plateau": {
+      "best_score": 13.494410748481751,
+      "evals_since_improvement": 0,
+      "learning_rate": 0.0002
+    }
+  },
+  "identity": {
+    "code_commit": "4c808eaa4e01ff5721d303129797ad9db63ecca3",
+    "train": [
+      {
+        "run_id": 0,
+        "seed": 31049,
+        "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+        "scene_sha256": "6badfe089d0d7237ece4fd351f5cf432f1d9f35c76bab1477c71b0e0bd76193e",
+        "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c",
+        "episode_prefix": 1152921504606846976,
+        "manifest_sha256": "2f5dbfe6405ce8c63285dd47b30d2bf90ec5569067bf15eb94f659001b27c2be",
+        "valid_transitions": 1048576
+      }
+    ],
+    "development": [
+      {
+        "run_id": 0,
+        "seed": 131052,
+        "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+        "scene_sha256": "6badfe089d0d7237ece4fd351f5cf432f1d9f35c76bab1477c71b0e0bd76193e",
+        "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c",
+        "episode_prefix": 2305843009213693952,
+        "manifest_sha256": "844170a196a41fefd3b8f83e7bd4cdab3ae56818c6f837ffea660a670aa44636",
+        "valid_transitions": 114688
+      }
+    ],
+    "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+    "seed": 49,
+    "sampler_device_type": "cuda",
+    "runtime": {
+      "torch": "2.11.0+cu130",
+      "python": "3.12.11",
+      "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+      "device": "cuda:0",
+      "cuda": "13.0",
+      "gpu": "NVIDIA GeForce RTX 5090"
+    },
+    "args": {
+      "train": [
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/d0_train"
+      ],
+      "development": [
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/development"
+      ],
+      "output": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49/matched_baseline",
+      "library": "data/hoi/processed/cube1_1085186d_000165_000543",
+      "variant": "baseline",
+      "feature_mode": null,
+      "no_control_error": false,
+      "d1_velocity": "semi_implicit",
+      "hidden": [
+        2048,
+        2048,
+        2048
+      ],
+      "batch": 1024,
+      "window": 8,
+      "warmup_steps": 500,
+      "warmup_horizon": 4,
+      "updates": 5000,
+      "checkpoints": [
+        1000,
+        3000,
+        5000,
+        10000,
+        20000,
+        40000,
+        80000
+      ],
+      "eval_interval": 500,
+      "eval_windows": 1024,
+      "eval_horizon": 16,
+      "norm_samples": 196608,
+      "lr": 0.0002,
+      "plateau_patience": 0,
+      "lr_floor": 1e-05,
+      "lr_factor": 0.5,
+      "clip": 1.0,
+      "keypoint_weight": 0.05,
+      "resume": null,
+      "continue_with_more_data": false,
+      "backend": "cuda_graph",
+      "matmul": "highest",
+      "parity": false,
+      "parity_only": false,
+      "device": "cuda:0",
+      "seed": 49
+    },
+    "normalization": {
+      "split": "train",
+      "fitted_transitions": 196608,
+      "input_std_min": 0.009999999776482582,
+      "input_std_max": 3.884920597076416,
+      "input_mean": [
+        0.8546877503395081,
+        -0.19758829474449158,
+        0.2661079466342926,
+        -0.11993242800235748,
+        0.2162926346063614,
+        0.06941964477300644,
+        0.6349148750305176,
+        0.12032913416624069,
+        0.42903247475624084,
+        0.020589139312505722,
+        0.6409299373626709,
+        0.05416649580001831,
+        0.6557565927505493,
+        -0.12176453322172165,
+        0.5189133882522583,
+        0.025975912809371948,
+        0.7526943683624268,
+        -0.23141013085842133,
+        0.8686366081237793,
+        0.07991749793291092,
+        0.7338619232177734,
+        0.03906092792749405,
+        0.1991637647151947,
+        -0.055272553116083145,
+        -0.05059424787759781,
+        0.1605701744556427,
+        0.9270548820495605,
+        0.28719595074653625,
+        0.32674598693847656,
+        0.20164699852466583,
+        0.6893464922904968,
+        0.37702348828315735,
+        0.5922353267669678,
+        0.025515388697385788,
+        0.7949661612510681,
+        0.29214704036712646,
+        0.7030493021011353,
+        -0.23676593601703644,
+        0.791006863117218,
+        0.5237646698951721,
+        0.07533734291791916,
+        -0.08555594831705093,
+        -0.08482097834348679,
+        0.005241294391453266,
+        0.10065115243196487,
+        -0.03230082243680954,
+        -0.187712162733078,
+        -0.12474328279495239,
+        0.05805183947086334,
+        -0.026159772649407387,
+        0.052264049649238586,
+        -0.13313598930835724,
+        0.12615901231765747,
+        -0.021300790831446648,
+        -0.08772656321525574,
+        0.008005641400814056,
+        0.12305185943841934,
+        0.04455971717834473,
+        0.025675324723124504,
+        -0.035686347633600235,
+        -0.14991255104541779,
+        0.1531991958618164,
+        0.056775037199258804,
+        -0.17773491144180298,
+        -0.11813922971487045,
+        0.024529702961444855,
+        0.02313232421875,
+        0.008063580840826035,
+        0.036550458520650864,
+        0.04452580213546753,
+        0.0006828773766756058,
+        0.09278801083564758,
+        0.08792515844106674,
+        0.0441109761595726,
+        0.008410951122641563,
+        -0.07127279788255692,
+        0.0032043131068348885,
+        -0.03317669406533241,
+        -0.07003168016672134,
+        0.0897352546453476,
+        -0.1300443410873413,
+        -0.07282104343175888,
+        -0.030386406928300858,
+        0.1652664989233017,
+        -0.06347969174385071,
+        -0.0038518840447068214,
+        0.14720779657363892,
+        -0.8956409096717834,
+        -0.3924643099308014,
+        -0.8131224513053894,
+        0.10459087044000626,
+        -0.5461439490318298,
+        0.5374919176101685,
+        0.39823222160339355,
+        -0.7296062707901001,
+        -0.08784352988004684,
+        -0.825641930103302,
+        0.5428630113601685,
+        -0.6802625060081482,
+        -0.342401385307312,
+        -0.6360929012298584,
+        0.7147344350814819,
+        -0.4248879849910736,
+        -0.53985995054245,
+        -0.000673147733323276,
+        0.0013991183368489146,
+        0.006808820180594921,
+        0.0016831099055707455,
+        0.006523456424474716,
+        0.0024385638535022736,
+        0.029314815998077393,
+        0.029246140271425247,
+        0.011685705743730068,
+        -0.04098522663116455,
+        -0.12394300848245621,
+        0.021967897191643715,
+        0.010923249647021294,
+        -0.0294469203799963,
+        0.047599371522665024,
+        -0.20531679689884186,
+        -0.14565907418727875,
+        0.8582521677017212,
+        0.46903058886528015,
+        0.08326595276594162,
+        0.06449693441390991,
+        -0.15619392693042755,
+        0.42353570461273193,
+        0.21386778354644775,
+        -0.0008084704168140888,
+        -0.01683235540986061,
+        -0.08189787715673447,
+        -0.6332620978355408,
+        -0.13049523532390594,
+        -0.19113828241825104,
+        -0.1300441026687622,
+        -0.07282114773988724,
+        -0.03038552589714527,
+        0.1652662754058838,
+        -0.06347962468862534,
+        -0.0038510120939463377,
+        0.14720776677131653,
+        -0.8956409096717834,
+        -0.3924643099308014,
+        -0.8131225109100342,
+        0.10459088534116745,
+        -0.5461438894271851,
+        0.5374919176101685,
+        0.39823222160339355,
+        -0.7296062707901001,
+        -0.08784351497888565,
+        -0.825641930103302,
+        0.5428629517555237,
+        -0.6802625060081482,
+        -0.3424013555049896,
+        -0.6360929608345032,
+        0.7147344350814819,
+        -0.4248879551887512,
+        -0.53985995054245,
+        0.0,
+        0.0,
+        -9.809999465942383,
+        0.0697299912571907,
+        7.263541920110583e-05,
+        7.263541920110583e-05,
+        2.9054172046016902e-05,
+        0.6000000238418579,
+        0.004999999888241291,
+        9.999997564591467e-05,
+        0.01719636470079422,
+        -0.024369601160287857,
+        -0.14419686794281006,
+        0.00768163800239563,
+        -0.02011019177734852,
+        -0.12671932578086853,
+        -0.0027365386486053467,
+        -0.018159400671720505,
+        -0.0866674929857254,
+        -0.00452575134113431,
+        -0.012468150816857815,
+        -0.059985190629959106,
+        -0.00860521662980318,
+        -0.009361852891743183,
+        -0.0352022759616375,
+        0.008209282532334328,
+        0.00019893037097062916,
+        -0.10602269321680069,
+        0.00701932841911912,
+        0.012594510801136494,
+        -0.07289418578147888,
+        0.004568150267004967,
+        0.011838600970804691,
+        -0.04824741929769516,
+        0.0013862777268514037,
+        0.011495065875351429,
+        -0.028678568080067635,
+        0.019815802574157715,
+        0.0006850672652944922,
+        -0.11143478751182556,
+        0.020254548639059067,
+        0.008272171951830387,
+        -0.0730808898806572,
+        0.016399435698986053,
+        0.005474748555570841,
+        -0.04860007390379906,
+        0.01168933603912592,
+        0.004500055219978094,
+        -0.030221113935112953,
+        0.029319729655981064,
+        -0.004817385692149401,
+        -0.11778298020362854,
+        0.023719286546111107,
+        -0.0021109574008733034,
+        -0.0759391114115715,
+        0.017245346680283546,
+        -0.005538140889257193,
+        -0.05193733423948288,
+        0.01140517182648182,
+        -0.007229216862469912,
+        -0.034004297107458115,
+        0.036901671439409256,
+        -0.011131498031318188,
+        -0.12289820611476898,
+        0.03051508404314518,
+        -0.008518467657268047,
+        -0.08237969130277634,
+        0.022395024076104164,
+        -0.015399008058011532,
+        -0.06286327540874481,
+        0.016057709231972694,
+        -0.021489331498742104,
+        -0.04683837667107582,
+        -0.038640402257442474,
+        -0.04978865012526512,
+        0.12032515555620193,
+        -0.03968069702386856,
+        -0.04028487205505371,
+        0.10933789610862732,
+        -0.034699905663728714,
+        -0.02366899885237217,
+        0.08268505334854126,
+        -0.025207843631505966,
+        -0.00908390898257494,
+        0.06721905618906021,
+        -0.019128894433379173,
+        0.0008911186014302075,
+        0.05312967300415039,
+        -0.02614041231572628,
+        -0.018883736804127693,
+        0.10259174555540085,
+        -0.00991215929389,
+        -0.0013555213809013367,
+        0.09251364320516586,
+        8.250906830653548e-05,
+        0.004493690561503172,
+        0.06973693519830704,
+        0.006119942758232355,
+        0.008230673149228096,
+        0.048605624586343765,
+        -0.016382452100515366,
+        -0.02220885641872883,
+        0.10432307422161102,
+        0.005569059867411852,
+        -0.009924087673425674,
+        0.07851111143827438,
+        0.01473582349717617,
+        -0.00578327476978302,
+        0.05373311787843704,
+        0.018655717372894287,
+        -0.004654235206544399,
+        0.03274022042751312,
+        -0.010197815485298634,
+        -0.030272990465164185,
+        0.1036689355969429,
+        0.008330145850777626,
+        -0.016426855698227882,
+        0.06754137575626373,
+        0.011630529537796974,
+        -0.014764366671442986,
+        0.04188419133424759,
+        0.010207387618720531,
+        -0.014125918038189411,
+        0.02308131940662861,
+        -0.005577205680310726,
+        -0.03832085058093071,
+        0.10191339999437332,
+        0.00767628476023674,
+        -0.02356846071779728,
+        0.06765429675579071,
+        0.00787963904440403,
+        -0.021172979846596718,
+        0.04503871873021126,
+        0.0035052134189754725,
+        -0.023504920303821564,
+        0.029785387217998505,
+        0.11378717422485352,
+        0.0948067307472229,
+        0.05522909015417099,
+        0.0244826041162014,
+        0.01065694447606802,
+        0.06647439301013947,
+        0.03825729712843895,
+        0.020953789353370667,
+        0.013407566584646702,
+        0.07048171013593674,
+        0.036392226815223694,
+        0.018692290410399437,
+        0.010626371949911118,
+        0.07730406522750854,
+        0.03625055402517319,
+        0.017645886167883873,
+        0.01214450690895319,
+        0.08560515195131302,
+        0.0465412475168705,
+        0.030104678124189377,
+        0.024884499609470367,
+        0.11568719893693924,
+        0.09596619009971619,
+        0.05909237265586853,
+        0.03170381858944893,
+        0.01474714558571577,
+        0.066632479429245,
+        0.053350456058979034,
+        0.032431092113256454,
+        0.017381131649017334,
+        0.07154855877161026,
+        0.04483000189065933,
+        0.027592230588197708,
+        0.021104350686073303,
+        0.07952383905649185,
+        0.04351141303777695,
+        0.02837708406150341,
+        0.027771107852458954,
+        0.0892370268702507,
+        0.05206216126680374,
+        0.03601931780576706,
+        0.03626111149787903,
+        0.9634972810745239,
+        -0.09167245775461197,
+        0.4045063853263855,
+        -0.06408736109733582,
+        0.30287688970565796,
+        0.014651152305305004,
+        0.6999577283859253,
+        0.12888559699058533,
+        0.5302991271018982,
+        -0.02025974728167057,
+        0.7346060276031494,
+        0.08136118948459625,
+        0.677131175994873,
+        -0.21669651567935944,
+        0.5208950638771057,
+        0.03753549978137016,
+        0.7294831871986389,
+        -0.2739364504814148,
+        0.8544676303863525,
+        0.07541703432798386,
+        0.7526012659072876,
+        0.04362112283706665,
+        0.2291804850101471,
+        -0.021405043080449104,
+        -0.0566878579556942,
+        0.14907799661159515,
+        0.9311771392822266,
+        0.28890731930732727,
+        0.3181684911251068,
+        0.17771507799625397,
+        0.6862753033638,
+        0.380428671836853,
+        0.753173828125,
+        0.14339114725589752,
+        0.9535585641860962,
+        0.328647255897522,
+        0.5318980813026428,
+        -0.3467351794242859,
+        0.6579709053039551,
+        0.528076708316803,
+        -0.13004986941814423,
+        -0.07277408242225647,
+        -0.030252519994974136,
+        0.16529393196105957,
+        -0.06333416700363159,
+        -0.0037608747370541096,
+        0.1476995199918747,
+        -0.895632266998291,
+        -0.39259016513824463,
+        -0.8134613633155823,
+        0.10401000827550888,
+        -0.5457730293273926,
+        0.5368618965148926,
+        0.3987066149711609,
+        -0.7297463417053223,
+        -0.08959272503852844,
+        -0.8244634866714478,
+        0.5444225668907166,
+        -0.6797649264335632,
+        -0.3429644703865051,
+        -0.6364656090736389,
+        0.7151432037353516,
+        -0.42691680788993835,
+        -0.5379774570465088
+      ],
+      "input_std": [
+        0.13940200209617615,
+        0.13891533017158508,
+        0.12957188487052917,
+        0.2369464784860611,
+        0.16219118237495422,
+        0.12844501435756683,
+        0.18008127808570862,
+        0.22939518094062805,
+        0.17667654156684875,
+        0.11331065744161606,
+        0.21475690603256226,
+        0.25798705220222473,
+        0.14130690693855286,
+        0.09339123964309692,
+        0.16827520728111267,
+        0.26387712359428406,
+        0.14388033747673035,
+        0.10166504979133606,
+        0.18249234557151794,
+        0.1937556117773056,
+        0.22612087428569794,
+        0.12993493676185608,
+        0.16235116124153137,
+        0.2226947844028473,
+        0.19295240938663483,
+        0.10245506465435028,
+        0.19911064207553864,
+        0.22016757726669312,
+        0.1515447050333023,
+        0.12558943033218384,
+        0.23451054096221924,
+        0.13089114427566528,
+        0.1431218683719635,
+        0.06338819861412048,
+        0.17885276675224304,
+        0.22900916635990143,
+        0.1842629462480545,
+        0.06156298518180847,
+        0.2262861579656601,
+        0.17207419872283936,
+        1.918303370475769,
+        2.8366832733154297,
+        2.7853801250457764,
+        2.3540289402008057,
+        2.572397470474243,
+        2.8083393573760986,
+        2.695831298828125,
+        3.1312761306762695,
+        2.4660115242004395,
+        2.900053024291992,
+        3.1980140209198,
+        2.908104181289673,
+        2.6326425075531006,
+        2.5773463249206543,
+        2.9754645824432373,
+        3.1036148071289062,
+        2.100787401199341,
+        2.878009557723999,
+        2.8890068531036377,
+        2.4787352085113525,
+        2.878356695175171,
+        3.884920597076416,
+        3.1840262413024902,
+        3.202641487121582,
+        3.3499767780303955,
+        3.2857069969177246,
+        3.5943892002105713,
+        2.4766554832458496,
+        3.145771026611328,
+        3.82138729095459,
+        2.999422073364258,
+        2.370445489883423,
+        0.7582244873046875,
+        1.9454041719436646,
+        1.5629476308822632,
+        1.9661561250686646,
+        0.7101756930351257,
+        1.4912235736846924,
+        1.3692560195922852,
+        2.20662784576416,
+        0.014829879626631737,
+        0.009999999776482582,
+        0.01360585168004036,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.12374501675367355,
+        0.032846249639987946,
+        0.07574611157178879,
+        0.055775221437215805,
+        0.14820829033851624,
+        0.06740052253007889,
+        0.09919896721839905,
+        0.07249029725790024,
+        0.0713656097650528,
+        0.10320986807346344,
+        0.03963153809309006,
+        0.06062938645482063,
+        0.05783740058541298,
+        0.10184114426374435,
+        0.04090908169746399,
+        0.06843964755535126,
+        0.09276195615530014,
+        0.062350042164325714,
+        0.22678142786026,
+        0.23630322515964508,
+        0.2625437378883362,
+        0.23664598166942596,
+        0.19346797466278076,
+        0.3096347749233246,
+        2.1349539756774902,
+        1.2048344612121582,
+        1.2461886405944824,
+        1.0890368223190308,
+        1.7861742973327637,
+        1.7274479866027832,
+        0.009999999776482582,
+        0.014580624178051949,
+        0.028743801638484,
+        0.2603774070739746,
+        0.29817885160446167,
+        0.208146333694458,
+        0.43994614481925964,
+        0.714631199836731,
+        0.254297137260437,
+        0.6723911762237549,
+        0.43915772438049316,
+        0.3248264193534851,
+        0.1141476035118103,
+        0.1376868039369583,
+        0.33092060685157776,
+        3.7793726921081543,
+        3.0147488117218018,
+        2.5233945846557617,
+        0.014829764142632484,
+        0.009999999776482582,
+        0.01360582746565342,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.12374502420425415,
+        0.03284624218940735,
+        0.07574611902236938,
+        0.055775221437215805,
+        0.14820829033851624,
+        0.06740052253007889,
+        0.09919895231723785,
+        0.07249028235673904,
+        0.0713656023144722,
+        0.10320986807346344,
+        0.03963153436779976,
+        0.06062938645482063,
+        0.05783739313483238,
+        0.10184114426374435,
+        0.04090908169746399,
+        0.06843964755535126,
+        0.09276194870471954,
+        0.06235003098845482,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.046185947954654694,
+        0.06298044323921204,
+        0.03490909934043884,
+        0.04064410924911499,
+        0.05994290113449097,
+        0.03256162628531456,
+        0.03483741730451584,
+        0.05127207934856415,
+        0.026668669655919075,
+        0.027703039348125458,
+        0.03730527311563492,
+        0.02382710389792919,
+        0.02493596263229847,
+        0.030803170055150986,
+        0.022735929116606712,
+        0.030492138117551804,
+        0.038992371410131454,
+        0.03295586258172989,
+        0.037251584231853485,
+        0.03188944607973099,
+        0.033814869821071625,
+        0.0353064127266407,
+        0.02921314351260662,
+        0.03127056732773781,
+        0.033364370465278625,
+        0.02850102074444294,
+        0.029587600380182266,
+        0.027499500662088394,
+        0.03442190960049629,
+        0.03202143684029579,
+        0.03008078970015049,
+        0.032563403248786926,
+        0.029960891231894493,
+        0.0274306982755661,
+        0.031085684895515442,
+        0.027033979073166847,
+        0.026808369904756546,
+        0.03174588829278946,
+        0.025595005601644516,
+        0.027987990528345108,
+        0.035384438931941986,
+        0.030471136793494225,
+        0.025223521515727043,
+        0.030285697430372238,
+        0.026997394859790802,
+        0.025117604061961174,
+        0.02783011831343174,
+        0.02408955618739128,
+        0.02742317132651806,
+        0.029663167893886566,
+        0.023131612688302994,
+        0.03395255282521248,
+        0.03866947442293167,
+        0.030271686613559723,
+        0.030543655157089233,
+        0.03357841446995735,
+        0.02562788687646389,
+        0.03303457424044609,
+        0.028689725324511528,
+        0.023094285279512405,
+        0.037816762924194336,
+        0.027487460523843765,
+        0.022924646735191345,
+        0.06858554482460022,
+        0.05802234262228012,
+        0.046771880239248276,
+        0.055665116757154465,
+        0.052497584372758865,
+        0.03926507383584976,
+        0.04050315544009209,
+        0.04384860023856163,
+        0.027603302150964737,
+        0.02853817120194435,
+        0.0329359769821167,
+        0.02260361798107624,
+        0.02486015483736992,
+        0.02757103182375431,
+        0.022365963086485863,
+        0.03300945460796356,
+        0.035382356494665146,
+        0.03097926639020443,
+        0.031078306958079338,
+        0.039636120200157166,
+        0.030054902657866478,
+        0.030563082545995712,
+        0.037447646260261536,
+        0.028853105381131172,
+        0.029117712751030922,
+        0.03448822721838951,
+        0.027569549158215523,
+        0.03963282331824303,
+        0.038137488067150116,
+        0.03455040231347084,
+        0.03481132909655571,
+        0.04298325255513191,
+        0.029427681118249893,
+        0.03276043012738228,
+        0.042149972170591354,
+        0.027131035923957825,
+        0.03123278170824051,
+        0.03879591450095177,
+        0.025050973519682884,
+        0.05121526122093201,
+        0.04239904507994652,
+        0.039807360619306564,
+        0.04215005785226822,
+        0.04281572252511978,
+        0.032725390046834946,
+        0.040579479187726974,
+        0.038842443376779556,
+        0.029383771121501923,
+        0.04303045570850372,
+        0.03879663720726967,
+        0.026485392823815346,
+        0.06324079632759094,
+        0.04697393998503685,
+        0.04539972171187401,
+        0.05018816515803337,
+        0.04317007213830948,
+        0.03645136207342148,
+        0.04645451158285141,
+        0.037421874701976776,
+        0.031363822519779205,
+        0.049564868211746216,
+        0.036798328161239624,
+        0.027440281584858894,
+        0.011431040242314339,
+        0.013600210659205914,
+        0.015278310514986515,
+        0.018043896183371544,
+        0.01978180557489395,
+        0.019841406494379044,
+        0.02629690244793892,
+        0.025742927566170692,
+        0.024775298312306404,
+        0.018781425431370735,
+        0.023755086585879326,
+        0.023477070033550262,
+        0.023711271584033966,
+        0.015575566329061985,
+        0.020843276754021645,
+        0.01943902112543583,
+        0.019088290631771088,
+        0.012819662690162659,
+        0.015272226184606552,
+        0.014362720772624016,
+        0.01414151769131422,
+        0.010832865722477436,
+        0.011921041645109653,
+        0.014686907641589642,
+        0.01870599575340748,
+        0.02357286773622036,
+        0.019122816622257233,
+        0.024323178455233574,
+        0.026572585105895996,
+        0.02701161615550518,
+        0.018401013687253,
+        0.022234516218304634,
+        0.02341352216899395,
+        0.022037582471966743,
+        0.01564730517566204,
+        0.0194101482629776,
+        0.01870819553732872,
+        0.01727393828332424,
+        0.013180473819375038,
+        0.015776367858052254,
+        0.014278172515332699,
+        0.013836164958775043,
+        0.15333691239356995,
+        0.2034645527601242,
+        0.15732252597808838,
+        0.2844966650009155,
+        0.21567876636981964,
+        0.1865219920873642,
+        0.2367473840713501,
+        0.26314663887023926,
+        0.2709198594093323,
+        0.20158565044403076,
+        0.2397754043340683,
+        0.2560385465621948,
+        0.23349341750144958,
+        0.17719727754592896,
+        0.1874903291463852,
+        0.2713802754878998,
+        0.18943633139133453,
+        0.16095036268234253,
+        0.20938162505626678,
+        0.20666828751564026,
+        0.2924022674560547,
+        0.18388773500919342,
+        0.19352780282497406,
+        0.20543180406093597,
+        0.2568792700767517,
+        0.16601218283176422,
+        0.23284319043159485,
+        0.23668406903743744,
+        0.22715896368026733,
+        0.1887449026107788,
+        0.2580455243587494,
+        0.15270346403121948,
+        0.17394104599952698,
+        0.1396031677722931,
+        0.22147604823112488,
+        0.271479070186615,
+        0.2145182341337204,
+        0.11883868277072906,
+        0.24704758822917938,
+        0.18736830353736877,
+        0.014886097051203251,
+        0.009999999776482582,
+        0.01369556412100792,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.009999999776482582,
+        0.12299730628728867,
+        0.03287810459733009,
+        0.07544144988059998,
+        0.05639093369245529,
+        0.1475273221731186,
+        0.0681927502155304,
+        0.0996827557682991,
+        0.07219843566417694,
+        0.07164883613586426,
+        0.1030910462141037,
+        0.03948824852705002,
+        0.06041603535413742,
+        0.05719763785600662,
+        0.1014433279633522,
+        0.04055166244506836,
+        0.06755624711513519,
+        0.09234427660703659,
+        0.06165555119514465
+      ],
+      "output_delta_mean": {
+        "finger_position": [
+          0.0019003032939508557,
+          -0.001409397809766233,
+          -0.0007667105528526008,
+          8.142730803228915e-05,
+          0.0034181904047727585,
+          -0.0011753874132409692,
+          -0.00407341867685318,
+          -0.002485440345481038,
+          0.0018292436143383384,
+          -0.0006934649427421391,
+          0.001267958665266633,
+          -0.002766145160421729,
+          0.003169057425111532,
+          -0.001557731768116355,
+          -0.0022269778419286013,
+          0.0003943084448110312,
+          0.002411374356597662,
+          0.000370149064110592,
+          -0.0001463200751459226,
+          -0.0009091366082429886,
+          -0.0020109100732952356,
+          0.0025906264781951904,
+          0.00204775994643569,
+          -0.004635639954358339,
+          -0.002109911758452654,
+          0.0006507745129056275,
+          0.0013576997444033623,
+          0.00024049276544246823,
+          0.0012467550113797188,
+          0.0004689378256443888,
+          0.00019731682550627738,
+          0.0019660908728837967,
+          0.0019959895871579647,
+          0.0010879645124077797,
+          6.995552394073457e-05,
+          -0.0015544876223430037,
+          -6.588726682821289e-05,
+          -0.001146702328696847,
+          -0.0018640188500285149,
+          0.001925134565681219
+        ],
+        "finger_velocity": [
+          -0.020968122407794,
+          0.023275889456272125,
+          0.0030005297157913446,
+          0.0015199908521026373,
+          0.008798721246421337,
+          0.002656139200553298,
+          -0.010616498067975044,
+          0.0067681483924388885,
+          0.0012858726549893618,
+          -0.005128578282892704,
+          0.002520980779081583,
+          0.016696998849511147,
+          0.0058458889834582806,
+          -0.025238482281565666,
+          -0.008180989883840084,
+          0.011281422339379787,
+          0.0030000119004398584,
+          -0.004396084696054459,
+          -0.01290827989578247,
+          0.000500338152050972,
+          0.012012502178549767,
+          -0.021432898938655853,
+          -0.01839417964220047,
+          -0.008985839784145355,
+          -0.013220841065049171,
+          -0.0026110743638128042,
+          0.01297686342149973,
+          -0.007717871107161045,
+          0.019008781760931015,
+          -0.01722041890025139,
+          0.0013097722548991442,
+          -0.006821374408900738,
+          -0.002986062550917268,
+          -0.0013054043520241976,
+          -0.006609401199966669,
+          -0.0004388142260722816,
+          -0.004270704463124275,
+          -0.005595785565674305,
+          -0.006131462287157774,
+          -0.003585724625736475
+        ],
+        "object_position": [
+          2.91039832518436e-05,
+          -0.00033415714278817177,
+          -0.001816040719859302
+        ],
+        "object_rotation": [
+          -0.012661021202802658,
+          -0.001842593657784164,
+          -0.004418573342263699
+        ],
+        "object_linear_velocity": [
+          -5.599797077593394e-06,
+          -0.0011137971887364984,
+          -0.015247179195284843
+        ],
+        "object_angular_velocity": [
+          0.0385790690779686,
+          -0.007052300497889519,
+          -0.02912963554263115
+        ]
+      },
+      "output_delta_scale": {
+        "finger_position": [
+          0.027993522584438324,
+          0.04415605589747429,
+          0.039943110197782516,
+          0.03972722217440605,
+          0.03602563962340355,
+          0.045553188771009445,
+          0.04398896545171738,
+          0.049943700432777405,
+          0.03530814126133919,
+          0.042944926768541336,
+          0.04888617992401123,
+          0.047720249742269516,
+          0.03277800977230072,
+          0.04074285551905632,
+          0.044595442712306976,
+          0.051130179315805435,
+          0.03146727755665779,
+          0.04254862293601036,
+          0.050735954195261,
+          0.04264603927731514,
+          0.04737361520528793,
+          0.05272488296031952,
+          0.053420208394527435,
+          0.04948219284415245,
+          0.04178682714700699,
+          0.04644284024834633,
+          0.056803856045007706,
+          0.04365655034780502,
+          0.03935854882001877,
+          0.056974831968545914,
+          0.05230926722288132,
+          0.04144345223903656,
+          0.014410515315830708,
+          0.03488508239388466,
+          0.0282727163285017,
+          0.03516022115945816,
+          0.013077906332910061,
+          0.02682657539844513,
+          0.0240536667406559,
+          0.0399671234190464
+        ],
+        "finger_velocity": [
+          2.986712694168091,
+          4.3112568855285645,
+          4.835684299468994,
+          3.2836008071899414,
+          4.1587371826171875,
+          4.116204738616943,
+          4.049013137817383,
+          4.765958786010742,
+          3.8998422622680664,
+          4.674494743347168,
+          5.093570709228516,
+          4.344178199768066,
+          4.630061626434326,
+          4.057947158813477,
+          4.944717884063721,
+          4.521634101867676,
+          3.171285629272461,
+          4.656998157501221,
+          4.081907749176025,
+          3.396174669265747,
+          4.031251430511475,
+          6.709527015686035,
+          4.755936622619629,
+          4.817585468292236,
+          5.787561416625977,
+          5.457111358642578,
+          5.750036239624023,
+          3.2880513668060303,
+          5.40064001083374,
+          6.1988139152526855,
+          4.128448486328125,
+          3.266608476638794,
+          0.838013231754303,
+          2.5864057540893555,
+          2.05389404296875,
+          2.517251491546631,
+          0.8417583107948303,
+          1.953426480293274,
+          1.9024324417114258,
+          2.7995734214782715
+        ],
+        "object_position": [
+          0.0018385723233222961,
+          0.002294278470799327,
+          0.006820179522037506
+        ],
+        "object_rotation": [
+          0.07365470379590988,
+          0.05797048285603523,
+          0.047241292893886566
+        ],
+        "object_linear_velocity": [
+          0.15496450662612915,
+          0.17484602332115173,
+          0.19742751121520996
+        ],
+        "object_angular_velocity": [
+          2.7085320949554443,
+          2.491072177886963,
+          2.492337465286255
+        ]
+      },
+      "physical_error_scale": {
+        "finger_position": [
+          0.027993522584438324,
+          0.04415605589747429,
+          0.039943110197782516,
+          0.03972722217440605,
+          0.03602563962340355,
+          0.045553188771009445,
+          0.04398896545171738,
+          0.049943700432777405,
+          0.03530814126133919,
+          0.042944926768541336,
+          0.04888617992401123,
+          0.047720249742269516,
+          0.03277800977230072,
+          0.04074285551905632,
+          0.044595442712306976,
+          0.051130179315805435,
+          0.03146727755665779,
+          0.04254862293601036,
+          0.050735954195261,
+          0.04264603927731514,
+          0.04737361520528793,
+          0.05272488296031952,
+          0.053420208394527435,
+          0.04948219284415245,
+          0.04178682714700699,
+          0.04644284024834633,
+          0.056803856045007706,
+          0.04365655034780502,
+          0.03935854882001877,
+          0.056974831968545914,
+          0.05230926722288132,
+          0.04144345223903656,
+          0.014410515315830708,
+          0.03488508239388466,
+          0.0282727163285017,
+          0.03516022115945816,
+          0.013077906332910061,
+          0.02682657539844513,
+          0.0240536667406559,
+          0.0399671234190464
+        ],
+        "finger_velocity": [
+          2.986712694168091,
+          4.3112568855285645,
+          4.835684299468994,
+          3.2836008071899414,
+          4.1587371826171875,
+          4.116204738616943,
+          4.049013137817383,
+          4.765958786010742,
+          3.8998422622680664,
+          4.674494743347168,
+          5.093570709228516,
+          4.344178199768066,
+          4.630061626434326,
+          4.057947158813477,
+          4.944717884063721,
+          4.521634101867676,
+          3.171285629272461,
+          4.656998157501221,
+          4.081907749176025,
+          3.396174669265747,
+          4.031251430511475,
+          6.709527015686035,
+          4.755936622619629,
+          4.817585468292236,
+          5.787561416625977,
+          5.457111358642578,
+          5.750036239624023,
+          3.2880513668060303,
+          5.40064001083374,
+          6.1988139152526855,
+          4.128448486328125,
+          3.266608476638794,
+          0.838013231754303,
+          2.5864057540893555,
+          2.05389404296875,
+          2.517251491546631,
+          0.8417583107948303,
+          1.953426480293274,
+          1.9024324417114258,
+          2.7995734214782715
+        ],
+        "object_position": [
+          0.00428792554885149,
+          0.00428792554885149,
+          0.00428792554885149
+        ],
+        "object_rotation": [
+          0.06060069426894188,
+          0.06060069426894188,
+          0.06060069426894188
+        ],
+        "object_linear_velocity": [
+          0.17660006880760193,
+          0.17660006880760193,
+          0.17660006880760193
+        ],
+        "object_angular_velocity": [
+          2.5660171508789062,
+          2.5660171508789062,
+          2.5660171508789062
+        ]
+      }
+    },
+    "model": {
+      "variant": "baseline",
+      "hidden": [
+        2048,
+        2048,
+        2048
+      ],
+      "feature_mode": "world",
+      "control_error": false,
+      "input_dim": 400,
+      "output_dim": 92,
+      "input_std_floor": 0.01,
+      "d1_velocity": "semi_implicit",
+      "d1_velocity_weight": 1.0,
+      "new_initialization": "zero normalized state increment head",
+      "error_floors": {
+        "finger_position": 0.002,
+        "finger_velocity": 0.05,
+        "object_position": 0.001,
+        "object_rotation": 0.01,
+        "object_linear_velocity": 0.04,
+        "object_angular_velocity": 0.2
+      },
+      "output_coordinates": "world",
+      "error_coordinates": "world, isotropic per object error group",
+      "dtype": "float32",
+      "parameter_count": 9414748
+    },
+    "actor_updates": 0,
+    "critic_updates": 0,
+    "policy_updates": 0
+  }
+}
