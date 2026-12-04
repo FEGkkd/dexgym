@@ -1,0 +1,7 @@
+{
+  "checkpoint_sha256": "d3833285326601e5f78c5ad5dd2a89f5b1afe07ec79cb333080db215c44f9705",
+  "reward": {
+    "angular_velocity_rad_s": 5.0
+  },
+  "reason": "At 1g, 12.8 seconds retained and strict windows improved from 0/6 to 1/6. Full position/orientation RMSE decreased from 33.85 mm/24.63 deg to 21.74 mm/16.57 deg; full replay is still outside the strict pose target. Angular velocity is now the strongest median normalized error (0.933 vs <=0.688 for other terms). On the fixed 640-frame trace, a 3 to 5 rad/s scale lowers the fraction with object score below 0.01 from 19.84% to 7.81% while increasing position sensitivity by 34.2%. Apply only this scale, hold the 1-second training horizon pending stronger pose tracking, and recheck matched 1g windows at 4000."
+}

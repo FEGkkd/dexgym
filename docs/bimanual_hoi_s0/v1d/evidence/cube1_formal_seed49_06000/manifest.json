@@ -1,0 +1,66 @@
+{
+  "name": "Cube1 PPO 10,000",
+  "task_label": "双 Wuji 手 · Cube1 单轨迹跟踪",
+  "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+  "clip": "1085186d/000165_000543",
+  "full_horizon": 640,
+  "world_count": 4096,
+  "target_updates": 10000,
+  "target_transitions": 2621440000,
+  "rollout": 64,
+  "seed": 49,
+  "save_every": 500,
+  "schedule": [
+    2000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    8000,
+    9000,
+    10000
+  ],
+  "gravity_schedule": [
+    {
+      "after_update": 0,
+      "gravity_g": 0.0
+    },
+    {
+      "after_update": 300,
+      "gravity_g": 0.25
+    },
+    {
+      "after_update": 600,
+      "gravity_g": 0.5
+    },
+    {
+      "after_update": 900,
+      "gravity_g": 0.75
+    },
+    {
+      "after_update": 1200,
+      "gravity_g": 1.0
+    }
+  ],
+  "reward": {
+    "position_m": 0.03,
+    "rotation_rad": 0.3490658503988659,
+    "linear_velocity_m_s": 0.2,
+    "angular_velocity_rad_s": 3.0,
+    "finger_rad": 0.3,
+    "keypoint_m": 0.025,
+    "wrist_position_m": 0.045,
+    "wrist_rotation_rad": 0.5235987755982988,
+    "relative_position_m": 0.035,
+    "relative_rotation_rad": 0.5235987755982988,
+    "object_weight": 0.65,
+    "hand_weight": 0.35,
+    "action_rate_weight": 0.012,
+    "action_acceleration_weight": 0.004,
+    "wrist_residual_weight": 0.012,
+    "boundary_weight": 0.008,
+    "object_term_weights": null
+  },
+  "started_at": "2026-12-03T18:37:05.991725+00:00"
+}

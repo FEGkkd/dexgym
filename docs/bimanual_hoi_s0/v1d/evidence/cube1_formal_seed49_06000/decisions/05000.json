@@ -1,0 +1,7 @@
+{
+  "checkpoint_sha256": "3ee23620b580e440298b7aaf959f1c132f402c3ae41d6e7bed11e5ab006549e4",
+  "reward": {
+    "relative_position_m": 0.025
+  },
+  "reason": "The 3-second curriculum produced the first qualifying full 1g replay (13.91 mm / 8.03 deg RMSE). Right-hand load in the common 2–7 s segment is still 401/2500 physics substeps, versus 405/2500 at update 4000. During 337 actual missed-right-contact controls, the reference right hand is within 2 mm of the box. Current relative wrist-object position error is 12.69 mm median on those frames; issued right wrist translation and rotation caps are hit only 2.97% and 1.78%. Tightening the existing object-in-wrist-frame position scale from 35 to 25 mm raises its analytic sensitivity on these fixed frames by 21.7%. Hold the 3-second horizon, object reward and 65/35 weights. Recheck loaded contact, excessive penetration and full tracking at 6000."
+}

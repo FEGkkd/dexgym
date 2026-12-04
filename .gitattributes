@@ -2,5 +2,9 @@
 source/dexgym/assets/marvin_wuji/usd/*.usda whitespace=-blank-at-eof
 source/dexgym/assets/marvin_wuji/usd/**/*.usda whitespace=-blank-at-eof
 models/supermimic/*.pt filter=lfs diff=lfs merge=lfs -text
+# Preserve the bytes covered by the Cube1 experiment checksums.
+models/bimanual_hoi_s0/cube1_v1d_seed49_update_006000.pt -text
+data/hoi/processed/cube1_1085186d_000165_000543/** -text
+docs/bimanual_hoi_s0/v1d/evidence/cube1_formal_seed49_06000/** -text
 # Preserve the audited reference-optimization scene and asset provenance byte for byte.
 source/dexgym/tasks/direct/bimanual_hoi_s0/assets/remote_control/** -text

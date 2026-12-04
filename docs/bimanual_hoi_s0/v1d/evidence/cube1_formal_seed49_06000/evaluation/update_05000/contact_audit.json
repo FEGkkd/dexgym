@@ -1,0 +1,206 @@
+{
+  "update": 5000,
+  "sides": [
+    "left",
+    "right"
+  ],
+  "hand_regions": [
+    "thumb",
+    "index",
+    "middle",
+    "ring",
+    "pinky",
+    "palm"
+  ],
+  "gravity_g": 1.0,
+  "contact_criteria": {
+    "max_distance_m": 0.0005,
+    "min_region_load_n": 0.05
+  },
+  "sections": {
+    "all": {
+      "observed_control_intervals": 640,
+      "observed_physics_substeps": 6400,
+      "control_step_contact": [
+        635,
+        262
+      ],
+      "physics_substep_contact": [
+        6240,
+        1964
+      ],
+      "both_same_physics_substep": 1923,
+      "left_only_control_steps": 375,
+      "right_only_control_steps": 2,
+      "neither_control_steps": 3,
+      "reference_within_2mm": [
+        640,
+        572
+      ],
+      "reference_within_5mm": [
+        640,
+        620
+      ],
+      "median_gap_mm": {
+        "reference": [
+          -0.6767456663878759,
+          -0.6400431232058669
+        ],
+        "physical": [
+          -3.7656955042508273,
+          2.901179056868544
+        ],
+        "reference_hand_physical_cube": [
+          -5.639009754160113,
+          0.8813869777110218
+        ],
+        "physical_hand_reference_cube": [
+          -7.4727929230695285,
+          -0.42301887946939287
+        ]
+      },
+      "median_peak_normal_load_n": [
+        15.630393287444711,
+        0.0
+      ],
+      "absolute_projected_moment_nm_s": [
+        0.16693931566679893,
+        0.1184299399186108
+      ],
+      "forward_projected_moment_nm_s": [
+        0.07842246595120034,
+        0.06514908763796849
+      ]
+    },
+    "seconds_2_to_7": {
+      "observed_control_intervals": 250,
+      "observed_physics_substeps": 2500,
+      "control_step_contact": [
+        247,
+        70
+      ],
+      "physics_substep_contact": [
+        2422,
+        401
+      ],
+      "both_same_physics_substep": 379,
+      "left_only_control_steps": 179,
+      "right_only_control_steps": 2,
+      "neither_control_steps": 1,
+      "reference_within_2mm": [
+        250,
+        240
+      ],
+      "reference_within_5mm": [
+        250,
+        247
+      ],
+      "median_gap_mm": {
+        "reference": [
+          -0.6868873264539931,
+          -0.6509805005468443
+        ],
+        "physical": [
+          -4.02881860341032,
+          4.829758118551467
+        ],
+        "reference_hand_physical_cube": [
+          -5.210745332409786,
+          0.47902334729539076
+        ],
+        "physical_hand_reference_cube": [
+          -8.410188154556536,
+          1.4063953125667217
+        ]
+      },
+      "median_peak_normal_load_n": [
+        17.52587396013366,
+        0.0
+      ],
+      "absolute_projected_moment_nm_s": [
+        0.046319745300948754,
+        0.026307878886711888
+      ],
+      "forward_projected_moment_nm_s": [
+        0.01824992980118813,
+        0.01806595145288329
+      ]
+    },
+    "last_one_second": {
+      "observed_control_intervals": 50,
+      "observed_physics_substeps": 500,
+      "control_step_contact": [
+        50,
+        4
+      ],
+      "physics_substep_contact": [
+        496,
+        17
+      ],
+      "both_same_physics_substep": 17,
+      "left_only_control_steps": 46,
+      "right_only_control_steps": 0,
+      "neither_control_steps": 0,
+      "reference_within_2mm": [
+        50,
+        50
+      ],
+      "reference_within_5mm": [
+        50,
+        50
+      ],
+      "median_gap_mm": {
+        "reference": [
+          -0.6884177538169254,
+          -0.6907334168171673
+        ],
+        "physical": [
+          -3.8612867755537907,
+          8.845781773365694
+        ],
+        "reference_hand_physical_cube": [
+          -11.70491992969535,
+          8.849860973458387
+        ],
+        "physical_hand_reference_cube": [
+          -6.791521987427071,
+          -4.3931626194320685
+        ]
+      },
+      "median_peak_normal_load_n": [
+        17.15003883880526,
+        0.0
+      ],
+      "absolute_projected_moment_nm_s": [
+        0.007533597232045464,
+        0.0008360863763465291
+      ],
+      "forward_projected_moment_nm_s": [
+        0.004185279846409124,
+        0.0001975719160856118
+      ]
+    }
+  },
+  "paired_geometry": {
+    "right_inactive_control_steps": 378,
+    "right_reference_within_2mm_in_inactive_steps": 337,
+    "right_reference_within_5mm_in_inactive_steps": 365,
+    "right_inactive_median_gap_mm": {
+      "reference": -0.6454021533734313,
+      "physical": 6.162124634450048,
+      "reference_hand_physical_cube": 1.997656707438692,
+      "physical_hand_reference_cube": 1.7796268504265784
+    },
+    "human_estimated_fingertip_to_box_median_mm": [
+      -0.9817106051980846,
+      1.6036067882215128
+    ],
+    "right_longest_inactive_seconds": 0.68,
+    "right_longest_inactive_frame_ids": [
+      588,
+      621
+    ]
+  },
+  "deterministic_replay_verified": true,
+  "projected_moment": "Impulse from point-force moment arms projected onto the reference spin axis"
+}
