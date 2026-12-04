@@ -19,7 +19,7 @@ from ..evaluate import write_json
 from ..exploration import PROPORTIONS, StructuredExplorer, coverage_report
 from ..replay import CubeReplay, PhysicalReplayEnv
 from ..task_adapter import CubeTask
-from ..train import LIBRARY, TEACHER, file_hash
+from ..train import LIBRARY, TEACHER, file_hash, module_hash
 from .replay import WrenchReplayEnv, valid_reference_ranges
 from .wrench_collection import SubstepWrenchCollector
 
@@ -167,7 +167,8 @@ def paired(args):
                           previous_report=previous, substep_collector=wrench)
     record_run(args.output, args, identity(engine.task, asset, reference), diagnostic_only=False,
                snapshot_receipt_sha256=file_hash(args.snapshot_receipt),
-               contact_manifest_sha256=file_hash(args.manifest), substep_wrench_schema=wrench.describe())
+               contact_manifest_sha256=file_hash(args.manifest), substep_wrench_schema=wrench.describe(),
+               source_actor_sha256=module_hash(engine.actor))
 
 
 @torch.no_grad()
@@ -190,12 +191,26 @@ def oracle_fixtures(args):
     gravity = physical.batch.gravity().clone()
     start_frames = physical.starts[torch.linspace(0, len(physical.starts) - 1, count, device=device).long()]
 
-    def capture(episode, tick):
-        block = wrench.result()
-        data = oracle_record(block, gravity, episode, torch.full_like(episode, tick))
+    def plain_values(value):
+        if isinstance(value, dict):
+            return {key: plain_values(item) for key, item in value.items()}
+        if isinstance(value, (list, tuple)):
+            return [plain_values(item) for item in value]
+        if isinstance(value, np.ndarray):
+            return torch.as_tensor(value.copy())
+        if isinstance(value, np.generic):
+            return value.item()
+        return value
+
+    def capture(block, episode, tick):
+        data = oracle_record(block, gravity, episode, tick)
+        for name in ("object_com_world_m", "elapsed_s", "contact_mode", "physical_valid", "overflow",
+                     "solver_failure", "region_wrench_world", "region_normal_load_n", "hand_direct_torque_world_nm"):
+            data[name] = getattr(block, name)
         records.append({name: value.cpu() for name, value in data.items()})
-        if args.debug and tick < 8:
-            debug.extend(block.debug_contacts)
+        if args.debug and len(debug) < 32:
+            debug.append(dict(episode_id=int(episode[0]), step_id=int(tick[0]), lanes=(0,),
+                              contacts_by_substep=plain_values(block.debug_contacts)))
 
     # The object is moved only by an explicit isolated fixture reset. Both its
     # spin and free-fall trajectories are then produced by the original solver.
@@ -218,7 +233,7 @@ def oracle_fixtures(args):
                 if tracing:
                     with wrench.capture():
                         physical.batch.step(hold)
-                    capture(worlds, tick)
+                    capture(wrench.result(), worlds, torch.full_like(worlds, tick))
                 else:
                     physical.batch.step(hold)
         if device.type == "cuda":
@@ -236,15 +251,11 @@ def oracle_fixtures(args):
             action = explorer(teacher(obs), episode)
             with wrench.capture():
                 solved = physical.step(action, auto_reset=True)
-            block = wrench.result()
-            data = oracle_record(block, gravity, episode, tick)
-            records.append({name: value.cpu() for name, value in data.items()})
+            capture(wrench.result(), episode, tick)
             done = solved.transition.done
             episode = episode + done.long() * (count * (args.rounds + 1))
             tick = torch.where(done, 0, tick + 1)
             obs = solved.observation
-            if args.debug and len(debug) < 160:
-                debug.extend(block.debug_contacts)
     seconds["contact_seconds_including_sparse_fixture_export"] = perf_counter() - first_warm
     report = evaluate_oracle(dynamics, records, split="development")
     report.update(timings=seconds, physical_control_calls=count * (24 + args.controls * args.rounds),
