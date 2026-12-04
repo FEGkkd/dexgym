@@ -20,7 +20,7 @@ def summarize(run):
     roots = torch.gather(data["cursor"], 0, first)
     groups = roots * len(BEHAVIORS) + data["behavior"].long()
     reference_span = max(hi for ranges in run.meta["split_ranges"].values() for _, hi in ranges)
-    size = run.meta.get("source_reference_states", reference_span) * len(BEHAVIORS)
+    size = reference_span * len(BEHAVIORS)
     count = torch.zeros((5, size), dtype=torch.long)
     legal = torch.as_tensor(run.meta["start_ids"], dtype=roots.dtype)
     actual_reset = changed & data["valid"] & torch.isin(data["cursor"], legal)
