@@ -294,6 +294,8 @@ class SuperMimicEngine:
         kinematic_losses = []
         features = []
         grouped_losses = {}
+        extra_supervision = getattr(self, "world_model_supervision", None)
+        extra_steps = []
         state_loss_fn = getattr(t, "world_model_state_loss", None)
         advance_auxiliary = getattr(t, "replay_auxiliary", None)
         scale = getattr(t, "wm_error_scale", None)
@@ -301,7 +303,12 @@ class SuperMimicEngine:
             scale = torch.maximum(self.wm.delta_norm.std(), self.wm.error_floor)
         for j in range(c.wm_window):
             u = w["u"][:, j]
-            x1, contact_prediction = self.step_wm(x, u, self.wm_features(x, sim, aux))
+            dynamics = self.wm_features(x, sim, aux)
+            if extra_supervision is None:
+                x1, contact_prediction = self.step_wm(x, u, dynamics)
+            else:
+                x1, contact_prediction, supervised = extra_supervision.step(x, u, dynamics, w, j)
+                extra_steps.append(supervised)
             contact = contact_prediction[:, :t.contact_dim]
             error = t.codec.difference(x1, w["x1"][:, j])
             if state_loss_fn is None:
@@ -353,6 +360,10 @@ class SuperMimicEngine:
             loss = loss + c.kinematic_loss_weight * kinematic_loss
             auxiliary["kinematic_loss"] = kinematic_loss.detach() / dynamics_denom
         wm_loss = loss / mask.shape[0]
+        if extra_supervision is not None:
+            extra_loss, extra_metrics = extra_supervision.finish(w, extra_steps)
+            wm_loss = wm_loss + extra_loss
+            auxiliary.update(extra_metrics)
         true = self.replay_failure_features(w, sim)
         predicted = torch.stack(features, 1).detach()
         label = w.get("safety_failure", w["terminated"]).float()

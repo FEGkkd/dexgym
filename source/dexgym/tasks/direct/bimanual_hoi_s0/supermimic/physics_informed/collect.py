@@ -18,7 +18,7 @@ from ..contact_sampling import collect_contact_pairs, freeze_contact_manifest
 from ..evaluate import write_json
 from ..exploration import PROPORTIONS, StructuredExplorer, coverage_report
 from ..replay import CubeReplay, PhysicalReplayEnv
-from ..task_adapter import CubeTask
+from ..task_adapter import CubeTask, ExactPPOActor
 from ..train import LIBRARY, TEACHER, file_hash, module_hash
 from .replay import WrenchReplayEnv, valid_reference_ranges
 from .wrench_collection import SubstepWrenchCollector
@@ -179,7 +179,15 @@ def oracle_fixtures(args):
     args.output.mkdir(parents=True, exist_ok=False)
     asset, model, reference, starts = open_scene(args)
     teacher, _ = load_teacher(args.teacher, reference, args.device)
+    teacher = ExactPPOActor(teacher).eval()
     physical = make_physical_env(model, reference, starts, num_envs=args.num_envs, device=args.device, seed=args.seed)
+    oracle_split = "diagnostic"
+    ranges = None
+    if args.manifest is not None:
+        if not args.manifest.exists():
+            freeze(args, physical)
+        ranges = _bind_context(args, physical, args.output)
+        oracle_split = "independent" if args.split == "qualification" else "development"
     wrench = SubstepWrenchCollector(physical, debug_worlds=(0,)) if args.debug else SubstepWrenchCollector(physical)
     spec = RigidBodySpec.from_model(model)
     dynamics = RigidBodyDynamics(spec).to(args.device)
@@ -202,12 +210,13 @@ def oracle_fixtures(args):
             return value.item()
         return value
 
-    def capture(block, episode, tick):
+    def capture(block, episode, tick, cursor):
         data = oracle_record(block, gravity, episode, tick)
         for name in ("object_com_world_m", "elapsed_s", "contact_mode", "physical_valid", "overflow",
                      "solver_failure", "region_wrench_world", "region_normal_load_n", "hand_direct_torque_world_nm"):
             data[name] = getattr(block, name)
-        records.append({name: value.cpu() for name, value in data.items()})
+        data["reference_cursor"] = cursor
+        records.append({name: value.detach().to(device="cpu", copy=True) for name, value in data.items()})
         if args.debug and len(debug) < 32:
             debug.append(dict(episode_id=int(episode[0]), step_id=int(tick[0]), lanes=(0,),
                               contacts_by_substep=plain_values(block.debug_contacts)))
@@ -233,7 +242,7 @@ def oracle_fixtures(args):
                 if tracing:
                     with wrench.capture():
                         physical.batch.step(hold)
-                    capture(wrench.result(), worlds, torch.full_like(worlds, tick))
+                    capture(wrench.result(), worlds, torch.full_like(worlds, tick), torch.full_like(worlds, -1))
                 else:
                     physical.batch.step(hold)
         if device.type == "cuda":
@@ -248,18 +257,26 @@ def oracle_fixtures(args):
         explorer = StructuredExplorer(count, device, seed=args.seed + 129 + repeat,
                                       proportions=(.5, .25, .25, 0.))
         for _ in range(args.controls):
+            cursor = physical.progress.cursor
             action = explorer(teacher(obs), episode)
             with wrench.capture():
                 solved = physical.step(action, auto_reset=True)
-            capture(wrench.result(), episode, tick)
+            capture(wrench.result(), episode, tick, cursor)
             done = solved.transition.done
+            boundary = torch.zeros_like(done) if ranges is None else (
+                ~valid_reference_ranges(solved.transition.progress.cursor, ranges, reserve=1) & ~done
+            )
+            obs = physical.reset(mask=boundary) if bool(boundary.any()) else solved.observation
+            done = done | boundary
             episode = episode + done.long() * (count * (args.rounds + 1))
             tick = torch.where(done, 0, tick + 1)
-            obs = solved.observation
     seconds["contact_seconds_including_sparse_fixture_export"] = perf_counter() - first_warm
-    report = evaluate_oracle(dynamics, records, split="development")
+    report = evaluate_oracle(dynamics, records, split=oracle_split, selected_k=args.selected_k)
     report.update(timings=seconds, physical_control_calls=count * (24 + args.controls * args.rounds),
-                  scenario_seed=args.seed, capture_semantics=wrench.describe(), compiled_physics=spec.audit())
+                  scenario_seed=args.seed, capture_semantics=wrench.describe(), compiled_physics=spec.audit(),
+                  object_geom_ids=sorted(physical.batch.layout.object_geom_ids),
+                  split_manifest_sha256=file_hash(args.manifest) if args.manifest else None,
+                  seed_reference_ranges=ranges)
     torch.save(records, args.output / "substep_oracle.pt")
     if debug:
         torch.save(debug, args.output / "selected_raw_contacts.pt")
@@ -286,6 +303,7 @@ def main():
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--prior-split", type=Path)
     parser.add_argument("--snapshot-receipt", type=Path)
+    parser.add_argument("--selected-k", type=int, choices=(1, 2, 5, 10))
     parser.add_argument("--budget", type=int, default=32768)
     parser.add_argument("--episode-offset", type=int, default=0)
     parser.add_argument("--previous-report", type=Path)
@@ -294,6 +312,10 @@ def main():
         parser.error("Require four worlds, eight controls and one fixture round")
     if args.mode != "oracle" and not args.manifest:
         parser.error("Real Replay collection requires a split manifest")
+    if args.mode == "oracle" and args.manifest is not None and args.split == "train":
+        parser.error("Oracle temporal selection uses the registered development split")
+    if args.mode == "oracle" and args.split == "qualification" and args.selected_k is None:
+        parser.error("Independent Oracle requires the prior development K")
     if args.mode == "paired":
         receipt = read_json(args.snapshot_receipt) if args.snapshot_receipt else {}
         if receipt.get("status") != "PASS" or not receipt.get("cross_lane_qualified_for_fixture"):

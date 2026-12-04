@@ -37,7 +37,7 @@ def _take_case(value, keys):
     return value
 
 
-def load_contact_cases(directory, device, *, split, manifest):
+def load_contact_cases(directory, device, *, split, manifest, require_substeps=False):
     """Only immutable raw cross-lane branch records enter these tests."""
     commands = {
         "start": "initial.state",
@@ -60,6 +60,9 @@ def load_contact_cases(directory, device, *, split, manifest):
         "stable_controller": "scores.stable_controller",
         "stable_contact": "scores.unchanged_contact_regions",
     }
+    if require_substeps:
+        commands.update(wrench="trace.substep_hand_wrench_world", wrench_valid="trace.substep_wrench_valid",
+                        wrench_mode="trace.substep_contact_mode")
     directory = Path(directory)
     registration = json.loads((directory / "registration.json").read_text(encoding="utf-8"))
     if registration["split"] != split or registration["split_manifest_sha256"] != _digest(manifest):
