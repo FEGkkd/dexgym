@@ -84,3 +84,16 @@ def test_freeze_rejects_used_or_mismatched_artifact_paths(tmp_path):
     checkpoint.write_bytes(b"changed weights")
     with pytest.raises(ValueError, match="Frozen bytes changed"):
         audit._verified(registration["candidates"]["D0"]["checkpoint"])
+
+
+def test_contact_switch_uses_measured_labels_and_keeps_unknown_initial_load_separate():
+    window = dict(x=torch.zeros((3, 2, 134)), mask=torch.tensor([[1, 1], [1, 1], [1, 0]], dtype=torch.bool),
+                  current_contact_mode=torch.tensor([[0, 0], [0, 0], [1, 1]]),
+                  current_contact_known=torch.tensor([[0, 1], [1, 1], [1, 1]], dtype=torch.bool),
+                  contact_mode=torch.tensor([[1, 1], [0, 2], [1, 0]]),
+                  contact_label_valid=torch.tensor([[1, 1], [1, 1], [1, 0]], dtype=torch.bool))
+    cohorts = audit._cohorts(window, 2)
+    assert cohorts["initial_mode_unknown"].tolist() == [True, False, False]
+    assert cohorts["contact_switch"].tolist() == [False, True, False]
+    assert cohorts["last_interval_right"].tolist() == [False, True, False]
+    assert not any(name.startswith("end_") for name in cohorts)

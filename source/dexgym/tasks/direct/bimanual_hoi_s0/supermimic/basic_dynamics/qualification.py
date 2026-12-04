@@ -67,7 +67,7 @@ def _named(rows):
         yield name, value
 
 
-def _contact_files(root, split, manifest):
+def _contact_files(root, split, manifest, manifest_sha256):
     registration = read_json(root / "registration.json")
     receipt = read_json(root / "collection_report.json")
     lineage = _digest(manifest)
@@ -75,12 +75,18 @@ def _contact_files(root, split, manifest):
              and registration["split_manifest_sha256"] == receipt["manifest_sha256"] == lineage,
              "Contact stress collection has the wrong source split or manifest")
     _require(receipt["matched_probe_cases"] > 0, "No actual matched physical probes")
-    filenames = [root / "registration.json", root / "collection_report.json"]
-    filenames += sorted(root.glob("branches-*.pt"))
-    filenames += sorted(root.glob("acquisition-*-snapshot.pt"))
-    if (root / "campaign_manifest.json").is_file():
-        filenames.append(root / "campaign_manifest.json")
-    _require(len(filenames) >= 4, "Missing archived branches or physical source snapshots")
+    campaign_path = root / "campaign_manifest.json"
+    campaign = read_json(campaign_path)
+    _require(campaign["diagnostic_only"] is False and campaign["parameters"].get("operation") == "collect-contact"
+             and campaign["split_manifest_sha256"] == manifest_sha256
+             and campaign["scene_identity"]["reference_sha256"] == manifest["reference_sha256"]
+             and campaign["actor_updates"] == campaign["critic_updates"] == 0,
+             "Contact source is not a freshly acquired, frozen-policy E.3 physical campaign")
+    branches = sorted(root.glob("branches-*.pt"))
+    snapshots = sorted(root.glob("acquisition-*-snapshot.pt"))
+    _require(bool(branches) and bool(snapshots), "Missing archived branches or physical source snapshots")
+    filenames = [root / "registration.json", root / "collection_report.json", root / "directions.json",
+                 campaign_path, *branches, *snapshots]
     return [_artifact(path) for path in filenames]
 
 
@@ -128,7 +134,8 @@ def freeze(args):
         else:
             historical[name] = {"status": "UNAVAILABLE", "checkpoint_path": str(checkpoint),
                                 "receipt_path": str(receipt)}
-    contact = [] if args.contact_data is None else _contact_files(args.contact_data, args.split, manifest)
+    contact = [] if args.contact_data is None else _contact_files(
+        args.contact_data, args.split, manifest, frozen_manifest["sha256"])
     registration = dict(schema=SCHEMA, split=args.split, protocol=SETTINGS, manifest=frozen_manifest,
                         replay=replay, candidates=candidates, primary=primary, historical=historical, contact=contact,
                         window_seed=args.seed, windows=args.count, usefulness_cases=args.usefulness_cases)
@@ -164,7 +171,8 @@ def _cohorts(window, horizon):
     valid = window["mask"][:, end]
     first = window["current_contact_mode"][:, 0]
     known = window["current_contact_known"][:, 0]
-    measured_mode = window["end_contact_mode"][:, :horizon]
+    endpoint = "end_contact_mode" in window
+    measured_mode = window["end_contact_mode" if endpoint else "contact_mode"][:, :horizon]
     known_mode = window["contact_label_valid"][:, :horizon]
     changes = known & ((measured_mode != first[:, None]) & known_mode).any(-1)
     changes |= (((measured_mode[:, 1:] != measured_mode[:, :-1])
@@ -179,7 +187,8 @@ def _cohorts(window, horizon):
                "stable_contact": valid & known & (first != 0) & ~changes & known_mode.all(-1)}
     for index, name in enumerate(("none", "left", "right", "both")):
         cohorts[f"start_{name}"] = valid & known & (first == index)
-        cohorts[f"end_{name}"] = valid & known_mode[:, -1] & (measured_mode[:, -1] == index)
+        time = "end" if endpoint else "last_interval"
+        cohorts[f"{time}_{name}"] = valid & known_mode[:, -1] & (measured_mode[:, -1] == index)
     if "distribution" in window:
         cohorts.update({f"distribution/{name}": valid & (window["distribution"][:, 0] == index)
                         for index, name in enumerate(DISTRIBUTIONS)})
@@ -286,7 +295,7 @@ def _contact_window(data, sim, arms):
                 cursor=data["start_frame"][source_rows, None] + tick, arm=members,
                 source_case=source_rows, direction_id=data["direction_id"][source_rows],
                 current_contact_mode=initial[:, None].expand_as(mask),
-                current_contact_known=torch.ones_like(mask), contact_mode=modes, end_contact_mode=modes,
+                current_contact_known=torch.ones_like(mask), contact_mode=modes,
                 contact_label_valid=mask, raw_action=data["raw"][source_rows, :, members], physical_flags=flags)
 
 
@@ -319,6 +328,35 @@ def _matched_effects(codec, data, predictions):
             for name, mask in cohorts.items()
         }
     return result
+
+
+def _combined_direction_gradients(path, descriptions):
+    from ..qualification import OBJECT_RESPONSE_FLOORS, _response_metrics
+
+    archived = torch.load(path, map_location="cpu", weights_only=True)
+    groups = {description["name"]: archived["direction_id"] == index
+              for index, description in enumerate(descriptions) if description["group"] == "multi_axis"}
+    for group, names in {
+        "multi_finger": ("left_multi_finger", "right_multi_finger"),
+        "combined_single_wrist": ("left_wrist_se3", "right_wrist_se3"),
+        "bilateral_coupled": ("opposing_wrist_translation", "opposing_wrist_rotation",
+                              "coupled_fingers", "finger_wrist_cross_hand"),
+    }.items():
+        groups[group] = torch.stack([groups[name] for name in names]).any(0)
+    output = {}
+    for index, (horizon, witness) in enumerate(archived["horizons"].items()):
+        output[horizon] = {}
+        for group, mask in groups.items():
+            selected = witness["eligible"] & mask
+            group_report = output[horizon][group] = {}
+            for channel, floor in OBJECT_RESPONSE_FLOORS.items():
+                model = archived["raw_action_jvp"][channel][index]
+                strong = witness["strong"][channel] & selected & torch.isfinite(model).all(-1)
+                values = _response_metrics(model, witness["truth"][channel], witness["noise"][channel],
+                                           selected, floor, archived["epsilon"][:, None])
+                values["distinct_measured_source_episodes"] = len(archived["episode"][strong].unique())
+                group_report[channel] = values
+    return output
 
 
 class _BasicRewardAdapter(nn.Module):
@@ -504,7 +542,7 @@ def _native_tape(args, asset, reference, starts, manifest, registration):
     order = torch.randperm(len(allowed), generator=torch.Generator().manual_seed(registration["window_seed"]))[:n]
     reset_frames = allowed[order]
     obs = physical.reset(frames=reset_frames)
-    initial_episode = torch.arange(n)
+    episode = torch.arange(n)
     active = torch.ones(n, dtype=torch.bool)
     rows = []
     for tick in range(horizon):
@@ -516,10 +554,10 @@ def _native_tape(args, asset, reference, starts, manifest, registration):
         parity = (result["u"] - result["c"]).abs().amax(-1) <= 2e-5
         valid = active & result["valid"] & parity & inside(cursor, ranges, reserve=1)
         rows.append(dict(x=x, x1=result["x1"], u=result["u"], aux=aux, mask=valid,
-                         episode_id=initial_episode, cursor=cursor, contact_mode=_hand_mode(result["contact"]),
-                         current_contact_mode=torch.zeros_like(initial_episode),
-                         current_contact_known=torch.zeros_like(valid), end_contact_mode=torch.zeros_like(initial_episode),
-                         contact_label_valid=torch.zeros_like(valid), actual_physical_substeps=measured["physical_substeps"]))
+                         episode_id=episode, cursor=cursor, contact_mode=_hand_mode(result["contact"]),
+                         current_contact_mode=torch.zeros_like(episode), current_contact_known=torch.zeros_like(valid),
+                         contact_label_valid=valid, actual_physical_substeps=measured["physical_substeps"]))
+        episode = episode + n * (terminated | truncated).long()
         active = valid & ~terminated & ~truncated
     window = {name: torch.stack([row[name] for row in rows], dim=1).to(args.device) for name in rows[0]}
     return window | {"sim": task.simulator_context.to(args.device)}
@@ -586,8 +624,13 @@ def evaluate(args):
         parents = {path.parent for path in contact_paths}
         _require(len(parents) == 1, "Contact files must be from one registered acquisition")
         contact_root = parents.pop()
-        _require(_contact_files(contact_root, registered_split, manifest) == registration["contact"],
+        _require(_contact_files(contact_root, registered_split, manifest,
+                                registration["manifest"]["sha256"]) == registration["contact"],
                  "Additional or altered files in the frozen contact cohort")
+        contact_scene = read_json(contact_root / "campaign_manifest.json")["scene_identity"]
+        _require(all(contact_scene[key] == scene[key] for key in
+                     ("reference_sha256", "scene_sha256", "mesh_sha256", "physics_context", "teacher_sha256")),
+                 "Contact and continuous qualification use different physical scene or reference bytes")
         branch = load_contact_cases(contact_root, args.device, split=registered_split, manifest=manifest)
         _require(not torch.isin(branch["episode"], selected["episode_id"][:, 0]).any(),
                  "Continuous and contact stress acquisitions share episode identities")
@@ -597,11 +640,19 @@ def evaluate(args):
         cohorts["native_continuous"] = _native_tape(args, asset, reference, starts, manifest, registration)
     torch.save({name: _tape(window) for name, window in cohorts.items()}, args.output / "physical_tapes.pt")
     outcome = dict(schema=SCHEMA, split=registered_split, registration_sha256=digest(args.registration),
-                   registration=registration, policy_updates=0, critic_updates=0, models={},
+                   registration=registration, actor_updates=0, policy_updates=0, critic_updates=0, models={},
                    cohort_windows={name: len(window["mask"]) for name, window in cohorts.items()},
                    source_episodes={name: len(window["episode_id"][:, 0].unique()) for name, window in cohorts.items()},
+                   cohort_contact_labels={name: ("tenth-solve load mode" if "end_contact_mode" in window
+                                                 else "measured load in any of the ten control substeps")
+                                          for name, window in cohorts.items()},
                    episode_contract="Same Cube1 reference clip; distinct acquired held-out episodes and frozen intervals.",
                    primary=registration["primary"], gradients=None, r0_diagnostic=None)
+    if "native_continuous" in cohorts:
+        native = cohorts["native_continuous"]
+        outcome["native"] = dict(backend="Native MuJoCo", attempted_controls=native["mask"].numel(),
+                                 total_measured_solver_steps=int(native["actual_physical_substeps"].sum()),
+                                 gravity_vectors_m_s2=native["sim"][:, :3].unique(dim=0).tolist())
     predictions_dir = args.output / "predictions"
     for name in ("persistence", "constant_velocity"):
         results, trajectories = _measure_predictor(name, None, task.codec, cohorts, predictions_dir)
@@ -631,8 +682,11 @@ def evaluate(args):
             outcome["finite_intervention"] = _matched_effects(task.codec, branch, trajectories["contact_perturbed"])
             adapter = _BasicRewardAdapter(network)
             engine = SimpleNamespace(wm=adapter, task=task, device=task.device)
+            evidence = args.output / "physical_gradients.pt"
             outcome["gradients"] = contact_gradients(engine, branch, batch_size=args.batch_size,
-                                                       evidence=args.output / "physical_gradients.pt")
+                                                       evidence=evidence)
+            outcome["gradients"]["combined_direction_diagnostics"] = _combined_direction_gradients(
+                evidence, read_json(contact_root / "directions.json"))
             if args.usefulness:
                 engine.actor, engine.cfg = _nominal_actor(task, args, reference)
                 engine.critic = nn.Identity()
