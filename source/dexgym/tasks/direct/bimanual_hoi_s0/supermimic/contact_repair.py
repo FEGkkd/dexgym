@@ -357,6 +357,22 @@ def policy(args):
     run_qualified_policy(args, engine, asset, reference, starts, scene, gate)
 
 
+def pulse_audit(args):
+    from .contact_pulse_audit import audit_contact_pulses
+
+    experiment(args.seed)
+    args.output.mkdir(parents=True, exist_ok=False)
+    runtime = argparse.Namespace(**(vars(args) | {"output": args.output / "runtime"}))
+    engine, asset, reference, starts, scene, _ = build_engine(runtime, with_replay=False)
+    probes = make_physical_env(asset.load_model(), reference, starts, num_envs=args.num_envs,
+                               device=args.device, seed=args.seed + 9602)
+    result = audit_contact_pulses(engine, probes, args.development_data, read_json(args.contact_manifest),
+                                  output=args.output / "pulse", seed=args.seed + 9603)
+    record_run(args.output, args, scene, source_wm_sha256=file_hash(args.checkpoint),
+               diagnostic_only=True, contact_manifest_sha256=file_hash(args.contact_manifest))
+    print(json.dumps(result, ensure_ascii=False))
+
+
 def parser():
     parser = argparse.ArgumentParser(description=__doc__)
     common = argparse.ArgumentParser(add_help=False)
@@ -404,6 +420,9 @@ def parser():
     policy_parser.add_argument("--policy-watchdog-worlds", type=int, default=32)
     policy_parser.add_argument("--policy-watchdog-interval", type=int, default=10)
     policy_parser.set_defaults(run=policy)
+    pulses = modes.add_parser("pulse-audit", parents=[common], help="development-only physical amplitude and duration comparison")
+    pulses.add_argument("--development-data", type=Path, required=True)
+    pulses.set_defaults(run=pulse_audit)
     return parser
 
 

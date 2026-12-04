@@ -809,9 +809,13 @@ def main():
             raw_forecast = take(forecast_evidence, torch) if forecast_evidence.is_file() else None
             forecast = audit_forecast(read_json(qpath / "contact_prediction.json"), held_out, np,
                                       raw=raw_forecast, rotation=Rotation)
-            usefulness_path = qpath / "contact_usefulness_raw.pt"
+            usefulness_dir = qpath / "usefulness"
+            if not (usefulness_dir / "contact_usefulness_raw.pt").is_file():
+                usefulness_dir = qpath
+            usefulness_path = usefulness_dir / "contact_usefulness_raw.pt"
             collection_path = next(path for path, item in zip(args.collection, items, strict=True) if item[0]["split"] == "qualification")
-            usefulness = (audit_usefulness(qpath, collection_path, manifest, torch, np) if usefulness_path.is_file() else None)
+            usefulness = (audit_usefulness(usefulness_dir, collection_path, manifest, torch, np)
+                          if usefulness_path.is_file() else None)
             gate = audit_decision(qpath, forecast, gradient, args.selection, usefulness)
     result = dict(
         manifest_sha256=canonical_hash(manifest), collections=[item[0] for item in items],
