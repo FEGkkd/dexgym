@@ -1,0 +1,733 @@
+{
+  "manifest_sha256": "b62d52acfa3f358741f5b97893925cadfc87bfe7a2a2324069b56afb5bd7d550",
+  "collections": [
+    {
+      "split": "train",
+      "original_episode_range": [
+        1000000000,
+        1000000512
+      ],
+      "attempted": 99840,
+      "completed": 99840,
+      "physical_solver_substeps": 998400,
+      "candidate_snapshots": 2122,
+      "matched_probe_cases": 2278,
+      "training_pair_rows": 1284,
+      "h4_unilateral_rotation": [
+        406,
+        335
+      ],
+      "h4_actuating_hand_loaded": [
+        393,
+        257
+      ],
+      "h4_both_hands_loaded_during_anchor_interval": [
+        274,
+        237
+      ],
+      "report_sha256": "b8fb232a363e228e85fa9825505730cf24b5c34339d9f4c1d299b5af326aa55b",
+      "source_acquisition_tensor_layouts": {
+        "acquisition-000.pt": "tick_world",
+        "acquisition-001.pt": "tick_world",
+        "acquisition-002.pt": "tick_world",
+        "acquisition-003.pt": "tick_world",
+        "acquisition-004.pt": "tick_world",
+        "acquisition-005.pt": "tick_world",
+        "acquisition-006.pt": "tick_world",
+        "acquisition-007.pt": "tick_world"
+      },
+      "diagnostic_only": false,
+      "snapshot_receipt_sha256": "214704ed8cf6ae39ec9a31decfb7055f9376fd2815f9e90d8a8766b36ee4fb1d",
+      "limitations": [
+        "Filler-lane solver clocks are bounded by packet receipts because only probe lanes are saved",
+        "Loaded fractions do not resolve simultaneous substep loads or directional support force"
+      ]
+    },
+    {
+      "split": "development",
+      "original_episode_range": [
+        2000000000,
+        2000000192
+      ],
+      "attempted": 31872,
+      "completed": 31872,
+      "physical_solver_substeps": 318720,
+      "candidate_snapshots": 888,
+      "matched_probe_cases": 714,
+      "training_pair_rows": 0,
+      "h4_unilateral_rotation": [
+        151,
+        102
+      ],
+      "h4_actuating_hand_loaded": [
+        148,
+        73
+      ],
+      "h4_both_hands_loaded_during_anchor_interval": [
+        85,
+        69
+      ],
+      "report_sha256": "99589edf9bc8895fbae3a9f267fb69ac8fa253655fa349371996b34fe3a048b4",
+      "source_acquisition_tensor_layouts": {
+        "acquisition-000.pt": "tick_world",
+        "acquisition-001.pt": "tick_world",
+        "acquisition-002.pt": "tick_world",
+        "acquisition-003.pt": "tick_world"
+      },
+      "diagnostic_only": false,
+      "snapshot_receipt_sha256": "214704ed8cf6ae39ec9a31decfb7055f9376fd2815f9e90d8a8766b36ee4fb1d",
+      "limitations": [
+        "Filler-lane solver clocks are bounded by packet receipts because only probe lanes are saved",
+        "Loaded fractions do not resolve simultaneous substep loads or directional support force"
+      ]
+    },
+    {
+      "split": "qualification",
+      "original_episode_range": [
+        3000000000,
+        3000000384
+      ],
+      "attempted": 59904,
+      "completed": 59904,
+      "physical_solver_substeps": 599040,
+      "candidate_snapshots": 1881,
+      "matched_probe_cases": 1364,
+      "training_pair_rows": 0,
+      "h4_unilateral_rotation": [
+        251,
+        199
+      ],
+      "h4_actuating_hand_loaded": [
+        243,
+        173
+      ],
+      "h4_both_hands_loaded_during_anchor_interval": [
+        126,
+        161
+      ],
+      "report_sha256": "b83a1c445fe443015491e0190d12810d1847f2311c88e79b99657e0efb4f186a",
+      "source_acquisition_tensor_layouts": {
+        "acquisition-000.pt": "tick_world",
+        "acquisition-001.pt": "tick_world",
+        "acquisition-002.pt": "tick_world",
+        "acquisition-003.pt": "tick_world",
+        "acquisition-004.pt": "tick_world",
+        "acquisition-005.pt": "tick_world",
+        "acquisition-006.pt": "tick_world",
+        "acquisition-007.pt": "tick_world"
+      },
+      "diagnostic_only": false,
+      "snapshot_receipt_sha256": "214704ed8cf6ae39ec9a31decfb7055f9376fd2815f9e90d8a8766b36ee4fb1d",
+      "limitations": [
+        "Filler-lane solver clocks are bounded by packet receipts because only probe lanes are saved",
+        "Loaded fractions do not resolve simultaneous substep loads or directional support force"
+      ]
+    }
+  ],
+  "historical_receipt_sha256": "ea1e6762c2046688b3ebc53174e63602b9849caec04d7c580072a79f4d1b7615",
+  "total_attempted_physical_controls": 191616,
+  "gradient": {
+    "1": {
+      "passed": false,
+      "support": {
+        "all": {
+          "object_position": {
+            "eligible": 672,
+            "strong_response": 432,
+            "compared": 432,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.9745370370370371,
+            "cosine_median": 0.9398762583732605
+          },
+          "object_rotation": {
+            "eligible": 672,
+            "strong_response": 466,
+            "compared": 466,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8476394849785408,
+            "cosine_median": 0.8048366967897694
+          }
+        },
+        "left": {
+          "object_position": {
+            "eligible": 351,
+            "strong_response": 323,
+            "compared": 323,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.9938080495356038,
+            "cosine_median": 0.9533604979515076
+          },
+          "object_rotation": {
+            "eligible": 351,
+            "strong_response": 328,
+            "compared": 328,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8597560975609756,
+            "cosine_median": 0.8208312665008445
+          }
+        },
+        "right": {
+          "object_position": {
+            "eligible": 321,
+            "strong_response": 109,
+            "compared": 109,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.9174311926605505,
+            "cosine_median": 0.8853018879890442
+          },
+          "object_rotation": {
+            "eligible": 321,
+            "strong_response": 138,
+            "compared": 138,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8188405797101449,
+            "cosine_median": 0.6945693019186877
+          }
+        }
+      },
+      "eligible": 672
+    },
+    "4": {
+      "passed": false,
+      "support": {
+        "all": {
+          "object_position": {
+            "eligible": 241,
+            "strong_response": 112,
+            "compared": 112,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5178571428571429,
+            "cosine_median": 0.004545597359538078
+          },
+          "object_rotation": {
+            "eligible": 241,
+            "strong_response": 113,
+            "compared": 113,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.584070796460177,
+            "cosine_median": 0.23085787385644174
+          }
+        },
+        "left": {
+          "object_position": {
+            "eligible": 106,
+            "strong_response": 103,
+            "compared": 103,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5145631067961165,
+            "cosine_median": 0.0019422477344051003
+          },
+          "object_rotation": {
+            "eligible": 106,
+            "strong_response": 104,
+            "compared": 104,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5673076923076923,
+            "cosine_median": 0.2795764466604509
+          }
+        },
+        "right": {
+          "object_position": {
+            "eligible": 135,
+            "strong_response": 9,
+            "compared": 9,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5555555555555556,
+            "cosine_median": 0.3196112811565399
+          },
+          "object_rotation": {
+            "eligible": 135,
+            "strong_response": 9,
+            "compared": 9,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.7777777777777778,
+            "cosine_median": 0.16707376612724809
+          }
+        }
+      },
+      "eligible": 241
+    },
+    "8": {
+      "passed": false,
+      "support": {
+        "all": {
+          "object_position": {
+            "eligible": 206,
+            "strong_response": 87,
+            "compared": 87,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5057471264367817,
+            "cosine_median": 0.31074437499046326
+          },
+          "object_rotation": {
+            "eligible": 206,
+            "strong_response": 91,
+            "compared": 91,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.6483516483516484,
+            "cosine_median": 0.2920111513432992
+          }
+        },
+        "left": {
+          "object_position": {
+            "eligible": 93,
+            "strong_response": 85,
+            "compared": 85,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5058823529411764,
+            "cosine_median": 0.2986721992492676
+          },
+          "object_rotation": {
+            "eligible": 93,
+            "strong_response": 86,
+            "compared": 86,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.6395348837209303,
+            "cosine_median": 0.2930232320215791
+          }
+        },
+        "right": {
+          "object_position": {
+            "eligible": 113,
+            "strong_response": 2,
+            "compared": 2,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5,
+            "cosine_median": 0.3273935317993164
+          },
+          "object_rotation": {
+            "eligible": 113,
+            "strong_response": 5,
+            "compared": 5,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8,
+            "cosine_median": 0.049173091115044726
+          }
+        }
+      },
+      "eligible": 206
+    }
+  },
+  "forecast": {
+    "horizons": {
+      "1": {
+        "passed": false,
+        "denominators": {
+          "all": 1363,
+          "static_hold": 1,
+          "dynamic": 1362,
+          "dynamic_rotation": 1360,
+          "initially_no_contact": 0,
+          "initially_left_only": 536,
+          "initially_right_only": 58,
+          "initially_both": 769,
+          "center_contact_switch": 496
+        },
+        "model_p95": {
+          "object_position_mm": 5.43102502822876,
+          "object_rotation_deg": 8.911321418345128,
+          "keypoint_mm": 6.14738227394315
+        }
+      },
+      "4": {
+        "passed": false,
+        "denominators": {
+          "all": 1345,
+          "static_hold": 1,
+          "dynamic": 1344,
+          "dynamic_rotation": 1342,
+          "initially_no_contact": 0,
+          "initially_left_only": 526,
+          "initially_right_only": 55,
+          "initially_both": 764,
+          "center_contact_switch": 925
+        },
+        "model_p95": {
+          "object_position_mm": 25.03799819946289,
+          "object_rotation_deg": 43.1697849376221,
+          "keypoint_mm": 21.0529914166846
+        }
+      },
+      "8": {
+        "passed": false,
+        "denominators": {
+          "all": 1312,
+          "static_hold": 1,
+          "dynamic": 1311,
+          "dynamic_rotation": 1309,
+          "initially_no_contact": 0,
+          "initially_left_only": 525,
+          "initially_right_only": 29,
+          "initially_both": 758,
+          "center_contact_switch": 947
+        },
+        "model_p95": {
+          "object_position_mm": 75.31129455566406,
+          "object_rotation_deg": 80.59545096167577,
+          "keypoint_mm": 22.084912130788897
+        }
+      }
+    },
+    "verification": "Bound saved arrays to actual nominal branches and recomputed P95 with Native geometry"
+  },
+  "reported_decision": {
+    "reported_authorized": false,
+    "sha256": "71c3eb82695e7cb158328133fdf41dc4282b2575dfb6b56b1115fe29117149bc",
+    "manifest_sha256": "0ff90edf718a497c4909e28e0eb97a8fb25623d5e3549530db4cfb3a9edd2549",
+    "scope": "Gate conjunction checked; model gradients remain trainer-exported evidence.",
+    "reward_audit": {
+      "passed": false,
+      "actor_command_gradient_pass": true,
+      "viable_actor_cases": 46,
+      "actor_command_group_counts": {
+        "left_fingers": 46,
+        "right_fingers": 46,
+        "left_wrist": 13,
+        "right_wrist": 12
+      },
+      "valid_distinct_source_cases": 46,
+      "median_ascent_minus_center": 0.00022581219673156738,
+      "win_counts": {
+        "center": 27,
+        "descent": 25,
+        "random": 24
+      },
+      "nonzero_command_and_actor_path_cases": 46,
+      "center_repeat_p95": 0.00037029385566711426,
+      "source_sha256": {
+        "contact_usefulness_report.json": "0b23ff0ca9e5b26fea08967e8a489494180a2b49a03d214733732213effe6ac8",
+        "contact_usefulness_registration.json": "147134774d31f7014d0159c3ba1f5a244dfc7952980c74c7920269f15f64d12d",
+        "contact_usefulness_raw.pt": "de2c0432e920262a6d3187c6141440fd5b26d9164be11c6d21d83103b3cfe68b"
+      }
+    }
+  },
+  "snapshot_repeat": [
+    {
+      "backend": "cpu",
+      "status": "PASS",
+      "same_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 0.0,
+            "max_orientation_rad": 1.4035856921168488e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 0.0,
+            "max_orientation_rad": 1.109273828348023e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 0.0,
+            "max_orientation_rad": 1.0644773951185016e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 0.0,
+            "max_orientation_rad": 1.4035856921168488e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 0.0,
+            "max_orientation_rad": 1.109273828348023e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 0.0,
+            "max_orientation_rad": 1.0644773951185016e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane_qualified_for_fixture": true,
+      "fixture_report_sha256": "a0756677464d7ee82a353d6109a01883fd30dc26bcf4a80bc87cb4047dc2e9e6",
+      "compiled_scene_sha256": "226c4d3c1d4445b346e7af469dec963a6888468cecf8a54b64f4316890f04192",
+      "scope": "Recomputed published repeat gates from the recorded trajectory differences"
+    },
+    {
+      "backend": "cuda",
+      "status": "FAIL",
+      "same_lane": {
+        "passed": false,
+        "horizons": {
+          "1": {
+            "max_position_m": 5.807556036074857e-08,
+            "max_orientation_rad": 1.9414728740230203e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 3.8122336263768375e-05,
+            "max_orientation_rad": 0.0007353327237069607,
+            "same_contact_regions": true,
+            "within_repeat_budget": false
+          },
+          "8": {
+            "max_position_m": 0.0002414673363091424,
+            "max_orientation_rad": 0.015988396480679512,
+            "same_contact_regions": true,
+            "within_repeat_budget": false
+          }
+        }
+      },
+      "cross_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 5.426880278491808e-08,
+            "max_orientation_rad": 1.943666802617372e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 5.801632028124004e-07,
+            "max_orientation_rad": 1.1904985512956046e-05,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 9.711850452731596e-07,
+            "max_orientation_rad": 1.5413344954140484e-05,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane_qualified_for_fixture": false,
+      "fixture_report_sha256": "b4c6ffa8c5bcb55d7dd01d34b7004431cfbbf4e9f148fca5bdb165d957781ebf",
+      "compiled_scene_sha256": "226c4d3c1d4445b346e7af469dec963a6888468cecf8a54b64f4316890f04192",
+      "scope": "Recomputed published repeat gates from the recorded trajectory differences"
+    },
+    {
+      "backend": "cuda",
+      "status": "PASS",
+      "same_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 8.945061580334368e-09,
+            "max_orientation_rad": 2.900776792102988e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 1.782947691708614e-07,
+            "max_orientation_rad": 3.7337288176786387e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 1.7516788375360193e-07,
+            "max_orientation_rad": 3.566449095160351e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 2.734744342092199e-08,
+            "max_orientation_rad": 6.278792739067285e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 3.291141581485135e-07,
+            "max_orientation_rad": 7.137934062484419e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 2.660197822024202e-07,
+            "max_orientation_rad": 6.658398888248485e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane_qualified_for_fixture": true,
+      "fixture_report_sha256": "214704ed8cf6ae39ec9a31decfb7055f9376fd2815f9e90d8a8766b36ee4fb1d",
+      "compiled_scene_sha256": "226c4d3c1d4445b346e7af469dec963a6888468cecf8a54b64f4316890f04192",
+      "scope": "Recomputed published repeat gates from the recorded trajectory differences"
+    },
+    {
+      "backend": "cuda",
+      "status": "PASS",
+      "same_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 2.0700099412351847e-09,
+            "max_orientation_rad": 1.3757686190274399e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 5.854938578409019e-08,
+            "max_orientation_rad": 1.7410758346159128e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 1.2152332828918588e-07,
+            "max_orientation_rad": 3.5423524877842283e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 3.798495740170438e-09,
+            "max_orientation_rad": 2.5760488142623217e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 6.715862355122226e-08,
+            "max_orientation_rad": 2.4277712782350136e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 8.209517687873813e-08,
+            "max_orientation_rad": 2.44186117015488e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane_qualified_for_fixture": true,
+      "fixture_report_sha256": "62cb865cf8bb1abd8a373f7d6db97545c71923d1f9abce3c13a7932b27a2dd52",
+      "compiled_scene_sha256": "226c4d3c1d4445b346e7af469dec963a6888468cecf8a54b64f4316890f04192",
+      "scope": "Recomputed published repeat gates from the recorded trajectory differences"
+    },
+    {
+      "backend": "cuda",
+      "status": "PASS",
+      "same_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 3.725290298461914e-09,
+            "max_orientation_rad": 7.867915741144316e-08,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 1.8065017926005567e-08,
+            "max_orientation_rad": 4.0895417896535946e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 1.0230992586457432e-07,
+            "max_orientation_rad": 8.225741794376518e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 1.2008284144826575e-08,
+            "max_orientation_rad": 4.3057715970462596e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 9.552754676178665e-08,
+            "max_orientation_rad": 1.6803076050564414e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 8.06387703278233e-08,
+            "max_orientation_rad": 1.3103273204251309e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane_qualified_for_fixture": true,
+      "fixture_report_sha256": "ad881a6d79ec5f802c1e3080953d5de6ff8e74a33066aba0f85957c94b426ffd",
+      "compiled_scene_sha256": "226c4d3c1d4445b346e7af469dec963a6888468cecf8a54b64f4316890f04192",
+      "scope": "Recomputed published repeat gates from the recorded trajectory differences"
+    },
+    {
+      "backend": "cuda",
+      "status": "PASS",
+      "same_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 2.014758848645215e-08,
+            "max_orientation_rad": 4.612259942859964e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 3.844456131218976e-08,
+            "max_orientation_rad": 8.786058742771274e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 8.562598452499515e-08,
+            "max_orientation_rad": 1.4710607274537324e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane": {
+        "passed": true,
+        "horizons": {
+          "1": {
+            "max_position_m": 2.5809567816281742e-08,
+            "max_orientation_rad": 9.941741154761985e-07,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "4": {
+            "max_position_m": 4.9745182195692905e-08,
+            "max_orientation_rad": 1.4523050140269333e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          },
+          "8": {
+            "max_position_m": 2.0135530576226301e-07,
+            "max_orientation_rad": 4.376920969662024e-06,
+            "same_contact_regions": true,
+            "within_repeat_budget": true
+          }
+        }
+      },
+      "cross_lane_qualified_for_fixture": true,
+      "fixture_report_sha256": "aaf8d78f3be2c57221a96f700a3176a4a4368e895fa0f5071064671f11d51240",
+      "compiled_scene_sha256": "226c4d3c1d4445b346e7af469dec963a6888468cecf8a54b64f4316890f04192",
+      "scope": "Recomputed published repeat gates from the recorded trajectory differences"
+    }
+  ],
+  "primary_four_step_gradient_pass": false,
+  "authorization": "NOT_ESTABLISHED",
+  "scope": "This audit proves emitted contact snapshots and response accounting. Four-step forecast, both-hand support, reward usefulness and post-training real policy evidence require their own independent receipts."
+}
