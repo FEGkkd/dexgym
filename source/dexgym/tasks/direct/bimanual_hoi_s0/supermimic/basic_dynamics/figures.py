@@ -289,7 +289,10 @@ def generate(manifest_path, output):
         if "models" in report and not prediction:
             missing.append(f"{label}/qualification_model={which}")
         shared_gradient = read_path("gradient_report") if row.get("gradient_report") is not None else report
-        if "primary" in shared_gradient and which != shared_gradient["primary"]:
+        model_gradient = shared_gradient.get("models", {}).get(which, {}).get("gradients")
+        if model_gradient:
+            shared_gradient = {"gradients": model_gradient}
+        elif "primary" in shared_gradient and which != shared_gradient["primary"]:
             shared_gradient = {}
             missing.append(f"{label}/matched_action_gradients")
         directories.append(dict(label=label, color=COLORS[i % len(COLORS)], training=read_path("training_log", lines=True),

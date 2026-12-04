@@ -681,16 +681,21 @@ def evaluate(args):
             name, lambda window: open_loop(network, window, batch_size=args.batch_size),
             task.codec, cohorts, predictions_dir)
         outcome["models"][name] = dict(details, status="COMPARED", predictions=results, wm_sha256=fingerprint)
-        if name == registration["primary"] and branch is not None:
-            outcome["finite_intervention"] = _matched_effects(task.codec, branch, trajectories["contact_perturbed"])
+        if branch is not None and (name == registration["primary"] or args.all_gradients):
+            primary_candidate = name == registration["primary"]
             adapter = _BasicRewardAdapter(network)
             engine = SimpleNamespace(wm=adapter, task=task, device=task.device)
-            evidence = args.output / "physical_gradients.pt"
-            outcome["gradients"] = contact_gradients(engine, branch, batch_size=args.batch_size,
-                                                       evidence=evidence)
-            outcome["gradients"]["combined_direction_diagnostics"] = _combined_direction_gradients(
+            evidence = args.output / ("physical_gradients.pt" if primary_candidate else
+                                      f"physical_gradients_{name}.pt")
+            gradients = contact_gradients(engine, branch, batch_size=args.batch_size, evidence=evidence)
+            gradients["combined_direction_diagnostics"] = _combined_direction_gradients(
                 evidence, read_json(contact_root / "directions.json"))
-            if args.usefulness:
+            outcome["models"][name]["gradients"] = gradients
+            if primary_candidate:
+                outcome["gradients"] = gradients
+                outcome["finite_intervention"] = _matched_effects(
+                    task.codec, branch, trajectories["contact_perturbed"])
+            if primary_candidate and args.usefulness:
                 engine.actor, engine.cfg = _nominal_actor(task, args, reference)
                 engine.critic = nn.Identity()
                 policy_hash = module_hash(engine.actor)
@@ -781,6 +786,8 @@ def main():
     assess.add_argument("--registration", type=Path, required=True)
     assess.add_argument("--output", type=Path, required=True)
     assess.add_argument("--batch-size", type=int, default=256)
+    assess.add_argument("--all-gradients", action="store_true",
+                        help="evaluate every new model on the same locked physical response tape")
     assess.add_argument("--usefulness", action="store_true", help="replay real 4-step R0 ascent/descent/random and repeats")
     assess.add_argument("--native-worlds", default=0, type=int, help="also collect this many independent CPU Native prediction tapes")
     _physical_arguments(assess)
