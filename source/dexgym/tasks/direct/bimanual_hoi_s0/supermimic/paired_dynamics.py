@@ -5,6 +5,7 @@ import math
 
 import torch
 
+from ..mdp import CONTROL_DT
 from .codec import DELTA_SLICES
 from .qualification import (
     HORIZONS, OBJECT_RESPONSE_FLOORS, _directions, _physical_derivative, _physical_pairs,
@@ -140,15 +141,36 @@ def collect_pairs(engine, physical, *, excluded_frames, anchors, seed, epsilon=.
     return dataset, report
 
 
-def fit_pairs(engine, data, *, batches, batch_size, weight):
+def _response_loss(prediction, target, valid, group, scale_floor):
+    group = DELTA_SLICES[group]
+    target = target[..., group]
+    residual = prediction[..., group] - target
+    residual = torch.where(valid[..., None], residual, torch.zeros_like(residual))
+    target = torch.where(valid[..., None], target, torch.zeros_like(target))
+    magnitude = target.square().sum(-1).clamp_min(scale_floor ** 2)
+    return (residual.square().sum(-1) / magnitude).sum() / valid.sum().clamp_min(1)
+
+
+def fit_pairs(engine, data, *, batches, batch_size, weight, rotation_weight=.5,
+              angular_response_weight=0., replay_period=4):
     x0, initial_context, commands, truth, strong = data
     if not len(x0) or batches < 1 or batch_size < 1:
         raise ValueError("Paired fitting requires measured pairs and a positive minibatch budget")
+    if (not 0. <= rotation_weight <= 1. or not math.isfinite(angular_response_weight)
+            or angular_response_weight < 0. or replay_period < 1):
+        raise ValueError("Paired fitting requires valid response weights and a positive replay period")
     device = x0.device
     task = engine.task
     updates = []
     replay_positions = 0
     replay_updates = 0
+    position_floor = 2. * OBJECT_RESPONSE_FLOORS["object_position"]
+    rotation_floor = 2. * OBJECT_RESPONSE_FLOORS["object_rotation"]
+    # The smallest resolved one-tick rotation corresponds to this difference
+    # in angular velocity. It bounds the cost of near-zero endpoint changes.
+    angular_floor = rotation_floor / CONTROL_DT
+    weights = dict(object_position=1. - rotation_weight, object_rotation=rotation_weight,
+                   object_angular_velocity=angular_response_weight)
     started = engine.profile_time()
     for update in range(batches):
         ids = torch.randint(len(x0), (batch_size,), device=device)
@@ -164,25 +186,31 @@ def fit_pairs(engine, data, *, batches, batch_size, weight):
                 states = x.unflatten(0, (len(ids), 2))
                 predictions.append(task.codec.difference(states[:, 1], states[:, 0]))
         prediction = torch.stack(predictions, 1)
-        losses = []
-        for channel, (name, half_floor) in enumerate(OBJECT_RESPONSE_FLOORS.items()):
-            group = DELTA_SLICES[name]
-            target = truth[ids, :, group]
-            residual = prediction[..., group] - target
-            valid = strong[ids, :, channel]
-            residual = torch.where(valid[..., None], residual, torch.zeros_like(residual))
-            magnitude = torch.where(valid[..., None], target, torch.zeros_like(target)).square().sum(-1)
-            error = residual.square().sum(-1) / magnitude.clamp_min((2 * half_floor) ** 2)
-            losses.append((error * valid.float()).sum() / valid.sum().clamp_min(1))
-        loss = torch.stack(losses).mean()
+        target = truth[ids]
+        position_support, rotation_support = strong[ids].unbind(-1)
+        position = _response_loss(prediction, target, position_support, "object_position", position_floor)
+        rotation = _response_loss(prediction, target, rotation_support, "object_rotation", rotation_floor)
+        angular = prediction.new_zeros(())
+        if angular_response_weight:
+            # Both endpoints use measured world-frame angular velocity from
+            # the same plus/minus lanes that support the orientation response.
+            angular = _response_loss(prediction, target, rotation_support, "object_angular_velocity", angular_floor)
+        loss = ((1. - rotation_weight) * position + rotation_weight * rotation
+                + angular_response_weight * angular)
         engine.optimize("wm", weight * loss)
-        updates.append(float(loss.detach()))
-        if (update + 1) % 4 == 0:
+        updates.append(torch.stack((loss, position, rotation, angular)).detach())
+        if (update + 1) % replay_period == 0:
             replay_positions += int(engine.fit_world_model()["wm_state_positions"])
             replay_updates += 1
-    return dict(paired_fit_updates=batches, paired_fit_samples=batch_size*batches,
+    combined, *components = torch.stack(updates, 1).tolist()
+    summary = min(20, len(combined))
+    return dict(paired_fit_updates=batches, paired_fit_samples=batch_size * batches,
+                paired_fit_loss_weight=weight, paired_response_weights=weights,
+                paired_angular_response_floor_rad_s=angular_floor, paired_replay_period=replay_period,
+                paired_fit_support_by_horizon_and_channel=strong.sum(0).tolist(),
                 interleaved_replay_updates=replay_updates, interleaved_replay_samples=replay_positions,
                 paired_fit_seconds=engine.profile_time() - started,
-                first_loss=sum(updates[:min(20,len(updates))])/min(20,len(updates)),
-                last_loss=sum(updates[-min(20,len(updates)):])/min(20,len(updates)),
-                paired_fit_curve=updates)
+                first_loss=sum(combined[:summary]) / summary,
+                last_loss=sum(combined[-summary:]) / summary,
+                paired_fit_curve=combined,
+                paired_fit_component_curves=dict(zip(weights, components, strict=True)))

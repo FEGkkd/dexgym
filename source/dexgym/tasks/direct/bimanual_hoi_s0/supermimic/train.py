@@ -380,14 +380,21 @@ def run(args):
         batch, pair_report = collect_pairs(engine, pair_physics, excluded_frames=protected,
                                            anchors=args.paired_anchors, seed=args.seed + 801)
         pair_report["collection_seconds"] = engine.profile_time() - mark
-        pair_report.update(fit_pairs(engine, batch, batches=args.paired_fit_batches, batch_size=128, weight=.30))
-        accounting["paired_physical_transitions"] = pair_report["training_physical_transitions"]
+        pair_report.update(fit_pairs(engine, batch, batches=args.paired_fit_batches, batch_size=128, weight=.30,
+                                     rotation_weight=args.paired_rotation_weight,
+                                     angular_response_weight=args.paired_angular_response_weight,
+                                     replay_period=args.paired_replay_period))
+        accounting["paired_physical_transitions"] = accounting.get("paired_physical_transitions", 0) + (
+            pair_report["training_physical_transitions"]
+        )
         accounting["physical_solver_substeps"] += pair_report["physical_solver_substeps"]
         accounting["collection_seconds"] += pair_report["collection_seconds"]
         accounting["wm_seconds"] += pair_report["paired_fit_seconds"]
         accounting["wm_training_samples"] += pair_report["interleaved_replay_samples"]
         accounting["wm_batches"] += pair_report["interleaved_replay_updates"]
-        accounting["paired_supervised_samples"] = pair_report["paired_fit_samples"]
+        accounting["paired_supervised_samples"] = accounting.get("paired_supervised_samples", 0) + (
+            pair_report["paired_fit_samples"]
+        )
         write_json(output / "paired_training.json", pair_report)
         del batch, pair_physics
     if module_hash(engine.actor) != initial_actor:
@@ -540,6 +547,9 @@ def parser():
     options.add_argument("--kinematic-loss-weight", type=float, default=0.)
     options.add_argument("--paired-fit-batches", type=int, default=0)
     options.add_argument("--paired-anchors", type=int, default=24)
+    options.add_argument("--paired-rotation-weight", type=float, default=.5)
+    options.add_argument("--paired-angular-response-weight", type=float, default=0.)
+    options.add_argument("--paired-replay-period", type=int, default=4)
     options.add_argument("--exclude-probe-frames", type=Path)
     options.add_argument("--actor-batch", type=int, default=384)
     options.add_argument("--actor-updates", type=int, default=4)
