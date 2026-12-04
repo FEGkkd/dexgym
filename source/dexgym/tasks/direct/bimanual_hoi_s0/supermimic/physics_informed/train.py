@@ -124,8 +124,9 @@ def _configure(args):
     engine.buffer.restrict_training_reference_ranges(manifest["splits"]["train"]["reference_ranges"])
     oracle = read_json(args.oracle)
     spec = RigidBodySpec.from_model(engine.task.physical.model)
+    compiled = json.loads(json.dumps(spec.audit()))
     if (oracle["status"] != "PASS" or not oracle["numeric_gate"] or oracle["split"] != "development"
-            or oracle["asset"] != spec.audit() or oracle["split_manifest_sha256"] != manifest_sha):
+            or oracle["asset"] != compiled or oracle["split_manifest_sha256"] != manifest_sha):
         raise ValueError("Require a passing development Oracle bound to the actual compiled Cube1 scene")
     segments = oracle["chosen_k"]
     if not segments:

@@ -14,11 +14,14 @@ def valid_reference_ranges(cursor, ranges, reserve=0):
 
 
 class WrenchReplayEnv(PhysicalReplayEnv):
-    def __init__(self, physical, reference_ranges, *, debug_worlds=(), keep_substep_state=True):
+    def __init__(self, physical, reference_ranges, *, debug_worlds=(), keep_substep_state=True,
+                 keep_critic_context=False):
         super().__init__(physical)
         self.wrenches = SubstepWrenchCollector(physical, debug_worlds=debug_worlds)
         self.reference_ranges = tuple(tuple(row) for row in reference_ranges)
         self.keep_substep_state = keep_substep_state
+        self.keep_critic_context = keep_critic_context
+        self.policy_version = 0
 
     def step(self, action):
         with self.wrenches.capture():
@@ -48,6 +51,9 @@ class WrenchReplayEnv(PhysicalReplayEnv):
             for name in ("object_pose_before", "object_pose_after", "object_twist_before", "object_twist_after",
                          "object_com_world_m", "time_before_s", "dt_s"):
                 fields[name] = getattr(record, name)
+        if self.keep_critic_context:
+            fields["policy_version"] = torch.full_like(fields["episode_id"], self.policy_version)
+            fields["pre_reset_observation"] = info["terminal_observation"]
         return observation, reward, terminal, truncated, info
 
 

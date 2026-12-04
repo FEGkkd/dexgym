@@ -47,14 +47,15 @@ def _physical_config(values):
     return {name: value for name, value in values.items() if name not in ("num_envs", "seed")}
 
 
-def _candidate_locations(directory, manifest, seed, max_cases):
+def _candidate_locations(directory, manifest, seed, max_cases, *, horizon=HORIZON, split=SPLIT,
+                         current_policy_only=False):
     registration = _read_json(directory / "registration.json")
     receipt = _read_json(directory / "collection_report.json")
     manifest_hash = _digest(manifest)
-    if (registration["split"] != SPLIT or registration["split_manifest_sha256"] != manifest_hash
-            or receipt["split"] != SPLIT or receipt["manifest_sha256"] != manifest_hash):
+    if (registration["split"] != split or registration["split_manifest_sha256"] != manifest_hash
+            or receipt["split"] != split or receipt["manifest_sha256"] != manifest_hash):
         raise ValueError("The usefulness audit requires the frozen, held-out qualification collection")
-    role = manifest["splits"][SPLIT]
+    role = manifest["splits"][split]
     begin, end = registration["episode_offset"], receipt["original_episode_end_offset"]
     exclusions = set(manifest.get("anchor_exclusions", {}).get("frames", ()))
     roots = role["episode_start_frames"]
@@ -75,13 +76,15 @@ def _candidate_locations(directory, manifest, seed, max_cases):
             raise ValueError(f"Config, contact, or state identity mismatch in {path.name}")
         for row, (identity, lane, anchor, frame, age) in enumerate(zip(episode, world, start, cursor, tick, strict=True)):
             offset = identity - role["original_episode_id_start"]
-            legal = any(lo <= anchor <= frame and frame + HORIZON < hi for lo, hi in role["reference_ranges"])
+            legal = any(lo <= anchor <= frame and frame + horizon < hi for lo, hi in role["reference_ranges"])
             if (not begin <= offset < end or roots[offset] != anchor or anchor + age != frame
                     or anchor in exclusions or frame in exclusions or not legal
                     or not 0 < age <= manifest["rollout_steps"] or age % manifest["capture_stride"]
                     or (offset - begin) % registration["num_envs"] != lane):
                 raise ValueError(f"Snapshot row is outside the frozen qualification split: {path.name}/{row}")
             seen_rows += 1
+            if current_policy_only and bool(candidate["behavior"][row]):
+                continue
             # Keep the earliest loaded boundary for each independent source episode.
             if identity not in locations:
                 locations[identity] = dict(path=path, row=row, original_episode_id=identity, reference_cursor=frame,
@@ -128,14 +131,14 @@ def _one_imagined(engine, state, memory, context, raw, issued=None):
 
 
 @torch.no_grad()
-def _tape(engine, start, memory, context, first):
+def _tape(engine, start, memory, context, first, horizon=HORIZON):
     """Generate the nominal future policy tape using only imagined states."""
     task = engine.task
     state, raw = start, first
     actions = []
-    for tick in range(HORIZON):
+    for tick in range(horizon):
         actions.append(raw)
-        if tick + 1 < HORIZON:
+        if tick + 1 < horizon:
             state, memory, _, _ = _one_imagined(engine, state, memory, context, raw)
             raw = engine.actor(task.policy_observation(state, memory, task.auxiliary(memory)))
     return torch.stack(actions, dim=1)
@@ -154,7 +157,8 @@ def _objective(engine, state, memory, context, tape, gamma, *, first=None, criti
     alive = state.new_ones(len(state))
     score = torch.zeros_like(alive)
     all_rewards, all_continues = [], []
-    for tick in range(HORIZON):
+    horizon = tape.shape[1]
+    for tick in range(horizon):
         raw = first if tick == 0 else tape[:, tick]
         state, memory, reward, done = _one_imagined(engine, state, memory, context, raw,
                                                     issued if tick == 0 else None)
@@ -162,7 +166,7 @@ def _objective(engine, state, memory, context, tape, gamma, *, first=None, criti
         alive = alive * (1 - done)
         all_rewards.append(reward)
         all_continues.append(alive)
-    boot = score + BOOTSTRAP_WEIGHT * gamma**HORIZON * alive * _value(
+    boot = score + BOOTSTRAP_WEIGHT * gamma**horizon * alive * _value(
         engine, state, memory, context) if critic_diagnostic else None
     return score, boot, issued, torch.stack(all_rewards, 1), torch.stack(all_continues, 1)
 
@@ -192,13 +196,13 @@ def _row_parameter_gradients(raw, gradient, parameters):
 
 
 @torch.enable_grad()
-def _model_direction(engine, start, memory, context, observation, gamma, critic_diagnostic):
+def _model_direction(engine, start, memory, context, observation, gamma, critic_diagnostic, horizon=HORIZON):
     task = engine.task
     first = engine.actor(observation.detach())
     parameters = tuple(parameter for parameter in engine.actor.parameters() if parameter.requires_grad)
     if not first.requires_grad or not parameters or first.shape != (len(start), ACTION_DIM):
         raise ValueError("Usefulness audit requires a differentiable, frozen deterministic 52D Actor")
-    tape = _tape(engine, start, memory, context, first.detach())
+    tape = _tape(engine, start, memory, context, first.detach(), horizon)
     score, boot, issued, rewards, survives = _objective(engine, start, memory, context, tape, gamma, first=first,
                                                         critic_diagnostic=critic_diagnostic)
     raw_grad, issued_grad = torch.autograd.grad(score.sum(), (first, issued), retain_graph=True)
@@ -240,7 +244,7 @@ def _repeat_index(n, count, device):
 @torch.no_grad()
 def _actual_branches(engine, probe, snapshot, template, workspace, tape, directions, gamma, critic_diagnostic):
     task = engine.task
-    count = len(tape)
+    count, horizon = tape.shape[:2]
     all_lanes = torch.arange(probe.num_envs, device=probe.device)
     lanes = all_lanes[:count]
     source_rows = _repeat_index(probe.num_envs, count, probe.device)
@@ -256,7 +260,7 @@ def _actual_branches(engine, probe, snapshot, template, workspace, tape, directi
         action_tape = tape.clone()
         action_tape[:, 0] += scale[arm_i] * directions[arm_i]
         records = []
-        for tick in range(HORIZON):
+        for tick in range(horizon):
             # Filler lanes and previously invalid lanes can be handled by the
             # production batch reset; post-terminal samples never enter a return.
             step, elapsed = _measured_step(probe, action_tape[:, tick][source_rows])
@@ -271,16 +275,19 @@ def _actual_branches(engine, probe, snapshot, template, workspace, tape, directi
                                 requested=task.commands.encode(step.action.requested)[lanes],
                                 issued=task.commands.encode(step.action.issued)[lanes],
                                 state=task.codec.encode(step.state)[lanes], reward=step.reward.total[lanes],
-                                dropped=step.dropped[lanes], contact_fraction=step.contacts.fraction[lanes]))
+                                dropped=step.dropped[lanes], contact_fraction=step.contacts.fraction[lanes],
+                                peak_normal_load_n=step.contacts.peak_normal_force[lanes],
+                                penetration_m=torch.stack((step.contacts.object_penetration, step.contacts.self_penetration,
+                                                           step.contacts.cross_penetration), -1)[lanes]))
         result = {name: torch.stack([step[name] for step in records], 1) for name in records[0]}
-        discounts = tape.new_tensor([gamma**tick for tick in range(HORIZON)])
+        discounts = tape.new_tensor([gamma**tick for tick in range(horizon)])
         result.update(exact_restored=comparison.exact, exact_snapshot_fields=comparison.fields,
                       r0_return=(result["reward"] * discounts).sum(-1), valid=active)
         if critic_diagnostic:
             memory = {key: value[lanes] for key, value in task_memory(probe.progress, probe.history).items()}
             context = task.simulator_context[:1].expand(count, -1)
             value = _value(engine, records[-1]["state"], memory, context)
-            result["r0_plus_critic"] = result["r0_return"] + BOOTSTRAP_WEIGHT * gamma**HORIZON * value
+            result["r0_plus_critic"] = result["r0_return"] + BOOTSTRAP_WEIGHT * gamma**horizon * value
         branches[arm] = result
     return branches, cost
 
@@ -360,9 +367,16 @@ def _json_exclusive(path, value):
 
 
 def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, max_cases=48, seed=17049,
-                             physical_budget=12000, gamma=None, critic_diagnostic=True):
+                             physical_budget=12000, gamma=None, critic_diagnostic=True, horizon=HORIZON,
+                             split=SPLIT, current_policy_only=None):
     """Run a new held-out physical comparison without training or modifying the source simulator."""
     source = engine.task.physical
+    if horizon not in (1, 2, HORIZON) or split not in ("development", SPLIT):
+        raise ValueError("Use a registered held-out split and one, two or four control intervals")
+    if current_policy_only is None:
+        current_policy_only = horizon in (1, 2)
+    protocol = ("matched_open_loop_one_pulse_contact_r0_v1" if horizon == HORIZON and split == SPLIT
+                and not current_policy_only else "matched_open_loop_one_pulse_contact_e2")
     if torch.is_inference_mode_enabled():
         raise ValueError("Reward gradient evidence requires autograd and cannot run inside inference_mode")
     if (probe_env is source or probe_env.batch is source.batch or probe_env.model is source.model
@@ -388,8 +402,9 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
     output.mkdir(parents=True, exist_ok=True)
     if any((output / name).exists() for name in (*OUTPUTS, REGISTRATION)):
         raise FileExistsError("Use a new output directory for held-out reward testing")
-    locations, available, candidate_rows = _candidate_locations(directory, manifest, seed, max_cases)
-    batch_cost = len(ARMS) * HORIZON * probe_env.num_envs
+    locations, available, candidate_rows = _candidate_locations(
+        directory, manifest, seed, max_cases, horizon=horizon, split=split, current_policy_only=current_policy_only)
+    batch_cost = len(ARMS) * horizon * probe_env.num_envs
     maximum_batches = physical_budget // batch_cost
     if not maximum_batches:
         raise ValueError("Physical budget cannot solve one complete candidate batch")
@@ -400,13 +415,26 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
                       min_win_fraction_for_each_comparison=WIN_FRACTION,
                       comparison_margin="measured absolute same-action return replicate difference",
                       minimum_issued_gradient_cases_per_hand_channel=4)
-    registration = dict(protocol="matched_open_loop_one_pulse_contact_r0_v1", split=SPLIT,
+    registration = dict(protocol=protocol, split=split,
                         split_manifest_sha256=_digest(manifest), collection_receipt_sha256=_sha(
                             directory / "collection_report.json"), reference_sha256=manifest["reference_sha256"],
-                        gamma=gamma, horizon_control_intervals=HORIZON, raw_action_pulse_l2=ETA, seed=seed,
+                        gamma=gamma, horizon_control_intervals=horizon, raw_action_pulse_l2=ETA, seed=seed,
                         thresholds=thresholds, selected=[{**loc, "path": loc["path"].name} for loc in locations],
                         snapshot_sha256=snapshots, physical_budget_control_intervals=physical_budget,
                         bootstrap_diagnostic=critic_diagnostic)
+    if protocol.endswith("e2"):
+        from .train import module_hash
+
+        campaign_path = directory / "campaign_manifest.json"
+        campaign = _read_json(campaign_path)
+        registration["current_policy_source_only"] = bool(current_policy_only)
+        registration["evaluated_actor_sha256"] = module_hash(engine.actor)
+        registration["evaluated_wm_sha256"] = module_hash(engine.wm)
+        registration["source_actor_sha256"] = campaign.get("source_actor_sha256")
+        registration["source_campaign_sha256"] = _sha(campaign_path)
+        if current_policy_only and (campaign.get("diagnostic_only") is not False
+                                    or registration["source_actor_sha256"] != registration["evaluated_actor_sha256"]):
+            raise ValueError("Current-policy physical source has a different Actor or is only a diagnostic collection")
     _json_exclusive(output / REGISTRATION, registration)
 
     rows, costs = [], []
@@ -431,7 +459,7 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
                 memory = {name: value[lanes] for name, value in task_memory(probe_env.progress, probe_env.history).items()}
                 start = engine.task.codec.encode(probe_env._state)[lanes]
                 context = engine.task.simulator_context[:1].expand(len(lanes), -1)
-            tape, model = _model_direction(engine, start, memory, context, observation, gamma, critic_diagnostic)
+            tape, model = _model_direction(engine, start, memory, context, observation, gamma, critic_diagnostic, horizon)
             random = torch.randn(tape[:, 0].shape, device=probe_env.device, generator=generator)
             random = random / random.norm(dim=-1, keepdim=True)
             ascent = model["ascent_direction"]
@@ -458,13 +486,13 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
     valid = torch.cat([row["metrics"]["valid"] for row in rows]) & repeat
     gate = _gate(rows, valid, ("ascent_advantage", "ascent_minus_descent", "ascent_minus_random"))
     attempted, completed, substeps = torch.stack(costs).sum(0).tolist()
-    report = dict(protocol="matched_open_loop_one_pulse_contact_r0_v1", status="PASS" if gate["passed"] else "FAIL",
-                  split=SPLIT, split_manifest_sha256=_digest(manifest), reference_sha256=manifest["reference_sha256"],
-                  gamma=gamma, horizon_control_intervals=HORIZON, raw_action_pulse_l2=ETA, seed=seed,
+    report = dict(protocol=protocol, status="PASS" if gate["passed"] else "FAIL",
+                  split=split, split_manifest_sha256=_digest(manifest), reference_sha256=manifest["reference_sha256"],
+                  gamma=gamma, horizon_control_intervals=horizon, raw_action_pulse_l2=ETA, seed=seed,
                   tail_action_source="Nominal imagined Actor actions, fixed across physical and imagined arms",
                   thresholds=thresholds, usefulness_registration_sha256=_sha(output / REGISTRATION),
                   candidate_rows=candidate_rows, available_distinct_source_episodes=available,
-                  attempted_distinct_source_episodes=len(locations), r0_four_step_gate=gate,
+                  attempted_distinct_source_episodes=len(locations),
                   exact_restores_by_arm={arm: sum(int(row["metrics"]["exact_cases_per_arm"][arm].sum()) for row in rows)
                                          for arm in ARMS},
                   valid_branches_by_arm={arm: sum(int(row["metrics"]["valid_cases_per_arm"][arm].sum()) for row in rows)
@@ -473,6 +501,14 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
                                      solver_substeps=substeps, budget_control_intervals=physical_budget),
                   snapshots=snapshots,
                   bootstrap_diagnostic=None, learning_performed=False)
+    if protocol.endswith("e2"):
+        report.update(r0_gate=gate, evaluated_actor_sha256=registration["evaluated_actor_sha256"],
+                      evaluated_wm_sha256=registration["evaluated_wm_sha256"],
+                      source_actor_sha256=registration["source_actor_sha256"],
+                      source_campaign_sha256=registration["source_campaign_sha256"],
+                      current_policy_source_only=bool(current_policy_only))
+    if horizon == HORIZON:
+        report["r0_four_step_gate"] = gate
 
     def model_cat(name):
         return torch.cat([row["model"][name] for row in rows])
@@ -526,6 +562,13 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
         report["first_step"][arm]["real_r0_reward_delta"] = _summary(differences["reward_delta"])
     report["actual_r0_returns"] = {arm: _summary(torch.cat([row["metrics"]["return_r0"][arm] for row in rows])[valid])
                                     for arm in ARMS}
+    if protocol.endswith("e2"):
+        report["measured_physical_contact"] = {
+            arm: dict(maximum_control_peak_normal_load_n=_summary(
+                torch.cat([row["raw_branches"][arm]["peak_normal_load_n"] for row in rows])[valid].amax((1, 2, 3))),
+                      hand_object_maximum_penetration_mm=_summary(
+                torch.cat([row["raw_branches"][arm]["penetration_m"] for row in rows])[valid, :, 0].amax(1) * 1000))
+            for arm in ARMS}
     report["imagined_r0_returns"] = {arm: _summary(
         torch.cat([row["imagined_arms"][arm]["r0_return"] for row in rows])[valid]) for arm in ARMS}
     repeat_delta = torch.cat([row["metrics"]["center_repeat_delta"] for row in rows])
@@ -541,7 +584,7 @@ def audit_contact_usefulness(engine, probe_env, directory, manifest, *, output, 
     if critic_diagnostic:
         composed = {arm: torch.cat([row["metrics"]["return_r0_plus_critic"][arm] for row in rows]) for arm in ARMS}
         report["bootstrap_diagnostic"] = dict(
-            coefficient=BOOTSTRAP_WEIGHT * gamma**HORIZON, critic_status="UNQUALIFIED", gate_credit=False,
+            coefficient=BOOTSTRAP_WEIGHT * gamma**horizon, critic_status="UNQUALIFIED", gate_credit=False,
             same_r0_ascent_direction=True, imagined_return=_summary(model_cat("imagined_r0_plus_critic")),
             imagined_actor_parameter_gradient_l2=_summary(model_cat("critic_objective_actor_parameter_gradient_norm")),
             actual_returns={arm: _summary(value[valid]) for arm, value in composed.items()},
