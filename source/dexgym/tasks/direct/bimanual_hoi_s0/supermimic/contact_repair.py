@@ -137,7 +137,7 @@ def collection(args):
         mujoco.mj_saveModel(model, None, compiled)
         if (receipt["reference_sha256"], receipt["teacher_sha256"], receipt["compiled_scene_sha256"],
                 receipt["backend"]) != (scene["reference_sha256"], scene["teacher_sha256"],
-                                        sha256(compiled).hexdigest(), "warp"):
+                                        sha256(compiled).hexdigest(), "cuda"):
             raise ValueError("Snapshot receipt belongs to a different physical fixture")
     exclusions = {}
     if args.historical_qualification is not None:
@@ -304,7 +304,7 @@ def qualify(args):
         probes = make_physical_env(asset.load_model(), reference, starts, num_envs=args.num_envs,
                                    device=args.device, seed=args.seed + 9202)
         usefulness = audit_contact_usefulness(engine, probes, args.qualification_data, manifest,
-                                               output=args.output, seed=args.seed + 9401)
+                                               output=args.output / "usefulness", seed=args.seed + 9401)
         result["usefulness"] = usefulness
         result["reward_usefulness_pass"] = bool(usefulness["reward_usefulness_pass"])
         result["actor_command_gradient_pass"] = bool(usefulness["actor_command_gradient_pass"])
