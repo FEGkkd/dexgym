@@ -30,12 +30,14 @@ def number(value):
 
 
 def ratio(numerator, denominator):
-    return numerator / denominator if number(numerator) is not None and number(denominator) and denominator > 0 else None
+    if number(numerator) is None or number(denominator) is None or denominator <= 0:
+        return None
+    return numerator / denominator
 
 
 def read_json(path):
     try:
-        result = json.loads(path.read_text(encoding="utf-8"))
+        result = json.loads(path.read_text(encoding="utf-8"), parse_constant=lambda _value: None)
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
     return result if isinstance(result, dict) else {}
@@ -73,7 +75,7 @@ class TrainingLedger:
                     break
                 self.offset += len(line)
                 try:
-                    row = json.loads(line)
+                    row = json.loads(line, parse_constant=lambda _value: None)
                 except (json.JSONDecodeError, UnicodeDecodeError):
                     self.invalid += 1
                     continue
@@ -122,6 +124,7 @@ def progress(run, manifest, ledger, records, scheduled):
     evaluation = records[complete[-1]] if complete else {}
     latest_eval_native = field(evaluation, "native.full")
     latest_eval_warp = evaluation.get("warp")
+    latest_review = field(evaluation, "marker.review")
     phase = "waiting_for_training_log"
     if not rows and prefill:
         phase = "prefill_complete"
@@ -151,18 +154,26 @@ def progress(run, manifest, ledger, records, scheduled):
         formal_evaluation=dict(completed_iterations=complete,
                                due_iterations=[item for item, data in records.items() if not data],
                                next_scheduled_iteration=next((item for item in scheduled if item not in complete), None),
-                               latest_native_full=latest_eval_native, latest_warp_batch=latest_eval_warp),
+                               latest_native_full=latest_eval_native, latest_warp_batch=latest_eval_warp,
+                               latest_review=latest_review, latest_model_prediction=field(evaluation, "world.prediction"),
+                               latest_matched_return=field(evaluation, "world.reward_gap")),
     )
 
 
-def plot_curves(ax, records, specs, *, checkpoints=False, scale=1.):
+def plot_curves(ax, records, specs, *, checkpoints=False, scale=1., split_rewards=False):
     x = sorted(records)
     if not checkpoints and x:
         x = list(range(x[0], x[-1] + 1))
+    boundaries = set()
+    if split_rewards:
+        versioned = sorted((step, row.get("task_version")) for step, row in records.items())
+        boundaries = {right[0] for left, right in zip(versioned, versioned[1:]) if left[1] != right[1]}
+        for step in sorted(boundaries):
+            ax.axvline(step, linewidth=.8, linestyle=":", color="#536476")
     n = 0
     for index, (label, metric) in enumerate(specs):
         getter = (lambda row: field(row, metric)) if isinstance(metric, str) else metric
-        y = [number(getter(records.get(step, {}))) for step in x]
+        y = [None if step in boundaries else number(getter(records.get(step, {}))) for step in x]
         if not any(value is not None for value in y):
             continue
         data = [float("nan") if value is None else scale * value for value in y]
@@ -178,8 +189,9 @@ def plot_curves(ax, records, specs, *, checkpoints=False, scale=1.):
     return n
 
 
-def panel(ax, title, ylabel, records, series, *, checkpoints=False, fraction=False):
-    n = plot_curves(ax, records, series, checkpoints=checkpoints, scale=100. if fraction else 1.)
+def panel(ax, title, ylabel, records, series, *, checkpoints=False, fraction=False, split_rewards=False):
+    n = plot_curves(ax, records, series, checkpoints=checkpoints,
+                    scale=100. if fraction else 1., split_rewards=split_rewards)
     ax.set_title(title, loc="left", fontweight="semibold")
     ax.set_ylabel(ylabel)
     if n:
@@ -225,10 +237,15 @@ def figures(plt, training, evaluations, output):
             ("Real mean", "physical.reward"),
             ("Object tracking component", "physical.object_tracking_reward"),
             ("Hand tracking component", "physical.hand_tracking_reward"),
-        ]),
+        ], split_rewards=True),
         view("Imagination from real replay starts", "Discounted H16 return", training, [
             ("Training imagination", "policy.imagined_return"),
-        ]),
+        ], split_rewards=True),
+        view("Native 1g with frozen R0", "Reward / planned control", evaluations, [
+            ("Observed return ÷ planned controls", lambda row: ratio(
+                field(row, "native.frozen_r0_return.observed_sum"),
+                field(row, "native.frozen_r0_return.planned_control_intervals"))),
+        ], checkpoints=True),
     ])
     save("physical_success_rate", "Independent physical evaluation", [
         view("Native MuJoCo from reference frame zero", "Percent", evaluations, [

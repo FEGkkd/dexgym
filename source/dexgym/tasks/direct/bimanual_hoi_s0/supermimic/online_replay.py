@@ -1,14 +1,16 @@
 """Float32 physical replay with a CPU ring and pinned CUDA transfer batches."""
 
 from collections import deque
+from itertools import accumulate, pairwise
 from pathlib import Path
+from typing import NamedTuple
 from uuid import uuid4
 
 import torch
 
 from .basic_dynamics.world_model import WRIST_CONTEXT_DIM
 from .codec import COMMAND_DIM, STATE_DIM
-from .task_adapter import MEMORY_DIM
+from .task_adapter import HISTORY_KEYS, MEMORY_DIM, MEMORY_WIDTHS, PROGRESS_KEYS
 
 
 _FIELDS = {
@@ -31,11 +33,116 @@ _FIELDS = {
 _DYNAMICS_FIELDS = ("x", "x1", "u", "aux")
 _WINDOW_FIELDS = (*_DYNAMICS_FIELDS, "reward", "done", "terminated", "truncated", "safety_failure",
                   "episode_id", "reference_cursor", "next_reference_cursor")
-_FORMAT_VERSION = 1
+_FORMAT_VERSION = 2
+
+
+class _ArchiveAlias(NamedTuple):
+    name: str
+    field: str
+    columns: slice
+    source: str
+    source_columns: slice
+    offset: int
+
+
+_MEMORY_COLUMNS = {name: slice(start, stop) for name, (start, stop) in
+                   zip((*PROGRESS_KEYS, *HISTORY_KEYS), pairwise(accumulate(MEMORY_WIDTHS, initial=0)), strict=True)}
+_PREVIOUS_FINGER = _MEMORY_COLUMNS["previous_finger_q"]
+_PREVIOUS_ACTION = _MEMORY_COLUMNS["previous_action"]
+_SECOND_ACTION = _MEMORY_COLUMNS["previous_previous_action"]
+_FINGER_COMMAND = slice(0, _PREVIOUS_FINGER.stop - _PREVIOUS_FINGER.start)
+_ARCHIVE_ALIASES = (
+    _ArchiveAlias("x1", "x1", slice(None), "x", slice(None), 1),
+    _ArchiveAlias("aux", "aux", slice(None), "u", slice(-WRIST_CONTEXT_DIM, None), -1),
+    _ArchiveAlias("previous_finger_q", "m", _PREVIOUS_FINGER, "u", _FINGER_COMMAND, -1),
+    _ArchiveAlias("previous_previous_action", "m", _SECOND_ACTION, "m", _PREVIOUS_ACTION, -1),
+)
+_MEMORY_BASE_COLUMNS = (slice(0, _PREVIOUS_FINGER.start), slice(_PREVIOUS_FINGER.stop, _SECOND_ACTION.start))
+_MEMORY_BASE_WIDTH = sum(columns.stop - columns.start for columns in _MEMORY_BASE_COLUMNS)
+_ARCHIVE_BASE_FIELDS = tuple(name for name in _FIELDS if name not in {"x1", "aux", "m"})
 
 
 def _row_shape(width, *batch):
     return (*batch, width) if width else batch
+
+
+def _bit_values(storage, field, columns):
+    return storage[field][..., columns].view(torch.int32)
+
+
+def _archive_blocks(size, num_envs, steps_added, offset):
+    """Neighbouring physical slots, including the ring wrap but excluding the chronological gap."""
+    block_rows = max(1, 65536 // num_envs)
+    boundary = (steps_added - (1 if offset > 0 else size)) % max(size, 1)
+    for start in range(0, size, block_rows):
+        stop = min(start + block_rows, size)
+        rows = torch.arange(start, stop, device="cpu")
+        yield slice(start, stop), (rows + offset).remainder(size), rows.ne(boundary)
+
+
+def _pack_archive(records, steps_added, *, owns_storage):
+    """Encode only bit-identical neighbours, with literal FP32 bit patterns for every exception."""
+    size, num_envs = records["valid"].shape
+    base = {key: records[key] if owns_storage else records[key].clone() for key in _ARCHIVE_BASE_FIELDS}
+    memory_parts = [_bit_values(records, "m", columns) for columns in _MEMORY_BASE_COLUMNS]
+    base["m"] = torch.cat(memory_parts, dim=-1).view(torch.float32)
+    aliases = {}
+    for relation in _ARCHIVE_ALIASES:
+        target = _bit_values(records, relation.field, relation.columns)
+        source = _bit_values(records, relation.source, relation.source_columns)
+        identical = torch.empty((size, num_envs), dtype=torch.bool, device="cpu")
+        exceptions = []
+        for rows, neighbours, eligible in _archive_blocks(size, num_envs, steps_added, relation.offset):
+            measured = target[rows]
+            shared = (measured == source.index_select(0, neighbours)).all(-1) & eligible[:, None]
+            identical[rows].copy_(shared)
+            exceptions.append(measured[~shared])
+        literal = torch.cat(exceptions, dim=0) if exceptions else target.new_empty((0, target.shape[-1]))
+        aliases[relation.name] = dict(identical=identical, literal=literal)
+    return base, aliases
+
+
+def _checked_archive_tensor(tensor, name, shape, dtype):
+    if not isinstance(tensor, torch.Tensor) or tensor.dtype != dtype or tensor.shape != shape:
+        raise ValueError(f"Invalid replay checkpoint storage for {name}")
+    return tensor
+
+
+def _unpack_archive(base, aliases, records, steps_added):
+    size, num_envs = records["valid"].shape
+    for name in _ARCHIVE_BASE_FIELDS:
+        destination = records[name]
+        source = _checked_archive_tensor(base[name], name, destination.shape, destination.dtype)
+        destination.copy_(source)
+    memory = _checked_archive_tensor(base["m"], "m.base", (size, num_envs, _MEMORY_BASE_WIDTH), torch.float32)
+    widths = [columns.stop - columns.start for columns in _MEMORY_BASE_COLUMNS]
+    for columns, source in zip(_MEMORY_BASE_COLUMNS, memory.view(torch.int32).split(widths, dim=-1), strict=True):
+        _bit_values(records, "m", columns).copy_(source)
+
+    for relation in _ARCHIVE_ALIASES:
+        target = _bit_values(records, relation.field, relation.columns)
+        source = _bit_values(records, relation.source, relation.source_columns)
+        encoded = aliases[relation.name]
+        identical = _checked_archive_tensor(encoded["identical"], relation.name + ".identical",
+                                            (size, num_envs), torch.bool)
+        count = identical.numel() - int(identical.sum())
+        literal = _checked_archive_tensor(encoded["literal"], relation.name + ".literal",
+                                          (count, target.shape[-1]), torch.int32)
+        begin = 0
+        for rows, neighbours, eligible in _archive_blocks(size, num_envs, steps_added, relation.offset):
+            shared = identical[rows]
+            if (shared & ~eligible[:, None]).any():
+                raise ValueError(f"Replay archive alias crosses the chronological gap for {relation.name}")
+            missing = ~shared
+            stop = begin + int(missing.sum())
+            values = source.index_select(0, neighbours)
+            values[missing] = literal[begin:stop]
+            target[rows].copy_(values)
+            begin = stop
+
+
+def _tensor_bytes(tensor):
+    return tensor.numel() * tensor.element_size()
 
 
 class OnlineReplay:
@@ -255,29 +362,81 @@ class OnlineReplay:
             yield self._transfer(batch)
 
     def save(self, path, *, identity):
-        """Atomically save the physical ring order, sampler RNG, and exact float32 data."""
+        """Atomically save the ring order and sampler RNG in the lossless compact format."""
         self.flush()
         path = Path(path)
         temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
-        # torch.save writes each source storage in full, including the view's unused tail.
-        # Clone only partially filled rings so serialization never leaks uninitialized data.
-        storage = (self._storage if self.size == self.capacity
-                   else {key: value[:self.size].clone() for key, value in self._storage.items()})
+        # torch.save writes the whole underlying storage. The packer owns copies of
+        # active partial-ring base slices, so unused storage is never serialized.
+        records = {name: tensor[:self.size] for name, tensor in self._storage.items()}
+        storage, aliases = _pack_archive(records, self.steps_added, owns_storage=self.size == self.capacity)
         payload = dict(format_version=_FORMAT_VERSION, identity=identity, capacity=self.capacity,
                        num_envs=self.num_envs, steps_added=self.steps_added, sampler_state=self.generator.get_state(),
                        sampled_wm_sequences=self.sampled_wm_sequences, sampled_wm_positions=self.sampled_wm_positions,
-                       sampled_imagination_starts=self.sampled_imagination_starts, storage=storage)
+                       sampled_imagination_starts=self.sampled_imagination_starts, storage=storage, aliases=aliases)
         try:
             torch.save(payload, temporary)
             temporary.replace(path)
         finally:
             temporary.unlink(missing_ok=True)
 
+    @staticmethod
+    def estimate_legacy_archive(path, *, sample_steps=32, sample_path=None):
+        """Estimate compact size from a contiguous sample of an existing raw v1 archive.
+
+        A memory-mapped read visits only the sample's retained physical states. Optional
+        `sample_path` writes its serialized tensors for a representative zstd size check.
+        The sample's raw payload projection corrects for its artificial endpoint.
+        """
+        if sample_steps < 2:
+            raise ValueError("Replay size estimation requires at least two requested time samples")
+        path = Path(path)
+        if sample_path is not None and Path(sample_path).resolve() == path.resolve():
+            raise ValueError("Replay sizing sample must be written to a separate file")
+        payload = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+        if payload["format_version"] != 1:
+            raise ValueError("Archive size estimation expects an uncompressed format-1 replay")
+        steps_added, capacity, num_envs = (payload[key] for key in ("steps_added", "capacity", "num_envs"))
+        size = min(steps_added, capacity)
+        if size < 1 or num_envs < 1:
+            raise ValueError("Cannot estimate a replay without archived transitions")
+        sampled = min(sample_steps, size)
+        oldest = (steps_added - size) % size
+        middle = (size - sampled) // 2
+        indices = (oldest + middle + torch.arange(sampled, device="cpu")).remainder(size)
+        sample = {}
+        for name, (width, dtype) in _FIELDS.items():
+            source = _checked_archive_tensor(payload["storage"][name], name, _row_shape(width, size, num_envs), dtype)
+            sample[name] = source.index_select(0, indices)
+        storage, aliases = _pack_archive(sample, sampled, owns_storage=True)
+        if sample_path is not None:
+            torch.save(dict(format_version=_FORMAT_VERSION, storage=storage, aliases=aliases), sample_path)
+        sample_base = sum(_tensor_bytes(tensor) for tensor in storage.values())
+        sample_payload = sample_base
+        estimated_payload = sample_base * size // sampled
+        relation_reports = {}
+        for name, encoded in aliases.items():
+            mask, literal = encoded["identical"], encoded["literal"]
+            matches = int(mask.sum())
+            opportunities = (sampled - 1) * num_envs
+            match_rate = matches / opportunities if opportunities else 0.
+            estimated_literals = size * num_envs - round(match_rate * (size - 1) * num_envs)
+            literal_row_bytes = literal.shape[-1] * literal.element_size()
+            sample_payload += _tensor_bytes(mask) + _tensor_bytes(literal)
+            estimated_payload += size * num_envs * mask.element_size() + estimated_literals * literal_row_bytes
+            relation_reports[name] = dict(sample_matches=matches, sample_neighbours=opportunities, match_rate=match_rate,
+                                          sampled_literal_transitions=len(literal), literal_row_bytes=literal_row_bytes)
+        return dict(format_version=_FORMAT_VERSION, retained_steps=size, num_envs=num_envs, sample_steps=sampled,
+                    sample_chronological_start=middle, sample_packed_tensor_bytes=sample_payload,
+                    estimated_packed_tensor_bytes=estimated_payload, legacy_raw_file_bytes=path.stat().st_size,
+                    sample_serialized_bytes=Path(sample_path).stat().st_size if sample_path is not None else None,
+                    relations=relation_reports)
+
     @classmethod
     def load(cls, path, *, device, identity):
         """Restore the exact physical ring and its independent CPU sampling generator."""
         payload = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
-        if payload["format_version"] != _FORMAT_VERSION or payload["identity"] != identity:
+        if payload["format_version"] not in (1, _FORMAT_VERSION) or payload["identity"] != identity:
             raise ValueError("Replay checkpoint format or physical identity does not match this run")
         replay = cls(payload["capacity"], payload["num_envs"], device)
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
@@ -285,11 +444,13 @@ class OnlineReplay:
             if not isinstance(value, int) or value < 0:
                 raise ValueError(f"Invalid replay checkpoint counter {count}")
             setattr(replay, count, value)
-        for name, (width, dtype) in _FIELDS.items():
-            source = payload["storage"][name]
-            if source.shape != _row_shape(width, replay.size, replay.num_envs) or source.dtype != dtype:
-                raise ValueError(f"Invalid replay checkpoint storage for {name}")
-            replay._storage[name][:replay.size].copy_(source)
+        retained = {name: value[:replay.size] for name, value in replay._storage.items()}
+        if payload["format_version"] == 1:
+            for name, destination in retained.items():
+                source = _checked_archive_tensor(payload["storage"][name], name, destination.shape, destination.dtype)
+                destination.copy_(source)
+        else:
+            _unpack_archive(payload["storage"], payload["aliases"], retained, replay.steps_added)
         for index in range(replay.size):
             replay._count_row(index)
         replay.generator.set_state(payload["sampler_state"])

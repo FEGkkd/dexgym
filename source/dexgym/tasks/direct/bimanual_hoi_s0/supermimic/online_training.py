@@ -18,6 +18,7 @@ import torch
 
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 
+from ..mdp import RewardConfig
 from .adaptive_reset import enable_full_reference
 from .config import R0_REWARD, make_physical_env
 from .contact_repair import identity as scene_identity, open_scene
@@ -25,6 +26,7 @@ from .online_dynamics import OnlineDynamics, fit_prefill_normalizers
 from .online_engine import OnlineCubeEngine
 from .online_physical_checkpoint import capture_physical_checkpoint, restore_physical_checkpoint
 from .online_replay import OnlineReplay
+from .online_task_version import apply_reward_revision, prepare_reward_revision
 from .train import LIBRARY, module_hash
 
 FORMAL_ITERATIONS = tuple(range(5000, 50001, 1500))
@@ -161,7 +163,8 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
         subprocess.run(["zstd", "-q", "-T2", "-3", "-f", str(temp_raw), "-o", str(temp_sidecar)], check=True)
         replay_record = dict(file=sidecar.name, sha256=hash_file(temp_sidecar), bytes=temp_sidecar.stat().st_size)
         state = dict(
-            schema=1, identity=identity, reward_config=asdict(R0_REWARD), task_version=TASK_VERSION,
+            schema=1, identity=identity, reward_config=asdict(engine.task.reward_config),
+            task_version=engine.task_version,
             engine=cpu_tree(engine.state_dict()), physical=capture_physical_checkpoint(engine.env),
             rng=get_rng(), prefill=prefill, totals=totals, replay=replay_record,
             evaluation_pending=iteration in FORMAL_ITERATIONS, watchdog=list(watchdog), watchdog_hold=hold,
@@ -268,9 +271,10 @@ def evaluate(args, engine, asset, reference, starts, checkpoint, row):
         restore_rng(rng)
     write_json(target / "training_metrics.json", row)
     write_json(target / "task_config.json", asdict(engine.task.physical.config))
-    write_json(target / "reward_config.json", asdict(R0_REWARD))
+    write_json(target / "reward_config.json", asdict(engine.task.reward_config))
     write_json(target / "completed.json", dict(iteration=engine.iteration, checkpoint=checkpoint.name,
-                                               task_version=TASK_VERSION, review=review))
+                                               checkpoint_sha256=hash_file(checkpoint),
+                                               task_version=engine.task_version, review=review))
 
 
 def watch_state(recent):
@@ -310,6 +314,7 @@ def train(args):
     if args.resume:
         payload, replay = load_checkpoint(output, args.resume, identity, device)
         engine.buffer = replay
+        engine.task.set_reward_config(RewardConfig(**payload["reward_config"]))
         restore_physical_checkpoint(engine.env, payload["physical"])
         engine.load_state_dict(payload["engine"])
         restore_rng(payload["rng"])
@@ -319,7 +324,16 @@ def train(args):
         reworked = repair_log(ledger, engine.iteration)
         append_log(output / "resume_events.jsonl", dict(iteration=engine.iteration, version=version(),
                     origin=str(args.resume), counts=totals, reused_training_cost=reworked))
-        if payload["evaluation_pending"] and not args.smoke:
+        if args.reward_revision:
+            proposal = json.loads(args.reward_revision.read_text(encoding="utf-8"))
+            revision = prepare_reward_revision(engine, proposal, args.resume, formal_iterations=FORMAL_ITERATIONS)
+            folder = output / "task_revisions"
+            folder.mkdir(exist_ok=True)
+            write_json(folder / f"{engine.iteration:05d}.json", revision.audit)
+            apply_reward_revision(engine, revision)
+            watchdog.clear()
+            hold = None
+        elif payload["evaluation_pending"] and not args.smoke:
             file = output / f"checkpoint_{engine.iteration:05d}.pt"
             evaluate(args, engine, asset, reference, starts, file, totals["last"])
     else:
@@ -392,7 +406,7 @@ def train(args):
             next_telemetry = monotonic() + 30.
         free, total = torch.cuda.mem_get_info()
         elapsed = t_update - t0
-        row = dict(iteration=step, task_version=TASK_VERSION, physical=collected, world_model=wm_metrics,
+        row = dict(iteration=step, task_version=engine.task_version, physical=collected, world_model=wm_metrics,
                    policy=policy_metrics, counts={key: value for key, value in totals.items() if key != "last"},
                    actor_paused_for_model_repair=hold is not None,
                    world_model_updates=engine.wm_updates, actor_updates=engine.policy_updates,
@@ -441,10 +455,14 @@ def main():
     args.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
     args.add_argument("--seed", type=int, default=49)
     args.add_argument("--resume", nargs="?", const="latest")
+    args.add_argument("--reward-revision", type=Path, help="Registered reward proposal for a restored formal checkpoint")
     args.add_argument("--smoke", action="store_true")
     args.add_argument("--stop-after", type=int)
     args.add_argument("--recovery-seconds", type=float, default=900.)
-    train(args.parse_args())
+    parsed = args.parse_args()
+    if parsed.reward_revision and (not parsed.resume or parsed.resume == "latest" or parsed.smoke):
+        args.error("--reward-revision requires an explicit evaluated formal checkpoint path")
+    train(parsed)
 
 
 if __name__ == "__main__":

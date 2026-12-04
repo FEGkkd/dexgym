@@ -1,11 +1,13 @@
 """Online replay boundary and resume regressions for V1-F."""
 
+from itertools import accumulate
+
 import pytest
 import torch
 
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.codec import COMMAND_DIM, STATE_DIM
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_replay import OnlineReplay
-from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.task_adapter import MEMORY_DIM, WRIST_CONTEXT_DIM
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.task_adapter import MEMORY_DIM, MEMORY_WIDTHS, WRIST_CONTEXT_DIM
 
 
 def _row(tick, num_envs, device="cpu"):
@@ -18,6 +20,44 @@ def _row(tick, num_envs, device="cpu"):
                 done=falses.clone(), terminated=falses.clone(), truncated=falses.clone(),
                 safety_failure=falses.clone(), imagination_valid=~falses, episode_id=integers,
                 reference_cursor=torch.full_like(integers, tick), next_reference_cursor=torch.full_like(integers, tick + 1))
+
+
+def _legacy_archive(replay, path, identity):
+    storage = {key: data[:replay.size].clone() for key, data in replay._storage.items()}
+    torch.save(dict(format_version=1, identity=identity, capacity=replay.capacity, num_envs=replay.num_envs,
+                    steps_added=replay.steps_added, sampler_state=replay.generator.get_state(), storage=storage,
+                    sampled_wm_sequences=replay.sampled_wm_sequences,
+                    sampled_wm_positions=replay.sampled_wm_positions,
+                    sampled_imagination_starts=replay.sampled_imagination_starts), path)
+
+
+def _correlated_replay(capacity=32, steps=40):
+    replay = OnlineReplay(capacity, 4, "cpu", seed=41)
+    rows = [_row(tick, replay.num_envs) for tick in range(steps + 1)]
+    columns = list(accumulate(MEMORY_WIDTHS, initial=0))
+    fingers, past, before = (slice(columns[component], columns[component + 1]) for component in (4, 7, 8))
+    rows[18]["x"].view(torch.int32)[0, 0] = 0x7FC00003
+    rows[18]["x"].view(torch.int32)[1, 0] = 0
+    rows[19]["x"].view(torch.int32)[2, 0] = 0x7FC00005
+    for tick, row in enumerate(rows[:-1]):
+        row["x1"] = rows[tick + 1]["x"].clone()
+        if tick:
+            previous = rows[tick - 1]
+            row["aux"] = previous["u"][..., -WRIST_CONTEXT_DIM:].clone()
+            row["m"][..., fingers] = previous["u"][..., :-WRIST_CONTEXT_DIM]
+            row["m"][..., before] = previous["m"][..., past]
+        if tick == 17:
+            row["x1"].view(torch.int32)[0, 0] = 0x7FC00004
+            row["x1"].view(torch.int32)[1, 0] = -2147483648
+            row["done"][0] = row["terminated"][0] = True
+        if tick == 18:
+            row["episode_id"][0] = 100
+            row["aux"].view(torch.int32)[0, 0] = -2147483648
+            row["m"][..., before][0, 0] = -5.
+        replay.add(row)
+    replay.sample(8, 4)
+    replay.sample_starts(12)
+    return replay
 
 
 def test_online_windows_keep_terminal_truth_and_never_cross_reset_cursor_or_ring():
@@ -95,6 +135,62 @@ def test_prefill_pass_visits_only_real_retained_rows_and_partial_checkpoint_has_
     path = tmp_path / "prefill.pt"
     replay.save(path, identity="prefill")
     assert path.stat().st_size < replay.capacity_bytes // 10
+
+
+def test_compact_checkpoint_preserves_bit_patterns_and_reads_the_legacy_archive(tmp_path):
+    replay = _correlated_replay()
+    identity = {"contract": "same-run"}
+    legacy = tmp_path / "immutable_v1.pt"
+    compact = tmp_path / "compact_v2.pt"
+    _legacy_archive(replay, legacy, identity)
+    replay.save(compact, identity=identity)
+    original = OnlineReplay.load(legacy, device="cpu", identity=identity)
+    restored = OnlineReplay.load(compact, device="cpu", identity=identity)
+    assert original.counts() == restored.counts() == replay.counts()
+    torch.testing.assert_close(original.generator.get_state(), restored.generator.get_state())
+    for name, expected in original._storage.items():
+        actual = restored._storage[name]
+        if expected.is_floating_point():
+            # Signed zeros and distinct NaN payloads must survive the round trip.
+            expected, actual = expected.view(torch.int32), actual.view(torch.int32)
+        assert torch.equal(actual, expected), name
+
+    encoded = torch.load(compact, map_location="cpu", weights_only=True)
+    assert encoded["format_version"] == 2
+    x1 = encoded["aliases"]["x1"]["identical"]
+    assert not x1[17, :2].any()
+    assert x1[18, 2]
+    assert x1[replay.capacity - 1].all()  # Time still advances across the physical wrap.
+    assert not x1[(replay.steps_added - 1) % replay.capacity].any()
+    assert not encoded["aliases"]["aux"]["identical"][replay.steps_added % replay.capacity].any()
+    assert compact.stat().st_size < .65 * legacy.stat().st_size
+
+
+def test_legacy_archive_estimator_uses_actual_matches_and_retained_dimensions(tmp_path):
+    replay = _correlated_replay()
+    legacy = tmp_path / "legacy.pt"
+    sample = tmp_path / "actual-probe.pt"
+    _legacy_archive(replay, legacy, "estimate")
+    report = OnlineReplay.estimate_legacy_archive(legacy, sample_steps=16, sample_path=sample)
+    assert report["retained_steps"] == 32 and report["sample_steps"] == 16
+    assert report["sample_serialized_bytes"] == sample.stat().st_size
+    for relation in report["relations"].values():
+        assert relation["sample_neighbours"] == 60
+        assert .95 <= relation["match_rate"] <= 1.
+    assert report["estimated_packed_tensor_bytes"] < .65 * legacy.stat().st_size
+
+
+def test_compact_archive_rejects_alias_over_its_chronological_gap(tmp_path):
+    replay = _correlated_replay()
+    valid, invalid = (tmp_path / name for name in ("valid.pt", "corrupt.pt"))
+    replay.save(valid, identity="check")
+    payload = torch.load(valid, map_location="cpu", weights_only=True)
+    x1 = payload["aliases"]["x1"]
+    x1["identical"][(replay.steps_added - 1) % replay.capacity, 0] = True
+    x1["literal"] = x1["literal"][1:].clone()
+    torch.save(payload, invalid)
+    with pytest.raises(ValueError, match="chronological gap"):
+        OnlineReplay.load(invalid, device="cpu", identity="check")
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA transfer staging requires CUDA")

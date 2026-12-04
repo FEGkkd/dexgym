@@ -14,6 +14,7 @@ from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic, F
 
 from ..mdp import observation
 from .replay import PhysicalReplayEnv
+from .online_task_version import critic_recalibration_fraction
 from .task_adapter import CubeTask, unpack_history
 
 
@@ -32,9 +33,10 @@ def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
 class _PolicyGradientGraph:
     """Policy CUDA work only. Capture never updates weights, optimizers or RNG."""
 
-    def __init__(self, engine, compute):
+    def __init__(self, engine, compute, *, uses_reward=False):
         self.engine = engine
         self.compute = compute
+        self.uses_reward = uses_reward
         self.reset()
 
     def reset(self):
@@ -47,7 +49,7 @@ class _PolicyGradientGraph:
             tuple(tensor.data_ptr() for module in engine.modules().values()
                   for tensor in (*module.parameters(), *module.buffers())),
             engine.cfg,
-            engine.task.physical.config.reward,
+            engine.task.physical.config.reward if self.uses_reward else None,
             engine.task.physical.config.action,
             engine.task.physical.config.horizon,
         )
@@ -112,6 +114,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.generator = torch.Generator(device=self.device)
         self.generator.manual_seed(cfg.seed + 17 if exploration_seed is None else exploration_seed)
         self.critic_calibration_steps = critic_calibration_steps
+        self.reward_calibration_start_policy_update = None
+        self.task_version = "Task-R0"
         self.obs = self.env.reset()[0]["policy"]
         self.real_critic_batch = None
         self.iteration = self.sim_steps = 0
@@ -124,7 +128,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.last_gradients = {}
         graph = backend == "cuda_graph"
         self.wm_gradient_graph = WorldModelGradientGraph(self) if graph else None
-        self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient) if graph else None
+        self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
 
     @torch.no_grad()
@@ -244,7 +248,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_updates += 1
         return {name: value.detach().clone() for name, value in stats.items()}
 
-    def _actor_gradient(self, x, encoded_memory, aux, sim, bootstrap_weight, use_failure):
+    def _actor_gradient(self, x, encoded_memory, aux, sim, bootstrap_weight, use_failure, recalibration):
         cfg, task = self.cfg, self.task
         memory = task.decode_memory(encoded_memory)
         features, actions, rewards = [], [], []
@@ -285,7 +289,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             survival = survival * discount * (~truncated)
         features.append(observation(state, task.current_goal(memory), unpack_history(memory), sim[:, :3]))
         features = torch.stack(features)
-        values = self.limit_value(self.critic(features))
+        values = self.limit_value(self.critic(features)) * recalibration
         rewards = torch.stack(rewards)
         discounts, truncations, starts = map(torch.stack, (discounts, truncations, starts))
         gamma = self.horizon_discounts
@@ -329,7 +333,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         obs = torch.where(valid[..., None], obs, 0.)
         terminal_obs = torch.where(valid[..., None], terminal_obs, 0.)
         reward = torch.where(valid, reward, 0.)
-        next_value = self.limit_value(self.critic(terminal_obs))
+        next_value = self.limit_value(self.critic(terminal_obs)) * critic_recalibration_fraction(self)
         # Continue along a measured transition only if the lane retained its episode.
         continued = (episode[1:] == episode[:-1]) & valid[1:] & ~done[:-1]
         cut = torch.cat((~continued, torch.ones_like(valid[-1:])), dim=0)
@@ -359,7 +363,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         args = (x, starts["m"], starts["aux"], self.task.simulator_context[starts["env"]],
                 x.new_tensor(self.cfg.actor_bootstrap_weight * fraction),
                 x.new_tensor(float(self.cfg.failure_head and self.iteration >=
-                                   self.cfg.wm_only_iters + self.cfg.failure_warmup_iters)))
+                                   self.cfg.wm_only_iters + self.cfg.failure_warmup_iters)),
+                x.new_tensor(critic_recalibration_fraction(self)))
         frozen = self.wm, self.fail_head, self.critic
         parameters = tuple(p for module in frozen for p in module.parameters() if p.requires_grad)
         for parameter in parameters:
@@ -422,6 +427,8 @@ class OnlineCubeEngine(SuperMimicEngine):
     def policy_update(self):
         if self.iteration <= self.cfg.wm_only_iters:
             raise ValueError("Actor and critic are frozen during the WM-only phase")
+        if self.real_critic_batch is None:
+            raise RuntimeError("Collect a real segment under the active reward before updating the actor")
         start_time = self.profile_time()
         stats, grads, critic_data = self._policy_gradient()
         stats = {name: value.clone() for name, value in stats.items()}
@@ -463,6 +470,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             muon_optimizers={name: optimizer.state_dict() for name, optimizer in self.muon_optimizers.items()},
             collector_rng=self.generator.get_state(), obs=self.obs, real_critic_batch=self.real_critic_batch,
             critic_calibration_steps=self.critic_calibration_steps,
+            reward_calibration_start_policy_update=self.reward_calibration_start_policy_update,
+            task_version=self.task_version,
             episode=self.env._episode, auto_reset=self.env._auto_reset, behavior=self.env.behavior_id,
             common_step=self.env.common_step_counter, iteration=self.iteration, sim_steps=self.sim_steps,
             wm_updates=self.wm_updates, policy_updates=self.policy_updates, critic_updates=self.critic_updates,
@@ -496,4 +505,6 @@ class OnlineCubeEngine(SuperMimicEngine):
             setattr(self, name, state[name])
         self.solver_substeps.copy_(state["solver_substeps"])
         self.wall_offset = state["wall_seconds"]
+        self.reward_calibration_start_policy_update = state.get("reward_calibration_start_policy_update")
+        self.task_version = state.get("task_version", "Task-R0")
         self.started_at = time.perf_counter()

@@ -10,6 +10,12 @@
 
 优先定位任务完成、落物、求解异常、命令不可行、物体跟踪、过转与手物接触问题。持续改善时保留当前版本。候选 Reward 先在实际回放上核验目标指标及可用梯度。若有足够证据支持更改，使用同一可信检查点、固定物理初态和匹配预算进行对照。对照成本单独记账，评价同时保留冻结 R0 的口径。
 
+## 奖励改动登记
+
+单项改动从已完成真实评价的正式检查点开始，例如第 5000 轮评价完成后可以登记从 5001 轮生效的版本。提案记录 `iteration`、`from_version`、`version`、`checkpoint_sha256` 及包含一项标量的 `reward_patch`，同时填写 `observed_problem`、`hypothesis`、`expected_effect`、`primary_metric`、`acceptable_regression` 与 `rollback_condition`。提案读取器核对 Native MuJoCo 的首帧、1g、640 拍评价及源检查点哈希，审计记录保存评价文件哈希和两套完整 RewardConfig。没有显式提案的区间继续沿用已登记的任务版本。
+
+切换复用物理状态、动力学、Actor、Critic 及优化器。Actor 的奖励计算重新捕获。历史 Replay 奖励只用于历史训练诊断，Critic 的真实回报样本从下一次实际采集获取。价值 Bootstrap 从零逐步校准，记录校准起点和相应策略更新数。`evaluation.json` 的 `frozen_r0_return` 始终来自独立 Native MuJoCo 回放，包含已执行拍数、回报和完整性，可用于跨版本对照。
+
 ## 持续图表
 
 ```bash

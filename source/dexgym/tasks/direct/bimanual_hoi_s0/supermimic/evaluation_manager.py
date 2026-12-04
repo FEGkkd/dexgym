@@ -1,28 +1,42 @@
 """Evaluate a frozen online policy and model on newly solved 1g episodes."""
 
+import argparse
 from copy import deepcopy
+from dataclasses import asdict
 from hashlib import file_digest
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 from tempfile import TemporaryDirectory
 from time import perf_counter
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.spatial.transform import Rotation
 import torch
 
+from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
+from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
+from dexgym.algorithms.supermimic.dex_reference.networks import Actor, FailureHead
+
+from ..mdp import ACTION_DIM, OBSERVATION_DIM, RewardConfig
 from ..physics.contract import Layout
 from ..ppo_evaluate import distribution, kinematic_trace
 from ..ppo_render import MovieRenderer, stack
 from ..reference.cube1 import _fk, load_cube1_reference
 from .adaptive_reset import enable_full_reference
-from .codec import STATE_SLICES
-from .config import make_physical_env
+from .codec import COMMAND_DIM, DELTA_SLICES, STATE_DIM, STATE_SLICES, StateCodec
+from .config import R0_REWARD, make_physical_env
+from .contact_repair import identity, open_scene
 from .evaluate import evaluate_actor, write_json
-from .online_dynamics import prediction_metrics
+from .online_dynamics import OnlineDynamics, prediction_metrics
+from .physical_snapshot import capture_snapshot, restore_snapshot
 from .replay import PhysicalReplayEnv
 from .s0_evaluation import evaluate_trace
 from .task_adapter import CubeTask
+from .train import module_hash
 
 
 HORIZONS = (1, 2, 4, 8, 16)
@@ -44,6 +58,18 @@ class _NativePolicy(torch.nn.Module):
 def _digest(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
+
+
+def _provenance(reference, actor, *, iteration, reward, wm=None):
+    repo = Path(__file__).resolve().parents[6]
+
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True, text=True).stdout.strip()
+
+    return dict(git_commit=git("rev-parse", "HEAD"), tracked_worktree_status=git("status", "--porcelain", "-uno").splitlines(),
+                evaluator_sha256=_digest(Path(__file__)), iteration=iteration, reference_sha256=reference.sha256,
+                actor_state_sha256=module_hash(actor), wm_state_sha256=module_hash(wm) if wm is not None else None,
+                r0_reward=asdict(R0_REWARD), current_task_reward=asdict(reward), torch=str(torch.__version__))
 
 
 def _baseline_archive():
@@ -218,6 +244,123 @@ def _warp_report(frames, real, reference):
                 first_episode_command_mismatches=int((real["active"] & real["command_mismatch"]).sum()))
 
 
+def _pulse_scores(physical, predicted, repeat, mask, floors):
+    output = {}
+    for quantity, floor in zip(("object_position", "object_rotation"), floors, strict=True):
+        columns = DELTA_SLICES[quantity]
+        true = physical[:, columns]
+        model = predicted[:, columns]
+        noise = repeat[:, columns].norm(dim=-1)
+        magnitudes = true.norm(dim=-1)
+        detectable = mask & (magnitudes > torch.maximum(4. * noise, noise.new_tensor(floor)))
+        usable = detectable & torch.isfinite(model).all(-1)
+        cosines = torch.nn.functional.cosine_similarity(model[usable], true[usable], dim=-1)
+        output[quantity] = dict(detectable=int(detectable.sum()), finite_prediction=int(usable.sum()),
+                                median_cosine=float(cosines.median()) if len(cosines) else None,
+                                same_direction=int((cosines > 0).sum()),
+                                response_median_si=float(magnitudes[detectable].median()) if bool(detectable.any()) else None,
+                                repeat_noise_max_si=float(noise[mask].max()) if bool(mask.any()) else None,
+                                magnitude_ratio_median=float((model[usable].norm(dim=-1) / magnitudes[usable]).median())
+                                if bool(usable.any()) else None)
+    return output
+
+
+@torch.no_grad()
+def _action_response(asset, reference, starts, engine, policy, output):
+    """Matched first-action probes on separate warmed Warp lanes."""
+    warmup, span, epsilon = 6, max(HORIZONS), .05
+    frames = _frames(starts[starts + warmup + span < reference.num_states - 1], reference.num_states, 4)
+    env = make_physical_env(asset.load_model(), reference, starts, num_envs=len(frames), device=str(engine.device),
+                            reward_config=engine.task.reward_config)
+    enable_full_reference(env)
+    obs = env.reset(frames=frames)
+    wrapped = PhysicalReplayEnv(env)
+    task = CubeTask(env)
+    active = torch.ones(len(frames), dtype=torch.bool, device=engine.device)
+    substeps = torch.zeros((), dtype=torch.long, device=engine.device)
+    for _ in range(warmup):
+        result, _, terminated, truncated, _ = wrapped.step(policy(obs))
+        obs = result["policy"]
+        cap = wrapped.transition
+        substeps += cap["replay_fields"]["physical_substeps"].sum()
+        active &= cap["valid"] & ~(terminated | truncated)
+    initial, _, auxiliary = task.read()
+    checkpoint = capture_snapshot(env)
+
+    def execute(actions=None, pulse=None):
+        observation = restore_snapshot(env, checkpoint)
+        eligible = active.clone()
+        rows = []
+        for tick in range(span):
+            action = policy(observation) if actions is None else actions[tick]
+            if tick == 0 and pulse is not None:
+                action = action + pulse
+            result, _, terminated, truncated, _ = wrapped.step(action)
+            observation = result["policy"]
+            measured = wrapped.transition
+            evidence = measured["replay_fields"]
+            matched = (measured["c"] - measured["u"]).abs().amax(-1) <= 2.e-5
+            eligible = eligible & measured["valid"] & matched & ~evidence["command_infeasible"]
+            load = (evidence["contact_fraction"].unflatten(-1, (2, 6)) > 0).any(-1)
+            rows.append(dict(raw=action, x1=measured["x1"], u=measured["c"], valid=eligible,
+                             load=load, substeps=evidence["physical_substeps"]))
+            eligible = eligible & ~(terminated | truncated)
+        return {key: torch.stack([row[key] for row in rows]) for key in rows[0]}
+
+    def predict(tape):
+        x, prior_wrist = initial, auxiliary
+        result = []
+        for issued, valid in zip(tape["u"], tape["valid"], strict=True):
+            u = torch.where(valid[:, None], issued, torch.cat((x[:, :40], prior_wrist), -1))
+            x = engine.wm(x, u, prior_wrist, task.simulator_context)
+            prior_wrist = task.replay_auxiliary(prior_wrist, u)
+            result.append(x)
+        return torch.stack(result)
+
+    center = execute()
+    repeat = execute(center["raw"])
+    repeat_delta = StateCodec.difference(center["x1"], repeat["x1"])
+    repeat_commands = ((center["u"] - repeat["u"]).abs().amax(-1) <= 2.e-5).long().cummin(dim=0).values.bool()
+    substeps += center["substeps"].sum() + repeat["substeps"].sum()
+    axes = {"left_thumb": 1, "right_thumb": 21, "left_wrist_x": 40, "right_wrist_x": 43,
+            "left_wrist_roll": 46, "right_wrist_roll": 49}
+    evidence = {"frames": frames, "center_x1": center["x1"], "repeat_x1": repeat["x1"],
+                "center_u": center["u"], "repeat_u": repeat["u"], "initial_x": initial, "initial_aux": auxiliary}
+    scores = {}
+    for name, axis in axes.items():
+        pulse = initial.new_zeros(ACTION_DIM)
+        pulse[axis] = epsilon
+        plus, minus = execute(center["raw"], pulse), execute(center["raw"], -pulse)
+        substeps += plus["substeps"].sum() + minus["substeps"].sum()
+        physical = StateCodec.difference(minus["x1"], plus["x1"])
+        model = StateCodec.difference(predict(minus), predict(plus))
+        excited = (plus["u"][0] - minus["u"][0]).abs().amax(-1) > 2.e-5
+        valid = plus["valid"] & minus["valid"] & center["valid"] & repeat["valid"] & repeat_commands
+        same_contact = (plus["load"] == minus["load"]).all(-1).long().cummin(dim=0).values.bool()
+        rows = {}
+        for horizon in HORIZONS:
+            i = horizon - 1
+            mask = valid[i] & excited
+            rows[f"h{horizon}"] = dict(matched_excited_cases=int(mask.sum()),
+                                       differing_loaded_mode_cases=int((mask & ~same_contact[i]).sum()),
+                                       **_pulse_scores(physical[i], model[i], repeat_delta[i], mask, (1.e-5, .001)))
+        scores[name] = dict(action_axis=axis, responses=rows)
+        evidence.update({f"{name}_physical_delta": physical, f"{name}_model_delta": model,
+                         f"{name}_valid": valid, f"{name}_excited": excited, f"{name}_same_contact": same_contact,
+                         f"{name}_plus_issued": plus["u"], f"{name}_minus_issued": minus["u"]})
+    raw = output / "warp_action_response.npz"
+    np.savez_compressed(raw, **{name: value.cpu().numpy() if torch.is_tensor(value) else value
+                               for name, value in evidence.items()})
+    return dict(status="CURRENT_POLICY_MATCHED_PULSE_DIAGNOSTIC", fixed_frames=frames.tolist(), warmup_controls=warmup,
+                warmup_surviving_cases=int(active.sum()), epsilon_normalized=epsilon, max_horizon=span,
+                protocol="Symmetric first-action pulse and fixed later policy actions from a shared Warp snapshot",
+                interpretation="Open-loop WM receives measured issued commands for each arm. Values compare finite "
+                               "responses on six fixed action axes for diagnostics.",
+                significance_minimum_si={"position_m": 1.e-5, "rotation_rad": .001, "repeat_noise_multiplier": 4.},
+                attempted_physical_intervals=len(frames) * (warmup + span * (2 + 2 * len(axes))),
+                actual_solver_substeps=int(substeps), raw_trace=raw.name, raw_sha256=_digest(raw), groups=scores)
+
+
 def _render(model, reference, trace, output, iteration):
     target = kinematic_trace(reference, 0, reference.control_intervals)
     movie = output / "full_episode.mp4"
@@ -236,6 +379,66 @@ def _render(model, reference, trace, output, iteration):
     return {"path": movie.name, "sha256": _digest(movie), "bytes": movie.stat().st_size, **clock}
 
 
+def _render_job(library, output, iteration):
+    """Start a separate process because OpenGL driver faults can terminate Python."""
+    output = output.resolve()
+    library = Path(library).resolve()
+    manifest_path = output / "video_manifest.json"
+    trace = output / "native_full_actor.npz"
+    trace_sha256 = _digest(trace)
+    if manifest_path.exists():
+        current = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if (current["status"] == "RENDERED" and current["trace_sha256"] == trace_sha256
+                and (output / current["path"]).is_file() and _digest(output / current["path"]) == current["sha256"]):
+            return current
+    command = [sys.executable, "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.evaluation_manager",
+               "--render-only", "--library", str(library), "--output", str(output), "--trace", str(trace),
+               "--iteration", str(iteration)]
+    environment = dict(os.environ, PYTHONPATH=os.pathsep.join(path for path in sys.path if path))
+    log = output / "render.log"
+    failure = dict(status="RENDER_FAILED", log=log.name, trace_sha256=trace_sha256)
+    try:
+        with log.open("ab") as stream:
+            result = subprocess.run(command, env=environment, stdin=subprocess.DEVNULL, stdout=stream,
+                                    stderr=subprocess.STDOUT, check=False)
+        if result.returncode == 0 and manifest_path.exists():
+            completed = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if completed["status"] == "RENDERED" and completed["trace_sha256"] == trace_sha256:
+                return completed
+        failure["renderer_exit_code"] = result.returncode
+    except OSError as error:
+        failure["renderer_error"] = str(error)
+    write_json(manifest_path, failure)
+    return failure
+
+
+def _render_saved_trace(args):
+    if os.name == "posix":
+        import resource
+
+        resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    args.output.mkdir(parents=True, exist_ok=True)
+    _, model, reference, _ = open_scene(args)
+    trace_path = args.trace if args.trace is not None else args.output / "native_full_actor.npz"
+    with np.load(trace_path, allow_pickle=False) as saved:
+        trace = dict(saved)
+    if not np.array_equal(trace["trace_reference_indices"], np.arange(reference.num_states)):
+        raise ValueError("Full video requires a frame-zero trace on the whole Cube1 schedule")
+    manifest = dict(status="RENDERED", trace_sha256=_digest(trace_path),
+                    **_render(model, reference, trace, args.output, args.iteration))
+    write_json(args.output / "video_manifest.json", manifest)
+    evaluation = args.output / "evaluation.json"
+    if evaluation.exists():
+        report = json.loads(evaluation.read_text(encoding="utf-8"))
+        report["full_episode_video"] = manifest
+        write_json(evaluation, report)
+    review = args.output / "review.json"
+    if review.exists():
+        summary = json.loads(review.read_text(encoding="utf-8"))
+        summary["video_status"] = "RENDERED"
+        write_json(review, summary)
+
+
 def _review(native, warp, world, iteration):
     full = native["full"]
     failed = full["failure"] or {}
@@ -251,14 +454,27 @@ def _review(native, warp, world, iteration):
         issue = "full_motion_tracking_error"
     else:
         issue = "full_motion_tracking_gate_pass"
+    quality = full.get("physical_quality", {})
+    motion = full.get("observed_time_metrics") or {}
+    object_error = motion.get("object", {})
+    hypothesis = None
+    if full["complete"] and full["tracking_gate_pass"] and (quality.get("excess_rotation_ratio") or 0.) > .25:
+        hypothesis = {"candidate": "F-R0", "change": "angular_velocity_rad_s 5.0 to 4.0",
+                      "primary_metric": "reference-matched excess object rotation",
+                      "retain_checks": ["Native full motion", "pose RMSE and P95", "hand-object penetration", "drop count"],
+                      "design_decision": "A matched training control is needed before changing the main run"}
     return dict(iteration=iteration, design_decision="RETAIN_CURRENT_TASK", primary_observation=issue,
                 native_completed=full["complete"], native_qualified=full["qualified_full_motion"],
                 native_observed_control_intervals=full["observed_control_intervals"],
+                native_object_position_mm=object_error.get("position_mm"), native_object_rotation_deg=object_error.get("rotation_deg"),
+                native_full_motion_quality=quality, native_failure=full["failure"],
                 warp_completed=warp["complete_cases"], warp_fixed_starts=warp["fixed_start_count"],
+                next_hypothesis=hypothesis,
+                video_status=native["full_episode_video"]["status"],
                 horizon16_dynamic_windows=world["prediction"]["h16"]["physical_windows"],
                 evaluation_files={"native": "evaluation.json", "warp": "warp_evaluation.json",
                                   "world_model": "world_model_metrics.json", "contact": "contact_metrics.json",
-                                  "video": "full_episode.mp4"})
+                                  "video_manifest": "video_manifest.json"})
 
 
 def matched_watchdog(asset, reference, starts, engine):
@@ -287,6 +503,30 @@ def _json_finite(result):
     return None if isinstance(result, float) and not np.isfinite(result) else result
 
 
+def _native_evaluation(asset, model, reference, starts, actor, output):
+    baseline = _baseline_archive()
+    native = evaluate_actor(asset, reference, starts, _NativePolicy(actor), R0_REWARD, output, baseline_dir=baseline)
+    native["historical_ppo6000_archive_verified"] = baseline is not None
+    with np.load(output / "native_full_actor.npz", allow_pickle=False) as archive:
+        trace = dict(archive)
+    rewards = np.asarray(trace.get("reward", []), dtype=np.float64)
+    finite = np.isfinite(rewards)
+    native["frozen_r0_return"] = dict(control_intervals=int(len(rewards)), finite_intervals=int(finite.sum()),
+                                      planned_control_intervals=reference.control_intervals, gamma=.99,
+                                      observed_sum=float(rewards.sum()) if len(rewards) and finite.all() else None,
+                                      observed_discounted_sum=float(rewards @ (.99 ** np.arange(len(rewards))))
+                                      if len(rewards) and finite.all() else None,
+                                      complete=native["full"]["complete"])
+    contact = {"source": "Native MuJoCo 500 Hz load and moment, plus 50 Hz rolling penetration peaks",
+               "physical_quality": native["full"].get("physical_quality"), "s0": None}
+    if native["full"]["observed_control_intervals"] and not native["full"]["numerical_failure"]:
+        points, _ = _fk(Layout(model), trace["actual_finger_q"], trace["actual_wrist_pose"], trace["actual_object_pose"])
+        contact["s0"] = evaluate_trace(trace, reference, planned=640, actual_hand_points=points)
+    write_json(output / "contact_metrics.json", contact)
+    write_json(output / "evaluation.json", native)
+    return native
+
+
 def evaluate_milestone(asset, reference, starts, engine, output, *, library):
     """Run reproducible physical checks without touching the training simulator."""
     since = perf_counter()
@@ -298,16 +538,9 @@ def evaluate_milestone(asset, reference, starts, engine, output, *, library):
         raise ValueError("Milestone evaluation requires the frozen 640-control Cube1 reference")
     reward = engine.task.reward_config
     iteration = engine.iteration
-    baseline = _baseline_archive()
-    native = evaluate_actor(asset, reference, starts, _NativePolicy(engine.actor), reward, output, baseline_dir=baseline)
-    with np.load(output / "native_full_actor.npz", allow_pickle=False) as archive:
-        trace = dict(archive)
-    contact = {"source": "Native MuJoCo 500 Hz load and moment, plus 50 Hz rolling penetration peaks",
-               "physical_quality": native["full"].get("physical_quality"), "s0": None}
-    if native["full"]["observed_control_intervals"] and not native["full"]["numerical_failure"]:
-        points, _ = _fk(Layout(model), trace["actual_finger_q"], trace["actual_wrist_pose"], trace["actual_object_pose"])
-        contact["s0"] = evaluate_trace(trace, reference, planned=640, actual_hand_points=points)
-    write_json(output / "contact_metrics.json", contact)
+    provenance = _provenance(reference, engine.actor, iteration=iteration, reward=reward, wm=engine.wm)
+    write_json(output / "provenance.json", provenance)
+    native = _native_evaluation(asset, model, reference, starts, engine.actor, output)
     policy = deepcopy(engine.actor).eval()
     frames, physical, task, initial = _collect_warp(asset, reference, starts, policy, reward, engine.device)
     windows = _prediction_windows(physical)
@@ -317,16 +550,78 @@ def evaluate_milestone(asset, reference, starts, engine, output, *, library):
     world = dict(source="fixed-start current-policy Warp first-episode pre-reset states and real issued commands",
                  window_stride_controls=WINDOW_STRIDE, prediction=finite_prediction,
                  all_reported_prediction_errors_finite=predicted == finite_prediction,
-                 reward_gap=_return_gap(engine, task, initial, physical, policy))
+                 reward_gap=_return_gap(engine, task, initial, physical, policy),
+                 action_response=_action_response(asset, reference, starts, engine, policy, output))
     write_json(output / "world_model_metrics.json", world)
     real = {name: value.cpu().numpy() for name, value in physical.items()}
     np.savez_compressed(output / "warp_physical.npz", starting_frames=frames, **real)
     warp = _warp_report(frames, real, reference)
     write_json(output / "warp_evaluation.json", warp)
-    native.update(warp=warp, historical_ppo6000_archive_verified=baseline is not None,
-                  full_episode_video=_render(model, reference, trace, output, iteration),
+    native.update(warp=warp, full_episode_video=_render_job(library, output, iteration),
+                  provenance_file="provenance.json",
                   elapsed_wall_seconds=perf_counter() - since)
     write_json(output / "evaluation.json", native)
     review = _review(native, warp, world, iteration)
     write_json(output / "review.json", review)
     return review
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("library", "output"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--native-only", action="store_true", help="Run a separate CPU replay without loading the WM")
+    parser.add_argument("--render-only", action="store_true", help="Render previously captured physical traces")
+    parser.add_argument("--trace", type=Path, help="Native full-episode NPZ for --render-only")
+    parser.add_argument("--iteration", type=int, help="Checkpoint number to display with --render-only")
+    args = parser.parse_args()
+    if args.render_only:
+        if args.iteration is None:
+            parser.error("--render-only requires --iteration")
+        _render_saved_trace(args)
+        return
+    if args.checkpoint is None:
+        parser.error("--checkpoint is required for independent physical evaluation")
+    args.output.mkdir(parents=True)
+    torch.set_num_threads(1)
+    asset, model, reference, starts = open_scene(args)
+    payload = torch.load(args.checkpoint, map_location="cpu", weights_only=True)
+    state = payload["engine"]
+    if payload["schema"] != 1 or state["task_id"] != "bimanual_hoi_s0_cube1_supermimic_v1f":
+        raise ValueError("Expected an online V1-F Cube1 checkpoint")
+    reward = RewardConfig(**payload["reward_config"])
+    physics = make_physical_env(model, reference, starts, num_envs=1, device="cpu", reward_config=reward)
+    enable_full_reference(physics)
+    actual = identity(CubeTask(physics), asset, reference, "d0-object-centric-hybrid")
+    expected = payload["identity"]["physical"]
+    compare = ("reference_sha256", "scene_sha256", "mesh_sha256", "hand_scene_sha256", "cube_asset_metadata_sha256",
+               "control_substeps", "action", "termination", "training_gravity", "physical_horizon")
+    if any(expected[name] != actual[name] for name in compare):
+        raise ValueError("Independent evaluation scene differs from the checkpoint's physical identity")
+    device = torch.device("cpu" if args.native_only else "cuda:0")
+    actor = Actor(OBSERVATION_DIM, ACTION_DIM)
+    actor.norm = RunningNorm(OBSERVATION_DIM, max_count=float("inf"))
+    actor.load_state_dict(state["modules"]["actor"])
+    actor.to(device).eval()
+    iteration = state["iteration"]
+    write_json(args.output / "independent_source.json", {"checkpoint_sha256": _digest(args.checkpoint),
+               "iteration": iteration, "reference_sha256": reference.sha256,
+               "task_version": payload["task_version"], "native_only": args.native_only})
+    if args.native_only:
+        write_json(args.output / "provenance.json", _provenance(reference, actor, iteration=iteration, reward=reward))
+        report = _native_evaluation(asset, model, reference, starts, actor, args.output)
+        report["full_episode_video"] = _render_job(args.library, args.output, iteration)
+        write_json(args.output / "evaluation.json", report)
+    else:
+        wm = OnlineDynamics(model, device).eval()
+        wm.load_state_dict(state["modules"]["wm"])
+        fail_head = FailureHead(COMMAND_DIM, STATE_DIM).to(device).eval()
+        fail_head.load_state_dict(state["modules"]["fail_head"])
+        engine = SimpleNamespace(actor=actor, wm=wm, fail_head=fail_head, device=device, iteration=iteration,
+                                 cfg=SuperMimicConfig(**state["config"]), task=SimpleNamespace(reward_config=reward))
+        evaluate_milestone(asset, reference, starts, engine, args.output, library=args.library)
+
+
+if __name__ == "__main__":
+    main()
