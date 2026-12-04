@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+from importlib.metadata import version
 from pathlib import Path
 from time import perf_counter
 
@@ -199,7 +200,10 @@ def audit_shard(data, previous=None):
               & torch.isfinite(aux).all(-1) & torch.isfinite(data["sim"]).all(-1))
     if bool((valid & ~finite).any()):
         raise ValueError("A valid solver transition contains a nonfinite state, context or issued command")
-    limits = data["issued_max_error"][valid]
+    eligible_commands = (data["physical_substeps"] == 10) & ~data["numerical_failure"] & ~data["overflow"]
+    limits = data["issued_max_error"][eligible_commands]
+    if not torch.isfinite(limits).all():
+        raise ValueError("Nonfinite issued-command discrepancy on a completed solve")
     rot = torch.maximum(rotation_error(x[valid]), rotation_error(x1[valid]))
     pos_error = float(rot.max()) if len(rot) else 0.
     issue_error = float(limits.max()) if limits.numel() else 0.
@@ -208,7 +212,8 @@ def audit_shard(data, previous=None):
     count = lambda mask: int(mask.sum())
     if not torch.all(data["next_cursor"] == data["cursor"] + 1):
         raise ValueError("Control k must lead to the next reference index")
-    if bool((valid & ((data["elapsed_s"]-.02).abs() > 2e-5)).any()):
+    clock_ok = torch.isfinite(data["elapsed_s"]) & ((data["elapsed_s"]-.02).abs() <= 2e-5)
+    if bool((valid & (~eligible_commands | ~clock_ok)).any()):
         raise ValueError("Solver clock is inconsistent with the declared valid masks")
     # Prepending one prior row checks links of the exact on-disk data.
     def with_previous(key):
@@ -265,6 +270,66 @@ def summarize(rows):
     return summary
 
 
+def verify_datasets(directories):
+    """Re-open sealed shards, verify checksums, chronological links and inter-run lineage namespaces."""
+    reports = []
+    identities = set()
+    contract = None
+    for directory in directories:
+        directory = Path(directory)
+        manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf8'))
+        if manifest['status'] != 'PASS':
+            raise ValueError(f'Unsealed acquisition: {directory}')
+        declared = manifest['split_ranges']
+        reference_states = manifest.get('source_reference_states', max(hi for group in declared.values() for _, hi in group))
+        registered = {'reference_sha256': manifest['reference_sha256'],
+                      'splits': {name: {'reference_ranges': value} for name, value in declared.items()}}
+        split_ranges(registered, manifest['reference_sha256'], reference_states)
+        if manifest['reference_ranges'] != declared[manifest['split']]:
+            raise ValueError('Captured range differs from the registered reference partition')
+        common = (manifest['reference_sha256'], manifest['scene_sha256'], manifest['teacher_sha256'],
+                  manifest['split_manifest_sha256'], declared)
+        if contract is not None and contract != common:
+            raise ValueError('Dataset runs do not share the same scene, reference, teacher, and split contract')
+        contract = common
+        namespace = episode_prefix(manifest['split'], manifest['run_id'])
+        if namespace in identities or namespace != manifest['episode_prefix']:
+            raise ValueError('Duplicate or incorrect physical episode namespace')
+        identities.add(namespace)
+        if file_sha(directory / manifest['audit']) != manifest['audit_sha256']:
+            raise ValueError('Collection audit digest differs from its sealed manifest')
+        previous, count, verified = None, 0, []
+        for entry in manifest['shards']:
+            path = directory / entry['file']
+            if file_sha(path) != entry['sha256']:
+                raise ValueError(f'Shard SHA-256 mismatch: {path}')
+            obj = torch.load(path, mmap=True, map_location='cpu', weights_only=True)
+            d = obj['data']
+            if (obj['split'] != manifest['split'] or obj['run_id'] != manifest['run_id'] or
+                    obj['first_tick'] != count or entry['first_tick'] != count or
+                    d['valid'].shape != (entry['steps'],manifest['num_envs'])):
+                raise ValueError('Shard order, dimensions, or split provenance are inconsistent')
+            lanes = torch.arange(manifest['num_envs'])
+            ids = d['episode_id'] - namespace
+            if (ids < 0).any() or (ids >= 2**42).any() or not (ids.remainder(len(lanes)) == lanes).all():
+                raise ValueError('Shard stores an episode ID outside the registered physical lane namespace')
+            if not inside(d['cursor'],manifest['reference_ranges'],reserve=1).all():
+                raise ValueError('Shard contains a source or endpoint outside the selected reference partition')
+            result = audit_shard(d,previous)
+            if result['valid'] != entry['valid']:
+                raise ValueError('Recounted valid transitions differ from the registered shard count')
+            verified.append(result)
+            previous = {k:d[k][-1].clone() for k in ('episode_id','cursor','done','valid','x','x1','u','aux')}
+            count += entry['steps']
+        total = summarize(verified)
+        if count != manifest['controls_requested_per_lane'] or total['valid'] != manifest['valid_transitions']:
+            raise ValueError('Incomplete or duplicate physical controls in this sealed run')
+        reports.append(dict(directory=str(directory),split=manifest['split'],run_id=manifest['run_id'],
+                            manifest_sha256=file_sha(directory / 'manifest.json'),shards=len(verified),**total))
+    return dict(status='PASS',runs=reports,checked_unique_namespaces=len(identities),
+                valid_transitions=sum(row['valid'] for row in reports))
+
+
 @torch.inference_mode()
 def collect(args):
     from ..codec import StateCodec
@@ -273,6 +338,7 @@ def collect(args):
     from ..geometry import HandObjectGeometry
     from ..replay import PhysicalReplayEnv
     from ..task_adapter import previous_wrist_context, physics_context, ExactPPOActor
+    from ..train import module_hash
     from ...mdp import OBSERVATION_GROUPS
     from ...assets.build_assets import _assemble
     if not str(args.device).startswith("cuda") or not torch.cuda.is_available():
@@ -290,9 +356,11 @@ def collect(args):
     physical.starts = physical.starts[inside(physical.starts, ranges_here, reserve=8)]
     if not physical.starts.numel():
         raise ValueError("The registered split has no eight-step geometry-qualified RSI seeds")
-    model_ppo, _ = load_teacher(args.teacher, ref, args.device)
+    model_ppo, checkpoint_metadata = load_teacher(args.teacher, ref, args.device)
+    del checkpoint_metadata
     model_ppo.requires_grad_(False)
     teacher = ExactPPOActor(model_ppo).eval()
+    teacher_start = module_hash(model_ppo)
     env = PhysicalReplayEnv(physical)
     end_contact = LastContact(physical)
     physical.batch._wrench_substep_observer = end_contact
@@ -313,10 +381,13 @@ def collect(args):
     manifest = dict(schema_version=1, status="IN_PROGRESS", split=args.split, run_id=args.run_id, episode_prefix=prefix,
                     seed=seed, behavior_seed=seed+150321, random_actor_seed=args.random_actor_seed, actor_updates=0, critic_updates=0,
                     backend="mujoco_warp", reference_sha256=ref.sha256, teacher_sha256=PPO6000_SHA256,
+                    teacher_initial_state_sha256=teacher_start, collector_sha256=file_sha(Path(__file__)),
+                    software_versions={pkg:version(pkg) for pkg in ('torch','mujoco','mujoco-warp','warp-lang')},
                     scene_sha256=hashlib.sha256(xml.encode()).hexdigest(),
                     mesh_sha256={k:hashlib.sha256(v).hexdigest() for k,v in sorted(meshes.items())},
                     rsi_sha256=file_sha(args.library/"rsi_qualification.json"), start_ids=physical.starts.tolist(),
-                    split_manifest_sha256=file_sha(args.split_manifest), split_ranges=ranges, reference_ranges=ranges_here,
+                    split_manifest_sha256=file_sha(args.split_manifest), source_reference_states=ref.num_states,
+                    split_ranges=ranges, reference_ranges=ranges_here,
                     lane_count=args.num_envs, num_envs=args.num_envs, controls_requested_per_lane=args.controls,
                     sim_shape="N,10 (constant per lane and per run), other data tensors T,N,...", physical_context=sim[0].tolist(),
                     control_hz=50, physics_hz=500, initializations="geometry-qualified physical RSI only",
@@ -353,8 +424,9 @@ def collect(args):
             edge = ~inside(next_cursor,ranges_here,reserve=1) & ~terminated & ~truncated
             done = terminated | truncated | edge
             # The env already reset its own terminations. Only split truncations need an extra physical reset.
-            if bool(edge.any()):
-                obs = env.reset(torch.where(edge)[0])[0]["policy"]
+            reset_after_solve = done & ~env._auto_reset
+            if bool(reset_after_solve.any()):
+                obs = env.reset(torch.where(reset_after_solve)[0])[0]["policy"]
             endpoint, tangent, contact_good = end_contact.read()
             x1 = measured["x1"]
             successor_distance = info["terminal_observation"][:,surface_columns].abs().amin(-1)
@@ -379,6 +451,8 @@ def collect(args):
             seen = (seen | (mode != 0)) & known
         shard = {key:value.cpu() for key,value in data.items()}
         shard["sim"] = sim
+        if not inside(shard['cursor'],ranges_here,reserve=1).all():
+            raise ValueError('Out-of-partition source or endpoint reached the acquisition shard')
         snapshot = audit_shard(shard,prior)
         audits.append(snapshot)
         prior = {k:shard[k][-1].clone() for k in ("episode_id","cursor","done","valid","x","x1","u","aux")}
@@ -402,12 +476,19 @@ def collect(args):
                               shards=len(audits),elapsed_s=perf_counter()-started)),flush=True)
     metrics = summarize(audits)
     seconds = perf_counter()-started
+    teacher_end = module_hash(model_ppo)
+    if teacher_end != teacher_start:
+        raise RuntimeError('Frozen PPO6000 parameters or observation normalizer changed during collection')
     audit = dict(status="PASS",attempted_controls=args.controls*args.num_envs, completed_controls=metrics["complete"],
                  valid_transitions=metrics["valid"],physical_episodes=new_episodes,window_counts=global_counts,
                  sparse_fk_max_error_m=max(fk_errors),sparse_fk_cases=len(fk_errors)*min(8,args.num_envs),
-                 wall_seconds=seconds,control_transitions_per_second=args.controls*args.num_envs/seconds,**metrics)
+                 wall_seconds=seconds,control_transitions_per_second=args.controls*args.num_envs/seconds,
+                 torch_gpu_peak_allocated_bytes=torch.cuda.max_memory_allocated(physical.device),
+                 torch_gpu_peak_reserved_bytes=torch.cuda.max_memory_reserved(physical.device),
+                 device_memory_free_total_bytes=list(torch.cuda.mem_get_info(physical.device)),**metrics)
     write_json(output/"replay_audit.json",audit)
     manifest.update(status="PASS",audit="replay_audit.json",audit_sha256=file_sha(output/"replay_audit.json"),
+                    teacher_final_state_sha256=teacher_end,
                     attempted_controls=audit["attempted_controls"],valid_transitions=metrics["valid"],window_counts=global_counts)
     write_json(output/"manifest.json",manifest)
     del physical.batch._wrench_substep_observer
@@ -418,18 +499,28 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--reference","--library",dest="library",type=Path,default=DEFAULT_LIBRARY)
     cli.add_argument("--teacher",type=Path,default=DEFAULT_TEACHER)
-    cli.add_argument("--split-manifest","--manifest",dest="split_manifest",type=Path,required=True)
-    cli.add_argument("--split",choices=SPLITS,required=True)
-    cli.add_argument("--output",type=Path,required=True)
+    cli.add_argument("--split-manifest","--manifest",dest="split_manifest",type=Path)
+    cli.add_argument("--split",choices=SPLITS)
+    cli.add_argument("--output",type=Path)
     cli.add_argument("--num-envs",type=int,default=512)
     cli.add_argument("--controls",type=int,default=2048)
     cli.add_argument("--shard-steps",type=int,default=64)
     cli.add_argument("--device",default="cuda:0")
     cli.add_argument("--seed",type=int,default=31049)
-    cli.add_argument("--run-id",type=int,required=True)
+    cli.add_argument("--run-id",type=int)
+    cli.add_argument("--audit-dir",type=Path,action="append",help="Verify an existing sealed run. Repeat to crosscheck partitions.")
+    cli.add_argument("--audit-report",type=Path)
     cli.add_argument("--fractions",default="0.35,0.30,0.20,0.05,0.05,0.05")
     cli.add_argument("--random-actor-seed",type=int,default=38171)
     args=cli.parse_args()
+    if args.audit_dir:
+        report=verify_datasets(args.audit_dir)
+        if args.audit_report:
+            write_json(args.audit_report,report)
+        print(json.dumps(report),flush=True)
+        return
+    if args.split is None or args.split_manifest is None or args.output is None or args.run_id is None:
+        cli.error('Acquisition requires --split, --split-manifest, --output, and --run-id')
     collect(args)
 
 

@@ -1,0 +1,225 @@
+"""Scratch FP32 Delta models and fixed offline statistical normalization."""
+
+import math
+
+import torch
+from torch import nn
+
+from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm, mlp
+
+from ..codec import COMMAND_DIM, HYBRID_DELTA_DIM, STATE_DIM, STATE_SLICES, matrix_to_quat
+from ..contact_geometry import CONTACT_DYNAMICS_DIM, current_contact_geometry
+from .delta_codec import GROUP_NAMES, GROUP_WIDTHS, GROUPS, DeltaCodec
+
+
+WRIST_CONTEXT_DIM = 24
+SIM_CONTEXT_DIM = 10
+
+
+class HistoricalWorldFeatures(nn.Module):
+    """The E.1 world-state, wrist history, physics, local geometry and issued input."""
+
+    feature_dim = CONTACT_DYNAMICS_DIM + COMMAND_DIM
+    mode = "world"
+    control_error = False
+
+    def __init__(self, geometry):
+        super().__init__()
+        self.geometry = geometry
+
+    def forward(self, x, issued, aux, sim):
+        return torch.cat((x, aux, sim, current_contact_geometry(x, self.geometry), issued), -1)
+
+
+class BasicWorldModel(nn.Module):
+    """Same SiLU/LayerNorm MLP and analytic wrists across the three Delta codecs."""
+
+    def __init__(self, features, *, variant="d0", hidden=(2048, 2048, 2048), d1_velocity="semi_implicit",
+                 input_std_floor=.01):
+        super().__init__()
+        if not hidden or not all(isinstance(width, int) and width > 0 for width in hidden):
+            raise ValueError("World-model hidden layers must have positive widths")
+        if not math.isfinite(input_std_floor) or input_std_floor <= 0.:
+            raise ValueError("Input normalization floor must be finite and positive")
+        self.features = features
+        self.variant = variant
+        self.hidden = tuple(hidden)
+        self.input_std_floor = input_std_floor
+        self.codec = DeltaCodec(variant, d1_velocity)
+        self.net = mlp(features.feature_dim, list(hidden), HYBRID_DELTA_DIM, act=nn.SiLU, layer_norm=True)
+        nn.init.zeros_(self.net[-1].weight)
+        nn.init.zeros_(self.net[-1].bias)
+        self.register_buffer("input_mean", torch.zeros(features.feature_dim))
+        self.register_buffer("input_std", torch.ones(features.feature_dim))
+        self.register_buffer("delta_mean", torch.zeros(HYBRID_DELTA_DIM))
+        self.register_buffer("delta_std", torch.ones(HYBRID_DELTA_DIM))
+        floors = torch.tensor([floor for _, width, floor in GROUPS for _ in range(width)])
+        self.register_buffer("error_scale_floor", floors)
+        self.register_buffer("error_scale", floors.clone())
+        self.register_buffer("normalization_count", torch.zeros((), dtype=torch.long))
+        identity = torch.eye(3).flatten()
+        cold = torch.zeros(STATE_DIM)
+        cold[STATE_SLICES["object_rotation"]] = identity
+        cold[STATE_SLICES["wrist_rotation"]] = identity.repeat(2)
+        self.register_buffer("_invalid_state_placeholder", cold, persistent=False)
+        self.register_buffer("_invalid_aux_placeholder", torch.cat((torch.zeros(6), identity.repeat(2))),
+                             persistent=False)
+
+    def export_config(self):
+        return dict(variant=self.variant, hidden=list(self.hidden), feature_mode=getattr(self.features, "mode", None),
+                    control_error=getattr(self.features, "control_error", None), input_dim=self.features.feature_dim,
+                    output_dim=HYBRID_DELTA_DIM, input_std_floor=self.input_std_floor,
+                    d1_velocity=self.codec.velocity_integrator, d1_velocity_weight=self.codec.velocity_weight,
+                    new_initialization="zero normalized state increment head",
+                    error_floors={key: floor for key, _, floor in GROUPS},
+                    output_coordinates=("world" if self.variant == "baseline" else "start object frame"),
+                    error_coordinates="world, isotropic per object error group",
+                    dtype="float32", parameter_count=sum(parameter.numel() for parameter in self.parameters()))
+
+    def target_delta(self, start, following):
+        return self.codec.target(start, following)
+
+    def decode_delta(self, start, physical_delta, issued, aux):
+        return self.codec.integrate(start, physical_delta, issued, aux)
+
+    def forward(self, x, issued, aux, sim):
+        with torch.autocast(device_type=x.device.type, enabled=False):
+            x, issued, aux, sim = x.float(), issued.float(), aux.float(), sim.float()
+            features = self.features(x, issued, aux, sim)
+            normalized = (features - self.input_mean) / self.input_std
+            delta = self.net(normalized) * self.delta_std + self.delta_mean
+            return self.decode_delta(x, delta, issued, aux)
+
+
+def build_model(mujoco_model, variant="d0", feature_mode=None, control_error=True, hidden=(2048, 2048, 2048),
+                *, d1_velocity="semi_implicit", input_std_floor=.01):
+    """Build the selected scratch model from the actual simulator geometry."""
+    from ..geometry import HandObjectGeometry
+
+    geometry = HandObjectGeometry(mujoco_model)
+    mode = feature_mode or ("world" if variant == "baseline" else "object")
+    if mode == "world":
+        if variant != "baseline":
+            raise ValueError("Local Delta models require object- or palm-centric features")
+        features = HistoricalWorldFeatures(geometry)
+    else:
+        from .state_features import StateFeatures
+
+        features = StateFeatures(geometry, mode=mode, control_error=control_error)
+    return BasicWorldModel(features, variant=variant, hidden=hidden, d1_velocity=d1_velocity,
+                           input_std_floor=input_std_floor)
+
+
+def _normalization_data(batch):
+    x, target, u, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
+    batch_shape = x.shape[:-1]
+    if (x.ndim not in (2, 3) or x.shape[-1] != STATE_DIM or target.shape != x.shape
+            or u.shape != (*batch_shape, COMMAND_DIM) or aux.shape != (*batch_shape, WRIST_CONTEXT_DIM)
+            or sim.shape != (len(x), SIM_CONTEXT_DIM)):
+        raise ValueError("Normalization requires measured B×134 or B×T×134 state pairs and associated issued commands")
+    if x.ndim == 3:
+        sim = sim.unsqueeze(1).expand(*batch_shape, SIM_CONTEXT_DIM)
+    valid = batch.get("mask", torch.ones_like(x[..., 0], dtype=torch.bool)).bool()
+    if "full_step" in batch:
+        valid = valid & batch["full_step"].bool()
+    for field in (x, target, u, aux, sim):
+        valid = valid & torch.isfinite(field).all(-1)
+    return tuple(field[valid].float() for field in (x, target, u, aux, sim))
+
+
+@torch.no_grad()
+def fit_normalizers(model, train_batches):
+    """Fit a shared physical error scale and variant-specific input/target statistics, once."""
+    if int(model.normalization_count) != 0:
+        raise ValueError("Normalization is already frozen for this model")
+    device = model.delta_mean.device
+    features = RunningNorm(model.features.feature_dim).to(device)
+    target = RunningNorm(HYBRID_DELTA_DIM).to(device)
+    physical = RunningNorm(HYBRID_DELTA_DIM).to(device)
+    physical_rows = 0
+    for batch in train_batches:
+        if batch.get("split", "train") != "train":
+            raise ValueError("Only the train split can fit the world-model normalizers")
+        x, x1, u, aux, sim = (field.to(device) for field in _normalization_data(batch))
+        if not len(x):
+            continue
+        physical_rows += len(x)
+        local = model.features(x, u, aux, sim)
+        delta = model.target_delta(x, x1)
+        error = model.codec.state_error(x, x1)
+        valid = torch.isfinite(local).all(-1) & torch.isfinite(delta).all(-1) & torch.isfinite(error).all(-1)
+        features.update_masked(local, valid)
+        target.update_masked(delta, valid)
+        physical.update_masked(error, valid)
+    count = int(features.count)
+    if not count:
+        raise ValueError("No finite measured training transitions available for normalization")
+    if count != physical_rows:
+        raise FloatingPointError("Some measured finite rows did not produce finite normalization features or targets")
+    input_std = features.var.clamp_min(0.).sqrt().clamp_min(model.input_std_floor)
+    delta_std = target.var.clamp_min(0.).sqrt().maximum(model.error_scale_floor)
+    groups = physical.var.clamp_min(0.).split(GROUP_WIDTHS)
+    physical_std = torch.cat((*[group.sqrt() for group in groups[:2]],
+                              *[group.mean().sqrt().expand_as(group) for group in groups[2:]]))
+    error_std = physical_std.maximum(model.error_scale_floor)
+    model.input_mean.copy_(features.mean)
+    model.input_std.copy_(input_std)
+    model.delta_mean.copy_(target.mean)
+    model.delta_std.copy_(delta_std)
+    model.error_scale.copy_(error_std)
+    model.normalization_count.fill_(count)
+    return dict(split="train", fitted_transitions=count, input_std_min=float(input_std.min()),
+                input_std_max=float(input_std.max()), input_mean=features.mean.tolist(), input_std=input_std.tolist(),
+                output_delta_mean=dict(zip(GROUP_NAMES, [value.tolist() for value in target.mean.split(GROUP_WIDTHS)],
+                                           strict=True)),
+                output_delta_scale=dict(zip(GROUP_NAMES, [value.tolist() for value in delta_std.split(GROUP_WIDTHS)],
+                                            strict=True)),
+                physical_error_scale=dict(zip(GROUP_NAMES, [value.tolist() for value in error_std.split(GROUP_WIDTHS)],
+                                              strict=True)))
+
+
+def _keypoints(geometry, state):
+    position = state[..., STATE_SLICES["wrist_position"]].unflatten(-1, (2, 3))
+    rotation = state[..., STATE_SLICES["wrist_rotation"]].unflatten(-1, (2, 3, 3))
+    wrist = torch.cat((position, matrix_to_quat(rotation)), -1)
+    return geometry.landmarks(state[..., STATE_SLICES["finger_q"]], wrist)
+
+
+def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0.):
+    """Train on true initial state and executed commands, recursively feeding only predictions."""
+    source, measured, issued, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
+    x, memory = source[:, 0], aux[:, 0]
+    mask = batch["mask"].bool() & torch.isfinite(measured).all(-1) & torch.isfinite(issued).all(-1)
+    if "full_step" in batch:
+        mask &= batch["full_step"].bool()
+    initial = torch.isfinite(x).all(-1) & torch.isfinite(memory).all(-1) & torch.isfinite(sim).all(-1)
+    mask = (mask & initial[:, None]).long().cummin(dim=1).values.bool()
+    x = torch.where(initial[:, None], x, model._invalid_state_placeholder)
+    memory = torch.where(initial[:, None], memory, model._invalid_aux_placeholder)
+    sim = torch.where(initial[:, None], sim, 1.)
+    counts = mask.sum()
+    grouped_sum = x.new_zeros(len(GROUP_NAMES))
+    point_sum = x.new_zeros(())
+    if keypoint_weight and geometry is None:
+        geometry = model.features.geometry
+    for tick in range(issued.shape[1]):
+        valid = mask[:, tick]
+        hold = torch.cat((x[:, :40], memory), -1)
+        u = torch.where(valid[:, None], issued[:, tick], hold)
+        x = model(x, u, memory, sim)
+        memory = u[..., -WRIST_CONTEXT_DIM:]
+        truth = torch.where(valid[:, None], measured[:, tick], x.detach())
+        error = model.codec.state_error(x, truth) / model.error_scale
+        groups = torch.stack([field.square().mean(-1) for field in error.split(GROUP_WIDTHS, dim=-1)], -1)
+        grouped_sum = grouped_sum + torch.where(valid[:, None], groups, 0.).sum(0)
+        if keypoint_weight:
+            delta = (_keypoints(geometry, x) - _keypoints(geometry, truth)) / .004
+            point_sum = point_sum + torch.where(valid, delta.square().sum(-1).mean((-2, -1)), 0.).sum()
+    grouped = grouped_sum / counts.clamp_min(1)
+    point = point_sum / counts.clamp_min(1)
+    state = grouped.mean()
+    loss = state + keypoint_weight * point
+    metrics = {f"state_loss/{name}": value.detach()
+               for name, value in zip(GROUP_NAMES, grouped.unbind(), strict=True)}
+    return loss, dict(wm_loss=loss.detach(), state_loss=state.detach(), keypoint_loss=point.detach(),
+                      valid_steps=counts.detach(), **metrics)
