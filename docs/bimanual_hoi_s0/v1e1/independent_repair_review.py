@@ -612,7 +612,9 @@ def audit_usefulness(directory, collection, manifest, torch, np):
             and register["raw_action_pulse_l2"] == report["raw_action_pulse_l2"] == .05,
             "Usefulness test changed the frozen horizon or perturbation")
     exact_thresholds = dict(min_distinct_source_cases=24, median_ascent_minus_center_strictly_positive=True,
-                            min_win_fraction_for_each_comparison=.55)
+                            min_win_fraction_for_each_comparison=.55,
+                            comparison_margin="measured absolute same-action return replicate difference",
+                            minimum_issued_gradient_cases_per_hand_channel=4)
     require(report["thresholds"] == register["thresholds"] == exact_thresholds,
             "Useful-action thresholds changed")
     for name, hashed in register["snapshot_sha256"].items():
@@ -634,6 +636,7 @@ def audit_usefulness(directory, collection, manifest, torch, np):
             "Usefulness repeated an original held-out episode")
     arms = ("center", "ascent", "descent", "random", "repeat_center")
     valid_cases, all_deltas, command_path, repeat_cases, row_cases = [], [], [], [], []
+    comparison_margins = []
     viable_total = 0
     issued_groups = {"left_fingers": (list(range(20)), list(range(20))),
                      "right_fingers": (list(range(20, 40)), list(range(20, 40))),
@@ -643,13 +646,13 @@ def audit_usefulness(directory, collection, manifest, torch, np):
     raw_full = raw_substeps = 0
     gamma = report["gamma"]
     require(gamma == register["gamma"] and 0 < gamma <= 1., "Usefulness discount changed")
-    discounts = gamma ** np.arange(4)
     for piece in raw["rows"]:
         piece = torch_arrays(piece)
         cases = piece["cases"]
         row_cases.extend(cases)
         model = piece["model"]
         tape = piece["raw_center_tape"]
+        discounts = np.asarray([gamma**tick for tick in range(4)], dtype=tape.dtype)
         direction = model["ascent_direction"]
         random = piece["random_direction"]
         require(tape.shape == (len(cases), 4, 52) and np.allclose(np.linalg.norm(random, axis=-1), 1., atol=1e-6),
@@ -680,7 +683,9 @@ def audit_usefulness(directory, collection, manifest, torch, np):
         valid_cases.extend(valid.tolist())
         conditional = np.stack([totals["ascent"] - totals[arm] for arm in ("center", "descent", "random")], axis=1)
         all_deltas.append(conditional[valid])
-        repeat_cases.extend(np.abs(totals["repeat_center"] - totals["center"])[repeat_valid].tolist())
+        repeat_difference = np.abs(totals["repeat_center"] - totals["center"])
+        comparison_margins.append(repeat_difference[valid])
+        repeat_cases.extend(repeat_difference[repeat_valid].tolist())
         physical_excitation = np.linalg.norm(piece["raw_branches"]["ascent"]["issued"][:, 0]
                                              - piece["raw_branches"]["descent"]["issued"][:, 0], axis=-1) > 1e-6
         command_path.extend((valid & physical_excitation & (model["actor_parameter_gradient_norm"] > 0)
@@ -696,12 +701,14 @@ def audit_usefulness(directory, collection, manifest, torch, np):
             gradient_groups[name] += int((viable & issued & linked).sum())
     require(row_cases == register["selected"], "Usefulness arm replay changed evaluated source episode order")
     deltas = np.concatenate(all_deltas)
+    margins = np.concatenate(comparison_margins)
     median = float(np.median(deltas[:, 0])) if len(deltas) else None
-    wins = (deltas > 0).sum(axis=0).tolist()
+    wins = (deltas > margins[:, None]).sum(axis=0).tolist()
     fractions = [count / len(deltas) if len(deltas) else None for count in wins]
     passed = len(deltas) >= 24 and median > 0 and min(fractions) >= .55
     recorded = report["r0_four_step_gate"]
-    require(len(deltas) == recorded["valid_distinct_source_cases"] == sum(valid_cases)
+    require(recorded["wins_exceed_absolute_same_action_repeat_difference"] is True
+            and len(deltas) == recorded["valid_distinct_source_cases"] == sum(valid_cases)
             and passed == recorded["passed"] and report["status"] == ("PASS" if passed else "FAIL")
             and wins == [recorded["ascent_win_counts"][arm] for arm in ("center", "descent", "random")],
             "Reward gate differs from the actual four-step physical comparisons")
