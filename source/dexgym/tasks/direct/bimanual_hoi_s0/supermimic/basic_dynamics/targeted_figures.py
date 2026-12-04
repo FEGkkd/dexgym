@@ -25,7 +25,7 @@ FNAME = (
 def _figure(rows, columns, height=None):
     from matplotlib import pyplot as plt
 
-    fig, axes = plt.subplots(rows, columns, figsize=(max(7, columns * 4.2), height or max(3.5, 2.8 * rows)),
+    fig, axes = plt.subplots(rows, columns, figsize=(max(7, columns * 4.8), height or max(3.5, 2.8 * rows)),
                              squeeze=False, layout="constrained")
     for ax in axes.flat:
         ax.spines[["top", "right"]].set_visible(False)
@@ -89,18 +89,23 @@ def _contact_distribution(coverage):
 
 
 def _onset(report):
-    roles = _role_items(report)
-    fig, axes = _figure(len(roles), 2)
+    cohorts = [(ROLE_NAMES[role], data["cohorts"].get("continuous", {}))
+               for role, data in _role_items(report)]
+    cold = report["roles"].get("unseen_stage", {}).get("cohorts", {}).get("cold_continuous")
+    if cold:
+        cohorts.append(("Unseen stage / cold start", cold))
+    fig, axes = _figure(len(cohorts), 2, height=3.1 * len(cohorts))
     names = list(report["model_keys"])
-    for (role, data), (distribution, bias) in zip(roles, axes, strict=True):
-        h1 = data["cohorts"].get("continuous", {}).get("horizons", {}).get("1", {})
+    for (subtitle, cohort), (distribution, bias) in zip(cohorts, axes, strict=True):
+        h1 = cohort.get("horizons", {}).get("1", {})
         group = h1.get("groups", {}).get("right_onset_first", {})
         rows = group.get("models", {})
-        subtitle = ROLE_NAMES[role]
         if group:
-            subtitle += f" | {group['scored_windows']} starts, {group['distinct_physical_episodes']} episodes"
-        distribution.set(title=subtitle, ylabel="H1 angular-velocity change (rad/s)", xticks=np.arange(len(names)), xticklabels=names)
-        bias.set(title="Predicted minus measured change, episode CI", ylabel="Median paired bias (rad/s)",
+            subtitle += f"\n{group['scored_windows']} starts, {group['distinct_physical_episodes']} episodes"
+        distribution.set_title(subtitle, fontsize=10, loc="left")
+        distribution.set(ylabel="H1 angular-velocity change (rad/s)", xticks=np.arange(len(names)), xticklabels=names)
+        bias.set_title("Magnitude bias · 95% episode CI", fontsize=10, loc="left")
+        bias.set(ylabel="Predicted minus measured (rad/s)",
                  xticks=np.arange(len(names)), xticklabels=names)
         bias.axhline(0, color="#94a3b8", linewidth=1)
         for i, name in enumerate(names):
@@ -116,7 +121,7 @@ def _onset(report):
             ax.tick_params(axis="x", labelrotation=22)
             if not any(row.get("right_onset_delta_omega_rad_s", {}).get("measured_change_norm", {}).get("finite") for row in rows.values()):
                 _missing(ax, "No deduplicated measured solver-endpoint onsets")
-    fig.suptitle("Right-hand contact establishment\nOpen left marker = measured, right triangle = predicted; bars span median to P95")
+    fig.suptitle("Right-hand contact establishment\nOpen marker is measured, triangle is predicted. Bars span median to P95.")
     return fig
 
 
@@ -255,7 +260,7 @@ def render_figures(args):
         filename = args.output / f"{name}.png"
         with plt.rc_context({"font.size": 9, "axes.titleweight": "semibold", "figure.facecolor": "white"}):
             fig = callback(*values)
-            fig.savefig(filename, dpi=175, facecolor="white")
+            fig.savefig(filename, dpi=175, facecolor="white", bbox_inches="tight", pad_inches=.12)
             plt.close(fig)
         hashes[filename.name] = digest(filename)
     manifest = dict(evaluation_sha256=digest(args.evaluation),
