@@ -15,8 +15,11 @@ from .train import _configure
 
 
 def load_candidate(args):
-    args.execution_backend = "eager"
-    engine, asset, reference, starts, scene, history, manifest, manifest_sha, spec, segments = _configure(args)
+    runtime = argparse.Namespace(**(vars(args) | {
+        "execution_backend": "eager",
+        "output": args.output.with_name(args.output.name + "_runtime"),
+    }))
+    engine, asset, reference, starts, scene, history, manifest, manifest_sha, spec, segments = _configure(runtime)
     artifact = read_json(args.candidate.with_suffix(".json"))
     identity = artifact["identity"]
     if (artifact["checkpoint_sha256"] != file_hash(args.candidate)
