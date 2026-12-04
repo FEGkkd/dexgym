@@ -29,6 +29,8 @@ class WorldModel(nn.Module):
             layer_norm=True,
         )
         self.delta_norm = RunningNorm(len(error_floor), eps=1e-4)
+        if hasattr(codec, "prediction_difference"):
+            self.target_norm = RunningNorm(len(error_floor), eps=1e-4)
         nn.init.zeros_(self.net[-1].weight)
         nn.init.zeros_(self.net[-1].bias)
         with torch.no_grad():
@@ -46,7 +48,8 @@ class WorldModel(nn.Module):
             y = self.net(features)
         y = y.float()
         d1, c = y.split((self.delta_dim, self.contact_dim), -1)
-        scale, mean = self.delta_norm.std(), self.delta_norm.mean
+        normalizer = getattr(self, "target_norm", self.delta_norm)
+        scale, mean = normalizer.std(), normalizer.mean
         if self.delta_dim != scale.shape[-1]:
             scale, mean = self.codec.prediction_components(scale), self.codec.prediction_components(mean)
         delta = d1 * scale + mean

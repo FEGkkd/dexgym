@@ -37,6 +37,11 @@ class SuperMimicConfig:
     lr: float = 2e-4
     optimizer: str = "adam"
     actor_lr: float | None = None
+    critic_lr: float | None = None
+    wm_optimizer: str | None = None
+    actor_optimizer: str | None = None
+    critic_optimizer: str | None = None
+    policy_ema_decay: float | None = None
     lr_decay_iters: int = 250000
     lr_final_ratio: float = 0.03
     action_noise: float = 0.1
@@ -55,8 +60,15 @@ class SuperMimicConfig:
         return asdict(self)
 
     def __post_init__(self):
-        if self.optimizer not in ("adam", "fused-adam", "muon"):
+        names = (self.optimizer, self.wm_optimizer or self.optimizer,
+                 self.actor_optimizer or self.optimizer, self.critic_optimizer or self.optimizer)
+        if any(name not in ("adam", "fused-adam", "muon") for name in names):
             raise ValueError("Unknown SuperMimic optimizer")
+        if any(value is not None and (not isfinite(value) or value <= 0)
+               for value in (self.actor_lr, self.critic_lr)):
+            raise ValueError("Actor and critic learning rates must be positive and finite")
+        if self.policy_ema_decay is not None and not 0 < self.policy_ema_decay < 1:
+            raise ValueError("Policy EMA decay must be between zero and one")
         if self.imagination_start_reserve is not None and self.imagination_start_reserve < self.horizon:
             raise ValueError("Imagination start reserve must cover the rollout horizon")
         if any(not isfinite(weight) or weight < 0 for weight in (

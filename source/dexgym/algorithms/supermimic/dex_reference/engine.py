@@ -33,6 +33,11 @@ class SuperMimicEngine:
         actor_factory = getattr(task, "make_actor", None)
         self.actor = (actor_factory() if actor_factory is not None else Actor(task.policy_dim, task.action_dim))
         self.actor.to(self.device)
+        self.policy_ema = None
+        if cfg.policy_ema_decay is not None:
+            from .policy_ema import PolicyEMA
+
+            self.policy_ema = PolicyEMA(self.actor, decay=cfg.policy_ema_decay)
         # Keep the initialization of the other networks comparable across WM widths.
         with torch.random.fork_rng(devices=[], enabled=cfg.isolate_wm_init):
             if cfg.isolate_wm_init:
@@ -75,21 +80,23 @@ class SuperMimicEngine:
         cfg = self.cfg
         primary, muon = {}, {}
         for name, module in self.modules().items():
+            choice = getattr(cfg, f"{name}_optimizer", None) or cfg.optimizer
             hidden = []
-            if cfg.optimizer == "muon":
+            if choice == "muon":
                 for layer in module.modules():
                     if isinstance(layer, nn.Sequential):
                         linear = [item for item in layer if isinstance(item, nn.Linear)]
                         hidden.extend(item.weight for item in linear[1:-1])
             hidden_ids = {id(param) for param in hidden}
             params = [param for param in module.parameters() if id(param) not in hidden_ids]
-            options = dict(lr=cfg.lr, fused=True) if cfg.optimizer != "adam" else dict(lr=cfg.lr)
+            lr = (cfg.critic_lr or cfg.lr) if name == "critic" else cfg.lr
+            options = dict(lr=lr, fused=True) if choice != "adam" else dict(lr=lr)
             if name == "actor":
                 primary[name] = torch.optim.AdamW(params, betas=(0.9, 0.95), weight_decay=0.0, **options)
             else:
                 primary[name] = torch.optim.Adam(params, **options)
             if hidden:
-                muon[name] = torch.optim.Muon(hidden, lr=cfg.lr, adjust_lr_fn="match_rms_adamw")
+                muon[name] = torch.optim.Muon(hidden, lr=lr, adjust_lr_fn="match_rms_adamw")
         return primary, muon
 
     def optimizers_for(self, name):
@@ -103,6 +110,19 @@ class SuperMimicEngine:
         if torch.device(self.device).type == "cuda":
             torch.cuda.synchronize(self.device)
         return time.perf_counter()
+
+    @torch.no_grad()
+    def update_delta_normalization(self, current, next_state, mask=None):
+        def update(norm, value):
+            if mask is None:
+                norm.update(value)
+            else:
+                norm.update_masked(value, mask)
+
+        update(self.wm.delta_norm, self.task.codec.difference(current, next_state))
+        if hasattr(self.wm, "target_norm"):
+            target = self.task.codec.prediction_difference(current, next_state)
+            update(self.wm.target_norm, target)
 
     @torch.no_grad()
     def collect(self, steps):
@@ -147,28 +167,35 @@ class SuperMimicEngine:
                 valid = valid & torch.isfinite(value).all(-1)
             train_valid = valid.clone()
             train_valid[self.buffer.train_end :] = False
-            self.torque_norm.update(cap["torque"][train_valid])
-            dyn = self.task.dynamics(x[train_valid], sim[train_valid], aux[train_valid])
-            self.wm.norm.update(self.wm.inputs(dyn, u[train_valid]))
             full_step = cap.get("full_step")
             delta_valid = train_valid if full_step is None else train_valid & full_step
-            self.wm.delta_norm.update(self.task.codec.difference(x[delta_valid], cap["x1"][delta_valid]))
-            if self.transition_termination:
-                features = self.fail_head.features(x[train_valid], u[train_valid])
+            if self.transition_termination and getattr(self, "masked_normalization", False):
+                self.torque_norm.update_masked(cap["torque"], train_valid)
+                dyn = self.task.dynamics(x, sim, aux)
+                self.wm.norm.update_masked(self.wm.inputs(dyn, u), train_valid)
+                self.update_delta_normalization(x, cap["x1"], delta_valid)
+                self.fail_head.norm.update_masked(self.fail_head.features(x, u), train_valid)
             else:
-                measured = cap["x1"][train_valid]
-                selected = {k: v[train_valid] for k, v in m.items()}
-                _, cage, _ = self.task.reward(
-                    measured, selected, action[train_valid], c[train_valid],
-                    cap["contact"][train_valid], cap["torque"][train_valid],
-                )
-                next_m = self.task.advance_memory(
-                    measured, selected, action[train_valid], c[train_valid], cage,
-                    self.task.current_goal(selected), soft=False,
-                )
-                next_context = self.task.context(measured, next_m, aux[train_valid], sim[train_valid])
-                features = self.fail_head.features(measured, next_context)
-            self.fail_head.norm.update(features)
+                self.torque_norm.update(cap["torque"][train_valid])
+                dyn = self.task.dynamics(x[train_valid], sim[train_valid], aux[train_valid])
+                self.wm.norm.update(self.wm.inputs(dyn, u[train_valid]))
+                self.update_delta_normalization(x[delta_valid], cap["x1"][delta_valid])
+                if self.transition_termination:
+                    features = self.fail_head.features(x[train_valid], u[train_valid])
+                else:
+                    measured = cap["x1"][train_valid]
+                    selected = {k: v[train_valid] for k, v in m.items()}
+                    _, cage, _ = self.task.reward(
+                        measured, selected, action[train_valid], c[train_valid],
+                        cap["contact"][train_valid], cap["torque"][train_valid],
+                    )
+                    next_m = self.task.advance_memory(
+                        measured, selected, action[train_valid], c[train_valid], cage,
+                        self.task.current_goal(selected), soft=False,
+                    )
+                    next_context = self.task.context(measured, next_m, aux[train_valid], sim[train_valid])
+                    features = self.fail_head.features(measured, next_context)
+                self.fail_head.norm.update(features)
             transition = dict(
                 x=x,
                 x1=cap["x1"],
@@ -229,7 +256,6 @@ class SuperMimicEngine:
 
     def fit_world_model(self, holdout=False):
         c = self.cfg
-        t = self.task
         w = self.buffer.sample(
             c.wm_batch,
             c.wm_window,
@@ -237,6 +263,26 @@ class SuperMimicEngine:
             failure_frac=0.0 if holdout else c.wm_failure_frac,
             failure_horizon=c.wm_failure_horizon,
         )
+        return self.fit_world_model_batch(w, holdout=holdout)
+
+    def fit_world_model_batch(self, w, *, holdout=False):
+        if self.transition_termination and not holdout and not bool(w["mask"].any()):
+            raise ValueError("Refusing to update the world model from an empty replay batch")
+        graph = getattr(self, "wm_gradient_graph", None)
+        if graph is not None and not holdout:
+            stats, gradients = graph(w)
+            for name, grad in zip(("wm", "fail_head"), gradients, strict=True):
+                self.apply_gradients(name, stats["wm_loss" if name == "wm" else "failure_loss"], grad)
+            return stats
+        losses, stats = self.world_model_losses(w)
+        if not holdout:
+            self.optimize("wm", losses[0])
+            self.optimize("fail_head", losses[1])
+        return stats
+
+    def world_model_losses(self, w):
+        c = self.cfg
+        t = self.task
         if not self.transition_termination:
             memory = t.decode_memory(w["m"][:, 0])
         aux = w["aux"][:, 0]
@@ -307,8 +353,6 @@ class SuperMimicEngine:
             loss = loss + c.kinematic_loss_weight * kinematic_loss
             auxiliary["kinematic_loss"] = kinematic_loss.detach() / dynamics_denom
         wm_loss = loss / mask.shape[0]
-        if not holdout:
-            self.optimize("wm", wm_loss)
         true = self.replay_failure_features(w, sim)
         predicted = torch.stack(features, 1).detach()
         label = w.get("safety_failure", w["terminated"]).float()
@@ -320,9 +364,7 @@ class SuperMimicEngine:
             * mask
             * w["importance"]
         ).sum() / (2 * denom)
-        if not holdout:
-            self.optimize("fail_head", failure_loss)
-        return dict(
+        return (wm_loss, failure_loss), dict(
             wm_loss=wm_loss.detach(),
             failure_loss=failure_loss.detach(),
             state_loss=state_loss.detach() / dynamics_denom,
@@ -332,6 +374,14 @@ class SuperMimicEngine:
             wm_contact_positions=contact_mask.sum(),
             **auxiliary,
         )
+
+    def apply_gradients(self, name, loss, gradients):
+        if not torch.isfinite(loss):
+            raise FloatingPointError(f"Non-finite {name} loss")
+        optimizer_group = self.optimizers_for(name)
+        for parameter, gradient in zip(self.modules()[name].parameters(), gradients, strict=True):
+            parameter.grad = gradient
+        self.step_gradients(name, optimizer_group)
 
     @torch.no_grad()
     def replay_failure_features(self, w, sim):
@@ -371,6 +421,8 @@ class SuperMimicEngine:
             raise FloatingPointError(f"Non-finite {name} gradient")
         for optimizer in optimizers:
             optimizer.step()
+        if name == "actor" and self.policy_ema is not None:
+            self.policy_ema.update(self.actor)
 
     def optimize_balanced_actor(self, imagined, behavior, cap):
         """Bound the learned dynamics gradient before adding reference supervision."""
@@ -564,17 +616,27 @@ class SuperMimicEngine:
             payload["reset_sampler"] = sampler.state_dict()
         if self.muon_optimizers:
             payload["muon_optimizers"] = {k: v.state_dict() for k, v in self.muon_optimizers.items()}
+        if self.policy_ema is not None:
+            payload["policy_ema"] = self.policy_ema.state_dict()
         path = Path(path)
         tmp = path.with_suffix(".tmp")
         torch.save(payload, tmp)
         tmp.replace(path)
 
     def load(self, path):
+        if getattr(self, "wm_gradient_graph", None) is not None:
+            self.wm_gradient_graph.reset()
         p = torch.load(path, map_location=self.device, weights_only=False)
         if p["format_version"] != 1 or p["task_id"] != self.task.task_id:
             raise ValueError("Checkpoint task/schema mismatch")
         for k, v in self.modules().items():
             v.load_state_dict(p["modules"][k])
+        if self.policy_ema is not None:
+            if "policy_ema" in p:
+                self.policy_ema.load_state_dict(p["policy_ema"])
+            else:
+                self.policy_ema.actor.load_state_dict(self.actor.state_dict())
+                self.policy_ema.num_updates.zero_()
         for k, v in self.optimizers.items():
             v.load_state_dict(p["optimizers"][k])
         for k, v in self.muon_optimizers.items():
@@ -606,8 +668,9 @@ class SuperMimicEngine:
                 lr = self.lr_at(it)
                 for name in self.optimizers:
                     update_lr = lr
-                    if name == "actor" and self.cfg.actor_lr is not None:
-                        update_lr = self.cfg.actor_lr * lr / self.cfg.lr
+                    configured_lr = getattr(self.cfg, f"{name}_lr", None)
+                    if configured_lr is not None:
+                        update_lr = configured_lr * lr / self.cfg.lr
                     for optimizer in self.optimizers_for(name):
                         for group in optimizer.param_groups:
                             group["lr"] = update_lr

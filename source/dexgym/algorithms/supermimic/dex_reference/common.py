@@ -38,6 +38,8 @@ class RunningNorm(nn.Module):
 
     @torch.no_grad()
     def update(self, x: torch.Tensor):
+        if self._host_count is None:
+            self._host_count = float(self.count)
         x = x.reshape(-1, x.shape[-1]).float()
         if x.shape[0] == 0 or self._host_count >= self.max_count:
             return
@@ -53,6 +55,27 @@ class RunningNorm(nn.Module):
         self.mean += delta * n / tot
         self.var.copy_((self.var * self.count + v * n + delta**2 * self.count * n / tot) / tot)
         self.count.copy_(tot)
+
+    @torch.no_grad()
+    def update_masked(self, x: torch.Tensor, valid: torch.Tensor):
+        """Fixed-size equivalent of update(x[valid]), including capped count."""
+        x = x.reshape(-1, x.shape[-1]).float()
+        valid = valid.reshape(-1) & torch.isfinite(x).all(-1)
+        included = valid & (valid.cumsum(0) <= self.max_count - self.count)
+        n = included.sum()
+        safe = torch.where(included[:, None], x, 0.0)
+        mean = safe.sum(0) / n.clamp_min(1)
+        centered = torch.where(included[:, None], safe - mean, 0.0)
+        var = centered.square().sum(0) / n.clamp_min(1)
+        total = self.count + n
+        delta = mean - self.mean
+        weight = n / total.clamp_min(1)
+        new_mean = self.mean + delta * weight
+        new_var = (1 - weight) * self.var + weight * var + weight * (1 - weight) * delta.square()
+        self.mean.copy_(torch.where(n > 0, new_mean, self.mean))
+        self.var.copy_(torch.where(n > 0, new_var, self.var))
+        self.count.copy_(total)
+        self._host_count = None
 
     def forward(self, x):
         return (x - self.mean) / torch.sqrt(self.var + self.eps**2)

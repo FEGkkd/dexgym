@@ -10,12 +10,16 @@ from itertools import accumulate, pairwise
 import torch
 
 from ..mdp import Command, TrackingState, exp_so3, log_so3, trajectory_twist
+from ..physics.wrist_control import CONTROL_DT, SUBSTEPS
 
 
 STATE_DIM = 134
 DELTA_DIM = 116
 COMMAND_DIM = 64
 HYBRID_DELTA_DIM = 92
+# Semi-implicit integration uses the updated velocity at each of N substeps.
+# For linearly varying velocity the coefficient is sum(k/N) / N, k=1..N.
+STRUCTURED_VELOCITY_WEIGHT = (SUBSTEPS + 1) / (2 * SUBSTEPS)
 
 # q, qdot, wrist translation, wrist rotation, wrist linear/angular velocity,
 # object translation, object rotation, object linear/angular velocity.
@@ -82,6 +86,13 @@ def integrate_rotation(matrix, vector):
     return quat_to_matrix(exp_so3(vector)) @ matrix
 
 
+def _integrate_wrist_delta(state_fields, delta_fields):
+    wrist = integrate_rotation(state_fields[3].unflatten(-1, (2, 3, 3)),
+                               delta_fields[3].unflatten(-1, (2, 3))).flatten(-3)
+    return torch.cat((state_fields[2] + delta_fields[2], wrist,
+                      state_fields[4] + delta_fields[4], state_fields[5] + delta_fields[5]), dim=-1)
+
+
 def predict_wrist_endpoint(previous_issued, issued):
     """Analytic no-reaction prediction for the prescribed wrist trajectory.
 
@@ -141,10 +152,9 @@ class StateCodec:
         """Integrate a tangent displacement while preserving SO(3)."""
         a = start.split(_STATE_WIDTHS, dim=-1)
         d = delta.split(_DELTA_WIDTHS, dim=-1)
-        wrist = integrate_rotation(a[3].unflatten(-1, (2, 3, 3)), d[3].unflatten(-1, (2, 3))).flatten(-3)
         obj = integrate_rotation(a[7].unflatten(-1, (3, 3)), d[7]).flatten(-2)
         return torch.cat((
-            a[0] + d[0], a[1] + d[1], a[2] + d[2], wrist, a[4] + d[4], a[5] + d[5],
+            a[0] + d[0], a[1] + d[1], _integrate_wrist_delta(a, d),
             a[6] + d[6], obj, a[8] + d[8], a[9] + d[9],
         ), dim=-1)
 
@@ -228,3 +238,62 @@ class HybridStateCodec(StateCodec):
             start[..., STATE_SLICES["object_linear_velocity"]] + linear,
             start[..., STATE_SLICES["object_angular_velocity"]] + angular,
         ), dim=-1)
+
+
+def _integrated_displacement(velocity, velocity_change):
+    """Sum semi-implicit substep displacements under a linear velocity ramp."""
+    return CONTROL_DT * (velocity + STRUCTURED_VELOCITY_WEIGHT * velocity_change)
+
+
+def _structured_fingers_and_object(state_fields, learned_delta):
+    q_error, qd_delta, p_error, rotation_error, v_delta, w_delta = learned_delta.split((40, 40, 3, 3, 3, 3), dim=-1)
+    q, qd, *_, position, rotation, linear, angular = state_fields
+    fingers = torch.cat((q + _integrated_displacement(qd, qd_delta) + q_error, qd + qd_delta), dim=-1)
+    # Both simulator adapters express angular velocity in world coordinates.
+    # Left composition applies the integrated world rotation, then the residual.
+    expected_rotation = integrate_rotation(rotation.unflatten(-1, (3, 3)), _integrated_displacement(angular, w_delta))
+    corrected_rotation = integrate_rotation(expected_rotation, rotation_error)
+    obj = torch.cat((position + _integrated_displacement(linear, v_delta) + p_error,
+                     corrected_rotation.flatten(-2), linear + v_delta, angular + w_delta), dim=-1)
+    return fingers, obj
+
+
+class StructuredStateCodec(StateCodec):
+    """WM-B: preserve 134D state, with learned residuals around finger and object integration.
+
+    The nominal integrator approximates velocities as linear over a control
+    interval. Contacts can violate the approximation, so position and rotation
+    retain their own heads. Wrists keep the full learned delta in this variant.
+    """
+
+    @staticmethod
+    def prediction_difference(start, end):
+        """Encode supervised structured targets, separate from physical scoring."""
+        a = start.split(_STATE_WIDTHS, dim=-1)
+        b = end.split(_STATE_WIDTHS, dim=-1)
+        d = StateCodec.difference(start, end).split(_DELTA_WIDTHS, dim=-1)
+        nominal_rotation = integrate_rotation(a[7].unflatten(-1, (3, 3)), _integrated_displacement(a[9], d[9]))
+        rotation_residual = rotation_delta(nominal_rotation, b[7].unflatten(-1, (3, 3)))
+        return torch.cat((
+            d[0] - _integrated_displacement(a[1], d[1]), d[1], *d[2:6],
+            d[6] - _integrated_displacement(a[8], d[8]), rotation_residual, d[8], d[9],
+        ), dim=-1)
+
+    @staticmethod
+    def integrate_issued(start, delta, _issued, _dynamics):
+        """Integrate learned structured coordinates, preserving the physical codec API."""
+        a = start.split(_STATE_WIDTHS, dim=-1)
+        d = delta.split(_DELTA_WIDTHS, dim=-1)
+        fingers, obj = _structured_fingers_and_object(a, HybridStateCodec.prediction_components(delta))
+        return torch.cat((fingers, _integrate_wrist_delta(a, d), obj), dim=-1)
+
+
+class HybridStructuredStateCodec(HybridStateCodec):
+    """WM-C: structured finger/object prediction with issued-motion wrists."""
+
+    prediction_difference = staticmethod(StructuredStateCodec.prediction_difference)
+
+    @staticmethod
+    def integrate_issued(start, learned_delta, issued, dynamics):
+        fingers, obj = _structured_fingers_and_object(start.split(_STATE_WIDTHS, dim=-1), learned_delta)
+        return torch.cat((fingers, _analytic_wrist_state(issued, dynamics), obj), dim=-1)
