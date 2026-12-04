@@ -1,0 +1,357 @@
+{
+  "stage": "completed_500_wm_only_and_entered_joint_learning",
+  "formal_policy_evaluations": 0,
+  "warmup_timings": {
+    "first_iteration": 6,
+    "last_iteration": 500,
+    "timing_seconds": {
+      "iteration_seconds": {
+        "mean": 0.3183173461798831,
+        "p50": 0.3179958699984127,
+        "p95": 0.3203207927028416
+      },
+      "collection_seconds": {
+        "mean": 0.1094047905898693,
+        "p50": 0.10903482199501013,
+        "p95": 0.11125736909671105
+      },
+      "wm_seconds": {
+        "mean": 0.20891087781427714,
+        "p50": 0.20898209100414533,
+        "p95": 0.20959526440201443
+      }
+    },
+    "peak_torch_bytes": 1056558592,
+    "max_total_gpu_used_bytes": 9698803712,
+    "physics_reports": {
+      "command_mismatch": 0,
+      "command_infeasible": 0,
+      "numerical_failure": 0,
+      "solver_overflow": 0,
+      "partial_interval": 0
+    }
+  },
+  "joint_timings": {
+    "first_iteration": 506,
+    "last_iteration": 600,
+    "timing_seconds": {
+      "iteration_seconds": {
+        "mean": 0.4818550385369331,
+        "p50": 0.4786449240054935,
+        "p95": 0.4995589975005714
+      },
+      "collection_seconds": {
+        "mean": 0.12721106201091684,
+        "p50": 0.12408588400285225,
+        "p95": 0.1449633083990193
+      },
+      "wm_seconds": {
+        "mean": 0.20669846018955515,
+        "p50": 0.2066640990015003,
+        "p95": 0.20697677489879424
+      },
+      "actor_seconds": {
+        "mean": 0.12647321078961557,
+        "p50": 0.12643858400406316,
+        "p95": 0.12673286470162565
+      },
+      "critic_seconds": {
+        "mean": 0.02131785653687793,
+        "p50": 0.021313171004294418,
+        "p95": 0.0213764182975865
+      }
+    },
+    "peak_torch_bytes": 2236561408,
+    "max_total_gpu_used_bytes": 12209094656,
+    "physics_reports": {
+      "command_mismatch": 0,
+      "command_infeasible": 1,
+      "numerical_failure": 0,
+      "solver_overflow": 0,
+      "partial_interval": 0
+    }
+  },
+  "row_500": {
+    "iteration": 500,
+    "task_version": "Task-R0",
+    "physical": {
+      "reward": 0.308788001537323,
+      "valid_fraction": 1.0,
+      "physical_valid_transitions": 8192,
+      "physical_full_intervals": 8192,
+      "physical_solver_substeps": 81920,
+      "command_mismatch": 0,
+      "command_infeasible": 0,
+      "numerical_failure": 0,
+      "solver_overflow": 0,
+      "partial_interval": 0,
+      "reference_end": 5,
+      "task_failure": 456,
+      "truncated": 0,
+      "drop_rate": 0.0543212890625,
+      "object_tracking_reward": 0.0350983664393425,
+      "hand_tracking_reward": 0.8185921907424927,
+      "action_regularization": 0.0005332360742613673,
+      "action_saturation": 0.0,
+      "wrist_translation_saturation": 0.0,
+      "wrist_rotation_saturation": 0.0,
+      "contact_left": 0.4554443359375,
+      "contact_right": 0.4151611328125,
+      "contact_both": 0.3203125,
+      "max_object_penetration_m": 0.007958457805216312
+    },
+    "world_model": {
+      "wm_loss": 0.8513292670249939,
+      "state_loss": 0.8504195213317871,
+      "keypoint_loss": 0.018191862851381302,
+      "valid_steps": 32469,
+      "state_loss/finger_position": 0.1623729020357132,
+      "state_loss/finger_velocity": 0.13360121846199036,
+      "state_loss/object_position": 0.7488455176353455,
+      "state_loss/object_rotation": 1.950887680053711,
+      "state_loss/object_linear_velocity": 0.88628751039505,
+      "state_loss/object_angular_velocity": 1.220522403717041,
+      "failure_loss": 1.7658092588135332e-07,
+      "failure_positions": 32469,
+      "failure_positive": 0,
+      "wm_state_positions": 32469
+    },
+    "policy": {},
+    "counts": {
+      "valid_physical_intervals": 4096000,
+      "attempted_physical_intervals": 4096000,
+      "physical_solver_substeps": 40960000,
+      "imagined_candidates": 0,
+      "imagined_active_intervals": 0
+    },
+    "actor_paused_for_model_repair": false,
+    "world_model_updates": 2500,
+    "actor_updates": 0,
+    "critic_updates": 0,
+    "collection_seconds": 0.10842306500126142,
+    "wm_seconds": 0.20709712700045202,
+    "iteration_seconds": 0.3155219170002965,
+    "attempted_intervals_per_second": 25963.331098778475,
+    "gpu": {
+      "used_bytes": 9698803712,
+      "peak_torch_bytes": 1056558592,
+      "utilization_percent_sampled": 100
+    },
+    "wall_seconds": 164.3830720210026,
+    "replay": {
+      "retained_steps": 1000,
+      "retained_transitions": 4096000,
+      "valid_transitions": 4096000,
+      "imagination_starts": 4096000,
+      "added_control_steps": 1064,
+      "sampled_wm_sequences": 2560000,
+      "sampled_wm_positions": 16220511,
+      "sampled_imagination_starts": 0
+    }
+  },
+  "row_501": {
+    "iteration": 501,
+    "task_version": "Task-R0",
+    "physical": {
+      "reward": 0.31144601106643677,
+      "valid_fraction": 1.0,
+      "physical_valid_transitions": 8192,
+      "physical_full_intervals": 8192,
+      "physical_solver_substeps": 81920,
+      "command_mismatch": 0,
+      "command_infeasible": 0,
+      "numerical_failure": 0,
+      "solver_overflow": 0,
+      "partial_interval": 0,
+      "reference_end": 8,
+      "task_failure": 488,
+      "truncated": 0,
+      "drop_rate": 0.0572509765625,
+      "object_tracking_reward": 0.038551293313503265,
+      "hand_tracking_reward": 0.8197671175003052,
+      "action_regularization": 0.0005308240652084351,
+      "action_saturation": 0.0,
+      "wrist_translation_saturation": 0.0,
+      "wrist_rotation_saturation": 0.0,
+      "contact_left": 0.4571533203125,
+      "contact_right": 0.416259765625,
+      "contact_both": 0.31689453125,
+      "max_object_penetration_m": 0.008377580903470516
+    },
+    "world_model": {
+      "wm_loss": 0.8696810007095337,
+      "state_loss": 0.8688160181045532,
+      "keypoint_loss": 0.017299165949225426,
+      "valid_steps": 32598,
+      "state_loss/finger_position": 0.1567276418209076,
+      "state_loss/finger_velocity": 0.13041971623897552,
+      "state_loss/object_position": 0.7716034054756165,
+      "state_loss/object_rotation": 1.9896992444992065,
+      "state_loss/object_linear_velocity": 0.9116536974906921,
+      "state_loss/object_angular_velocity": 1.2527921199798584,
+      "failure_loss": 1.6081901321740588e-07,
+      "failure_positions": 32598,
+      "failure_positive": 0,
+      "wm_state_positions": 32598
+    },
+    "policy": {
+      "actor_loss": -2.4904417991638184,
+      "imagined_return": 2.4904417991638184,
+      "imagined_survival": 0.11328094452619553,
+      "imag_active_intervals": 8883,
+      "imagined_transitions": 16384,
+      "action_gradient_nonzero_fraction": 1.0,
+      "left_finger_gradient_norm": 0.005947300232946873,
+      "right_finger_gradient_norm": 0.00563987297937274,
+      "wrist_action_gradient_norm": 0.016620583832263947,
+      "actor_bootstrap_weight": 0.0,
+      "actor_parameter_gradient_norm": 0.23242171108722687,
+      "actor_parameter_change": 9.999997564591467e-05,
+      "critic_loss": 1.5543454885482788,
+      "imagined_value_loss": 1.422311782836914,
+      "real_value_loss": 0.5281349420547485,
+      "real_value_target_mean": 0.5741452574729919,
+      "real_value_mean": 0.7235525846481323,
+      "critic_parameter_gradient_norm": 3.43498158454895,
+      "actor_seconds": 2.2098483849986224,
+      "critic_seconds": 0.03204996000567917
+    },
+    "counts": {
+      "valid_physical_intervals": 4104192,
+      "attempted_physical_intervals": 4104192,
+      "physical_solver_substeps": 41041920,
+      "imagined_candidates": 16384,
+      "imagined_active_intervals": 8883
+    },
+    "actor_paused_for_model_repair": false,
+    "world_model_updates": 2505,
+    "actor_updates": 1,
+    "critic_updates": 20,
+    "collection_seconds": 0.10950779199629324,
+    "wm_seconds": 0.21014089000527747,
+    "iteration_seconds": 2.561715046002064,
+    "attempted_intervals_per_second": 3197.857627757947,
+    "gpu": {
+      "used_bytes": 12079071232,
+      "peak_torch_bytes": 2236561408,
+      "utilization_percent_sampled": 100
+    },
+    "wall_seconds": 179.27135742700193,
+    "replay": {
+      "retained_steps": 1000,
+      "retained_transitions": 4096000,
+      "valid_transitions": 4096000,
+      "imagination_starts": 4096000,
+      "added_control_steps": 1066,
+      "sampled_wm_sequences": 2565120,
+      "sampled_wm_positions": 16253109,
+      "sampled_imagination_starts": 2048
+    }
+  },
+  "row_600": {
+    "iteration": 600,
+    "task_version": "Task-R0",
+    "physical": {
+      "reward": 0.24980980157852173,
+      "valid_fraction": 1.0,
+      "physical_valid_transitions": 8192,
+      "physical_full_intervals": 8192,
+      "physical_solver_substeps": 81920,
+      "command_mismatch": 0,
+      "command_infeasible": 0,
+      "numerical_failure": 0,
+      "solver_overflow": 0,
+      "partial_interval": 0,
+      "reference_end": 15,
+      "task_failure": 106,
+      "truncated": 0,
+      "drop_rate": 0.0028076171875,
+      "object_tracking_reward": 0.019644899293780327,
+      "hand_tracking_reward": 0.683083176612854,
+      "action_regularization": 0.002038495149463415,
+      "action_saturation": 0.0,
+      "wrist_translation_saturation": 0.028564453125,
+      "wrist_rotation_saturation": 0.00042724609375,
+      "contact_left": 0.9549560546875,
+      "contact_right": 0.95068359375,
+      "contact_both": 0.928955078125,
+      "max_object_penetration_m": 0.011583241634070873
+    },
+    "world_model": {
+      "wm_loss": 0.8893229365348816,
+      "state_loss": 0.8866804242134094,
+      "keypoint_loss": 0.05285227298736572,
+      "valid_steps": 33083,
+      "state_loss/finger_position": 0.403788298368454,
+      "state_loss/finger_velocity": 0.19029979407787323,
+      "state_loss/object_position": 0.7441921234130859,
+      "state_loss/object_rotation": 1.8375170230865479,
+      "state_loss/object_linear_velocity": 0.9361885190010071,
+      "state_loss/object_angular_velocity": 1.2080963850021362,
+      "failure_loss": 9.082511809310745e-08,
+      "failure_positions": 33083,
+      "failure_positive": 0,
+      "wm_state_positions": 33083
+    },
+    "policy": {
+      "actor_loss": -6.131715774536133,
+      "imagined_return": 2.9070348739624023,
+      "imagined_survival": 0.4902338981628418,
+      "imag_active_intervals": 11006,
+      "imagined_transitions": 16384,
+      "action_gradient_nonzero_fraction": 1.0,
+      "left_finger_gradient_norm": 0.05555826798081398,
+      "right_finger_gradient_norm": 0.05954984948039055,
+      "wrist_action_gradient_norm": 0.08688823133707047,
+      "actor_bootstrap_weight": 0.6434999704360962,
+      "actor_parameter_gradient_norm": 12.620404243469238,
+      "actor_parameter_change": 0.00010265153832733631,
+      "critic_loss": 1.5768780708312988,
+      "imagined_value_loss": 1.154634714126587,
+      "real_value_loss": 1.6889747381210327,
+      "real_value_target_mean": 11.091216087341309,
+      "real_value_mean": 11.127978324890137,
+      "critic_parameter_gradient_norm": 10.822724342346191,
+      "actor_seconds": 0.1265665800019633,
+      "critic_seconds": 0.02134424599353224
+    },
+    "counts": {
+      "valid_physical_intervals": 4915200,
+      "attempted_physical_intervals": 4915200,
+      "physical_solver_substeps": 49152000,
+      "imagined_candidates": 1638400,
+      "imagined_active_intervals": 981892
+    },
+    "actor_paused_for_model_repair": false,
+    "world_model_updates": 3000,
+    "actor_updates": 100,
+    "critic_updates": 2000,
+    "collection_seconds": 0.1443177420005668,
+    "wm_seconds": 0.2067559870047262,
+    "iteration_seconds": 0.4991344459995162,
+    "attempted_intervals_per_second": 16412.411657134842,
+    "gpu": {
+      "used_bytes": 12209094656,
+      "peak_torch_bytes": 2236561408,
+      "utilization_percent_sampled": 99
+    },
+    "wall_seconds": 226.97215001300356,
+    "replay": {
+      "retained_steps": 1000,
+      "retained_transitions": 4096000,
+      "valid_transitions": 4096000,
+      "imagination_starts": 4095999,
+      "added_control_steps": 1264,
+      "sampled_wm_sequences": 3072000,
+      "sampled_wm_positions": 19483207,
+      "sampled_imagination_starts": 103424
+    }
+  },
+  "training_physics": {
+    "command_mismatch": 0,
+    "command_infeasible": 1,
+    "numerical_failure": 0,
+    "solver_overflow": 0,
+    "partial_interval": 0
+  }
+}
