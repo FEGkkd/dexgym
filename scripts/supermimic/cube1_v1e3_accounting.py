@@ -38,6 +38,13 @@ def main():
         physical[name] = dict(group="heldout_contact", attempted=source["attempted_controls"],
                               completed=source["completed_controls"], substeps=source["physical_solver_substeps"],
                               matched_snapshot_branches=source["matched_probe_cases"], measured_seconds=source["seconds"])
+    supplemental = run / "contact_all_axes/collection_report.json"
+    if supplemental.is_file():
+        source = read(supplemental)
+        physical["contact_all_axes"] = dict(group="supplemental_contact", attempted=source["attempted_controls"],
+                                            completed=source["completed_controls"], substeps=source["physical_solver_substeps"],
+                                            matched_snapshot_branches=source["matched_probe_cases"],
+                                            measured_seconds=source["seconds"])
     if native := qualification.get("native"):
         physical["native"] = dict(group="native_qualification", attempted=native["attempted_controls"],
                                   substeps=native["total_measured_solver_steps"])

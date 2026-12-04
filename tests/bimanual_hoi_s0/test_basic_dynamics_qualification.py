@@ -152,3 +152,16 @@ def test_cold_checks_all_valid_rows_and_binds_actual_episode_namespace():
     run.data["episode_id"][1, 0] = audit.episode_prefix("qualification", 0)
     with pytest.raises(ValueError, match="outside its physical namespace"):
         audit._check_continuous_run(run, "qualification", [(5, 80)], scene, torch.ones(10), cold=True)
+
+
+def test_supplemental_schedule_enumerates_single_and_coupled_axes():
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.basic_dynamics.qualification import (
+        all_directions_diagnostic_schedule,
+    )
+
+    vectors = torch.zeros((60, 52))
+    candidate = {"contact_fraction": torch.ones((32, 2, 6)), "source_world": torch.arange(32)}
+    groups = [(0, None, candidate), (1, None, candidate)]
+    visited = [(len(rows), axis) for _, rows, axis in all_directions_diagnostic_schedule(groups, vectors, 20)]
+    assert all(0 < count <= 20 for count, _ in visited)
+    assert torch.cat([axis for _, axis in visited]).tolist() == [i % 60 for i in range(64)]

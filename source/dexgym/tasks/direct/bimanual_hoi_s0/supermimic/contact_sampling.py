@@ -444,7 +444,7 @@ def _record(collected, packet, counts, response_counts):
 @torch.no_grad()
 def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=None, budget=INITIAL_BUDGET,
                           seed=None, extension=False, episode_offset=0, previous_report=None,
-                          capture_contact_wrenches=False, substep_collector=None):
+                          capture_contact_wrenches=False, substep_collector=None, direction_schedule=None):
     """Collect matched controls and immutable raw artifacts from one registered split."""
     if split not in SPLITS or not isinstance(budget, int) or not 0 < budget <= MAX_BUDGET:
         raise ValueError("Unknown contact split or invalid physical control budget")
@@ -495,6 +495,8 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
                   independent_qualified=False)
     if "anchor_exclusions" in manifest:
         method["anchor_exclusions"] = manifest["anchor_exclusions"]
+    if direction_schedule is not None:
+        method["direction_schedule"] = direction_schedule.__name__
     wrench_tap = None
     if capture_contact_wrenches:
         from .contact_wrench import LastWarpSubstepWrench
@@ -529,7 +531,8 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
     response = torch.zeros((2, len(HORIZONS), 2), dtype=torch.long, device=physical.device)
     packets = probes = 0
     audited = False
-    for group, rows, chosen in _schedule(groups, vectors, n // 4):
+    schedule = _schedule if direction_schedule is None else direction_schedule
+    for group, rows, chosen in schedule(groups, vectors, n // 4):
         if attempted + packet_cost > budget:
             break
         snapshot_id, snapshot, candidate = group

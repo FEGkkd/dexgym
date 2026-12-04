@@ -165,6 +165,10 @@ def freeze(args):
                         replay=replay, cold_replay=cold_replay, candidates=candidates, primary=primary,
                         historical=historical, contact=contact,
                         window_seed=args.seed, windows=args.count, usefulness_cases=args.usefulness_cases)
+    if contact:
+        method = read_json(args.contact_data / "registration.json")
+        if method.get("direction_schedule") == all_directions_diagnostic_schedule.__name__:
+            registration["supplemental_directions"] = True
     args.registration.parent.mkdir(parents=True, exist_ok=True)
     with args.registration.open("x", encoding="utf-8") as stream:
         stream.write(json.dumps(registration, indent=2) + "\n")
@@ -383,6 +387,20 @@ def _combined_direction_gradients(path, descriptions):
                 values["distinct_measured_source_episodes"] = len(archived["episode"][strong].unique())
                 group_report[channel] = values
     return output
+
+
+def all_directions_diagnostic_schedule(groups, vectors, capacity):
+    """Cycle through all fixed axes and coupled directions across real source worlds."""
+    ordered = sorted(groups, key=lambda group: -int(
+        (group[2]["contact_fraction"] > 0).any(-1).all(-1).sum()))
+    cursor = 0
+    for group in ordered:
+        rows = torch.arange(len(group[2]["source_world"]), device=vectors.device)
+        for selected in rows.split(capacity):
+            if len(selected):
+                direction = (torch.arange(len(selected), device=vectors.device) + cursor) % len(vectors)
+                cursor += len(selected)
+                yield group, selected, direction
 
 
 class _BasicRewardAdapter(nn.Module):
@@ -771,7 +789,8 @@ def evaluate(args):
                             smooth_left_right_and_pooled_action_gradient=response_pass,
                             continuous_pose_h4=primary["continuous"]["4"]["pose_pass"],
                             r0_diagnostic_only=True)
-    outcome["status"] = ("DEVELOPMENT" if registered_split != "qualification" else
+    outcome["status"] = ("SUPPLEMENTAL_DIRECTION_DIAGNOSTIC" if registration.get("supplemental_directions")
+                         else "DEVELOPMENT" if registered_split != "qualification" else
                          "BLOCKED" if branch is None else "PASS" if pose_pass and response_pass else "FAIL")
     outcome["wall_seconds"] = perf_counter() - started
     output = args.output / "qualification.json"
@@ -809,8 +828,10 @@ def collect_contact(args):
     probes = make_physical_env(asset.load_model(), reference, starts, num_envs=args.num_envs,
                               device=args.device, seed=args.seed)
     _require(not args.output.exists(), f"Output exists: {args.output}")
+    direction_schedule = all_directions_diagnostic_schedule if args.all_directions_diagnostic else None
     _, measured = collect_contact_pairs(engine, probes, manifest, split=args.split, teacher=actor, output=args.output,
-                                        budget=args.budget, episode_offset=args.episode_offset, seed=args.seed)
+                                        budget=args.budget, episode_offset=args.episode_offset, seed=args.seed,
+                                        direction_schedule=direction_schedule)
     _require(module_hash(actor) == before, "Frozen PPO Actor changed during contact acquisition")
     record_run(args.output, args, identity(task, asset, reference), diagnostic_only=False,
                source_actor_sha256=before, split_manifest_sha256=digest(args.manifest),
@@ -861,6 +882,7 @@ def main():
     acquire.add_argument("--num-envs", type=int, default=48)
     acquire.add_argument("--budget", type=int, default=32000)
     acquire.add_argument("--seed", type=int, default=7301)
+    acquire.add_argument("--all-directions-diagnostic", action="store_true")
     _physical_arguments(acquire)
     args = parser.parse_args()
     {"freeze": freeze, "evaluate": evaluate, "collect-contact": collect_contact}[args.operation](args)
