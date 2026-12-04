@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 from hashlib import sha256
 import json
 from pathlib import Path
+import platform
 import random
 import subprocess
 import time
@@ -295,7 +296,7 @@ def run(args):
     task.collection_action = collection_action
     cfg = make_learner_config(
         seed=args.seed, max_iterations=max(1, args.wm_iterations), wm_only_iters=0,
-        wm_batch=args.wm_batch, wm_batches=args.wm_batches, wm_hidden=(args.wm_width,) * 3,
+        wm_batch=args.wm_batch, wm_window=args.wm_window, wm_batches=args.wm_batches, wm_hidden=(args.wm_width,) * 3,
         buffer_steps=collect_steps + 256, pi_batch=args.actor_batch, imagination_start_reserve=8,
         kinematic_loss_weight=args.kinematic_loss_weight,
         wm_optimizer=args.wm_optimizer, actor_optimizer=args.actor_optimizer,
@@ -323,6 +324,10 @@ def run(args):
                                                  else "none"),
                       code_commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
                       source_dirty=bool(subprocess.check_output(["git", "status", "--porcelain"], text=True)),
+                      runtime=dict(platform=platform.platform(), python=platform.python_version(),
+                                   torch=torch.__version__, torch_cuda=torch.version.cuda,
+                                   gpu=torch.cuda.get_device_name(physical.device) if physical.device.type == "cuda"
+                                       else None),
                       initial_requested_transitions=args.physical_budget, online_requested_transitions=args.online_budget)
     write_json(args.output / "manifest.json", provenance)
     accounting = dict(
@@ -343,6 +348,10 @@ def run(args):
         replay_source = json.loads(args.replay_source_manifest.read_text(encoding="utf-8"))["identity"]
         engine.replay_source_identity = replay_source
         load_physical_replay(engine, args.replay, identity, storage, replay_source)
+        chronology = engine.buffer.chronological()
+        accounting["source_replay_physical_transitions"] = int(
+            (engine.buffer.data["physical_substeps"][chronology] > 0).sum()
+        )
         normalization_start = engine.profile_time()
         normalize_physical_replay(engine)
         accounting["replay_normalization_seconds"] = engine.profile_time() - normalization_start
@@ -383,7 +392,8 @@ def run(args):
         pair_report.update(fit_pairs(engine, batch, batches=args.paired_fit_batches, batch_size=128, weight=.30,
                                      rotation_weight=args.paired_rotation_weight,
                                      angular_response_weight=args.paired_angular_response_weight,
-                                     replay_period=args.paired_replay_period))
+                                     replay_period=args.paired_replay_period,
+                                     horizon_weights=args.paired_horizon_weights))
         accounting["paired_physical_transitions"] = accounting.get("paired_physical_transitions", 0) + (
             pair_report["training_physical_transitions"]
         )
@@ -444,26 +454,33 @@ def run(args):
             wrapped.behavior_id.fill_(-1)
             steps_left = args.online_budget // args.num_envs
             phase_transitions = 0
+            steps_per_update = round(1.0 / engine.cfg.utd)
+            if not np.isclose(engine.cfg.utd * steps_per_update, 1.0):
+                raise ValueError("This Cube1 campaign requires an integral number of physical control steps per update")
             for stage in (500_000, 2_000_000, 5_000_000, 10_000_000):
-                samples = min(steps_left, max(0, (stage - phase_transitions) // args.num_envs))
+                remaining = min(steps_left, max(0, (stage - phase_transitions) // args.num_envs))
+                updates = remaining // steps_per_update
                 stop_reason = None
-                if samples == 0:
+                if updates == 0:
                     break
                 stage_dir = output / f"online_{stage:08d}"
                 stage_dir.mkdir()
                 bursts = []
-                for begin in range(0, samples, 128):
-                    count = min(128, samples - begin)
-                    # Start the block under the last independently qualified
-                    # model, and refit only after actual online transitions.
-                    changes = advance_policy(engine, output, accounting, args.actor_updates)
-                    report["actor_started"] = True
-                    collect(engine, output, accounting, count, key="online_physical_transitions")
-                    train_world_model(engine, output, accounting, args.wm_batches, phase="wm_online")
-                    phase_transitions += count * args.num_envs
+                for begin in range(0, updates, args.actor_updates):
+                    count = min(args.actor_updates, updates - begin)
+                    recent = []
+                    for _ in range(count):
+                        # The first update uses the independently qualified model.
+                        # Subsequent updates incorporate the preceding real controls.
+                        recent.append(advance_policy(engine, output, accounting, 1))
+                        report["actor_started"] = True
+                        collect(engine, output, accounting, steps_per_update, key="online_physical_transitions")
+                        train_world_model(engine, output, accounting, args.wm_batches, phase="wm_online")
+                        steps_left -= steps_per_update
+                        phase_transitions += steps_per_update * args.num_envs
                     had = watchdog()
                     passed = watchdog_allows(had, template)
-                    bursts.append(dict(changes=changes, watchdog=had, allowed=passed))
+                    bursts.append(dict(changes=recent, watchdog=had, allowed=passed))
                     if not passed:
                         stop_reason = "model_exploitation_watchdog"
                         break
@@ -495,7 +512,6 @@ def run(args):
                     ema_native_full=ema_report["full"] if ema_report else None,
                     stop_reason=stop_reason))
                 bind_outputs(output, "model_latest", engine, identity, accounting)
-                steps_left -= samples
                 if stop_reason is not None or steps_left <= 0:
                     break
         else:
@@ -510,7 +526,8 @@ def run(args):
                       native_evaluation_solver_substeps=accounting["native_evaluation_control_intervals"] * SUBSTEPS,
                       teacher_prior_transitions=PPO6000_TRANSITIONS,
                       replay_sample_reuse=accounting["wm_training_samples"] /
-                      max(1, accounting["initial_physical_transitions"] + accounting["online_physical_transitions"]))
+                      max(1, accounting.get("source_replay_physical_transitions", 0) +
+                          accounting["initial_physical_transitions"] + accounting["online_physical_transitions"]))
     report["accounting"] = accounting
     report["status"] = "PARTIAL"
     report["reason"] = "WORLD_MODEL_QUALIFIED_POLICY_NOT_QUALIFIED" if horizon else "MODEL_BASED_PIPELINE_EXECUTED"
@@ -542,6 +559,7 @@ def parser():
     options.add_argument("--online-budget", type=int, default=0)
     options.add_argument("--wm-iterations", type=int, default=300)
     options.add_argument("--wm-width", type=int, default=1280)
+    options.add_argument("--wm-window", choices=(4, 8), type=int, default=8)
     options.add_argument("--wm-batch", type=int, default=768)
     options.add_argument("--wm-batches", type=int, default=3)
     options.add_argument("--kinematic-loss-weight", type=float, default=0.)
@@ -550,9 +568,11 @@ def parser():
     options.add_argument("--paired-rotation-weight", type=float, default=.5)
     options.add_argument("--paired-angular-response-weight", type=float, default=0.)
     options.add_argument("--paired-replay-period", type=int, default=4)
+    options.add_argument("--paired-horizon-weights", type=float, nargs=3, metavar=("H1", "H4", "H8"))
     options.add_argument("--exclude-probe-frames", type=Path)
     options.add_argument("--actor-batch", type=int, default=384)
-    options.add_argument("--actor-updates", type=int, default=4)
+    options.add_argument("--actor-updates", type=int, default=64,
+                         help="maximum actor updates between online watchdog checks")
     options.add_argument("--qualification-batch", type=int, default=1024)
     options.add_argument("--gradient-worlds", type=int, default=128)
     options.add_argument("--codec", choices=("full", *WM_CODECS), default="full")

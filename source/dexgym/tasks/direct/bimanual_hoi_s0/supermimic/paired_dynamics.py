@@ -145,20 +145,26 @@ def _response_loss(prediction, target, valid, group, scale_floor):
     group = DELTA_SLICES[group]
     target = target[..., group]
     residual = prediction[..., group] - target
-    residual = torch.where(valid[..., None], residual, torch.zeros_like(residual))
-    target = torch.where(valid[..., None], target, torch.zeros_like(target))
+    residual = torch.where(valid[..., None] > 0, residual, torch.zeros_like(residual))
+    target = torch.where(valid[..., None] > 0, target, torch.zeros_like(target))
     magnitude = target.square().sum(-1).clamp_min(scale_floor ** 2)
-    return (residual.square().sum(-1) / magnitude).sum() / valid.sum().clamp_min(1)
+    return ((residual.square().sum(-1) / magnitude) * valid).sum() / valid.sum().clamp_min(1)
 
 
 def fit_pairs(engine, data, *, batches, batch_size, weight, rotation_weight=.5,
-              angular_response_weight=0., replay_period=4):
+              angular_response_weight=0., replay_period=4, horizon_weights=None):
     x0, initial_context, commands, truth, strong = data
     if not len(x0) or batches < 1 or batch_size < 1:
         raise ValueError("Paired fitting requires measured pairs and a positive minibatch budget")
     if (not 0. <= rotation_weight <= 1. or not math.isfinite(angular_response_weight)
             or angular_response_weight < 0. or replay_period < 1):
         raise ValueError("Paired fitting requires valid response weights and a positive replay period")
+    if horizon_weights is not None:
+        if (len(horizon_weights) != len(HORIZONS)
+                or any(not math.isfinite(value) or value < 0 for value in horizon_weights)
+                or not sum(horizon_weights)):
+            raise ValueError("Paired horizon weights must be non-negative and include a positive value")
+        weights_tensor = x0.new_tensor(horizon_weights)
     device = x0.device
     task = engine.task
     updates = []
@@ -188,6 +194,9 @@ def fit_pairs(engine, data, *, batches, batch_size, weight, rotation_weight=.5,
         prediction = torch.stack(predictions, 1)
         target = truth[ids]
         position_support, rotation_support = strong[ids].unbind(-1)
+        if horizon_weights is not None:
+            position_support = position_support * weights_tensor
+            rotation_support = rotation_support * weights_tensor
         position = _response_loss(prediction, target, position_support, "object_position", position_floor)
         rotation = _response_loss(prediction, target, rotation_support, "object_rotation", rotation_floor)
         angular = prediction.new_zeros(())
@@ -206,6 +215,7 @@ def fit_pairs(engine, data, *, batches, batch_size, weight, rotation_weight=.5,
     summary = min(20, len(combined))
     return dict(paired_fit_updates=batches, paired_fit_samples=batch_size * batches,
                 paired_fit_loss_weight=weight, paired_response_weights=weights,
+                paired_horizon_weights=horizon_weights,
                 paired_angular_response_floor_rad_s=angular_floor, paired_replay_period=replay_period,
                 paired_fit_support_by_horizon_and_channel=strong.sum(0).tolist(),
                 interleaved_replay_updates=replay_updates, interleaved_replay_samples=replay_positions,

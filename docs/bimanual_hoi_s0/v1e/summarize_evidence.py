@@ -125,6 +125,8 @@ def qualification_table(receipt):
     return dict(status=status, qualified_horizon=qualified, passing_horizons=passing, horizons=rows,
                 prediction_requested_windows=requested, prediction_distinct_episodes=prediction["distinct_episode_ids"],
                 prediction_distinct_episode_cursor_pairs=prediction["distinct_episode_cursor_pairs"],
+                prediction_seed=prediction.get("seed"), gradient_seed=gradient.get("seed"),
+                gradient_epsilon_raw_action=gradient.get("epsilon_raw_action"),
                 gradient_anchor_frames=frames, gradient_thresholds=GRADIENT_LIMITS,
                 gradient_physical_transitions=gradient["physical_transitions"],
                 gradient_physical_solver_substeps=gradient["physical_solver_substeps"])
@@ -270,6 +272,23 @@ def media_record(path, horizon):
     return record | dict(metadata_verified=True, duration_seconds=duration, video=stream)
 
 
+def renderer_status(directory, relative, reference):
+    candidate = renderer_input(directory / "native_full_actor.npz", reference)
+    report_path = directory / "evaluation.json"
+    report_file = file_record(report_path)
+    if report_file["present"]:
+        report = read_json(report_path)
+        require(report["gravity_g"] == 1. and report["backend"] == "Native MuJoCo"
+                and report["reference_sha256"] == REFERENCE_DIGEST, "Comparison report has unmatched physical lineage")
+        if candidate.get("present"):
+            require((candidate["observed_intervals"], candidate["completed"], candidate["tracking_pass"])
+                    == (report["full"]["observed_control_intervals"], report["full"]["complete"],
+                        report["full"]["tracking_gate_pass"]), "Renderer trace differs from the physical report")
+    return dict(relative_directory=relative.as_posix(), candidate=candidate, evaluation_report=report_file,
+                output=media_record(directory / "reference_ppo6000_supermimic.mp4", len(reference) - 1),
+                note="The scheduled video can include explicitly labeled unobserved intervals")
+
+
 def summarize(directory, stage, evaluation_path, reference, reports_only):
     manifest_path, receipt_path = directory / "manifest.json", directory / f"{stage}_qualification.json"
     manifest, receipt = read_json(manifest_path), read_json(receipt_path)
@@ -290,8 +309,6 @@ def summarize(directory, stage, evaluation_path, reference, reports_only):
                reason="Reports-only mode checks reported counts and provenance without reopening raw tensors")
     if not reports_only:
         raw = verify_raw(directory, stage, receipt, qualification)
-    evaluation = directory / evaluation_path
-    eval_report = evaluation / "evaluation.json"
     result = dict(run=str(directory), variant=CODECS[codec], codec=codec, stage=stage, files=evidence,
                   runtime=dict(seed=manifest["seed"], source_commit=manifest["code_commit"], source_dirty=manifest["source_dirty"],
                                execution=manifest.get("execution"), learner=manifest.get("engine"),
@@ -299,11 +316,7 @@ def summarize(directory, stage, evaluation_path, reference, reports_only):
                                replay_source_manifest_sha256=manifest.get("replay_source_manifest_sha256"),
                                restored_checkpoint_sha256=manifest.get("restored_checkpoint_sha256")),
                   qualification=qualification, recomputation=raw,
-                  renderer=dict(relative_directory=evaluation_path.as_posix(),
-                                candidate=renderer_input(evaluation / "native_full_actor.npz", reference),
-                                evaluation_report=file_record(eval_report),
-                                output=media_record(evaluation / "reference_ppo6000_supermimic.mp4", len(reference) - 1),
-                                note="The scheduled video can include explicitly labeled unobserved intervals"))
+                  renderer=renderer_status(directory / evaluation_path, evaluation_path, reference))
     if evidence["model_wm.json"]["present"]:
         checkpoint = read_json(directory / "model_wm.json")
         require(checkpoint["identity"] == identity, "WM checkpoint sidecar and physical run manifest disagree")
@@ -360,6 +373,8 @@ def main():
         cohorts[kind] = (len(set(hashes)) == 1) if len(runs) >= 2 and all(hashes) else None
     print(json.dumps(dict(schema=1, reference_sha256=REFERENCE_DIGEST, baseline_renderer_input=baseline,
                           matched_bitwise_raw_cohorts=cohorts, runs=runs,
+                          denominator_scope=dict(prediction="replay windows sampled with replacement; distinct pairs and episodes are reported separately",
+                                                 gradient="direction-by-anchor probes; eligibility, physical response strength and finite model response have separate counts"),
                           interpretation="World-model and rendering evidence do not establish policy learning."),
                      indent=2, allow_nan=False))
 
