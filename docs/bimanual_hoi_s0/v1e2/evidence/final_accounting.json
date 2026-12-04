@@ -1,0 +1,273 @@
+{
+  "historical": {
+    "physical_wm_controls": 1402112,
+    "inherited_ppo_teacher_controls": 1572864000
+  },
+  "measured_capture": {
+    "d0_development": {
+      "split": "development",
+      "attempted": 12288,
+      "executed": 12288,
+      "solver_substeps": 122880,
+      "wrench_valid_controls": 12288,
+      "matched_probes": null,
+      "seconds": 21.30986489499992
+    },
+    "d0_train": {
+      "split": "train",
+      "attempted": 65536,
+      "executed": 65536,
+      "solver_substeps": 655360,
+      "wrench_valid_controls": 65536,
+      "matched_probes": null,
+      "seconds": 62.278019288001815
+    },
+    "d1_targeted_train": {
+      "split": "train",
+      "attempted": 131072,
+      "executed": 131072,
+      "solver_substeps": 1310720,
+      "wrench_valid_controls": 131072,
+      "matched_probes": null,
+      "seconds": 65.83227672000066
+    },
+    "d0_development_pairs": {
+      "split": "development",
+      "attempted": 19200,
+      "executed": 19200,
+      "solver_substeps": 192000,
+      "wrench_valid_controls": null,
+      "matched_probes": 427,
+      "seconds": 18.938574417999916
+    },
+    "d0_train_pairs": {
+      "split": "train",
+      "attempted": 34304,
+      "executed": 34304,
+      "solver_substeps": 343040,
+      "wrench_valid_controls": null,
+      "matched_probes": 729,
+      "seconds": 25.74471216600068
+    },
+    "d1_targeted_train_pairs": {
+      "split": "train",
+      "attempted": 65536,
+      "executed": 65536,
+      "solver_substeps": 655360,
+      "wrench_valid_controls": null,
+      "matched_probes": 1472,
+      "seconds": 49.32199300400316
+    },
+    "final_qualification_pairs": {
+      "split": "qualification",
+      "attempted": 57600,
+      "executed": 57600,
+      "solver_substeps": 576000,
+      "wrench_valid_controls": null,
+      "matched_probes": 1338,
+      "seconds": 53.57741563599848
+    },
+    "pilot_qualification_pairs": {
+      "split": "qualification",
+      "attempted": 57600,
+      "executed": 57600,
+      "solver_substeps": 576000,
+      "wrench_valid_controls": null,
+      "matched_probes": 1336,
+      "seconds": 54.61731809900084
+    }
+  },
+  "matched_reward_tests": {
+    "final_readiness/usefulness_h1": {
+      "attempted_control_intervals": 400,
+      "completed_control_intervals": 400,
+      "solver_substeps": 4000,
+      "budget_control_intervals": 12000
+    },
+    "final_readiness/usefulness_h2": {
+      "attempted_control_intervals": 800,
+      "completed_control_intervals": 800,
+      "solver_substeps": 8000,
+      "budget_control_intervals": 12000
+    },
+    "final_readiness/usefulness_h4": {
+      "attempted_control_intervals": 1600,
+      "completed_control_intervals": 1600,
+      "solver_substeps": 16000,
+      "budget_control_intervals": 12000
+    },
+    "pilot_b_00500/usefulness_h1": {
+      "attempted_control_intervals": 400,
+      "completed_control_intervals": 400,
+      "solver_substeps": 4000,
+      "budget_control_intervals": 12000
+    },
+    "pilot_b_00500/usefulness_h2": {
+      "attempted_control_intervals": 800,
+      "completed_control_intervals": 800,
+      "solver_substeps": 8000,
+      "budget_control_intervals": 12000
+    },
+    "pilot_c0_00500_checked/usefulness_h1": {
+      "attempted_control_intervals": 400,
+      "completed_control_intervals": 400,
+      "solver_substeps": 4000,
+      "budget_control_intervals": 12000
+    },
+    "pilot_c0_00500_checked/usefulness_h2": {
+      "attempted_control_intervals": 800,
+      "completed_control_intervals": 800,
+      "solver_substeps": 8000,
+      "budget_control_intervals": 12000
+    }
+  },
+  "placed_model_updates": {
+    "fit1000_a": {
+      "variant": "a",
+      "compute_role": "fit",
+      "optimizer_steps": 1000,
+      "state_positions": 2496000,
+      "paired_draws": 48000,
+      "wall_seconds": 33.840089252000325,
+      "peak_cuda_bytes": 5998558208
+    },
+    "fit1000_b": {
+      "variant": "b",
+      "compute_role": "fit",
+      "optimizer_steps": 1000,
+      "state_positions": 2496000,
+      "paired_draws": 48000,
+      "wall_seconds": 39.23831723799958,
+      "peak_cuda_bytes": 6033971200
+    },
+    "fit1000_c0": {
+      "variant": "c0",
+      "compute_role": "fit",
+      "optimizer_steps": 1000,
+      "state_positions": 2496000,
+      "paired_draws": 48000,
+      "wall_seconds": 61.49361856000178,
+      "peak_cuda_bytes": 6039561216
+    },
+    "fit1000_c1": {
+      "variant": "c1",
+      "compute_role": "fit",
+      "optimizer_steps": 1000,
+      "state_positions": 2496000,
+      "paired_draws": 48000,
+      "wall_seconds": 61.70786757500173,
+      "peak_cuda_bytes": 6041414656
+    },
+    "fit1500_b_focus": {
+      "variant": "b",
+      "compute_role": "fit",
+      "optimizer_steps": 1000,
+      "state_positions": 768000,
+      "paired_draws": 48000,
+      "wall_seconds": 25.29553423700054,
+      "peak_cuda_bytes": 7505900544
+    },
+    "fit3000_a": {
+      "variant": "a",
+      "compute_role": "fit",
+      "optimizer_steps": 2000,
+      "state_positions": 6144000,
+      "paired_draws": 96000,
+      "wall_seconds": 67.86594951499865,
+      "peak_cuda_bytes": 5952171520
+    },
+    "fit3000_b": {
+      "variant": "b",
+      "compute_role": "fit",
+      "optimizer_steps": 2000,
+      "state_positions": 6144000,
+      "paired_draws": 96000,
+      "wall_seconds": 81.76392336000208,
+      "peak_cuda_bytes": 5987815424
+    },
+    "fit3000_c0": {
+      "variant": "c0",
+      "compute_role": "fit",
+      "optimizer_steps": 2000,
+      "state_positions": 6144000,
+      "paired_draws": 96000,
+      "wall_seconds": 129.89268010799788,
+      "peak_cuda_bytes": 5993466880
+    },
+    "fit3000_c1": {
+      "variant": "c1",
+      "compute_role": "fit",
+      "optimizer_steps": 2000,
+      "state_positions": 6144000,
+      "paired_draws": 96000,
+      "wall_seconds": 131.11537373399915,
+      "peak_cuda_bytes": 5995146240
+    },
+    "fit5000_c0": {
+      "variant": "c0",
+      "compute_role": "fit",
+      "optimizer_steps": 2000,
+      "state_positions": 4992000,
+      "paired_draws": 96000,
+      "wall_seconds": 112.75095764100115,
+      "peak_cuda_bytes": 7753222656
+    },
+    "fit_smoke_c0": {
+      "variant": "c0",
+      "compute_role": "diagnostic",
+      "optimizer_steps": 4,
+      "state_positions": 1280,
+      "paired_draws": 48,
+      "wall_seconds": 13.784524110000348,
+      "peak_cuda_bytes": 5825081344
+    }
+  },
+  "measured_policy_attempts": {
+    "policy_final": {
+      "status": "MODEL_WARMUP",
+      "counters": {
+        "attempted_physical_controls": 0,
+        "valid_physical_controls": 0,
+        "measured_solver_substeps": 0,
+        "wm_optimizer_steps": 0,
+        "actor_optimizer_steps": 0,
+        "real_critic_optimizer_steps": 0,
+        "real_critic_samples": 0,
+        "imagined_critic_optimizer_steps": 0,
+        "imagined_critic_samples": 0,
+        "imagined_controls": 0,
+        "independent_native_controls": 0,
+        "independent_native_solver_substeps": 0
+      },
+      "wall_seconds": 60.94425392899939,
+      "initial_critic_collection": {
+        "attempted_controls": 32768,
+        "valid_controls": 32768,
+        "solver_substeps": 327680,
+        "actor_sha256": "2ea5ee56be0f6e26297b72e8ec2f663e87d8bd647be4647a112cce2517fdfbf8",
+        "policy_version": 0,
+        "numerical_failures": 0,
+        "solver_overflows": 0,
+        "valid_wrench_controls": 32768,
+        "valid_by_behavior": [
+          18849,
+          8821,
+          3406,
+          1692
+        ],
+        "loaded_left_substeps": 280534,
+        "loaded_right_substeps": 138201,
+        "real_return": 0.36979472637176514
+      },
+      "real_critic_initial_optimizer_steps": 32,
+      "subsequent_qualification_controls": 23808,
+      "subsequent_qualification_solver_substeps": 238080
+    }
+  },
+  "new_wm_pretraining_attempted_controls": 296448,
+  "new_wm_pretraining_solver_substeps": 2964480,
+  "fitted_wm_optimizer_steps": 15000,
+  "fitted_state_positions": 40320000,
+  "paired_sample_draws": 720000,
+  "cumulative_wm_fit_gpu_job_hours": 0.20693453089444525
+}

@@ -1,0 +1,101 @@
+{
+  "code_commit": "e9424bf1ea4fa5d5dcce61e58622022ad6a0f539",
+  "clean_source": true,
+  "scene_identity": {
+    "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+    "compiled_physics": {
+      "name": "cube1",
+      "mass": 0.06973,
+      "principal_inertia": [
+        7.2635416667e-05,
+        7.2635416667e-05,
+        2.9054166667e-05
+      ],
+      "inertial_quat_wxyz": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "com_body": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "gravity": [
+        0.0,
+        0.0,
+        -9.81
+      ],
+      "damping": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "timestep": 0.002,
+      "integrator": "mjINT_IMPLICITFAST",
+      "gravcomp": 0.0,
+      "armature": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "frictionloss": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "stiffness": 0.0,
+      "fluid_density": 0.0,
+      "fluid_viscosity": 0.0,
+      "step_s": 0.002,
+      "control_substeps": 10,
+      "torque_point": "object COM",
+      "loads_axes": "world",
+      "state_position_velocity_point": "free-joint body origin",
+      "freejoint_qvel": "world-origin linear, body-local angular",
+      "packed_angular_velocity": "world axes",
+      "integration": "semi-implicit pose using new velocity; standalone implicit gyro derivative",
+      "compiled_mujoco_version": "3.12.0"
+    }
+  },
+  "seed": 149,
+  "torch": "2.11.0+cu130",
+  "gpu": null,
+  "parameters": {
+    "mode": "oracle",
+    "output": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e2_seed49/oracle_independent_native",
+    "library": "data/hoi/processed/cube1_1085186d_000165_000543",
+    "teacher": "models/bimanual_hoi_s0/cube1_v1d_seed49_update_006000.pt",
+    "device": "cpu",
+    "num_envs": 12,
+    "seed": 149,
+    "controls": 64,
+    "rounds": 6,
+    "debug": true,
+    "proportions": [
+      0.4,
+      0.3,
+      0.2,
+      0.1
+    ],
+    "split": "qualification",
+    "manifest": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1e2_seed49/split.json",
+    "prior_split": null,
+    "snapshot_receipt": null,
+    "selected_k": 5,
+    "budget": 32768,
+    "episode_offset": 0,
+    "previous_report": null,
+    "focus_from": null
+  }
+}

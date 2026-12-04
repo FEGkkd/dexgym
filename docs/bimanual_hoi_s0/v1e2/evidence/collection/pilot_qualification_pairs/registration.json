@@ -1,0 +1,101 @@
+{
+  "anchor_exclusions": {
+    "applies_to": [
+      "episode_reset_frame",
+      "sampled_candidate_cursor"
+    ],
+    "frames": [
+      22,
+      59,
+      66,
+      178,
+      230,
+      277,
+      280,
+      283,
+      336,
+      355,
+      431,
+      490
+    ],
+    "source": "b62d52acfa3f358741f5b97893925cadfc87bfe7a2a2324069b56afb5bd7d550"
+  },
+  "behavior_order": [
+    "teacher_policy",
+    "structured"
+  ],
+  "branch_substep_wrenches": {
+    "backend": "warp",
+    "contact_mode": "0 no loaded region, 1 left, 2 right, 3 both; aggregate normal load > 0.05 N",
+    "debug_worlds": [],
+    "hand_order": [
+      "left",
+      "right"
+    ],
+    "other_wrench": "object contacts whose collider is neither hand, including the floor if present",
+    "physics_dt_s": 0.002,
+    "pose": "actual body-origin world XYZ (m), XYZW",
+    "region_order": [
+      "thumb",
+      "index",
+      "middle",
+      "ring",
+      "pinky",
+      "palm"
+    ],
+    "substeps": 10,
+    "tangent_speed": "per-region max tangential relative speed of force-bearing contacts; 0 for no loaded contact",
+    "temporal_support": "post solve, before endpoint re-kinematics, forward dynamics, and autoreset",
+    "twist": "world linear velocity at body origin (m/s), world angular velocity (rad/s)",
+    "wrench": "force acting on the object (N), moment about solver-stage inertial COM (N*m), world XYZ"
+  },
+  "budget": 57600,
+  "earlier_attempted_controls": 0,
+  "episode_offset": 0,
+  "epsilon": 0.08,
+  "explicit_teacher": true,
+  "extension": false,
+  "horizon_order": [
+    1,
+    4,
+    8
+  ],
+  "independent_qualified": false,
+  "lane_order": [
+    "center",
+    "repeat",
+    "plus",
+    "minus"
+  ],
+  "num_envs": 48,
+  "penetration_columns": [
+    "hand_object",
+    "self",
+    "cross_hand"
+  ],
+  "physical_flags": [
+    "full",
+    "done",
+    "overflow",
+    "command_infeasible",
+    "numerical_failure"
+  ],
+  "previous_report_sha256": null,
+  "pulse_duration_controls": 1,
+  "registered_acquisition_rounds": 8,
+  "response_channel_order": [
+    "position",
+    "rotation"
+  ],
+  "reward_columns": [
+    "total",
+    "object_tracking",
+    "hand_tracking",
+    "regularization"
+  ],
+  "saved_states": "pre-reset, world-frame codec; snapshot tensors contain solver warmstarts",
+  "schema": 1,
+  "seed": 3305,
+  "split": "qualification",
+  "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c"
+}

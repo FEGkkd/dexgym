@@ -1,0 +1,93 @@
+{
+  "development_binding": {
+    "development_data_sha256": "ca8915fd8008be58ef64fdc0fefad92f1931a1c5808d4d9c59ddbaa66c377dc1",
+    "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+    "split": "development",
+    "split_manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c"
+  },
+  "level1": {
+    "ascent_vs_random_fraction_strictly_above": 0.5,
+    "cosine_median": 0.3,
+    "direction_agreement": 0.6,
+    "gain_median_strictly_above": 0.0,
+    "limits_any_case": {
+      "keypoint_mm": 50.0,
+      "object_position_mm": 100.0,
+      "object_rotation_deg": 90.0
+    },
+    "min_forecast_episodes": 24,
+    "min_response_episodes_per_object_channel": 12,
+    "min_usefulness_episodes": 24,
+    "min_viable_actor_source_episodes": 24,
+    "repeat_noise_policy": "Use matched physical repeat-center return difference as a per-case win margin.",
+    "unloaded_hand_predicted_wrench": {
+      "force_n": 8.0,
+      "maximum_case_fraction": 0.05,
+      "moment_nm": 0.08
+    }
+  },
+  "level1_forecast": {
+    "1": {
+      "keypoint_mm": 6.0,
+      "object_position_mm": 5.0,
+      "object_rotation_deg": 8.0
+    },
+    "2": {
+      "keypoint_mm": 8.0,
+      "object_position_mm": 8.0,
+      "object_rotation_deg": 12.0
+    }
+  },
+  "level2_contact": {
+    "bootstrap_draws": 400,
+    "cluster_unit": "original physical acquisition episode",
+    "cosine_median": 0.7,
+    "direction_agreement": 0.8,
+    "individual_hand_min_responses_per_object_channel": 24,
+    "individual_hand_pool": "unilateral finger, wrist translation and wrist rotation directions",
+    "issued_center_max_abs_error": 2e-05,
+    "min_strong_responses": 24,
+    "prediction_limits": {
+      "1": {
+        "keypoint_mm": 2.0,
+        "object_position_mm": 2.0,
+        "object_rotation_deg": 2.0
+      },
+      "4": {
+        "keypoint_mm": 4.0,
+        "object_position_mm": 5.0,
+        "object_rotation_deg": 5.0
+      },
+      "8": {
+        "keypoint_mm": 8.0,
+        "object_position_mm": 10.0,
+        "object_rotation_deg": 10.0
+      }
+    },
+    "primary_horizon": 4,
+    "smooth_contact_rule": "four branch region signatures agree and loaded hands do not switch from the snapshot"
+  },
+  "level2_forecast": {
+    "1": {
+      "keypoint_mm": 2.0,
+      "object_position_mm": 2.0,
+      "object_rotation_deg": 2.0
+    },
+    "4": {
+      "keypoint_mm": 4.0,
+      "object_position_mm": 5.0,
+      "object_rotation_deg": 5.0
+    },
+    "8": {
+      "keypoint_mm": 8.0,
+      "object_position_mm": 10.0,
+      "object_rotation_deg": 10.0
+    }
+  },
+  "level2_usefulness": {
+    "min_cases": 24,
+    "min_win_fraction": 0.55,
+    "strict_positive_median": true
+  },
+  "schema": "dexgym.v1e2.readiness.v1"
+}

@@ -1,0 +1,25 @@
+{
+  "config": {
+    "actor_limit": 16,
+    "burst_updates": 16,
+    "physical_budget": 67232,
+    "physical_controls_per_loop": 2,
+    "wm_steps_per_loop": 5,
+    "warmup_iterations": 0,
+    "real_critic_steps_per_loop": 1,
+    "critic_zero_tail_steps": 16,
+    "imagined_critic_steps_per_loop": 0,
+    "actor_lr": 1e-05,
+    "actor_gradient_cap": 0.1,
+    "behavior_anchor_weight": 0.1,
+    "max_horizon": 2,
+    "requested_bootstrap_weight": 0.0,
+    "wm_ema_decay": 0.995,
+    "max_finger_change_rad": 0.05,
+    "max_wrist_change_m": 0.003,
+    "max_wrist_change_deg": 2.0,
+    "seed": 49
+  },
+  "initial_policy_version": 0,
+  "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8"
+}

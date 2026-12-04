@@ -1,0 +1,237 @@
+{
+  "manifest_sha256": "37fa9729b2e44e125e56fcbad7425b35ff1797b5e0b2d3b6726daef9d75c1b7c",
+  "collections": [
+    {
+      "split": "qualification",
+      "original_episode_range": [
+        3000000512,
+        3000000896
+      ],
+      "attempted": 57600,
+      "completed": 57600,
+      "physical_solver_substeps": 576000,
+      "candidate_snapshots": 1910,
+      "matched_probe_cases": 1338,
+      "training_pair_rows": 0,
+      "h4_unilateral_rotation": [
+        244,
+        215
+      ],
+      "h4_actuating_hand_loaded": [
+        239,
+        195
+      ],
+      "h4_both_hands_loaded_during_anchor_interval": [
+        103,
+        181
+      ],
+      "report_sha256": "28b4fc9b8596dd87dd0f841d3bc7ce6ac4cf6ea40ccbf207d027f730e02eac45",
+      "source_acquisition_tensor_layouts": {
+        "acquisition-000.pt": "tick_world",
+        "acquisition-001.pt": "tick_world",
+        "acquisition-002.pt": "tick_world",
+        "acquisition-003.pt": "tick_world",
+        "acquisition-004.pt": "tick_world",
+        "acquisition-005.pt": "tick_world",
+        "acquisition-006.pt": "tick_world",
+        "acquisition-007.pt": "tick_world"
+      },
+      "diagnostic_only": false,
+      "snapshot_receipt_sha256": "214704ed8cf6ae39ec9a31decfb7055f9376fd2815f9e90d8a8766b36ee4fb1d",
+      "limitations": [
+        "Filler-lane solver clocks are bounded by packet receipts because only probe lanes are saved",
+        "Loaded fractions do not resolve simultaneous substep loads or directional support force"
+      ]
+    }
+  ],
+  "historical_receipt_sha256": null,
+  "total_attempted_physical_controls": 57600,
+  "gradient": {
+    "1": {
+      "passed": true,
+      "support": {
+        "all": {
+          "object_position": {
+            "eligible": 676,
+            "strong_response": 486,
+            "compared": 486,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.977366255144033,
+            "cosine_median": 0.9506306648254395
+          },
+          "object_rotation": {
+            "eligible": 676,
+            "strong_response": 504,
+            "compared": 504,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8690476190476191,
+            "cosine_median": 0.8166166055600512
+          }
+        },
+        "left": {
+          "object_position": {
+            "eligible": 357,
+            "strong_response": 330,
+            "compared": 330,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.9878787878787879,
+            "cosine_median": 0.9670117497444153
+          },
+          "object_rotation": {
+            "eligible": 357,
+            "strong_response": 332,
+            "compared": 332,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8765060240963856,
+            "cosine_median": 0.8402161932549802
+          }
+        },
+        "right": {
+          "object_position": {
+            "eligible": 319,
+            "strong_response": 156,
+            "compared": 156,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.9551282051282052,
+            "cosine_median": 0.8592606782913208
+          },
+          "object_rotation": {
+            "eligible": 319,
+            "strong_response": 172,
+            "compared": 172,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.8546511627906976,
+            "cosine_median": 0.7797388449342735
+          }
+        }
+      },
+      "eligible": 676
+    },
+    "4": {
+      "passed": false,
+      "support": {
+        "all": {
+          "object_position": {
+            "eligible": 230,
+            "strong_response": 125,
+            "compared": 125,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.632,
+            "cosine_median": 0.10850543528795242
+          },
+          "object_rotation": {
+            "eligible": 230,
+            "strong_response": 131,
+            "compared": 131,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5801526717557252,
+            "cosine_median": 0.1334743624933737
+          }
+        },
+        "left": {
+          "object_position": {
+            "eligible": 112,
+            "strong_response": 103,
+            "compared": 103,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.6310679611650486,
+            "cosine_median": 0.11213433742523193
+          },
+          "object_rotation": {
+            "eligible": 112,
+            "strong_response": 108,
+            "compared": 108,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5925925925925926,
+            "cosine_median": 0.07797950674224371
+          }
+        },
+        "right": {
+          "object_position": {
+            "eligible": 118,
+            "strong_response": 22,
+            "compared": 22,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.6363636363636364,
+            "cosine_median": 0.0019857818260788918
+          },
+          "object_rotation": {
+            "eligible": 118,
+            "strong_response": 23,
+            "compared": 23,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5217391304347826,
+            "cosine_median": 0.23268738015030643
+          }
+        }
+      },
+      "eligible": 230
+    },
+    "8": {
+      "passed": false,
+      "support": {
+        "all": {
+          "object_position": {
+            "eligible": 187,
+            "strong_response": 92,
+            "compared": 92,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5652173913043478,
+            "cosine_median": 0.05120806396007538
+          },
+          "object_rotation": {
+            "eligible": 187,
+            "strong_response": 100,
+            "compared": 100,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.64,
+            "cosine_median": 0.11066427872856813
+          }
+        },
+        "left": {
+          "object_position": {
+            "eligible": 95,
+            "strong_response": 80,
+            "compared": 80,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5375,
+            "cosine_median": 0.16014449298381805
+          },
+          "object_rotation": {
+            "eligible": 95,
+            "strong_response": 87,
+            "compared": 87,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.6551724137931034,
+            "cosine_median": 0.10615816986170215
+          }
+        },
+        "right": {
+          "object_position": {
+            "eligible": 92,
+            "strong_response": 12,
+            "compared": 12,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.75,
+            "cosine_median": -0.11576218158006668
+          },
+          "object_rotation": {
+            "eligible": 92,
+            "strong_response": 13,
+            "compared": 13,
+            "nonfinite_model_response": 0,
+            "direction_agreement": 0.5384615384615384,
+            "cosine_median": 0.5444992378889594
+          }
+        }
+      },
+      "eligible": 187
+    }
+  },
+  "forecast": null,
+  "reported_decision": null,
+  "snapshot_repeat": [],
+  "primary_four_step_gradient_pass": false,
+  "authorization": "NOT_ESTABLISHED",
+  "scope": "This audit proves emitted contact snapshots and response accounting. Four-step forecast, both-hand support, reward usefulness and post-training real policy evidence require their own independent receipts."
+}

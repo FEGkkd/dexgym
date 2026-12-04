@@ -1,0 +1,55 @@
+{
+  "schema": "dexgym.v1e2.readiness.v1",
+  "readiness_protocol_sha256": "6122761088427aa936e86642ea75f5cfac36a1f4f83cc8dc58a83a821c11bb14",
+  "binding": {
+    "model_sha256": "9515674847695253f2b16d594eab46966e82dff37c4251350fdc975c8a49c5b7",
+    "actor_sha256": "2ea5ee56be0f6e26297b72e8ec2f663e87d8bd647be4647a112cce2517fdfbf8",
+    "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+    "scene_sha256": "6badfe089d0d7237ece4fd351f5cf432f1d9f35c76bab1477c71b0e0bd76193e",
+    "oracle_sha256": "6538e26a78af9e45b57a70f0fd5f4e444724d717a7e4e172d27ec297fe404b74"
+  },
+  "level": 0,
+  "status": "MODEL_WARMUP",
+  "passed_short_horizons": [],
+  "selected_pilot_horizon": null,
+  "candidate_formal_horizon": null,
+  "short_horizons": {
+    "1": {
+      "passed": false,
+      "checks": {
+        "oracle": true,
+        "forecast": false,
+        "independent_forecast_episodes": true,
+        "no_divergence": true,
+        "wrench_sanity": true,
+        "measurable_pooled_actual_response": true,
+        "paired_real_reward_usefulness": true,
+        "actor_to_issued_command": true
+      },
+      "low_trust_groups": []
+    },
+    "2": {
+      "passed": false,
+      "checks": {
+        "oracle": true,
+        "forecast": false,
+        "independent_forecast_episodes": true,
+        "no_divergence": true,
+        "wrench_sanity": true,
+        "measurable_pooled_actual_response": true,
+        "paired_real_reward_usefulness": true,
+        "actor_to_issued_command": true
+      },
+      "low_trust_groups": []
+    }
+  },
+  "formal_checks": {
+    "oracle": true,
+    "forecast": false,
+    "action_gradient": false,
+    "reward_usefulness": false,
+    "independent_updated_native": false
+  },
+  "critic_real_only_permitted": true,
+  "imagined_actor_permitted": false
+}
