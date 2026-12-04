@@ -10,9 +10,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-COLORS = {"a": "#28577c", "b": "#588157", "c0": "#a84b32", "c1": "#8661a6"}
+COLORS = {"a": "#28577c", "b": "#588157", "c0": "#a84b32", "c1": "#8661a6", "b_focus": "#218f8b"}
 LABELS = {"a": "A | Delta", "b": "B | Wrench-supervised Delta", "c0": "C0 | Rigid dynamics",
-          "c1": "C1 | Rigid dynamics + residual"}
+          "c1": "C1 | Rigid dynamics + residual", "b_focus": "B | D1 short-horizon fit"}
 
 
 def read(path):
@@ -25,11 +25,11 @@ def points(campaign):
         if not folder.is_dir() or not (folder / "progress.json").exists():
             continue
         progress = read(folder / "progress.json")
-        name = progress["variant"]
+        name = "b_focus" if folder.name.endswith("_b_focus") else progress["variant"]
         records = all_points.setdefault(name, {})
         initial = folder / "initial_development.json"
-        if initial.exists() and folder.name.startswith("fit1000"):
-            records[0] = (read(initial), {})
+        if initial.exists() and (folder.name.startswith("fit1000") or name == "b_focus"):
+            records[500 if name == "b_focus" else 0] = (read(initial), {})
         for step in progress["curve"]:
             tick = step["update"]
             path = folder / f"development_{tick:05d}.json"
@@ -78,7 +78,8 @@ def load_and_response(campaign, output):
                 if values:
                     x, y = zip(*values, strict=True)
                     hand = "left" if side == 0 else "right"
-                    axes[row, 0].plot(x, y, label=f"{variant.upper()} {hand}", color=COLORS[variant],
+                    short = "B D1" if variant == "b_focus" else variant.upper()
+                    axes[row, 0].plot(x, y, label=f"{short} {hand}", color=COLORS[variant],
                                       ls=linestyle, marker="o", ms=3)
         for row, label in enumerate(("object_position", "object_rotation")):
             values = [(step, report["branch_gradient"]["horizons"]["4"]["groups"]["all"][label]["direction_agreement"])
@@ -86,7 +87,7 @@ def load_and_response(campaign, output):
             values = [(i, y) for i, y in values if y is not None]
             if values:
                 x, y = zip(*values, strict=True)
-                axes[row, 1].plot(x, [100. * value for value in y], label=variant.upper(),
+                axes[row, 1].plot(x, [100. * value for value in y], label="B D1" if variant == "b_focus" else variant.upper(),
                                   color=COLORS[variant], marker="o", ms=4)
     axes[0, 0].set(ylabel="Loaded force error P95 (N)", title="Measured per-hand wrench")
     axes[1, 0].set(ylabel="Loaded moment error P95 (N·m)", xlabel="Measured optimizer steps")
@@ -108,6 +109,18 @@ def policy_curve(campaign, output):
     summaries = sorted(campaign.glob("policy*/policy_summary.json"))
     for path in summaries:
         report = read(path)
+        warmup = path.parent / "measured_critic_warmup.json"
+        if warmup.exists():
+            rows = read(warmup)["updates"]
+            losses = [row.get("loss") for row in rows if row.get("loss") is not None]
+            if losses:
+                fig, ax = plt.subplots(figsize=(8.5, 4), layout="constrained")
+                ax.plot(range(1, len(losses) + 1), losses, color="#588157", marker="o", ms=3)
+                ax.set(xlabel="Real Critic optimizer steps", ylabel="Value fitting loss",
+                       title="Critic fitted to measured current-policy returns")
+                ax.grid(axis="y", alpha=.2)
+                fig.savefig(output / f"{path.parent.name}_real_critic.png", dpi=180)
+                plt.close(fig)
         physical = []
         updates = 0
         controls = report["initial_critic_collection"]["attempted_controls"]
