@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/scripts/supermimic/runtime.py", line 32, in <module>
+    runpy.run_module(sys.argv[0], run_name="__main__", alter_sys=True)
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/contact_repair.py", line 431, in <module>
+    args.run(args)
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/contact_repair.py", line 349, in policy
+    raise ValueError("A failed four-step independent gate cannot start formal policy updates")
+ValueError: A failed four-step independent gate cannot start formal policy updates

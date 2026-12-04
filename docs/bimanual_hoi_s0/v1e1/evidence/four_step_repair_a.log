@@ -1,0 +1,52 @@
+/home/ubuntu/dexgym_data/marvin_supermimic_m42/runtime_overrides/mujoco_warp/_src/io.py:709: UserWarning: MULTICCD is enabled, but the scene contains CCD pairs without multicontact support: [('CAPSULE', 'MESH')]. At most 1 contact will be generated for these pairs.
+  warnings.warn(
+Warp 1.17.0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 5090" (31 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     /home/ubuntu/.cache/warp/1.17.0
+Module reset_data__locals__reset_xfrc_applied_352ea78a 352ea78 load on device 'cuda:0' took 0.43 ms  (cached)
+Module reset_data__locals__reset_M_eec0f906 eec0f90 load on device 'cuda:0' took 0.25 ms  (cached)
+Module reset_data__locals__reset_mocap_fc232d6e fc232d6 load on device 'cuda:0' took 0.24 ms  (cached)
+Module reset_data__locals__reset_contact_43eedcb5 43eedcb load on device 'cuda:0' took 0.26 ms  (cached)
+Module reset_data__locals__reset_sleep_992f6739 992f673 load on device 'cuda:0' took 0.24 ms  (cached)
+Module reset_data__locals__reset_nworld_235276b7 235276b load on device 'cuda:0' took 0.33 ms  (cached)
+Module dexgym.tasks.direct.bimanual_hoi_s0.sim_batch a54cbf1 load on device 'cuda:0' took 0.67 ms  (cached)
+Module mujoco_warp._src.smooth d04e5a7 load on device 'cuda:0' took 2.78 ms  (cached)
+Traceback (most recent call last):
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/scripts/supermimic/runtime.py", line 32, in <module>
+    runpy.run_module(sys.argv[0], run_name="__main__", alter_sys=True)
+  File "<frozen runpy>", line 226, in run_module
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/contact_repair.py", line 361, in <module>
+    args.run(args)
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/contact_repair.py", line 219, in fit
+    record_run(args.output, args, scene, history_only=history, gate=PROTOCOL,
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/contact_repair.py", line 68, in record_run
+    write_json(output / "campaign_manifest.json", {
+  File "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1e1/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/evaluate.py", line 20, in write_json
+    temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/__init__.py", line 238, in dumps
+    **kw).encode(obj)
+          ^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 202, in encode
+    chunks = list(chunks)
+             ^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 432, in _iterencode
+    yield from _iterencode_dict(o, _current_indent_level)
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 406, in _iterencode_dict
+    yield from chunks
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 326, in _iterencode_list
+    yield from chunks
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 439, in _iterencode
+    o = _default(o)
+        ^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/lib/python3.12/json/encoder.py", line 180, in default
+    raise TypeError(f'Object of type {o.__class__.__name__} '
+TypeError: Object of type PosixPath is not JSON serializable

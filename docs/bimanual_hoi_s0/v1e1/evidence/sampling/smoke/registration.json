@@ -1,0 +1,55 @@
+{
+  "behavior_order": [
+    "teacher_policy",
+    "structured"
+  ],
+  "budget": 4096,
+  "earlier_attempted_controls": 0,
+  "episode_offset": 0,
+  "epsilon": 0.08,
+  "explicit_teacher": true,
+  "extension": false,
+  "horizon_order": [
+    1,
+    4,
+    8
+  ],
+  "independent_qualified": false,
+  "lane_order": [
+    "center",
+    "repeat",
+    "plus",
+    "minus"
+  ],
+  "num_envs": 16,
+  "penetration_columns": [
+    "hand_object",
+    "self",
+    "cross_hand"
+  ],
+  "physical_flags": [
+    "full",
+    "done",
+    "overflow",
+    "command_infeasible",
+    "numerical_failure"
+  ],
+  "previous_report_sha256": null,
+  "pulse_duration_controls": 1,
+  "registered_acquisition_rounds": 1,
+  "response_channel_order": [
+    "position",
+    "rotation"
+  ],
+  "reward_columns": [
+    "total",
+    "object_tracking",
+    "hand_tracking",
+    "regularization"
+  ],
+  "saved_states": "pre-reset, world-frame codec; snapshot tensors contain solver warmstarts",
+  "schema": 1,
+  "seed": 49,
+  "split": "train",
+  "split_manifest_sha256": "439a0f471403e489997a4c74985aebc990863c98ecd2faf62195e48c9ac001fd"
+}

@@ -1,0 +1,101 @@
+{
+  "anchor_exclusions": {
+    "applies_to": [
+      "episode_reset_frame",
+      "sampled_candidate_cursor"
+    ],
+    "frames": [
+      22,
+      59,
+      66,
+      178,
+      230,
+      277,
+      280,
+      283,
+      336,
+      355,
+      431,
+      490
+    ],
+    "source": "V1-E qualifier SHA256 ea1e6762c2046688b3ebc53174e63602b9849caec04d7c580072a79f4d1b7615"
+  },
+  "behavior_order": [
+    "teacher_policy",
+    "structured"
+  ],
+  "budget": 60000,
+  "candidate_wrench_capture": {
+    "available": true,
+    "basis": "world XYZ; force on Cube1; torque about its inertial center",
+    "convention_sources": [
+      "https://mujoco.readthedocs.io/en/3.9.0/programming/simulation.html",
+      "https://github.com/google-deepmind/mujoco_warp/blob/main/mujoco_warp/_src/smooth.py",
+      "https://mujoco.readthedocs.io/en/4.0.1/_modules/mujoco_warp/_src/sensor.html"
+    ],
+    "force_units": "N",
+    "interval_contact_fraction_and_peak": "reported separately over the control interval",
+    "position_and_moment_arm_units": "m",
+    "slide_definition": "tangential relative contact speed, not a solver stick/slip label",
+    "sliding_speed_threshold_mps": 0.005,
+    "slip_classes": [
+      "low_tangential_speed",
+      "sliding_speed",
+      "speed_unavailable"
+    ],
+    "slip_speed_available": true,
+    "slip_speed_unavailable_reason": null,
+    "temporal_support": "last real solver substep, sampled inside contact reduction before auto-reset",
+    "torque_units": "N*m",
+    "torsion": "direct normal-axis couple from solver; condim 3 gives no torsional/rolling constraint",
+    "unavailable_reason": null
+  },
+  "earlier_attempted_controls": 0,
+  "episode_offset": 0,
+  "epsilon": 0.08,
+  "explicit_teacher": true,
+  "extension": false,
+  "horizon_order": [
+    1,
+    4,
+    8
+  ],
+  "independent_qualified": false,
+  "lane_order": [
+    "center",
+    "repeat",
+    "plus",
+    "minus"
+  ],
+  "num_envs": 48,
+  "penetration_columns": [
+    "hand_object",
+    "self",
+    "cross_hand"
+  ],
+  "physical_flags": [
+    "full",
+    "done",
+    "overflow",
+    "command_infeasible",
+    "numerical_failure"
+  ],
+  "previous_report_sha256": null,
+  "pulse_duration_controls": 1,
+  "registered_acquisition_rounds": 8,
+  "response_channel_order": [
+    "position",
+    "rotation"
+  ],
+  "reward_columns": [
+    "total",
+    "object_tracking",
+    "hand_tracking",
+    "regularization"
+  ],
+  "saved_states": "pre-reset, world-frame codec; snapshot tensors contain solver warmstarts",
+  "schema": 1,
+  "seed": 305,
+  "split": "qualification",
+  "split_manifest_sha256": "b62d52acfa3f358741f5b97893925cadfc87bfe7a2a2324069b56afb5bd7d550"
+}

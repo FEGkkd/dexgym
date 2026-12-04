@@ -1,0 +1,1475 @@
+{
+  "active_geom_set": "unordered unique geom pairs with a last-substep solver constraint, grouped by contact dimension",
+  "candidate_snapshot_rows": 888,
+  "control_intervals_attempted": 896,
+  "control_intervals_completed": 896,
+  "distinct_sources_available": 191,
+  "gate_credit": false,
+  "learning_performed": false,
+  "physical_budget_control_intervals": 8000,
+  "protocol": "development_same_world_local_pulse_v1",
+  "q_labels_generated": false,
+  "registration_sha256": "7c3228ec544da6f839a1569ba0bfe0c585768082bcec261ac264c45b2afc1aa8",
+  "settings": {
+    "epsilon_0.025_pulse_1": {
+      "amplitude_ratio_for_a_linear_one_tick_response": 0.5,
+      "attempted_source_episodes": 16,
+      "epsilon": 0.025,
+      "executed_excitation": 16,
+      "issued_full_difference_l2_by_tick": {
+        "finger_rad": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.012499981559813023
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ],
+        "wrist_rotation_rad": [
+          {
+            "count": 16,
+            "median": 0.00506944302469492,
+            "p95": 0.0068552689626812935
+          },
+          {
+            "count": 16,
+            "median": 1.0929592519914877e-07,
+            "p95": 0.0005510944174602628
+          },
+          {
+            "count": 16,
+            "median": 8.425519126831205e-08,
+            "p95": 1.174683106341945e-07
+          },
+          {
+            "count": 16,
+            "median": 9.07849226905455e-08,
+            "p95": 0.00010657046368578449
+          }
+        ],
+        "wrist_translation_m": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ]
+      },
+      "issued_normalized_projection_by_tick": [
+        {
+          "count": 16,
+          "median": 0.012563519179821014,
+          "p95": 0.024999963119626045
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.0011012628674507141
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 2.1979212760925293e-07
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.00013724714517593384
+        }
+      ],
+      "last_substep_active_sets_measured": true,
+      "pulse_duration_controls": 1,
+      "response": {
+        "object_position": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.04387460649013519,
+              "p95": 0.2688787579536438
+            },
+            {
+              "count": 16,
+              "median": 0.11648213863372803,
+              "p95": 0.6242935657501221
+            },
+            {
+              "count": 16,
+              "median": 0.15595416724681854,
+              "p95": 0.5531639456748962
+            },
+            {
+              "count": 16,
+              "median": 0.18813949823379517,
+              "p95": 0.9870715141296387
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 6,
+            "median": 0.6126019954681396,
+            "p95": 1.360620141029358
+          },
+          "paired_response_cosine": {
+            "count": 6,
+            "median": 0.9670451879501343,
+            "p95": 0.994054913520813
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 3,
+            "median": 0.5244375467300415,
+            "p95": 0.683133602142334
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 3,
+            "median": 0.9572833180427551,
+            "p95": 0.9748547077178955
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 1.7937953089131042e-05,
+              "p95": 0.0002885154390241951
+            },
+            {
+              "count": 16,
+              "median": 5.9840400354005396e-05,
+              "p95": 0.012257549911737442
+            },
+            {
+              "count": 16,
+              "median": 0.0001375381980324164,
+              "p95": 0.05332126095890999
+            },
+            {
+              "count": 16,
+              "median": 0.00023304691421799362,
+              "p95": 0.15858960151672363
+            }
+          ],
+          "strong_final": 10,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 6,
+          "strong_final_without_mode_change": 5,
+          "unit": "mm"
+        },
+        "object_rotation": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.06984589248895645,
+              "p95": 0.5248129963874817
+            },
+            {
+              "count": 16,
+              "median": 0.17017529904842377,
+              "p95": 1.1142101287841797
+            },
+            {
+              "count": 16,
+              "median": 0.23190808296203613,
+              "p95": 1.5457743406295776
+            },
+            {
+              "count": 16,
+              "median": 0.30662816762924194,
+              "p95": 1.5435211658477783
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 6,
+            "median": 0.8576018810272217,
+            "p95": 1.1108936071395874
+          },
+          "paired_response_cosine": {
+            "count": 6,
+            "median": 0.9406119585037231,
+            "p95": 0.9999700784683228
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 3,
+            "median": 0.7489692568778992,
+            "p95": 1.0349634885787964
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 3,
+            "median": 0.8951042294502258,
+            "p95": 0.9895009994506836
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 2.914757169492077e-05,
+              "p95": 0.0006210196297615767
+            },
+            {
+              "count": 16,
+              "median": 0.00020082102855667472,
+              "p95": 0.03946176543831825
+            },
+            {
+              "count": 16,
+              "median": 0.0003440345171838999,
+              "p95": 0.1631157249212265
+            },
+            {
+              "count": 16,
+              "median": 0.0003952074912376702,
+              "p95": 0.27492755651474
+            }
+          ],
+          "strong_final": 10,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 6,
+          "strong_final_without_mode_change": 6,
+          "unit": "degrees"
+        }
+      },
+      "stable_controller_and_regions": 11,
+      "stable_last_substep_geom_pair_sets": 10,
+      "valid_all_four_arms": 16
+    },
+    "epsilon_0.050_pulse_1": {
+      "amplitude_ratio_for_a_linear_one_tick_response": 1.0,
+      "attempted_source_episodes": 16,
+      "epsilon": 0.05,
+      "executed_excitation": 16,
+      "issued_full_difference_l2_by_tick": {
+        "finger_rad": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.024999983608722687
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ],
+        "wrist_rotation_rad": [
+          {
+            "count": 16,
+            "median": 0.01014021597802639,
+            "p95": 0.01370040513575077
+          },
+          {
+            "count": 16,
+            "median": 1.0069670963730459e-07,
+            "p95": 0.001102148205973208
+          },
+          {
+            "count": 16,
+            "median": 7.675983937360797e-08,
+            "p95": 2.3128346526846144e-07
+          },
+          {
+            "count": 16,
+            "median": 6.274781583215372e-08,
+            "p95": 0.0002116573159582913
+          }
+        ],
+        "wrist_translation_m": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ]
+      },
+      "issued_normalized_projection_by_tick": [
+        {
+          "count": 16,
+          "median": 0.02515498548746109,
+          "p95": 0.049999967217445374
+        },
+        {
+          "count": 16,
+          "median": 1.1175870895385742e-07,
+          "p95": 0.002204589545726776
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 3.46451997756958e-07
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.00027098506689071655
+        }
+      ],
+      "last_substep_active_sets_measured": true,
+      "pulse_duration_controls": 1,
+      "response": {
+        "object_position": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.08086010813713074,
+              "p95": 0.4766451120376587
+            },
+            {
+              "count": 16,
+              "median": 0.25858527421951294,
+              "p95": 0.7055652737617493
+            },
+            {
+              "count": 16,
+              "median": 0.2789902091026306,
+              "p95": 0.7080428004264832
+            },
+            {
+              "count": 16,
+              "median": 0.35036700963974,
+              "p95": 1.0313935279846191
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 8,
+            "median": 1.0,
+            "p95": 1.0
+          },
+          "paired_response_cosine": {
+            "count": 8,
+            "median": 1.0,
+            "p95": 1.0000001192092896
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 3,
+            "median": 1.0,
+            "p95": 1.0
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 3,
+            "median": 0.9999999403953552,
+            "p95": 1.0
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 1.7937953089131042e-05,
+              "p95": 0.0002885154390241951
+            },
+            {
+              "count": 16,
+              "median": 5.9840400354005396e-05,
+              "p95": 0.012257549911737442
+            },
+            {
+              "count": 16,
+              "median": 0.0001375381980324164,
+              "p95": 0.05332126095890999
+            },
+            {
+              "count": 16,
+              "median": 0.00023304691421799362,
+              "p95": 0.15858960151672363
+            }
+          ],
+          "strong_final": 11,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 8,
+          "strong_final_without_mode_change": 3,
+          "unit": "mm"
+        },
+        "object_rotation": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.13399171829223633,
+              "p95": 0.5905424952507019
+            },
+            {
+              "count": 16,
+              "median": 0.3448857367038727,
+              "p95": 0.9718543887138367
+            },
+            {
+              "count": 16,
+              "median": 0.48546624183654785,
+              "p95": 1.8311481475830078
+            },
+            {
+              "count": 16,
+              "median": 0.5697152614593506,
+              "p95": 1.7804815769195557
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 7,
+            "median": 1.0,
+            "p95": 1.0
+          },
+          "paired_response_cosine": {
+            "count": 7,
+            "median": 1.0,
+            "p95": 1.000000238418579
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 3,
+            "median": 1.0,
+            "p95": 1.0
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 3,
+            "median": 1.0,
+            "p95": 1.0000001192092896
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 2.914757169492077e-05,
+              "p95": 0.0006210196297615767
+            },
+            {
+              "count": 16,
+              "median": 0.00020082102855667472,
+              "p95": 0.03946176543831825
+            },
+            {
+              "count": 16,
+              "median": 0.0003440345171838999,
+              "p95": 0.1631157249212265
+            },
+            {
+              "count": 16,
+              "median": 0.0003952074912376702,
+              "p95": 0.27492755651474
+            }
+          ],
+          "strong_final": 10,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 7,
+          "strong_final_without_mode_change": 3,
+          "unit": "degrees"
+        }
+      },
+      "stable_controller_and_regions": 11,
+      "stable_last_substep_geom_pair_sets": 6,
+      "valid_all_four_arms": 16
+    },
+    "epsilon_0.050_pulse_2": {
+      "attempted_source_episodes": 16,
+      "epsilon": 0.05,
+      "executed_excitation": 16,
+      "issued_full_difference_l2_by_tick": {
+        "finger_rad": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.024999983608722687
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.02500000409781933
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ],
+        "wrist_rotation_rad": [
+          {
+            "count": 16,
+            "median": 0.01014021597802639,
+            "p95": 0.01370040513575077
+          },
+          {
+            "count": 16,
+            "median": 0.017443861812353134,
+            "p95": 0.01744455099105835
+          },
+          {
+            "count": 16,
+            "median": 8.923407790462079e-08,
+            "p95": 2.015062676719026e-07
+          },
+          {
+            "count": 16,
+            "median": 4.757657734444365e-08,
+            "p95": 0.0002956853131763637
+          }
+        ],
+        "wrist_translation_m": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ]
+      },
+      "issued_normalized_projection_by_tick": [
+        {
+          "count": 16,
+          "median": 0.02515498548746109,
+          "p95": 0.049999967217445374
+        },
+        {
+          "count": 16,
+          "median": 0.05000007152557373,
+          "p95": 0.050000470131635666
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 3.0174851417541504e-07
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.000290457159280777
+        }
+      ],
+      "last_substep_active_sets_measured": true,
+      "pulse_duration_controls": 2,
+      "response": {
+        "object_position": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.08085913956165314,
+              "p95": 0.4766525328159332
+            },
+            {
+              "count": 16,
+              "median": 0.36394086480140686,
+              "p95": 0.9738106727600098
+            },
+            {
+              "count": 16,
+              "median": 0.3583456575870514,
+              "p95": 0.919986367225647
+            },
+            {
+              "count": 16,
+              "median": 0.44633734226226807,
+              "p95": 1.2349257469177246
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 6,
+            "median": 1.186193585395813,
+            "p95": 1.8374329805374146
+          },
+          "paired_response_cosine": {
+            "count": 6,
+            "median": 0.9501383304595947,
+            "p95": 0.99907386302948
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 2,
+            "median": 1.5782580375671387,
+            "p95": 1.9077074527740479
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 2,
+            "median": 0.9560887813568115,
+            "p95": 0.995397686958313
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 1.7937953089131042e-05,
+              "p95": 0.0002885154390241951
+            },
+            {
+              "count": 16,
+              "median": 5.9840400354005396e-05,
+              "p95": 0.012257549911737442
+            },
+            {
+              "count": 16,
+              "median": 0.0001375381980324164,
+              "p95": 0.05332126095890999
+            },
+            {
+              "count": 16,
+              "median": 0.00023304691421799362,
+              "p95": 0.15858960151672363
+            }
+          ],
+          "strong_final": 11,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 6,
+          "strong_final_without_mode_change": 3,
+          "unit": "mm"
+        },
+        "object_rotation": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.1340329647064209,
+              "p95": 0.5906383991241455
+            },
+            {
+              "count": 16,
+              "median": 0.47592246532440186,
+              "p95": 1.046739935874939
+            },
+            {
+              "count": 16,
+              "median": 0.6967024803161621,
+              "p95": 1.8916915655136108
+            },
+            {
+              "count": 16,
+              "median": 0.8266807794570923,
+              "p95": 2.3186545372009277
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 6,
+            "median": 1.3014495372772217,
+            "p95": 3.257786512374878
+          },
+          "paired_response_cosine": {
+            "count": 6,
+            "median": 0.9092661142349243,
+            "p95": 0.9902960062026978
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 2,
+            "median": 2.0783934593200684,
+            "p95": 2.842759132385254
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 2,
+            "median": 0.7283678650856018,
+            "p95": 0.9275068044662476
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 2.914757169492077e-05,
+              "p95": 0.0006210196297615767
+            },
+            {
+              "count": 16,
+              "median": 0.00020082102855667472,
+              "p95": 0.03946176543831825
+            },
+            {
+              "count": 16,
+              "median": 0.0003440345171838999,
+              "p95": 0.1631157249212265
+            },
+            {
+              "count": 16,
+              "median": 0.0003952074912376702,
+              "p95": 0.27492755651474
+            }
+          ],
+          "strong_final": 11,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 6,
+          "strong_final_without_mode_change": 3,
+          "unit": "degrees"
+        }
+      },
+      "stable_controller_and_regions": 10,
+      "stable_last_substep_geom_pair_sets": 6,
+      "valid_all_four_arms": 16
+    },
+    "epsilon_0.050_pulse_4": {
+      "attempted_source_episodes": 16,
+      "epsilon": 0.05,
+      "executed_excitation": 16,
+      "issued_full_difference_l2_by_tick": {
+        "finger_rad": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.024999983608722687
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.02500000409781933
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.02500000409781933
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.025000030174851418
+          }
+        ],
+        "wrist_rotation_rad": [
+          {
+            "count": 16,
+            "median": 0.01014021597802639,
+            "p95": 0.01370040513575077
+          },
+          {
+            "count": 16,
+            "median": 0.017443861812353134,
+            "p95": 0.01744455099105835
+          },
+          {
+            "count": 16,
+            "median": 0.017443761229515076,
+            "p95": 0.017444465309381485
+          },
+          {
+            "count": 16,
+            "median": 0.017443813383579254,
+            "p95": 0.01875433512032032
+          }
+        ],
+        "wrist_translation_m": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ]
+      },
+      "issued_normalized_projection_by_tick": [
+        {
+          "count": 16,
+          "median": 0.02515498548746109,
+          "p95": 0.049999967217445374
+        },
+        {
+          "count": 16,
+          "median": 0.05000007152557373,
+          "p95": 0.050000470131635666
+        },
+        {
+          "count": 16,
+          "median": 0.04999988526105881,
+          "p95": 0.050000227987766266
+        },
+        {
+          "count": 16,
+          "median": 0.05000005662441254,
+          "p95": 0.05308513343334198
+        }
+      ],
+      "last_substep_active_sets_measured": true,
+      "pulse_duration_controls": 4,
+      "response": {
+        "object_position": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.08086080104112625,
+              "p95": 0.47664374113082886
+            },
+            {
+              "count": 16,
+              "median": 0.36395496129989624,
+              "p95": 0.973311185836792
+            },
+            {
+              "count": 16,
+              "median": 0.5529148578643799,
+              "p95": 1.2317087650299072
+            },
+            {
+              "count": 16,
+              "median": 0.8223315477371216,
+              "p95": 1.7305896282196045
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 6,
+            "median": 2.1498546600341797,
+            "p95": 3.92689847946167
+          },
+          "paired_response_cosine": {
+            "count": 6,
+            "median": 0.6889846920967102,
+            "p95": 0.9775891304016113
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 1,
+            "median": 1.1852985620498657,
+            "p95": 1.1852985620498657
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 1,
+            "median": 0.9776623249053955,
+            "p95": 0.9776623249053955
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 1.7937953089131042e-05,
+              "p95": 0.0002885154390241951
+            },
+            {
+              "count": 16,
+              "median": 5.9840400354005396e-05,
+              "p95": 0.012257549911737442
+            },
+            {
+              "count": 16,
+              "median": 0.0001375381980324164,
+              "p95": 0.05332126095890999
+            },
+            {
+              "count": 16,
+              "median": 0.00023304691421799362,
+              "p95": 0.15858960151672363
+            }
+          ],
+          "strong_final": 12,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 6,
+          "strong_final_without_mode_change": 2,
+          "unit": "mm"
+        },
+        "object_rotation": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.13402366638183594,
+              "p95": 0.5906543135643005
+            },
+            {
+              "count": 16,
+              "median": 0.4760534167289734,
+              "p95": 1.046668291091919
+            },
+            {
+              "count": 16,
+              "median": 0.785567581653595,
+              "p95": 1.9024815559387207
+            },
+            {
+              "count": 16,
+              "median": 1.147719383239746,
+              "p95": 2.355639696121216
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 5,
+            "median": 1.05711829662323,
+            "p95": 8.345240592956543
+          },
+          "paired_response_cosine": {
+            "count": 5,
+            "median": 0.9550135135650635,
+            "p95": 0.9900007843971252
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 1,
+            "median": 1.05711829662323,
+            "p95": 1.05711829662323
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 1,
+            "median": 0.9664891362190247,
+            "p95": 0.9664891362190247
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 2.914757169492077e-05,
+              "p95": 0.0006210196297615767
+            },
+            {
+              "count": 16,
+              "median": 0.00020082102855667472,
+              "p95": 0.03946176543831825
+            },
+            {
+              "count": 16,
+              "median": 0.0003440345171838999,
+              "p95": 0.1631157249212265
+            },
+            {
+              "count": 16,
+              "median": 0.0003952074912376702,
+              "p95": 0.27492755651474
+            }
+          ],
+          "strong_final": 11,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 5,
+          "strong_final_without_mode_change": 2,
+          "unit": "degrees"
+        }
+      },
+      "stable_controller_and_regions": 9,
+      "stable_last_substep_geom_pair_sets": 5,
+      "valid_all_four_arms": 16
+    },
+    "epsilon_0.080_pulse_1": {
+      "amplitude_ratio_for_a_linear_one_tick_response": 1.5999999999999999,
+      "attempted_source_episodes": 16,
+      "epsilon": 0.08,
+      "executed_excitation": 16,
+      "issued_full_difference_l2_by_tick": {
+        "finger_rad": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.040000010281801224
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ],
+        "wrist_rotation_rad": [
+          {
+            "count": 16,
+            "median": 0.01622782275080681,
+            "p95": 0.02188687212765217
+          },
+          {
+            "count": 16,
+            "median": 8.981642451999505e-08,
+            "p95": 0.0017642499879002571
+          },
+          {
+            "count": 16,
+            "median": 7.61082645794886e-08,
+            "p95": 1.8720579930686654e-07
+          },
+          {
+            "count": 16,
+            "median": 5.453287599266332e-08,
+            "p95": 0.000334445561747998
+          }
+        ],
+        "wrist_translation_m": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ]
+      },
+      "issued_normalized_projection_by_tick": [
+        {
+          "count": 16,
+          "median": 0.040340207517147064,
+          "p95": 0.08000017702579498
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.003535812720656395
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 1.6763806343078613e-07
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.0004225000739097595
+        }
+      ],
+      "last_substep_active_sets_measured": true,
+      "pulse_duration_controls": 1,
+      "response": {
+        "object_position": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.12894931435585022,
+              "p95": 0.7122510671615601
+            },
+            {
+              "count": 16,
+              "median": 0.3616771697998047,
+              "p95": 1.2131516933441162
+            },
+            {
+              "count": 16,
+              "median": 0.31204408407211304,
+              "p95": 1.3653547763824463
+            },
+            {
+              "count": 16,
+              "median": 0.3955214023590088,
+              "p95": 1.498767614364624
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 4,
+            "median": 1.0533719062805176,
+            "p95": 1.731980323791504
+          },
+          "paired_response_cosine": {
+            "count": 4,
+            "median": 0.9451389908790588,
+            "p95": 0.9897206425666809
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 2,
+            "median": 1.59678053855896,
+            "p95": 1.770608901977539
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 2,
+            "median": 0.9852159023284912,
+            "p95": 0.9910076856613159
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 1.7937953089131042e-05,
+              "p95": 0.0002885154390241951
+            },
+            {
+              "count": 16,
+              "median": 5.9840400354005396e-05,
+              "p95": 0.012257549911737442
+            },
+            {
+              "count": 16,
+              "median": 0.0001375381980324164,
+              "p95": 0.05332126095890999
+            },
+            {
+              "count": 16,
+              "median": 0.00023304691421799362,
+              "p95": 0.15858960151672363
+            }
+          ],
+          "strong_final": 11,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 4,
+          "strong_final_without_mode_change": 2,
+          "unit": "mm"
+        },
+        "object_rotation": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.21663640439510345,
+              "p95": 0.7301676273345947
+            },
+            {
+              "count": 16,
+              "median": 0.5308963060379028,
+              "p95": 2.1979899406433105
+            },
+            {
+              "count": 16,
+              "median": 0.7504563331604004,
+              "p95": 4.411457061767578
+            },
+            {
+              "count": 16,
+              "median": 0.8071784377098083,
+              "p95": 4.9041619300842285
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 4,
+            "median": 1.174673318862915,
+            "p95": 1.7485147714614868
+          },
+          "paired_response_cosine": {
+            "count": 4,
+            "median": 0.7635343074798584,
+            "p95": 0.9702675938606262
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 2,
+            "median": 1.587319016456604,
+            "p95": 1.7945706844329834
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 2,
+            "median": 0.7635343074798584,
+            "p95": 0.8325704336166382
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 2.914757169492077e-05,
+              "p95": 0.0006210196297615767
+            },
+            {
+              "count": 16,
+              "median": 0.00020082102855667472,
+              "p95": 0.03946176543831825
+            },
+            {
+              "count": 16,
+              "median": 0.0003440345171838999,
+              "p95": 0.1631157249212265
+            },
+            {
+              "count": 16,
+              "median": 0.0003952074912376702,
+              "p95": 0.27492755651474
+            }
+          ],
+          "strong_final": 12,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 4,
+          "strong_final_without_mode_change": 2,
+          "unit": "degrees"
+        }
+      },
+      "stable_controller_and_regions": 8,
+      "stable_last_substep_geom_pair_sets": 5,
+      "valid_all_four_arms": 16
+    },
+    "epsilon_0.100_pulse_1": {
+      "amplitude_ratio_for_a_linear_one_tick_response": 2.0,
+      "attempted_source_episodes": 16,
+      "epsilon": 0.1,
+      "executed_excitation": 16,
+      "issued_full_difference_l2_by_tick": {
+        "finger_rad": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.05000000819563866
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ],
+        "wrist_rotation_rad": [
+          {
+            "count": 16,
+            "median": 0.02028844691812992,
+            "p95": 0.027319375425577164
+          },
+          {
+            "count": 16,
+            "median": 6.152762921374233e-08,
+            "p95": 0.0022061490453779697
+          },
+          {
+            "count": 16,
+            "median": 7.682119473884086e-08,
+            "p95": 1.8535436652200588e-07
+          },
+          {
+            "count": 16,
+            "median": 4.2646533415791055e-08,
+            "p95": 0.000413540139561519
+          }
+        ],
+        "wrist_translation_m": [
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          },
+          {
+            "count": 16,
+            "median": 0.0,
+            "p95": 0.0
+          }
+        ]
+      },
+      "issued_normalized_projection_by_tick": [
+        {
+          "count": 16,
+          "median": 0.05053050071001053,
+          "p95": 0.1000000536441803
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.004428967833518982
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 3.427267074584961e-07
+        },
+        {
+          "count": 16,
+          "median": 0.0,
+          "p95": 0.0005153045058250427
+        }
+      ],
+      "last_substep_active_sets_measured": true,
+      "pulse_duration_controls": 1,
+      "response": {
+        "object_position": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.14225931465625763,
+              "p95": 1.0602221488952637
+            },
+            {
+              "count": 16,
+              "median": 0.3619053363800049,
+              "p95": 1.3925906419754028
+            },
+            {
+              "count": 16,
+              "median": 0.4560182988643646,
+              "p95": 1.2388277053833008
+            },
+            {
+              "count": 16,
+              "median": 0.44144368171691895,
+              "p95": 1.5557454824447632
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 4,
+            "median": 1.302957534790039,
+            "p95": 1.9616138935089111
+          },
+          "paired_response_cosine": {
+            "count": 4,
+            "median": 0.8658633232116699,
+            "p95": 0.9831028580665588
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 1,
+            "median": 2.00246524810791,
+            "p95": 2.00246524810791
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 1,
+            "median": 0.987519383430481,
+            "p95": 0.987519383430481
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 1.7937953089131042e-05,
+              "p95": 0.0002885154390241951
+            },
+            {
+              "count": 16,
+              "median": 5.9840400354005396e-05,
+              "p95": 0.012257549911737442
+            },
+            {
+              "count": 16,
+              "median": 0.0001375381980324164,
+              "p95": 0.05332126095890999
+            },
+            {
+              "count": 16,
+              "median": 0.00023304691421799362,
+              "p95": 0.15858960151672363
+            }
+          ],
+          "strong_final": 11,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 4,
+          "strong_final_without_mode_change": 1,
+          "unit": "mm"
+        },
+        "object_rotation": {
+          "half_delta_by_tick": [
+            {
+              "count": 16,
+              "median": 0.28026068210601807,
+              "p95": 0.8952584266662598
+            },
+            {
+              "count": 16,
+              "median": 0.6205064058303833,
+              "p95": 1.9860234260559082
+            },
+            {
+              "count": 16,
+              "median": 0.6373355388641357,
+              "p95": 4.5437541007995605
+            },
+            {
+              "count": 16,
+              "median": 0.9208388328552246,
+              "p95": 4.896606922149658
+            }
+          ],
+          "paired_amplitude_ratio": {
+            "count": 4,
+            "median": 1.5607850551605225,
+            "p95": 2.0826432704925537
+          },
+          "paired_response_cosine": {
+            "count": 4,
+            "median": 0.7147179841995239,
+            "p95": 0.9552892446517944
+          },
+          "paired_stable_geom_set_amplitude_ratio": {
+            "count": 1,
+            "median": 2.1297504901885986,
+            "p95": 2.1297504901885986
+          },
+          "paired_stable_geom_set_response_cosine": {
+            "count": 1,
+            "median": 0.664867639541626,
+            "p95": 0.664867639541626
+          },
+          "repeat_noise_by_tick": [
+            {
+              "count": 16,
+              "median": 2.914757169492077e-05,
+              "p95": 0.0006210196297615767
+            },
+            {
+              "count": 16,
+              "median": 0.00020082102855667472,
+              "p95": 0.03946176543831825
+            },
+            {
+              "count": 16,
+              "median": 0.0003440345171838999,
+              "p95": 0.1631157249212265
+            },
+            {
+              "count": 16,
+              "median": 0.0003952074912376702,
+              "p95": 0.27492755651474
+            }
+          ],
+          "strong_final": 12,
+          "strong_final_matched_to_epsilon_0_05_one_tick": 4,
+          "strong_final_without_mode_change": 1,
+          "unit": "degrees"
+        }
+      },
+      "stable_controller_and_regions": 8,
+      "stable_last_substep_geom_pair_sets": 4,
+      "valid_all_four_arms": 16
+    }
+  },
+  "solver_substeps": 8960,
+  "sources_used": 16,
+  "split": "development",
+  "wall_seconds": 3.048996672001522
+}

@@ -1,0 +1,487 @@
+{
+  "protocol": "matched_open_loop_one_pulse_contact_r0_v1",
+  "status": "FAIL",
+  "split": "qualification",
+  "split_manifest_sha256": "b62d52acfa3f358741f5b97893925cadfc87bfe7a2a2324069b56afb5bd7d550",
+  "reference_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+  "gamma": 0.99,
+  "horizon_control_intervals": 4,
+  "raw_action_pulse_l2": 0.05,
+  "seed": 9450,
+  "tail_action_source": "Nominal imagined Actor actions, fixed across physical and imagined arms",
+  "thresholds": {
+    "min_distinct_source_cases": 24,
+    "median_ascent_minus_center_strictly_positive": true,
+    "min_win_fraction_for_each_comparison": 0.55,
+    "comparison_margin": "measured absolute same-action return replicate difference",
+    "minimum_issued_gradient_cases_per_hand_channel": 4
+  },
+  "usefulness_registration_sha256": "147134774d31f7014d0159c3ba1f5a244dfc7952980c74c7920269f15f64d12d",
+  "candidate_rows": 1881,
+  "available_distinct_source_episodes": 383,
+  "attempted_distinct_source_episodes": 48,
+  "r0_four_step_gate": {
+    "valid_distinct_source_cases": 46,
+    "median_ascent_minus_center": 0.0002257823944091797,
+    "ascent_greater_than_center_fraction": 0.5869565217391305,
+    "ascent_greater_than_descent_fraction": 0.5434782608695652,
+    "ascent_greater_than_random_fraction": 0.5217391304347826,
+    "wins_exceed_absolute_same_action_repeat_difference": true,
+    "ascent_win_counts": {
+      "center": 27,
+      "descent": 25,
+      "random": 24
+    },
+    "passed": false
+  },
+  "exact_restores_by_arm": {
+    "center": 48,
+    "ascent": 48,
+    "descent": 48,
+    "random": 48,
+    "repeat_center": 48
+  },
+  "valid_branches_by_arm": {
+    "center": 46,
+    "ascent": 46,
+    "descent": 46,
+    "random": 46,
+    "repeat_center": 46
+  },
+  "physical_cost": {
+    "attempted_control_intervals": 960,
+    "completed_control_intervals": 960,
+    "solver_substeps": 9600,
+    "budget_control_intervals": 12000
+  },
+  "snapshots": {
+    "acquisition-000-004-snapshot.pt": "1710ce1c866eb0a36f5015f03495fd72666c12bc942d3eb06447f5d90694d4b9",
+    "acquisition-002-004-snapshot.pt": "0a663746186abe7237fcdfab91b2063e13d59bfd17d35a2730c31f3eb72cacf6",
+    "acquisition-005-004-snapshot.pt": "5b4f918cee3afc5e235f0cf6637ae45f9b913a5f9cae2b0d11fe0c04ebaa4188",
+    "acquisition-006-008-snapshot.pt": "cea1e2ba530daf9da90a48955dda7d49a0d6574baca20b17de1aa277ecb45bc2",
+    "acquisition-005-008-snapshot.pt": "5d356a112aedcc7847f9b32471e0855c9e14e10942cde0b051af28944798f3b1",
+    "acquisition-006-004-snapshot.pt": "c56e42081659a181914ddb7aad58ad6890911f2e4eff7c39b34ba02e8b98eed1",
+    "acquisition-001-004-snapshot.pt": "91c5e285bcd20d5c0db3fcc7412a80ab9867844b2a41890cf022bf639cf60d6f",
+    "acquisition-003-004-snapshot.pt": "a09f840ff67698c8c9f71f32ff4746af1a7443f97e2e2f790760e61d5c671884",
+    "acquisition-004-004-snapshot.pt": "b683f71cdb58940c52e4e6788708a867adceb7752a96935bdf6eda7e40cd5ecb",
+    "acquisition-007-004-snapshot.pt": "20e9a3b86abaaddd302fe228794a2a725d93449984c9f45c5395bffe2241a096",
+    "acquisition-000-008-snapshot.pt": "b6c5b6b77db03e2c12b2ec1ce17fe655f93dd27aa57a530cc4f2b5966bc9e0f7",
+    "acquisition-001-008-snapshot.pt": "7947174b1756cfa800cc871f980b02a638be19a101c5b878a720953b2b96b474",
+    "acquisition-003-008-snapshot.pt": "2879b8733866b6e276b45fe4f24d7fdda020bb542b4b79993b57c349f9ac1e08"
+  },
+  "bootstrap_diagnostic": {
+    "coefficient": 0.6243874065,
+    "critic_status": "UNQUALIFIED",
+    "gate_credit": false,
+    "same_r0_ascent_direction": true,
+    "imagined_return": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 1.1657075881958008,
+      "p95": 1.4194656372070313
+    },
+    "imagined_actor_parameter_gradient_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 1.3265852332115173,
+      "p95": 2.961747717857361
+    },
+    "actual_returns": {
+      "center": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 1.0707170367240906,
+        "p95": 1.2860938906669617
+      },
+      "ascent": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 1.0708308219909668,
+        "p95": 1.2811958491802216
+      },
+      "descent": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 1.0681957602500916,
+        "p95": 1.2883309423923492
+      },
+      "random": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 1.0707626938819885,
+        "p95": 1.28666752576828
+      },
+      "repeat_center": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 1.070716917514801,
+        "p95": 1.28606578707695
+      }
+    },
+    "actual_ascent_minus_center": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 0.00029838085174560547,
+      "p95": 0.004165902733802795
+    }
+  },
+  "learning_performed": false,
+  "gradient_path": {
+    "channel_denominator": 2496,
+    "raw_clamp_channels": 1711,
+    "bounded_component_saturated_channels": 1179,
+    "raw_gradient_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 0.03262287937104702,
+      "p95": 0.07100697383284568
+    },
+    "raw_gradient_through_issued_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 0.03156026266515255,
+      "p95": 0.07058748118579387
+    },
+    "raw_gradient_other_paths_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 0.00482548214495182,
+      "p95": 0.006303787813521921
+    },
+    "bounded_jacobian_ascent_jvp_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 0.9999999403953552,
+      "p95": 1.0
+    },
+    "issued_jacobian_ascent_jvp_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 0.2499999850988388,
+      "p95": 0.25
+    },
+    "actor_parameter_gradient_l2": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 1.3058271408081055,
+      "p95": 2.9247317910194397
+    },
+    "actor_parameter_nonzero_count": {
+      "finite_count": 48,
+      "nonfinite_count": 0,
+      "p50": 777229.0,
+      "p95": 779197.05
+    },
+    "groups": {
+      "left_fingers": {
+        "nonzero_issued_jvp_and_raw_gradient_cases": 46,
+        "issued_jvp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.1464856192469597,
+          "p95": 0.21865878254175186
+        },
+        "raw_vjp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.017439670860767365,
+          "p95": 0.056641485542058945
+        }
+      },
+      "right_fingers": {
+        "nonzero_issued_jvp_and_raw_gradient_cases": 46,
+        "issued_jvp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.17698240280151367,
+          "p95": 0.22732531279325485
+        },
+        "raw_vjp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.02007936779409647,
+          "p95": 0.049956219270825386
+        }
+      },
+      "left_wrist": {
+        "nonzero_issued_jvp_and_raw_gradient_cases": 13,
+        "issued_jvp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.0,
+          "p95": 0.07115617860108614
+        },
+        "raw_vjp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.0,
+          "p95": 0.03103912901133299
+        }
+      },
+      "right_wrist": {
+        "nonzero_issued_jvp_and_raw_gradient_cases": 12,
+        "issued_jvp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.0,
+          "p95": 0.038734046451281756
+        },
+        "raw_vjp": {
+          "finite_count": 46,
+          "nonfinite_count": 0,
+          "p50": 0.0,
+          "p95": 0.022194664692506194
+        }
+      }
+    },
+    "raw_zero_gradient_channels": 1711,
+    "raw_clamp_nonzero_gradient_channels": 0,
+    "viable_actor_cases": 46
+  },
+  "reward_usefulness_pass": false,
+  "actor_command_gradient_pass": true,
+  "first_step": {
+    "ascent": {
+      "issued_finger_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.012499985285103321,
+        "p95": 0.012500031851232052
+      },
+      "issued_wrist_position_delta_m": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 0.0,
+        "p95": 0.00017055327989510275
+      },
+      "issued_wrist_rotation_delta_rad": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 2.6327722224550598e-08,
+        "p95": 0.002351906604599209
+      },
+      "object_position_delta_m": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 8.179307769751176e-06,
+        "p95": 0.00019388110740692355
+      },
+      "object_rotation_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.00033482089929748327,
+        "p95": 0.009740291512571275
+      },
+      "real_r0_reward_delta": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 6.105005741119385e-05,
+        "p95": 0.0021168291568756104
+      }
+    },
+    "descent": {
+      "issued_finger_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.012499977834522724,
+        "p95": 0.01250002346932888
+      },
+      "issued_wrist_position_delta_m": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 0.0,
+        "p95": 0.00017120033298851937
+      },
+      "issued_wrist_rotation_delta_rad": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 2.6327722224550598e-08,
+        "p95": 0.002366724307648839
+      },
+      "object_position_delta_m": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 8.33792137200362e-06,
+        "p95": 0.00013685323756362777
+      },
+      "object_rotation_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.0003683140967041254,
+        "p95": 0.0018167704693041742
+      },
+      "real_r0_reward_delta": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": -5.253404378890991e-05,
+        "p95": 0.0004646182060241699
+      }
+    },
+    "random": {
+      "issued_finger_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.006841028807684779,
+        "p95": 0.008765232050791383
+      },
+      "issued_wrist_position_delta_m": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 0.0,
+        "p95": 6.857821208541282e-05
+      },
+      "issued_wrist_rotation_delta_rad": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 2.6327722224550598e-08,
+        "p95": 0.0004856329105678015
+      },
+      "object_position_delta_m": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 6.046640919521451e-06,
+        "p95": 3.2081348763313144e-05
+      },
+      "object_rotation_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.00022769784118281677,
+        "p95": 0.0007655305380467325
+      },
+      "real_r0_reward_delta": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 8.225440979003906e-06,
+        "p95": 0.0002122633159160614
+      }
+    },
+    "repeat_center": {
+      "issued_finger_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "issued_wrist_position_delta_m": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 0.0,
+        "p95": 0.0
+      },
+      "issued_wrist_rotation_delta_rad": {
+        "finite_count": 92,
+        "nonfinite_count": 0,
+        "p50": 2.4070661019948147e-08,
+        "p95": 4.1516383220141506e-08
+      },
+      "object_position_delta_m": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 7.59422258411746e-09,
+        "p95": 2.738510644917369e-07
+      },
+      "object_rotation_delta_rad": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 2.773434175651346e-07,
+        "p95": 1.5295358707589912e-05
+      },
+      "real_r0_reward_delta": {
+        "finite_count": 46,
+        "nonfinite_count": 0,
+        "p50": 0.0,
+        "p95": 2.682209014892578e-06
+      }
+    }
+  },
+  "actual_r0_returns": {
+    "center": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.0597639083862305,
+      "p95": 1.3160332143306732
+    },
+    "ascent": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.059605598449707,
+      "p95": 1.3158217072486877
+    },
+    "descent": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.059727430343628,
+      "p95": 1.3160141706466675
+    },
+    "random": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.0596587657928467,
+      "p95": 1.316214144229889
+    },
+    "repeat_center": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.0597637295722961,
+      "p95": 1.316035270690918
+    }
+  },
+  "imagined_r0_returns": {
+    "center": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.1792409420013428,
+      "p95": 1.441785842180252
+    },
+    "ascent": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.1816683411598206,
+      "p95": 1.4447380006313324
+    },
+    "descent": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.1769510507583618,
+      "p95": 1.4388137757778168
+    },
+    "random": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.1788477301597595,
+      "p95": 1.441227525472641
+    },
+    "repeat_center": {
+      "finite_count": 46,
+      "nonfinite_count": 0,
+      "p50": 1.1792409420013428,
+      "p95": 1.441785842180252
+    }
+  },
+  "center_repeat_absolute_r0_return_difference": {
+    "finite_count": 46,
+    "nonfinite_count": 0,
+    "p50": 1.9371509552001953e-06,
+    "p95": 0.00037029385566711426
+  },
+  "actual_r0_centered_ascent_derivative": {
+    "finite_count": 46,
+    "nonfinite_count": 0,
+    "p50": 0.0037723779678344727,
+    "p95": 0.06332054734230042
+  },
+  "initial_loaded_hands": {
+    "left_only": {
+      "attempted": 3,
+      "jointly_valid": 3
+    },
+    "right_only": {
+      "attempted": 1,
+      "jointly_valid": 1
+    },
+    "both": {
+      "attempted": 44,
+      "jointly_valid": 42
+    }
+  }
+}
