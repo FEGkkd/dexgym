@@ -194,12 +194,21 @@ def run(library, qualification, output, *, resume=False):
         if resume:
             metadata = read(root / "recovery.json")
             last = json.loads((root / "training/training_metrics.jsonl").read_text().splitlines()[-1])
-            if last["update"] != metadata["update"] or read(root / "manifest.json")["reference_sha256"] != reference.sha256:
-                raise ValueError("Resume needs the exact recovery boundary and matching reference")
+            origin, horizon, gravity = metadata["update"], metadata["horizon"], metadata["gravity"]
+            if last["update"] > origin or read(root / "manifest.json")["reference_sha256"] != reference.sha256:
+                raise ValueError("Resume needs matching reference data and no metrics newer than its checkpoint")
             checkpoint = root / "recovery.pt"
             if sha256(checkpoint.read_bytes()).hexdigest() != metadata["checkpoint_sha256"]:
                 raise ValueError("The recovery file differs from its recorded checkpoint")
-            origin, horizon, gravity = metadata["update"], metadata["horizon"], metadata["gravity"]
+            # After a host crash, the checkpoint can be durable before the metric tail.
+            if last["update"] < origin:
+                incidents = root / "incidents"
+                incidents.mkdir(exist_ok=True)
+                write(incidents / f"metrics_gap_{origin:06d}.json", dict(
+                    checkpoint_update=origin, checkpoint_sha256=metadata["checkpoint_sha256"],
+                    last_logged_update=last["update"], missing_from_update=last["update"] + 1,
+                    missing_through_update=origin, recorded_at=now(),
+                ))
             initial = reward_settings(metadata["reward"])
         else:
             write(root / "reference_audit.json", audit)
