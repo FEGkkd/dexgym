@@ -70,7 +70,7 @@ def main():
         "physical": physical, "training": rows, "new_attempted_controls": sum(r["attempted"] for r in physical.values()),
         "new_solver_substeps": sum(r["substeps"] for r in physical.values()),
         "new_valid_training_controls": sum(r["valid"] for r in physical.values() if r["group"] == "train"),
-        "historical_wm_training_controls": 1_698_560, "historical_ppo6000_controls": 1_572_864_000,
+        "historical_wm_physical_sampling_controls": 1_698_560, "historical_ppo6000_controls": 1_572_864_000,
         "optimizer_updates_disjoint_runs": sum(r["optimizer_updates"] for r in rows.values()),
         "supervised_positions_disjoint_runs": sum(r["supervised_positions"] for r in rows.values()),
         "measured_wm_fit_seconds": fit_s, "measured_warp_acquisition_seconds": collection_s,

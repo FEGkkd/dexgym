@@ -72,7 +72,7 @@ def main():
     required = ("scaling_registration.json", "long_registration.json", "final_model_selection.json", "independent_lock.json",
                 "latest_qualification_tests.log", "tests_latest_cpu.log", "tests_gpu.log", "independent_review.json",
                 "matched.sh", "screen.sh", "long_driver.sh", "final_driver.sh", "matched_timeline.log",
-                "experiment_accounting.json")
+                "experiment_accounting.json", "optimizer_state_verification.json")
     for name in required:
         copy(run / name, evidence / name)
 
