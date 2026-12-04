@@ -235,13 +235,17 @@ def _inset(proposal):
     return torch.cat((bounded[:, :40], wrist.flatten(1)), dim=-1)
 
 
-def _solve_branch(engine, physical, actions, probe_lanes, fallback_frames):
+def _solve_branch(engine, physical, actions, probe_lanes, fallback_frames, substeps=None):
     task = engine.task
     trace = []
     clock = torch.zeros(2, dtype=torch.long, device=physical.device)
     for action in actions:
         previous = physical.history
-        step, elapsed = _measured_step(physical, action)
+        if substeps is None:
+            step, elapsed = _measured_step(physical, action)
+        else:
+            with substeps.capture():
+                step, elapsed = _measured_step(physical, action)
         full = _full_interval(elapsed)
         issued = task.commands.encode(step.action.issued)
         clock += torch.stack((full.sum(), _solved_substeps(physical, elapsed)))
@@ -262,6 +266,13 @@ def _solve_branch(engine, physical, actions, probe_lanes, fallback_frames):
             reference_cursor=step.transition.progress.cursor, terminated=step.transition.terminated,
             truncated=step.transition.truncated, failure=step.transition.failure, elapsed_seconds=elapsed,
         )
+        if substeps is not None:
+            record = substeps.result()
+            row.update(substep_hand_wrench_world=record.hand_wrench_world, substep_wrench_valid=record.valid,
+                       substep_contact_mode=record.contact_mode.to(torch.uint8),
+                       substep_other_wrench_world=record.other_wrench_world,
+                       hand_linear_impulse=record.interval_hand_impulse_world[..., :3],
+                       hand_angular_impulse=record.interval_hand_impulse_world[..., 3:])
         trace.append({name: value[probe_lanes] for name, value in row.items()})
         if bool(step.transition.done.any()):
             physical.reset(frames=fallback_frames, mask=step.transition.done)
@@ -330,7 +341,7 @@ def _initial(engine, physical, obs, probe_lanes):
                 auxiliary=task.auxiliary(memory), observation=obs[probe_lanes])
 
 
-def _probe_parallel(engine, physical, teacher, snapshot, source_rows, reset_frames, directions):
+def _probe_parallel(engine, physical, teacher, snapshot, source_rows, reset_frames, directions, substeps=None):
     from .physical_snapshot import capture_snapshot, compare_snapshots, restore_snapshot, snapshot_payload
 
     worlds = torch.arange(physical.num_envs, device=physical.device)
@@ -345,14 +356,15 @@ def _probe_parallel(engine, physical, teacher, snapshot, source_rows, reset_fram
     center = _inset(teacher(obs[lanes[:, 0]]))
     fallback = reset_frames[padded_rows]
     (actions,) = _pulse_actions(physical, center, directions, lanes)
-    trace, clock = _solve_branch(engine, physical, actions, lanes, fallback)
+    trace, clock = _solve_branch(engine, physical, actions, lanes, fallback, substeps)
     raw = dict(initial=initial, restored_snapshot=snapshot_payload(restored), solver_match=exact,
                solver_match_fields={name: mask.reshape(-1, 4) for name, mask in comparison.fields.items()},
                center_action=center, trace=trace, scores=_score(engine.task, trace, directions, exact.all(-1)))
     return raw, clock
 
 
-def _probe_same_world(engine, physical, snapshot, source_rows, source_worlds, reset_frames, directions, center):
+def _probe_same_world(engine, physical, snapshot, source_rows, source_worlds, reset_frames, directions, center,
+                      substeps=None):
     from .physical_snapshot import capture_snapshot, compare_snapshots, restore_snapshot, snapshot_payload
 
     lanes = source_worlds[source_rows]
@@ -371,7 +383,7 @@ def _probe_same_world(engine, physical, snapshot, source_rows, source_worlds, re
         matches.append(comparison.exact.to(physical.device))
         for name, mask in comparison.fields.items():
             fields.setdefault(name, []).append(mask)
-        trace, clock = _solve_branch(engine, physical, branch_actions, lanes, fallback)
+        trace, clock = _solve_branch(engine, physical, branch_actions, lanes, fallback, substeps)
         traces.append(trace)
         total += clock
     trace = {name: torch.stack([row[name] for row in traces], 2) for name in traces[0]}
@@ -432,7 +444,7 @@ def _record(collected, packet, counts, response_counts):
 @torch.no_grad()
 def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=None, budget=INITIAL_BUDGET,
                           seed=None, extension=False, episode_offset=0, previous_report=None,
-                          capture_contact_wrenches=False):
+                          capture_contact_wrenches=False, substep_collector=None):
     """Collect matched controls and immutable raw artifacts from one registered split."""
     if split not in SPLITS or not isinstance(budget, int) or not 0 < budget <= MAX_BUDGET:
         raise ValueError("Unknown contact split or invalid physical control budget")
@@ -489,6 +501,8 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
 
         wrench_tap = LastWarpSubstepWrench(physical)
         method["candidate_wrench_capture"] = wrench_tap.describe()
+    if substep_collector is not None:
+        method["branch_substep_wrenches"] = substep_collector.describe()
     _freeze_json(output / "registration.json", method)
     explorer = StructuredExplorer(n, physical.device, seed=seed, proportions=(0., 0., 1., 0.))
     frames = torch.as_tensor(registered["episode_start_frames"][episode_offset:end],
@@ -520,7 +534,8 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
             break
         snapshot_id, snapshot, candidate = group
         directions = vectors[chosen]
-        packet, cost = _probe_parallel(engine, physical, teacher, snapshot, rows, candidate["reset_frame"], directions)
+        packet, cost = _probe_parallel(engine, physical, teacher, snapshot, rows, candidate["reset_frame"], directions,
+                                       substep_collector)
         attempted += packet_cost
         completed += cost
         packet.update(candidate={name: value[rows] for name, value in candidate.items()},
@@ -537,7 +552,8 @@ def collect_contact_pairs(engine, physical, manifest, *, split, output, teacher=
                            for name, floor in OBJECT_RESPONSE_FLOORS.items())
         if not audited and attempted + 4 * packet_cost <= budget and (noisy_center or not bool(packet["solver_match"].all())):
             audit, cost = _probe_same_world(engine, physical, snapshot, rows, candidate["source_world"],
-                                           candidate["reset_frame"], directions, packet["center_action"])
+                                           candidate["reset_frame"], directions, packet["center_action"],
+                                           substep_collector)
             attempted += 4 * packet_cost
             completed += cost
             audit.update(candidate=packet["candidate"], source_snapshot_rows=rows, directions=directions,

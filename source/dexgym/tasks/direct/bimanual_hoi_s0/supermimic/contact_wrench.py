@@ -107,7 +107,7 @@ class LastWarpSubstepWrench:
             self.reason = f"Observed {count} contact reductions, expected {SUBSTEPS} for a last-substep sample."
         return step, elapsed, last
 
-    def _read(self):
+    def _read(self, worlds=None):
         import warp as wp
 
         batch = self.batch
@@ -115,6 +115,8 @@ class LastWarpSubstepWrench:
         world = batch._world.long()
         pair = batch._pairs.long()
         valid = (batch._contact_index < batch._nacon.reshape(-1)[0]) & (world >= 0) & (world < batch.num_envs)
+        if worlds is not None:
+            valid &= torch.isin(world, worlds)
         valid &= ((pair >= 0) & (pair < batch.model.ngeom)).all(-1)
         a, b = pair.clamp(0, batch.model.ngeom - 1).T
         sides_a, sides_b = batch._hand_side[a], batch._hand_side[b]
@@ -137,6 +139,7 @@ class LastWarpSubstepWrench:
         solver_row_valid = finite & ~world_overflow[world] & (address >= 0)
         loaded = solver_row_valid & local.ne(0).any(-1)
         tangential = point.new_full((len(rows),), float("nan"))
+        relative = torch.full_like(point, float("nan"))
         if self.slip_available:
             body = self.geombodies[pair]
             root = self.bodyroots[body]
@@ -155,6 +158,7 @@ class LastWarpSubstepWrench:
                           distance_m=wp.to_torch(contact.dist)[rows], solver_contact_dimension=dimension,
                           constraint_address=address, solver_row_valid=solver_row_valid, loaded=loaded,
                           geom_index_1_local_wrench_force_then_torque=local,
+                          relative_velocity_geom1_minus_geom0_world_mps=relative,
                           tangential_relative_speed_mps=tangential, **resolved),
         )
 

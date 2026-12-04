@@ -154,7 +154,7 @@ class NativeBatch:
         n = self.num_envs
         self.physics.set_finger_targets(command.finger_q.numpy())
         self.physics.set_wrist_targets(command.wrist_pose.numpy())
-        self.physics.step_control()
+        self.physics.step_control(substep_observer=getattr(self, "_wrench_substep_observer", None))
         fraction = torch.zeros(n, 2, 6)
         force = torch.zeros_like(fraction)
         depth = torch.zeros(n, 3)
@@ -333,13 +333,18 @@ class WarpBatch:
         depth = torch.zeros(n, 3, device=self.device)
         overflow = torch.zeros(n, dtype=torch.bool, device=self.device)
         contact_fault = torch.zeros_like(overflow)
+        observer = getattr(self, "_wrench_substep_observer", None)
         for i in range(SUBSTEPS):
             f = i / SUBSTEPS
             rotation = quat_multiply(start[..., 3:], rotation_quat(delta * f))
             self.qpos[:, self._wrist_qpos] = model_pose(torch.cat((start[..., :3] + f * offset, rotation), dim=-1))
             self.qvel[:, self._wrist_qvel] = velocities
+            if observer is not None:
+                observer.before_substep(i)
             self._solve()
             peak, load, penetration, full, bad = self._contacts()
+            if observer is not None:
+                observer.after_substep(i, overflow=full, solver_failure=bad)
             fraction += load > CONTACT_MIN_REGION_LOAD_N
             force = torch.maximum(force, peak)
             depth = torch.maximum(depth, penetration)

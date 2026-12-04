@@ -391,7 +391,7 @@ class Physics:
             prescribed_wrist_twist=self._prescribed_wrist_twist.copy(),
         )
 
-    def step_control(self, capture_substeps=False):
+    def step_control(self, capture_substeps=False, *, substep_observer=None):
         trajectory = WristTrajectory.between(self._previous_wrist_target, self._requested_wrist_pose)
         self._applied_finger_command = np.clip(self._finger_command, self.layout.lower, self.layout.upper)
         self._apply_finger_backend(self._applied_finger_command)
@@ -399,7 +399,11 @@ class Physics:
         states = []
         solved = []
         for step in range(SUBSTEPS):
+            if substep_observer is not None:
+                substep_observer.before_substep(step)
             self._step_backend(trajectory.qpos[step], trajectory.qvel)
+            if substep_observer is not None:
+                substep_observer.after_substep(step)
             self._physics_substeps += 1
             self._prescribed_wrist_pose = trajectory.pose[step + 1]
             self._prescribed_wrist_twist = trajectory.world_twist
