@@ -354,6 +354,17 @@ def collect(args):
     physical = make_physical_env(model, ref, starts, num_envs=args.num_envs, device=args.device, seed=seed)
     ranges_here = ranges[args.split]
     physical.starts = physical.starts[inside(physical.starts, ranges_here, reserve=8)]
+    focus_path = getattr(args, "focus_registration", None)
+    focus = None
+    if focus_path is not None:
+        focus = json.loads(focus_path.read_text(encoding="utf8"))
+        if (args.split != "train" or focus["split"] != "train" or focus["reference_sha256"] != ref.sha256
+                or getattr(args, "contact_targeted", False)):
+            raise ValueError("Focused RSI starts require registered training frames and original frozen behavior")
+        frames = torch.as_tensor(focus["frames"], dtype=physical.starts.dtype, device=physical.device)
+        if not len(frames) or not torch.isin(frames, physical.starts).all():
+            raise ValueError("Focused start was not geometry-qualified in the training phase")
+        physical.starts = frames
     if not physical.starts.numel():
         raise ValueError("The registered split has no eight-step geometry-qualified RSI seeds")
     model_ppo, checkpoint_metadata = load_teacher(args.teacher, ref, args.device)
@@ -364,7 +375,7 @@ def collect(args):
     env = PhysicalReplayEnv(physical)
     end_contact = LastContact(physical)
     physical.batch._wrench_substep_observer = end_contact
-    fractions = [float(x) for x in args.fractions.split(",")]
+    fractions = [float(x) for x in args.fractions.split(",")] if focus is None else focus["fractions"]
     chooser = FrozenBehaviors(args.num_envs,physical.device,seed+150321,fractions,args.random_actor_seed)
     contact_explorer = None
     if getattr(args, "contact_targeted", False):
@@ -410,6 +421,9 @@ def collect(args):
                     shards=[])
     if contact_explorer is not None:
         manifest["contact_targeting"] = contact_receipt
+    if focus is not None:
+        manifest["focused_rsi_registration"] = dict(sha256=file_sha(focus_path), frames=focus["frames"],
+                                                     behavior=focus["behavior"], source_receipts=focus["source_receipts"])
     write_json(output/"manifest.json",manifest)
     obs = env.reset()[0]["policy"]
     prev_mode = torch.zeros(args.num_envs,dtype=torch.uint8,device=physical.device)
@@ -552,6 +566,8 @@ def main():
     cli.add_argument("--random-actor-seed",type=int,default=38171)
     cli.add_argument("--contact-targeted", action="store_true",
                      help="Use frozen contact-directed controls for structured-pulse episodes")
+    cli.add_argument("--focus-registration", type=Path,
+                     help="Use the registered train-only subset of legal starts and its frozen behavior")
     args=cli.parse_args()
     if args.audit_dir:
         report=verify_datasets(args.audit_dir)
@@ -566,4 +582,3 @@ def main():
 
 if __name__=="__main__":
     main()
-
