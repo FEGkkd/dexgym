@@ -102,7 +102,12 @@ def freeze(args):
     for name, value in _named(args.candidate):
         _require(name not in candidates and name not in ("persistence", "constant_velocity"),
                  f"Duplicate or reserved predictor name: {name}")
-        candidates[name] = _artifact(value)
+        path = Path(value)
+        receipt = path.with_suffix(".json")
+        weights = _artifact(path)
+        _require(read_json(receipt)["checkpoint_sha256"] == weights["sha256"],
+                 f"Candidate checkpoint does not match its training receipt: {name}")
+        candidates[name] = {"checkpoint": weights, "receipt": _artifact(receipt)}
     primary = args.primary or next(iter(candidates))
     _require(primary in candidates, "The frozen primary predictor must be an E.3 candidate")
     history = {} if args.no_default_historical else dict(HISTORICAL)
@@ -149,7 +154,8 @@ def _pose_gate(stats, horizon):
 
 
 def _hand_mode(fractions):
-    sides = fractions.unflatten(-1, (2, 6)).gt(0).any(-1)
+    regions = fractions.unflatten(-1, (2, 6)) if fractions.shape[-1] == 12 else fractions
+    sides = regions.gt(0).any(-1)
     return sides[..., 0].byte() | (sides[..., 1].byte() << 1)
 
 
@@ -170,7 +176,7 @@ def _cohorts(window, horizon):
     cohorts = {"all": valid, "static_hold": valid & known & (first != 0) & ~moving, "dynamic": valid & moving,
                "dynamic_rotation": valid & (angular >= .4),
                "initial_mode_unknown": valid & ~known, "contact_switch": valid & changes,
-               "stable_contact": valid & known & ~changes & known_mode.all(-1)}
+               "stable_contact": valid & known & (first != 0) & ~changes & known_mode.all(-1)}
     for index, name in enumerate(("none", "left", "right", "both")):
         cohorts[f"start_{name}"] = valid & known & (first == index)
         cohorts[f"end_{name}"] = valid & known_mode[:, -1] & (measured_mode[:, -1] == index)
@@ -282,3 +288,458 @@ def _contact_window(data, sim, arms):
                 current_contact_mode=initial[:, None].expand_as(mask),
                 current_contact_known=torch.ones_like(mask), contact_mode=modes, end_contact_mode=modes,
                 contact_label_valid=mask, raw_action=data["raw"][source_rows, :, members], physical_flags=flags)
+
+
+def _matched_effects(codec, data, predictions):
+    from ..qualification import OBJECT_RESPONSE_FLOORS, _response_metrics
+
+    # Open-loop model effect of the separately measured issued tapes. Contact
+    # switching rows are finite interventions, never evidence of a local derivative.
+    predicted = predictions.unflatten(0, (-1, 2))
+    result = {}
+    for horizon in (1, 2, 4, 8):
+        tick = horizon - 1
+        physical = data["state"][:, tick]
+        valid = data["valid"][:, tick] & data["solver_match"].all(-1) & data["action_excited"]
+        switch = ~data["stable_contact"][:, tick] | ~data["temporal_stable_contact"][:, tick]
+        noise = codec.difference(physical[:, 0], physical[:, 1])
+        truth = .5 * codec.difference(physical[:, 3], physical[:, 2])
+        estimate = .5 * codec.difference(predicted[:, 1, tick], predicted[:, 0, tick])
+        initially = _hand_mode(data["initial_contact"].flatten(1))
+        cohorts = {"all": valid, "smooth_contact": valid & ~switch, "contact_switch": valid & switch,
+                   "switch_left": valid & switch & (initially == 1),
+                   "switch_right": valid & switch & (initially == 2),
+                   "switch_both": valid & switch & (initially == 3)}
+        result[str(horizon)] = {
+            name: dict(eligible=int(mask.sum()), distinct_source_episodes=len(data["episode"][mask].unique()),
+                       channels={key: _response_metrics(estimate[:, part], truth[:, part], noise[:, part],
+                                                        mask, floor, torch.ones_like(truth[:, :1]))
+                                 for key, floor in OBJECT_RESPONSE_FLOORS.items()
+                                 for part in (DELTA_SLICES[key],)})
+            for name, mask in cohorts.items()
+        }
+    return result
+
+
+class _BasicRewardAdapter(nn.Module):
+    """Bridge the state-only model to the inherited state-only R0 audit."""
+
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, state, issued, context):
+        auxiliary, simulator = context[..., 134:158], context[..., 158:168]
+        following = self.model(state, issued, auxiliary, simulator)
+        # CubeTask.reward supplies neutral imagination checks independently;
+        # the old contact-logit argument is unused for Cube1 R0.
+        return following, state.new_zeros((*state.shape[:-1], 12))
+
+
+class _HistoricalPredictor(nn.Module):
+    def __init__(self, model, dynamics):
+        super().__init__()
+        self.model, self.dynamics = model, dynamics
+
+    def forward(self, state, issued, auxiliary, simulator):
+        return self.model(state, issued, self.dynamics(state, simulator, auxiliary))[0]
+
+
+def _load_basic(definition, model, runs, registration, device):
+    metadata = read_json(_verified(definition["receipt"]))
+    file = _verified(definition["checkpoint"])
+    payload = torch.load(file, map_location="cpu", weights_only=True)
+    config = payload["model_config"]
+    fields = ("variant", "feature_mode", "control_error", "hidden", "d1_velocity", "input_std_floor")
+    network = build_model(model, **{name: config[name] for name in fields})
+    _require(config == network.export_config(), f"E.3 architecture differs from its exported contract: {file}")
+    _require(metadata["checkpoint_sha256"] == definition["checkpoint"]["sha256"]
+             and metadata["update"] == payload["update"] and metadata["identity"] == payload["identity"]
+             and payload["update"] > 0, f"Candidate training receipt differs: {file}")
+    _require(all(payload[name] == 0 for name in ("actor_updates", "critic_updates", "policy_updates")),
+             "Candidate does not preserve the frozen-policy E.3 training contract")
+    identity = payload["identity"]
+    ancestors = [*identity["train"], *identity["development"]]
+    current_hashes = {row["manifest_sha256"] for row in runs}
+    current_prefixes = {row["episode_prefix"] for row in runs}
+    _require(identity["train"] and identity["development"] and all(
+        all(ancestor[key] == runs[0][key] for key in ("reference_sha256", "scene_sha256", "split_manifest_sha256"))
+        for ancestor in ancestors), "Candidate and evaluator have different frozen physical source contracts")
+    if registration["split"] == "qualification":
+        _require(all(row["manifest_sha256"] not in current_hashes and row["episode_prefix"] not in current_prefixes
+                     for row in ancestors), "Candidate ancestor used the independent qualification release")
+    network.load_state_dict(payload["model"], strict=True)
+    _require(int(network.normalization_count) > 0, "Checkpoint has no fitted training normalizer")
+    return network.eval().requires_grad_(False).to(device), dict(
+        checkpoint_sha256=definition["checkpoint"]["sha256"], update=payload["update"], model=config,
+        train_release_sha256=[row["manifest_sha256"] for row in identity["train"]],
+        development_release_sha256=[row["manifest_sha256"] for row in identity["development"]])
+
+
+def _old_payload(file):
+    import numpy as np
+    from numpy import ndarray
+
+    # Historical Engine checkpoints store an unused NumPy MT19937 state.
+    # Restrict its legacy serialized globals while reading the WM weights.
+    reconstruct = np._core.multiarray._reconstruct if hasattr(np, "_core") else np.core.multiarray._reconstruct
+    allowed = [(reconstruct, "numpy.core.multiarray._reconstruct"),
+               (reconstruct, "numpy._core.multiarray._reconstruct"), ndarray, np.dtype, type(np.dtype("uint32"))]
+    with torch.serialization.safe_globals(allowed):
+        return torch.load(file, map_location="cpu", weights_only=True)
+
+
+def _load_historical(definition, task, compiled, scene, context):
+    from dexgym.algorithms.supermimic.dex_reference.networks import WorldModel
+    from ..codec import HybridStateCodec
+    from ..contact_geometry import CONTACT_DYNAMICS_DIM, CONTACT_GEOMETRY_MODE, ContactGeometryDynamics
+    from ..physics_informed.model import PhysicsInformedWorldModel
+    from ..physics_informed.rigid_body_dynamics import RigidBodyDynamics, RigidBodySpec
+    from ..train import WM_CODECS
+
+    record = read_json(_verified(definition["receipt"]))
+    file = _verified(definition["checkpoint"])
+    identity = record["identity"]
+    fields = ("reference_sha256", "scene_sha256", "mesh_sha256", "teacher_sha256", "action",
+              "control_substeps", "dynamics")
+    reason = next((key for key in fields if key in identity and identity[key] != scene[key]), None)
+    if reason or any(key not in identity for key in ("reference_sha256", "scene_sha256", "physics_context")):
+        return None, {"status": "INCOMPARABLE", "reason": f"Historical source identity differs or is incomplete ({reason})"}
+    expected = context.new_tensor(identity["physics_context"])
+    if expected.shape != context.shape[-1:] or not torch.isclose(context, expected, rtol=1e-7, atol=1e-8).all():
+        return None, {"status": "INCOMPARABLE", "reason": "Historical model does not support the measured simulator context"}
+    kind = identity["learned_codec"]
+    architecture = identity.get("architecture")
+    if kind not in (*WM_CODECS, CONTACT_GEOMETRY_MODE) or architecture not in (None, "a", "b", "c0", "c1"):
+        return None, {"status": "INCOMPARABLE", "reason": f"Unsupported archived model architecture/codec: {architecture}/{kind}"}
+    use_geometry = kind == CONTACT_GEOMETRY_MODE or architecture in ("a", "b", "c0", "c1")
+    codec = HybridStateCodec(task.codec.geometry) if use_geometry else WM_CODECS[kind](task.codec.geometry)
+    dynamics = ContactGeometryDynamics(task.codec.geometry) if use_geometry else task.dynamics
+    config = record["learner"]
+    payload = _old_payload(file)
+    _require(payload["task_id"] == task.task_id and payload["format_version"] == 1
+             and record["checkpoint_sha256"] == definition["checkpoint"]["sha256"], "Historical checkpoint receipt differs")
+    network = WorldModel(CONTACT_DYNAMICS_DIM if use_geometry else task.dynamics_dim,
+                         task.contact_dim, codec, task.command_dim, task.error_floor.cpu(), config["wm_hidden"],
+                         config["amp"], control_error_features=config.get("control_error_features", False),
+                         predict_contact_depth=config.get("contact_depth_weight", 0) > 0)
+    if architecture in ("b", "c0", "c1"):
+        spec = RigidBodySpec.from_model(compiled)
+        physics = None if architecture == "b" else RigidBodyDynamics(spec)
+        network = PhysicsInformedWorldModel(network, architecture, identity["temporal_wrench_segments"], physics,
+                                            spec.com_body, wrench_limits=(80., 4.), residual_limits=(.20, .005))
+    network.load_state_dict(payload["modules"]["wm"], strict=True)
+    _require(record.get("wm_sha256") is None or module_hash(network) == record["wm_sha256"],
+             f"Historical model state has a different byte digest: {file}")
+    return _HistoricalPredictor(network, dynamics).to(context.device).eval().requires_grad_(False), dict(
+        status="COMPARED", checkpoint_sha256=definition["checkpoint"]["sha256"], codec=kind,
+        architecture=architecture, historical_exposure="same reference clip, earlier physical episodes")
+
+
+def _evaluation_task(args, asset, reference, starts):
+    from ..config import make_physical_env
+    from ..task_adapter import CubeTask
+
+    physical = make_physical_env(asset.load_model(), reference, starts, num_envs=4, device=args.device,
+                                 seed=7301)
+    return CubeTask(physical)
+
+
+def _nominal_actor(task, args, reference):
+    from ..config import load_teacher, make_learner_config
+    from ..task_adapter import ExactPPOActor
+
+    teacher, _ = load_teacher(args.teacher, reference, args.device)
+    actor = ExactPPOActor(teacher).to(task.device).eval()
+    return actor, make_learner_config()
+
+
+def _reward_diagnostic(engine, args, asset, reference, starts, manifest, root, output, registration):
+    from ..config import make_physical_env
+    from ..contact_usefulness import OUTPUTS, _gate, audit_contact_usefulness
+
+    _require(engine.device.type == "cuda", "R0 physical restores require the qualified Warp backend")
+    probe = make_physical_env(asset.load_model(), reference, starts, num_envs=40, device=args.device,
+                             seed=registration["window_seed"] + 7681)
+    report = audit_contact_usefulness(engine, probe, root, manifest, output=output,
+                                      max_cases=registration["usefulness_cases"], seed=registration["window_seed"],
+                                      horizon=4, split=registration["split"], current_policy_only=False,
+                                      critic_diagnostic=False)
+    rows = torch.load(output / OUTPUTS[1], map_location="cpu", weights_only=True)["rows"]
+    cases = [case for packet in rows for case in packet["cases"]]
+    hands = torch.tensor([case["loaded_hands"] for case in cases])
+    explore = torch.tensor([case["structured_behavior"] for case in cases])
+    center = torch.cat([row["raw_branches"]["center"]["contact_fraction"] for row in rows])
+    initial = hands[:, 0].byte() | (hands[:, 1].byte() << 1)
+    switch = (_hand_mode(center) != initial[:, None]).any(-1)
+    valid = torch.cat([row["metrics"]["valid"] & row["metrics"]["repeat_valid"] for row in rows])
+    groups = dict(all=torch.ones_like(valid), left=initial == 1, right=initial == 2, both=initial == 3,
+                  teacher=~explore, structured=explore, contact_switch=switch, stable_mode=~switch)
+    goals = ("ascent_advantage", "ascent_minus_descent", "ascent_minus_random")
+    report["by_physical_source"] = {name: dict(attempted=int(mask.sum()), **_gate(rows, valid & mask, goals))
+                                    for name, mask in groups.items()}
+    report["gate_use"] = "diagnostic; excluded from the dynamics status"
+    write_json(output / "r0_groups.json", report)
+    return report
+
+
+@torch.no_grad()
+def _native_tape(args, asset, reference, starts, manifest, registration):
+    from ..config import make_physical_env
+    from ..replay import PhysicalReplayEnv
+    from ..task_adapter import CubeTask
+
+    horizon = max(HORIZONS)
+    ranges = manifest["splits"][registration["split"]]["reference_ranges"]
+    allowed = torch.as_tensor(starts)
+    allowed = allowed[inside(allowed, ranges, reserve=horizon)]
+    _require(len(allowed), "Native test cannot fit 32 controls within a reset-qualified held-out RSI interval")
+    n = min(len(allowed), args.native_worlds)
+    physical = make_physical_env(asset.load_model(), reference, starts, num_envs=n, device="cpu",
+                                 seed=registration["window_seed"] + 17)
+    physical.starts = allowed
+    wrapper = PhysicalReplayEnv(physical)
+    task = CubeTask(physical)
+    actor, _ = _nominal_actor(task, SimpleNamespace(teacher=args.teacher, device="cpu"), reference)
+    order = torch.randperm(len(allowed), generator=torch.Generator().manual_seed(registration["window_seed"]))[:n]
+    reset_frames = allowed[order]
+    obs = physical.reset(frames=reset_frames)
+    initial_episode = torch.arange(n)
+    active = torch.ones(n, dtype=torch.bool)
+    rows = []
+    for tick in range(horizon):
+        x, _, aux = task.read()
+        cursor = physical.progress.cursor
+        obs, _, terminated, truncated, _ = wrapper.step(actor(obs))
+        result = wrapper.transition
+        measured = result["replay_fields"]
+        parity = (result["u"] - result["c"]).abs().amax(-1) <= 2e-5
+        valid = active & result["valid"] & parity & inside(cursor, ranges, reserve=1)
+        rows.append(dict(x=x, x1=result["x1"], u=result["u"], aux=aux, mask=valid,
+                         episode_id=initial_episode, cursor=cursor, contact_mode=_hand_mode(result["contact"]),
+                         current_contact_mode=torch.zeros_like(initial_episode),
+                         current_contact_known=torch.zeros_like(valid), end_contact_mode=torch.zeros_like(initial_episode),
+                         contact_label_valid=torch.zeros_like(valid), actual_physical_substeps=measured["physical_substeps"]))
+        active = valid & ~terminated & ~truncated
+    window = {name: torch.stack([row[name] for row in rows], dim=1).to(args.device) for name in rows[0]}
+    return window | {"sim": task.simulator_context.to(args.device)}
+
+
+def _measure_predictor(name, predictor, codec, cohorts, output):
+    output.mkdir(exist_ok=True)
+    results, trajectories = {}, {}
+    for cohort, window in cohorts.items():
+        n = window["u"].shape[1]
+        if name == "persistence":
+            state, _, _ = _window_input(window)
+            predictions = state[:, None].expand(-1, n, -1)
+        elif name == "constant_velocity":
+            state, _, _ = _window_input(window)
+            predictions = torch.stack([constant_velocity(codec, state, step * CONTROL_DT)
+                                       for step in range(1, n + 1)], dim=1)
+        else:
+            predictions = predictor(window)
+        results[cohort] = score_prediction(codec, window, predictions)
+        trajectories[cohort] = predictions
+    torch.save(_cpu(trajectories), output / f"{name}.pt")
+    return results, trajectories
+
+
+def evaluate(args):
+    _require(args.batch_size > 0 and args.native_worlds >= 0, "Choose positive batch size and nonnegative Native worlds")
+    registration = read_json(args.registration)
+    _require(registration["schema"] == SCHEMA and registration["protocol"] == SETTINGS,
+             "Qualification protocol differs from the frozen targets")
+    args.output.mkdir(parents=True, exist_ok=False)
+    asset, model, reference, starts = open_scene(args)
+    manifest = read_json(_verified(registration["manifest"]))
+    registered_split = registration["split"]
+    ranges = split_ranges(manifest, reference.sha256, reference.num_states)
+    task = _evaluation_task(args, asset, reference, starts)
+    from ..contact_repair import identity as scene_identity
+    from ..contact_qualification import contact_gradients, load_contact_cases
+
+    scene = scene_identity(task, asset, reference)
+    replay = [_verified(row).parent for row in registration["replay"]]
+    dataset = ReplayDataset(replay, registered_split, "cpu")
+    _require(all(row["reference_sha256"] == reference.sha256 and row["scene_sha256"] == scene["scene_sha256"]
+                 and row["split_manifest_sha256"] == registration["manifest"]["sha256"] for row in dataset.receipts),
+             "Frozen continuous release uses a different reference, compiled scene or split")
+    selected = dataset.fixed_windows(registration["windows"], max(HORIZONS), registration["window_seed"])
+    receipts = dataset.receipts
+    del dataset
+    selected = {name: value.to(args.device) for name, value in selected.items()}
+    mask = selected["mask"]
+    _require(mask[:, 0].all() and inside(selected["cursor"][mask], ranges[registered_split], reserve=1).all(),
+             "A measured issued window crosses a frozen reference interval")
+    adjacent = mask[:, 1:]
+    _require(((selected["cursor"][:, 1:] - selected["cursor"][:, :-1])[adjacent] == 1).all()
+             and ((selected["episode_id"][:, 1:] == selected["episode_id"][:, :-1])[adjacent]).all(),
+             "A valid selected window re-enters a reset or skips a measured cursor")
+    contexts = selected["sim"]
+    _require(torch.isclose(contexts, task.simulator_context[0], rtol=1e-7, atol=1e-8).all(),
+             "Replay simulator context differs from the compiled physical environment")
+    cohorts = {"continuous": selected}
+    branch, contact_root = None, None
+    if registration["contact"]:
+        contact_paths = [_verified(row) for row in registration["contact"]]
+        parents = {path.parent for path in contact_paths}
+        _require(len(parents) == 1, "Contact files must be from one registered acquisition")
+        contact_root = parents.pop()
+        _require(_contact_files(contact_root, registered_split, manifest) == registration["contact"],
+                 "Additional or altered files in the frozen contact cohort")
+        branch = load_contact_cases(contact_root, args.device, split=registered_split, manifest=manifest)
+        _require(not torch.isin(branch["episode"], selected["episode_id"][:, 0]).any(),
+                 "Continuous and contact stress acquisitions share episode identities")
+        cohorts["contact_stress"] = _contact_window(branch, task.simulator_context[:1], (0,))
+        cohorts["contact_perturbed"] = _contact_window(branch, task.simulator_context[:1], (2, 3))
+    if args.native_worlds:
+        cohorts["native_continuous"] = _native_tape(args, asset, reference, starts, manifest, registration)
+    torch.save({name: _tape(window) for name, window in cohorts.items()}, args.output / "physical_tapes.pt")
+    outcome = dict(schema=SCHEMA, split=registered_split, registration_sha256=digest(args.registration),
+                   registration=registration, policy_updates=0, critic_updates=0, models={},
+                   cohort_windows={name: len(window["mask"]) for name, window in cohorts.items()},
+                   source_episodes={name: len(window["episode_id"][:, 0].unique()) for name, window in cohorts.items()},
+                   episode_contract="Same Cube1 reference clip; distinct acquired held-out episodes and frozen intervals.",
+                   primary=registration["primary"], gradients=None, r0_diagnostic=None)
+    predictions_dir = args.output / "predictions"
+    for name in ("persistence", "constant_velocity"):
+        results, trajectories = _measure_predictor(name, None, task.codec, cohorts, predictions_dir)
+        outcome["models"][name] = dict(status="COMPARED", predictions=results)
+        del trajectories
+    for name, definition in registration["historical"].items():
+        if definition.get("status") == "UNAVAILABLE":
+            outcome["models"][name] = definition
+            continue
+        network, details = _load_historical(definition, task, model, scene, contexts)
+        if network is not None:
+            results, trajectories = _measure_predictor(
+                name, lambda window: open_loop(network, window, batch_size=args.batch_size),
+                task.codec, cohorts, predictions_dir)
+            details["predictions"] = results
+            del trajectories
+        outcome["models"][name] = details
+        del network
+    for name, definition in registration["candidates"].items():
+        network, details = _load_basic(definition, model, receipts, registration, args.device)
+        fingerprint = module_hash(network)
+        results, trajectories = _measure_predictor(
+            name, lambda window: open_loop(network, window, batch_size=args.batch_size),
+            task.codec, cohorts, predictions_dir)
+        outcome["models"][name] = dict(details, status="COMPARED", predictions=results, wm_sha256=fingerprint)
+        if name == registration["primary"] and branch is not None:
+            outcome["finite_intervention"] = _matched_effects(task.codec, branch, trajectories["contact_perturbed"])
+            adapter = _BasicRewardAdapter(network)
+            engine = SimpleNamespace(wm=adapter, task=task, device=task.device)
+            outcome["gradients"] = contact_gradients(engine, branch, batch_size=args.batch_size,
+                                                       evidence=args.output / "physical_gradients.pt")
+            if args.usefulness:
+                engine.actor, engine.cfg = _nominal_actor(task, args, reference)
+                engine.critic = nn.Identity()
+                policy_hash = module_hash(engine.actor)
+                outcome["r0_diagnostic"] = _reward_diagnostic(
+                    engine, args, asset, reference, starts, manifest, contact_root, args.output / "usefulness", registration)
+                _require(module_hash(engine.actor) == policy_hash, "Frozen PPO Actor changed during qualification")
+                outcome["frozen_r0_actor_sha256"] = policy_hash
+        _require(module_hash(network) == fingerprint, "Evaluation modified a locked world model")
+        del trajectories, network
+    primary = outcome["models"][registration["primary"]]["predictions"]
+    h4 = primary.get("contact_stress", {}).get("4")
+    pose_pass = h4 is not None and h4["pose_pass"]
+    response_pass = outcome["gradients"] is not None and outcome["gradients"]["horizons"]["4"]["pass"]
+    outcome["gates"] = dict(primary_horizon=4, difficult_contact_pose=pose_pass,
+                            smooth_left_right_and_pooled_action_gradient=response_pass,
+                            continuous_pose_h4=primary["continuous"]["4"]["pose_pass"],
+                            r0_diagnostic_only=True)
+    outcome["status"] = ("DEVELOPMENT" if registered_split != "qualification" else
+                         "BLOCKED" if branch is None else "PASS" if pose_pass and response_pass else "FAIL")
+    output = args.output / "qualification.json"
+    write_json(output, outcome)
+    print(json.dumps(dict(status=outcome["status"], primary=outcome["primary"], gates=outcome["gates"],
+                          cohorts=outcome["cohort_windows"], report=str(output))), flush=True)
+    return outcome
+
+
+def collect_contact(args):
+    import mujoco
+    import numpy as np
+    from hashlib import sha256
+
+    from ..config import make_physical_env
+    from ..contact_repair import identity, record_run
+    from ..contact_sampling import collect_contact_pairs
+
+    _require(torch.device(args.device).type == "cuda", "Registered cross-lane contact probes require Warp")
+    receipt = read_json(args.snapshot_receipt)
+    _require(receipt["status"] == "PASS" and receipt["cross_lane_qualified_for_fixture"],
+             "Requires passed Warp cross-lane snapshot and repeat-restore qualification")
+    asset, model, reference, starts = open_scene(args)
+    serialized = np.empty(mujoco.mj_sizeModel(model), dtype=np.uint8)
+    mujoco.mj_saveModel(model, None, serialized)
+    _require((receipt["reference_sha256"], receipt["teacher_sha256"], receipt["compiled_scene_sha256"], receipt["backend"])
+             == (reference.sha256, digest(args.teacher), sha256(serialized).hexdigest(), "cuda"),
+             "Snapshot repeat receipt belongs to a different compiled scene, teacher, or backend")
+    manifest = read_json(args.manifest)
+    split_ranges(manifest, reference.sha256, reference.num_states)
+    task = _evaluation_task(args, asset, reference, starts)
+    actor, _ = _nominal_actor(task, args, reference)
+    before = module_hash(actor)
+    engine = SimpleNamespace(task=task, actor=actor, device=task.device)
+    probes = make_physical_env(asset.load_model(), reference, starts, num_envs=args.num_envs,
+                              device=args.device, seed=args.seed)
+    _require(not args.output.exists(), f"Output exists: {args.output}")
+    _, measured = collect_contact_pairs(engine, probes, manifest, split=args.split, teacher=actor, output=args.output,
+                                        budget=args.budget, episode_offset=args.episode_offset, seed=args.seed)
+    _require(module_hash(actor) == before, "Frozen PPO Actor changed during contact acquisition")
+    record_run(args.output, args, identity(task, asset, reference), diagnostic_only=False,
+               source_actor_sha256=before, split_manifest_sha256=digest(args.manifest),
+               snapshot_receipt_sha256=digest(args.snapshot_receipt), actor_updates=0, critic_updates=0,
+               new_physical_controls=measured["attempted_controls"])
+    print(json.dumps(measured), flush=True)
+
+
+def _physical_arguments(parser):
+    parser.add_argument("--library", type=Path, default=LIBRARY)
+    parser.add_argument("--teacher", type=Path, default=TEACHER)
+    parser.add_argument("--device", default="cuda:0")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="operation", required=True)
+    register = commands.add_parser("freeze", help="Lock candidate weights, splits, physical source bytes and fixed draws")
+    register.add_argument("--registration", type=Path, required=True)
+    register.add_argument("--manifest", type=Path, required=True)
+    register.add_argument("--replay", type=Path, action="append", required=True)
+    register.add_argument("--candidate", action="append", required=True, help="NAME=CHECKPOINT with adjacent training JSON")
+    register.add_argument("--primary")
+    register.add_argument("--historical", action="append", default=[], help="NAME=CHECKPOINT or NAME=CHECKPOINT@RECEIPT")
+    register.add_argument("--no-default-historical", action="store_true")
+    register.add_argument("--contact-data", type=Path)
+    register.add_argument("--split", choices=("development", "qualification"), default="qualification")
+    register.add_argument("--count", type=int, default=2048)
+    register.add_argument("--seed", type=int, default=7301)
+    register.add_argument("--usefulness-cases", type=int, default=64)
+    assess = commands.add_parser("evaluate", help="Run immutable prediction and gradient comparison")
+    assess.add_argument("--registration", type=Path, required=True)
+    assess.add_argument("--output", type=Path, required=True)
+    assess.add_argument("--batch-size", type=int, default=256)
+    assess.add_argument("--usefulness", action="store_true", help="replay real 4-step R0 ascent/descent/random and repeats")
+    assess.add_argument("--native-worlds", default=0, type=int, help="also collect this many independent CPU Native prediction tapes")
+    _physical_arguments(assess)
+    acquire = commands.add_parser("collect-contact", help="Acquire new registered Warp contact snapshots and matched branches")
+    acquire.add_argument("--manifest", type=Path, required=True)
+    acquire.add_argument("--output", type=Path, required=True)
+    acquire.add_argument("--snapshot-receipt", type=Path, required=True)
+    acquire.add_argument("--episode-offset", type=int, required=True)
+    acquire.add_argument("--split", choices=("development", "qualification"), default="qualification")
+    acquire.add_argument("--num-envs", type=int, default=48)
+    acquire.add_argument("--budget", type=int, default=32000)
+    acquire.add_argument("--seed", type=int, default=7301)
+    _physical_arguments(acquire)
+    args = parser.parse_args()
+    {"freeze": freeze, "evaluate": evaluate, "collect-contact": collect_contact}[args.operation](args)
+
+
+if __name__ == "__main__":
+    main()

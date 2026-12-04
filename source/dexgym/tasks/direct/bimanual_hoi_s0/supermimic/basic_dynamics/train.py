@@ -71,8 +71,16 @@ def development(model, codec, windows, horizon):
             continue
         measured = windows["x1"][:, tick]
         errors = _prediction_errors(codec, x[valid], measured[valid], codec.decode(measured[valid]))
-        groups = {"all": torch.ones_like(valid[valid]), "loaded": windows["contact_mode"][valid, tick] > 0,
-                  "cold": windows["distribution"][valid, 0] == 2}
+        mode = windows["contact_mode"][valid, tick]
+        event = windows["contact_events"][valid, :h].int()
+        switched = (windows["contact_mode"][valid, :h] != mode[:, None]).any(-1)
+        switched |= ((event & ((1 << 8) | (1 << 9) | (1 << 10))) != 0).any(-1)
+        difficult = windows["penetration_m"][valid, :h].flatten(1).amax(-1) >= .002
+        difficult |= windows["task_failure"][valid, :h].any(-1)
+        groups = {"all": torch.ones_like(mode, dtype=torch.bool), "loaded": mode > 0,
+                  "cold": windows["distribution"][valid, 0] == 2, "no_contact": mode == 0,
+                  "left_only": mode == 1, "right_only": mode == 2, "both": mode == 3,
+                  "contact_switch": switched, "difficult": difficult | switched}
         stats = {}
         for group, selection in groups.items():
             stats[group] = {}
@@ -224,7 +232,9 @@ def train(args):
     if args.backend == "cuda_graph" and device.type != "cuda":
         raise ValueError("CUDA Graph cannot run on a CPU")
     if (args.updates < 1 or args.batch < 1 or args.eval_interval < 1
-            or args.warmup_steps < 0 or not 1 <= args.warmup_horizon <= args.window):
+            or args.warmup_steps < 0 or not 1 <= args.warmup_horizon <= args.window
+            or args.lr <= 0 or args.plateau_patience < 0
+            or not 0 < args.lr_floor <= args.lr or not 0 < args.lr_factor < 1):
         raise ValueError("Invalid training shape or update budget")
     args.output.mkdir(parents=True, exist_ok=False)
     torch.manual_seed(args.seed)
@@ -259,8 +269,8 @@ def train(args):
             raise ValueError("Resume must preserve the model selection release")
         model.load_state_dict(checkpoint["model"], strict=True)
         optimizer.load_state_dict(checkpoint["optimizer"])
-        if args.lr != optimizer.param_groups[0]["lr"]:
-            raise ValueError("Resume learning rate differs from Adam state")
+        if args.lr != checkpoint["identity"]["args"]["lr"]:
+            raise ValueError("Resume base learning rate differs from the recorded starting rate")
         if checkpoint["identity"]["sampler_device_type"] == generator_device.type:
             generator.set_state(checkpoint["sampler_rng"])
         torch.set_rng_state(checkpoint["torch_rng"])
@@ -304,6 +314,11 @@ def train(args):
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     best_score, best_update = math.inf, None
+    plateau_score, plateau_evals = math.inf, 0
+    if args.resume:
+        plateau = read_json(args.resume.with_suffix(".json"))["summary"].get("plateau", {})
+        plateau_score = plateau.get("best_score", math.inf)
+        plateau_evals = plateau.get("evals_since_improvement", 0)
     best_path = None
     evaluation_time = fit_time = 0.
     main_updates = update
@@ -350,7 +365,21 @@ def train(args):
             evaluation_time += perf_counter() - eval_started
             small = {name: {key: value["p95"] for key, value in row["all"].items()}
                      for name, row in dev_report.items()}
-            emit(args.output, "development", update=update, development_score=score, p95=small)
+            if score < plateau_score - .005:
+                plateau_score, plateau_evals = score, 0
+            else:
+                plateau_evals += 1
+            if args.plateau_patience and plateau_evals >= args.plateau_patience:
+                for group in optimizer.param_groups:
+                    group["lr"] = max(args.lr_floor, group["lr"] * args.lr_factor)
+                emit(args.output, "learning_rate", update=update, learning_rate=optimizer.param_groups[0]["lr"])
+                plateau_evals = 0
+            summary["plateau"] = {"best_score": plateau_score, "evals_since_improvement": plateau_evals,
+                                  "learning_rate": optimizer.param_groups[0]["lr"]}
+            group_p95 = {name: {group: {key: row[group][key]["p95"] for key in PREDICTION_LIMITS[4]}
+                                for group in row if group != "all"} for name, row in dev_report.items()}
+            emit(args.output, "development", update=update, development_score=score, p95=small,
+                 P95_by_physical_group=group_p95)
             if score < best_score:
                 best_score, best_update = score, update
                 best_path = save_checkpoint(args.output / "best.pt", model, optimizer, generator, update, summary, identity)
@@ -386,9 +415,12 @@ def main():
     parser.add_argument("--checkpoints", nargs="*", type=int, default=[1000, 3000, 5000, 10000, 20000, 40000, 80000])
     parser.add_argument("--eval-interval", type=int, default=500)
     parser.add_argument("--eval-windows", type=int, default=1024)
-    parser.add_argument("--eval-horizon", type=int, choices=[4, 8, 16, 32], default=8)
+    parser.add_argument("--eval-horizon", type=int, choices=[4, 8, 16, 32], default=16)
     parser.add_argument("--norm-samples", type=int, default=196608)
     parser.add_argument("--lr", type=float, default=.0002)
+    parser.add_argument("--plateau-patience", type=int, default=0)
+    parser.add_argument("--lr-floor", type=float, default=.00001)
+    parser.add_argument("--lr-factor", type=float, default=.5)
     parser.add_argument("--clip", type=float, default=1.0)
     parser.add_argument("--keypoint-weight", type=float, default=.05)
     parser.add_argument("--resume", type=Path)
