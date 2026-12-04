@@ -263,6 +263,18 @@ def validate_cost(receipt, attempted, raw_full, raw_substeps, recorded_controls)
             "Packet cost contradicts the measured clocks or maximum padding")
 
 
+def acquisition_lane_order(trace, worlds, steps):
+    """Normalize time-major original acquisition packets to lane × tick in memory."""
+    dimensions = trace["elapsed_seconds"].shape
+    require(dimensions in ((steps, worlds), (worlds, steps)),
+            f"Acquisition clock has shape {dimensions}; registration expects {worlds} worlds × {steps} ticks")
+    require(all(array.ndim >= 2 and array.shape[:2] == dimensions for array in trace.values()),
+            "Acquisition tensors disagree on their world and tick axes")
+    if worlds != steps and dimensions == (steps, worlds):
+        return {name: array.swapaxes(0, 1) for name, array in trace.items()}, "tick_world"
+    return trace, "world_tick"
+
+
 def audit_collection(directory, manifest, registered, torch, np, Rotation):
     registration = read_json(directory / "registration.json")
     report = read_json(directory / "collection_report.json")
@@ -291,12 +303,14 @@ def audit_collection(directory, manifest, registered, torch, np, Rotation):
     width = manifest["rollout_steps"]
     expected = (base + offset, base + offset + rounds * n)
     acquisition, acquisition_total = {}, np.zeros(3, dtype=np.int64)
+    acquisition_layouts = {}
     capture_files = sorted(directory.glob("acquisition-*-snapshot.pt"))
     expected_captures = set()
     historical = manifest.get("anchor_exclusions", {}).get("frames", [])
     for batch in range(rounds):
         stem = f"acquisition-{batch:03d}"
         raw = take(directory / f"{stem}.pt", torch)
+        raw["trace"], acquisition_layouts[f"{stem}.pt"] = acquisition_lane_order(raw["trace"], n, width)
         ids, frames = raw["original_episode_id"], raw["reset_frame"]
         exact(ids, np.arange(expected[0] + batch * n, expected[0] + (batch + 1) * n), "acquisition episode IDs", np)
         exact(frames, np.asarray([registered[int(e)][1] for e in ids]), "reset frame registry", np)
@@ -423,6 +437,7 @@ def audit_collection(directory, manifest, registered, torch, np, Rotation):
                   h4_unilateral_rotation=h4[0].tolist(), h4_actuating_hand_loaded=h4[1].tolist(),
                   h4_both_hands_loaded_during_anchor_interval=h4[2].tolist(),
                   report_sha256=digest(directory / "collection_report.json"),
+                  source_acquisition_tensor_layouts=acquisition_layouts,
                   diagnostic_only=campaign.get("diagnostic_only"),
                   snapshot_receipt_sha256=campaign.get("snapshot_receipt_sha256"),
                   limitations=["Filler-lane solver clocks are bounded by packet receipts because only probe lanes are saved",
