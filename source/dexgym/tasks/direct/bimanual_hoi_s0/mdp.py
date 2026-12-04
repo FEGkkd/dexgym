@@ -237,17 +237,22 @@ def rotate(q: Tensor, vector: Tensor) -> Tensor:
 
 
 def exp_so3(rotation_vector: Tensor) -> Tensor:
-    half = _norm(rotation_vector).unsqueeze(-1) * .5
-    return torch.cat((rotation_vector * (.5 * torch.sinc(half / pi)), half.cos()), dim=-1)
+    zero = rotation_vector.eq(0).all(dim=-1, keepdim=True)
+    # Preserve the nonzero path and use the analytic second-order limit at identity.
+    half = _norm(torch.where(zero, 1., rotation_vector)).unsqueeze(-1) * .5
+    scale = torch.where(zero, .5, .5 * torch.sinc(half / pi))
+    scalar = torch.where(zero, 1 - rotation_vector.square().sum(dim=-1, keepdim=True) / 8, half.cos())
+    return torch.cat((rotation_vector * scale, scalar), dim=-1)
 
 
 def log_so3(q: Tensor) -> Tensor:
     q = _unit(q)
     q = torch.where(q[..., 3:] < 0, -q, q)
     vector = q[..., :3]
-    norm = _norm(vector).unsqueeze(-1)
+    zero = vector.eq(0).all(dim=-1, keepdim=True)
+    norm = _norm(torch.where(zero, 1., vector)).unsqueeze(-1)
     eps = torch.finfo(q.dtype).eps
-    return vector * torch.where(norm > eps, 2 * torch.atan2(norm, q[..., 3:]) / norm.clamp_min(eps), 2.0)
+    return vector * torch.where(~zero & (norm > eps), 2 * torch.atan2(norm, q[..., 3:]) / norm.clamp_min(eps), 2.0)
 
 
 def orientation_error(actual: Tensor, target: Tensor) -> Tensor:

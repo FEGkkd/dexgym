@@ -1,0 +1,305 @@
+"""V1-D task math and physical context for shared SuperMimic imagination."""
+
+from copy import deepcopy
+from dataclasses import dataclass, replace
+
+import torch
+from torch import nn
+
+from ..mdp import (
+    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, ContactSummary, RewardBreakdown,
+    TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
+    next_goal_index, object_errors, observation, reward, trajectory_twist,
+)
+from ..ppo_train import PPOConfig, make_models, to_observation
+from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
+from .geometry import HandObjectGeometry
+
+
+PROGRESS_KEYS = ("cursor", "steps", "position_failure_steps", "rotation_failure_steps")
+HISTORY_KEYS = (
+    "previous_finger_q", "previous_wrist_pose", "previous_wrist_twist",
+    "previous_action", "previous_previous_action",
+)
+MEMORY_WIDTHS = (1, 1, 1, 1, 40, 14, 12, 52, 52)
+MEMORY_DIM = sum(MEMORY_WIDTHS)
+WRIST_CONTEXT_DIM = 24
+SIM_CONTEXT_DIM = 10
+DELTA_GROUPS = (
+    ("finger_position", 40, .002),
+    ("finger_velocity", 40, .05),
+    ("wrist_position", 6, .001),
+    ("wrist_rotation", 6, .01),
+    ("wrist_linear_velocity", 6, .04),
+    ("wrist_angular_velocity", 6, .2),
+    ("object_position", 3, .001),
+    ("object_rotation", 3, .01),
+    ("object_linear_velocity", 3, .04),
+    ("object_angular_velocity", 3, .2),
+)
+
+
+def task_memory(progress, history):
+    return {
+        "cursor": progress.cursor,
+        "steps": progress.steps,
+        "position_failure_steps": progress.position_failure_steps,
+        "rotation_failure_steps": progress.rotation_failure_steps,
+        "previous_finger_q": history.previous_command.finger_q,
+        "previous_wrist_pose": history.previous_command.wrist_pose,
+        "previous_wrist_twist": history.previous_wrist_twist,
+        "previous_action": history.previous_action,
+        "previous_previous_action": history.previous_previous_action,
+    }
+
+
+def unpack_progress(memory):
+    return TaskProgress(*(memory[key] for key in PROGRESS_KEYS))
+
+
+def unpack_history(memory):
+    q, wrist, twist, previous, before = (memory[key] for key in HISTORY_KEYS)
+    return ActionHistory(Command(q, wrist), twist, previous, before)
+
+
+def pack_memory(memory):
+    dtype = memory["previous_finger_q"].dtype
+    fields = [memory[key].to(dtype=dtype).unsqueeze(-1) for key in PROGRESS_KEYS]
+    return torch.cat((*fields, memory["previous_finger_q"],
+                      memory["previous_wrist_pose"].flatten(-2),
+                      memory["previous_wrist_twist"].flatten(-2),
+                      memory["previous_action"], memory["previous_previous_action"]), dim=-1)
+
+
+def decode_memory(encoded):
+    cursor, steps, position, rotation, fingers, wrists, twist, past, before = encoded.split(MEMORY_WIDTHS, dim=-1)
+    progress = TaskProgress(*(counter.squeeze(-1).long() for counter in (cursor, steps, position, rotation)))
+    history = ActionHistory(Command(fingers, wrists.unflatten(-1, (2, 7))),
+                            twist.unflatten(-1, (2, 6)), past, before)
+    return task_memory(progress, history)
+
+
+def previous_wrist_context(history):
+    """The known start of the wrist servo's next ten-substep trajectory."""
+    return CommandCodec.encode(history.previous_command)[..., -WRIST_CONTEXT_DIM:]
+
+
+def physics_context(env):
+    layout, model = env.batch.layout, env.model
+    body, geom = layout.object_body_id, layout.object_geom_id
+    with env.batch.stream():
+        gravity = env.batch.gravity().clone()
+    constants = gravity.new_tensor(
+        [float(model.body_mass[body]), *model.body_inertia[body], *model.geom_friction[geom]]
+    )
+    return torch.cat((gravity, constants.expand(len(gravity), -1)), dim=-1)
+
+
+def neutral_contact_checks(state):
+    """Supply the neutral branch of R0's validity checks during imagination."""
+    zeros = state.finger_q.new_zeros(len(state.finger_q))
+    regions = zeros.new_zeros((len(zeros), 2, 6))
+    flags = zeros.bool()
+    return ContactSummary(regions, regions, zeros, zeros, zeros, flags, flags)
+
+
+class ExactPPOActor(nn.Module):
+    """Deterministic PPO mean and original observation normalization."""
+
+    def __init__(self, model):
+        super().__init__()
+        self.model = model
+
+    def forward(self, actor_observation):
+        if isinstance(actor_observation, torch.Tensor):
+            actor_observation = to_observation(actor_observation)
+        return self.model(actor_observation)
+
+
+@dataclass(frozen=True)
+class EvaluatedStep:
+    scores: RewardBreakdown
+    transition: Transition
+    history: ActionHistory
+
+
+class CubeTask:
+    """SuperMimic task adapter for the fixed 52D residual policy contract."""
+
+    task_id = "bimanual_hoi_s0_cube1_supermimic_v1e"
+    policy_dim = context_dim = OBSERVATION_DIM
+    action_dim = ACTION_DIM
+    state_dim = STATE_DIM
+    command_dim = termination_context_dim = COMMAND_DIM
+    contact_dim = 12
+    dynamics_dim = STATE_DIM + WRIST_CONTEXT_DIM + SIM_CONTEXT_DIM
+    transition_termination = True
+    freeze_actor_norm = True
+    raw_collection_action = True
+    encode_memory = staticmethod(pack_memory)
+    decode_memory = staticmethod(decode_memory)
+
+    def __init__(self, physical_env, *, engine_env=None, teacher=None, reward_config=None, replay_factory=None):
+        self.physical = physical_env
+        self.env = physical_env if engine_env is None else engine_env
+        self.device = physical_env.device
+        self.reader = self
+        self.teacher = teacher
+        self.set_reward_config(physical_env.config.reward if reward_config is None else reward_config)
+        self.codec = StateCodec(HandObjectGeometry(physical_env.model).to(self.device))
+        self.commands = CommandCodec()
+        self.simulator_context = physics_context(physical_env)
+        self.encoder_bias = self.simulator_context.new_empty((physical_env.num_envs, 0))
+        self.error_floor = self.simulator_context.new_tensor(
+            [scale for _, width, scale in DELTA_GROUPS for _ in range(width)]
+        )
+        if self.error_floor.numel() != DELTA_DIM:
+            raise ValueError("World-model scale must cover all tangent components")
+        if replay_factory is not None:
+            self.make_replay_buffer = replay_factory
+
+    def set_reward_config(self, config):
+        self.physical.config = replace(self.physical.config, reward=config)
+        self.reward_config = config
+
+    def make_actor(self):
+        if self.teacher is not None:
+            return ExactPPOActor(deepcopy(self.teacher))
+        obs = self.simulator_context.new_zeros((1, self.policy_dim))
+        actor, _ = make_models(obs, PPOConfig())
+        return ExactPPOActor(actor)
+
+    def state(self):
+        return self.codec.encode(self.physical._state)
+
+    def read(self):
+        memory = task_memory(self.physical.progress, self.physical.history)
+        return self.state(), memory, self.auxiliary(memory)
+
+    def current_goal(self, memory):
+        return self.goal(next_goal_index(unpack_progress(memory), self.physical.num_states))
+
+    def goal(self, indices):
+        ref = self.physical.ref
+        return TrackingGoal(ref["q_ref"][indices], ref["wrist_pose_ref"][indices], ref["object_pose_ref"][indices],
+                            ref["object_twist_ref"][indices], ref["hand_points_ref"][indices])
+
+    @staticmethod
+    def auxiliary(memory):
+        return previous_wrist_context(unpack_history(memory))
+
+    @staticmethod
+    def dynamics(x, simulator_context, auxiliary):
+        return torch.cat((x, auxiliary, simulator_context), dim=-1)
+
+    @staticmethod
+    def world_model_state_loss(delta, scale):
+        normalized = (delta / scale).square()
+        parts = normalized.split([width for _, width, _ in DELTA_GROUPS], dim=-1)
+        groups = {group[0]: part.mean(-1) for group, part in zip(DELTA_GROUPS, parts, strict=True)}
+        return torch.stack(tuple(groups.values()), dim=-1).mean(-1), groups
+
+    def world_model_pose_loss(self, predicted, measured):
+        # Both point sets use the same compiled MuJoCo landmark identities.
+        points = self.codec.decode(predicted).hand_points
+        targets = self.codec.decode(measured).hand_points
+        normalized = ((points - targets) / .004).square().sum(-1)
+        return .5 * (normalized.mean((-2, -1)) + normalized.amax((-2, -1)))
+
+    def context(self, x, memory, auxiliary, simulator_context):
+        return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
+                           simulator_context[:, :3])
+
+    def policy_observation(self, x, memory, auxiliary):
+        # Gravity is fixed within this physical contract.
+        return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
+                           self.simulator_context[0, :3])
+
+    @staticmethod
+    def critic(context):
+        return context
+
+    @staticmethod
+    def history_from_obs(obs):
+        return obs[:, None]
+
+    @staticmethod
+    def flatten_history(history):
+        return history[:, -1]
+
+    def decode(self, raw, memory):
+        history = unpack_history(memory)
+        cfg = self.physical.config
+        decoded = decode_action(raw, self.current_goal(memory), history, self.physical.lower, self.physical.upper,
+                                cfg.action)
+        rejected = decoded.command_infeasible
+        hold = history.previous_command
+        safe = Command(torch.where(rejected[:, None], hold.finger_q, decoded.issued.finger_q),
+                       torch.where(rejected[:, None, None], hold.wrist_pose, decoded.issued.wrist_pose))
+        return replace(decoded, issued=safe,
+                       issued_wrist_twist=torch.where(rejected[:, None, None], 0., decoded.issued_wrist_twist))
+
+    def control_target(self, action, memory, bias):
+        command = self.commands.encode(self.decode(action, memory).issued)
+        return command, command
+
+    def evaluate_transition(self, x1, memory, decoded, contacts=None):
+        state = self.codec.decode(x1)
+        goal = self.current_goal(memory)
+        history = unpack_history(memory)
+        contacts = neutral_contact_checks(state) if contacts is None else contacts
+        cfg = self.physical.config
+        distance = torch.linalg.vector_norm(state.object_pose[:, None, :3] - state.wrist_pose[..., :3], dim=-1)
+        downward = goal.object_pose[:, 2] - state.object_pose[:, 2]
+        dropped = (downward > cfg.drop_distance_m) & (distance > cfg.wrist_release_radius_m).all(-1)
+        scores = reward(state, goal, contacts, decoded, history, self.reward_config)
+        outcome = advance(unpack_progress(memory), state, goal, contacts, cfg.horizon,
+                          dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
+                          num_states=self.physical.num_states, config=cfg.termination)
+        return EvaluatedStep(scores, outcome, commit_history(history, decoded))
+
+    def reward(self, x1, memory, action, issued, contact, torque, soft=False):
+        decoded = self.decode(action, memory)
+        command = self.commands.decode(issued)
+        prior_wrist = memory["previous_wrist_pose"]
+        twist = trajectory_twist(prior_wrist, command.wrist_pose)
+        decoded = replace(decoded, issued=command,
+                          issued_wrist_twist=torch.where(decoded.command_infeasible[:, None, None], 0., twist))
+        outcome = self.evaluate_transition(x1, memory, decoded)
+        return outcome.scores.total, outcome, outcome.scores
+
+    @staticmethod
+    def sample_goal(batch_size):
+        return None
+
+    @staticmethod
+    def advance_memory(x, memory, action, issued, outcome, next_goal, soft=True):
+        return task_memory(outcome.transition.progress, outcome.history)
+
+    @staticmethod
+    def imagination_done(outcome):
+        return outcome.transition.terminated.to(dtype=outcome.scores.total.dtype)
+
+    def imagination_start_mask(self, memory, reserve):
+        return ((memory["cursor"] + reserve < self.physical.num_states - 1)
+                & (memory["steps"] + reserve < self.physical.config.horizon))
+
+    @staticmethod
+    def replay_auxiliary(auxiliary, issued):
+        return issued[..., -WRIST_CONTEXT_DIM:]
+
+    @staticmethod
+    def replay_push(x, push, auxiliary):
+        # There are no injected disturbances. Replay windows stop before resets.
+        return x, auxiliary
+
+    def imagine_push(self, x, memory, auxiliary):
+        return x, self.auxiliary(memory)
+
+    @staticmethod
+    def torque(x, issued, simulator_context):
+        # The legacy reward slot is unused by Cube1; collection stores measured forces.
+        return torch.zeros_like(issued)
+
+    def rotation_error(self, x, memory):
+        return object_errors(self.codec.decode(x), self.current_goal(memory))[1]

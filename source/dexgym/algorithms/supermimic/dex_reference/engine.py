@@ -119,10 +119,10 @@ class SuperMimicEngine:
             training_obs = self.obs[: self.buffer.train_end]
             if not getattr(self.task, "freeze_actor_norm", False):
                 self.actor.norm.update(training_obs[torch.isfinite(training_obs).all(-1)])
-            action = (
-                self.actor(self.obs)
-                + self.cfg.action_noise * torch.randn(self.env.num_envs, self.task.action_dim, device=self.device)
-            ).clamp(-1, 1)
+            action = self.actor(self.obs)
+            if not getattr(self.task, "raw_collection_action", False):
+                action = (action + self.cfg.action_noise * torch.randn(
+                    self.env.num_envs, self.task.action_dim, device=self.device)).clamp(-1, 1)
             if collection_action is not None:
                 action = collection_action(action, m)
             obs, reward, terminated, truncated, _ = self.env.step(action)
@@ -247,6 +247,8 @@ class SuperMimicEngine:
         depth_losses = []
         kinematic_losses = []
         features = []
+        grouped_losses = {}
+        state_loss_fn = getattr(t, "world_model_state_loss", None)
         advance_auxiliary = getattr(t, "replay_auxiliary", None)
         scale = getattr(t, "wm_error_scale", None)
         if scale is None:
@@ -255,7 +257,13 @@ class SuperMimicEngine:
             u = w["u"][:, j]
             x1, contact_prediction = self.step_wm(x, u, self.wm_features(x, sim, aux))
             contact = contact_prediction[:, :t.contact_dim]
-            sl = (t.codec.difference(x1, w["x1"][:, j]) / scale).square().mean(-1)
+            error = t.codec.difference(x1, w["x1"][:, j])
+            if state_loss_fn is None:
+                sl = (error / scale).square().mean(-1)
+            else:
+                sl, groups = state_loss_fn(error, scale)
+                for name, group in groups.items():
+                    grouped_losses.setdefault(name, []).append(group.detach())
             cl = F.binary_cross_entropy_with_logits(contact, w["contact"][:, j], reduction="none").sum(-1)
             state_losses.append(sl)
             contact_losses.append(cl)
@@ -288,6 +296,8 @@ class SuperMimicEngine:
         contact_loss = (torch.stack(contact_losses, 1) * contact_mask).sum()
         loss = c.final_state_weight * state_loss + c.contact_weight * contact_loss
         auxiliary = {}
+        for name, losses in grouped_losses.items():
+            auxiliary[f"state_loss/{name}"] = (torch.stack(losses, 1) * dynamics_mask).sum() / dynamics_denom
         if depth_losses:
             depth_loss = (torch.stack(depth_losses, 1) * contact_mask).sum()
             loss = loss + c.contact_depth_weight * depth_loss
@@ -439,6 +449,7 @@ class SuperMimicEngine:
         regularize = getattr(t, "actor_regularization", None)
         reference_anchor = getattr(t, "actor_reference_anchor", None)
         online_anchor = getattr(t, "actor_online_anchor", None)
+        imagination_done = getattr(t, "imagination_done", None)
         try:
             for step in range(c.horizon):
                 context = self.task_features(x, m, aux, sim)
@@ -453,7 +464,7 @@ class SuperMimicEngine:
                 torque = t.torque(x, u, sim)
                 contact_probability = contact[:, :t.contact_dim].sigmoid()
                 reward, cage, _ = self.reward_step(x1, m, action, target, contact_probability, torque, soft=True)
-                done = t.termination(x1, m)
+                done = t.termination(x1, m) if imagination_done is None else imagination_done(cage)
                 next_m = t.advance_memory(x1, m, action, target, cage, t.sample_goal(x.shape[0]))
                 if c.failure_head and self.iteration >= c.wm_only_iters + c.failure_warmup_iters:
                     if self.transition_termination:
@@ -529,6 +540,7 @@ class SuperMimicEngine:
 
     def save(self, path, next_iteration=None):
         e = self.env
+        disturbance = getattr(e, "disturbance", None)
         payload = dict(
             format_version=1,
             task_id=self.task.task_id,
@@ -539,7 +551,8 @@ class SuperMimicEngine:
             iteration=self.iteration if next_iteration is None else next_iteration,
             sim_steps=self.sim_steps,
             common_step=e.common_step_counter,
-            curriculum={"adaptive_scale": e.disturbance.adaptive_scale, "success_scale": e.disturbance.success_scale},
+            curriculum=None if disturbance is None else {"adaptive_scale": disturbance.adaptive_scale,
+                                                          "success_scale": disturbance.success_scale},
             wall_seconds=self.wall_offset + time.perf_counter() - self.started_at,
             torch_rng=torch.get_rng_state(),
             cuda_rng=torch.cuda.get_rng_state_all(),
@@ -570,8 +583,9 @@ class SuperMimicEngine:
         self.iteration = p["iteration"]
         self.sim_steps = p["sim_steps"]
         self.env.common_step_counter = p["common_step"]
-        self.env.disturbance.adaptive_scale = p["curriculum"]["adaptive_scale"]
-        self.env.disturbance.success_scale = p["curriculum"]["success_scale"]
+        if p["curriculum"] is not None:
+            self.env.disturbance.adaptive_scale = p["curriculum"]["adaptive_scale"]
+            self.env.disturbance.success_scale = p["curriculum"]["success_scale"]
         sampler = getattr(self.env, "reset_sampler", None)
         if sampler is not None:
             sampler.load_state_dict(p["reset_sampler"])

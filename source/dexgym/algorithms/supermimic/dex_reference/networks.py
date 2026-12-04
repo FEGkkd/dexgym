@@ -49,10 +49,11 @@ class WorldModel(nn.Module):
         scale, mean = self.delta_norm.std(), self.delta_norm.mean
         if self.delta_dim != scale.shape[-1]:
             scale, mean = self.codec.prediction_components(scale), self.codec.prediction_components(mean)
-        return (
-            self.codec.integrate(x, d1 * scale + mean),
-            c,
-        )
+        delta = d1 * scale + mean
+        integrate_issued = getattr(self.codec, "integrate_issued", None)
+        next_state = (self.codec.integrate(x, delta) if integrate_issued is None
+                      else integrate_issued(x, delta, u, dynamics))
+        return next_state, c
 
 
 class FailureHead(nn.Module):
