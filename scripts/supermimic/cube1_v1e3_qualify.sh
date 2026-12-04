@@ -50,13 +50,17 @@ with (output / "final_model_selection.json").open("x", encoding="utf-8") as stre
 PY
 locked="$(python3 -c 'import json,sys; a=json.load(open(sys.argv[1])); print(a["candidates"][a["selected"]]["checkpoint"]["path"])' "$output/final_model_selection.json")"
 cold=()
+extended=()
 if [[ -f $output/qualification_cold/manifest.json ]]; then
     cold+=(--cold-replay "$output/qualification_cold")
+fi
+if [[ $locked != "$output/long_main/wm_40000.pt" ]]; then
+    extended+=(--candidate "long40=$output/long_main/wm_40000.pt")
 fi
 qual freeze --registration "$output/independent_lock.json" --manifest "$manifest" \
     --replay "$output/qualification" "${cold[@]}" --split qualification --primary locked \
     --candidate "locked=$locked" --candidate "baseline=$output/matched_baseline/wm_05000.pt" \
-    --candidate "d0=$output/matched_d0/wm_05000.pt" --candidate "d1=$output/matched_d1/wm_05000.pt" \
+    --candidate "d0=$output/matched_d0/wm_05000.pt" --candidate "d1=$output/matched_d1/wm_05000.pt" "${extended[@]}" \
     --contact-data "$output/contact_qualification" --count 2048 --usefulness-cases 64 --seed 7301 \
     > "$output/independent_evaluate.log" 2>&1
 qual evaluate --registration "$output/independent_lock.json" --output "$output/independent" \

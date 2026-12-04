@@ -4,6 +4,7 @@ import argparse
 from dataclasses import asdict
 import json
 from pathlib import Path
+from time import perf_counter
 import re
 from types import SimpleNamespace
 
@@ -645,6 +646,7 @@ def _select_continuous(releases, registration, scene, context, ranges, device, *
 
 
 def evaluate(args):
+    started = perf_counter()
     _require(args.batch_size > 0 and args.native_worlds >= 0, "Choose positive batch size and nonnegative Native worlds")
     registration = read_json(args.registration)
     _require(registration["schema"] == SCHEMA and registration["protocol"] == SETTINGS,
@@ -771,6 +773,7 @@ def evaluate(args):
                             r0_diagnostic_only=True)
     outcome["status"] = ("DEVELOPMENT" if registered_split != "qualification" else
                          "BLOCKED" if branch is None else "PASS" if pose_pass and response_pass else "FAIL")
+    outcome["wall_seconds"] = perf_counter() - started
     output = args.output / "qualification.json"
     write_json(output, outcome)
     print(json.dumps(dict(status=outcome["status"], primary=outcome["primary"], gates=outcome["gates"],
