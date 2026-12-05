@@ -1,0 +1,771 @@
+{
+  "schema_version": 1,
+  "reference": {
+    "clip": "1085186d/000165_000543",
+    "manifest": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1f/data/hoi/processed/cube1_1085186d_000165_000543/manifest.json",
+    "manifest_sha256": "2834fc4c89da551c4de689e2d7b68b412af3636b61a08f9208618a31b485b437",
+    "robot_archive": "/home/ubuntu/dexgym/worktrees/bimanual-hoi-v1f/data/hoi/processed/cube1_1085186d_000165_000543/robot_reference_50hz.npz",
+    "robot_sha256": "c0987110aa97649ecdc5a59dc4d67eb006f15b095dacfdf31fa470f2f022ebf8",
+    "control_dt_s": 0.02,
+    "mount_offset_m": [
+      [
+        0.00300066,
+        0.0,
+        -0.0285015
+      ],
+      [
+        0.00300045,
+        0.0,
+        -0.0284983
+      ]
+    ],
+    "mount_offset_xyzw": [
+      [
+        0.0,
+        0.0,
+        -8.16918e-06,
+        1.0
+      ],
+      [
+        0.0,
+        0.0,
+        8.16918e-06,
+        1.0
+      ]
+    ]
+  },
+  "method": "Reconstruct the prior linear and world-frame angular command velocities from the last two issued poses. Rate-limit each velocity toward the next reference palm goal, using the inner limits. Integrate over one control interval and verify strictly positive slack on both wrists against each checkpoint's logged constraints.",
+  "scope": "Single-step kinematic witnesses on stored issued-command histories. Subsequent-step feasibility, contact dynamics and patched policy behavior require paired physical replay.",
+  "inner_witness_limits": {
+    "linear_speed_m_s": 0.749,
+    "angular_speed_rad_s": 7.999,
+    "linear_acceleration_m_s2": 39.9,
+    "angular_acceleration_rad_s2": 259.9
+  },
+  "cases": [
+    {
+      "iteration": 30500,
+      "rejected_target_frame": 210,
+      "rejection": "No feasible wrist command at the next reference step",
+      "previous_issued_frames": [
+        208,
+        209
+      ],
+      "previous_issue_times_s": [
+        4.159999999999764,
+        4.179999999999762
+      ],
+      "successful_intervals_before_rejection": 209,
+      "trace": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1f_seed49/formal/evaluations/30500/native_full_actor.npz",
+      "trace_sha256": "1fa694fc969368b2bb3c7f7b429a2926d939efd8cdbb76ad40dc97d7a5976a06",
+      "evaluation_sha256": "fa32daa22d928566ec71821aca566a78a8c0ddd4ad99e0685fb8ae6169bb86ca",
+      "task_config_sha256": "24328b1b660ea467ad2ea980c9cf716992d5daa27392ab958a0e1a5bffa69881",
+      "controller_bounds": {
+        "translation_residual_mm": 20.0,
+        "rotation_residual_deg": 10.0,
+        "linear_speed_m_s": 0.75,
+        "angular_speed_rad_s": 8.0,
+        "linear_acceleration_m_s2": 40.0,
+        "angular_acceleration_rad_s2": 260.0
+      },
+      "strictly_feasible_both_wrists": true,
+      "hands": {
+        "left": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              -0.1381586790084839,
+              -0.0836694985628128,
+              -0.03079008311033249,
+              0.7380558252334595,
+              -0.5925692915916443,
+              0.015737753361463547,
+              0.32231616973876953
+            ],
+            [
+              -0.12830346822738647,
+              -0.07425550371408463,
+              -0.03605957329273224,
+              0.7437610626220703,
+              -0.5540705323219299,
+              0.009065386839210987,
+              0.3738223612308502
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            0.4927605390548706,
+            0.470699742436409,
+            -0.2634745091199875
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            -3.2850661126738836,
+            4.797780863622475,
+            2.885403514702915
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            -0.13467875421895792,
+            -0.08189106516308396,
+            -0.01895319668862694,
+            0.7642844217343675,
+            -0.5694841743974046,
+            0.014471056765642759,
+            0.3022377976381439
+          ],
+          "candidate_pose_xyz_xyzw": [
+            -0.12642417216492358,
+            -0.07321992198024178,
+            -0.030333219802298757,
+            0.7548348562143226,
+            -0.5359707930908625,
+            0.007013090957811827,
+            0.3780350054593786
+          ],
+          "candidate_linear_velocity_m_s": [
+            0.09396480312314442,
+            0.05177908669214226,
+            0.286317674521674
+          ],
+          "candidate_angular_velocity_rad_s": [
+            0.19796222370001804,
+            1.0727839483159491,
+            1.8793639583368076
+          ],
+          "measurements": {
+            "translation_residual_mm": 16.517620138865073,
+            "rotation_residual_deg": 9.599313532480247,
+            "linear_speed_m_s": 0.30575851384408403,
+            "angular_speed_rad_s": 2.1730309085864397,
+            "linear_acceleration_m_s2": 39.9,
+            "angular_acceleration_rad_s2": 259.9
+          },
+          "positive_slack": {
+            "translation_residual_mm": 3.482379861134927,
+            "rotation_residual_deg": 0.400686467519753,
+            "linear_speed_m_s": 0.44424148615591597,
+            "angular_speed_rad_s": 5.82696909141356,
+            "linear_acceleration_m_s2": 0.10000000000000142,
+            "angular_acceleration_rad_s2": 0.10000000000002274
+          }
+        },
+        "right": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              0.15211446583271027,
+              -0.07758425176143646,
+              -0.007468033581972122,
+              -0.737396240234375,
+              0.5260428190231323,
+              -0.4183531105518341,
+              -0.06713026016950607
+            ],
+            [
+              0.14973440766334534,
+              -0.0805233046412468,
+              -0.006642302963882685,
+              -0.7515655159950256,
+              0.49884361028671265,
+              -0.42674288153648376,
+              -0.06476794183254242
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            -0.11900290846824646,
+            -0.14695264399051666,
+            0.041286530904471874
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            -1.3101319574292443,
+            0.0324439321791249,
+            2.9066653938232037
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            0.16194696217758248,
+            -0.07171268852168614,
+            -8.635585019975411e-05,
+            0.7006585727774854,
+            -0.5591799678209626,
+            0.43022783205252685,
+            0.10629835609522506
+          ],
+          "candidate_pose_xyz_xyzw": [
+            0.15924194361275903,
+            -0.07389071335267093,
+            -0.001148560565497646,
+            -0.737829722090724,
+            0.5108992946026151,
+            -0.43345615687373334,
+            -0.08188389366858968
+          ],
+          "candidate_linear_velocity_m_s": [
+            0.47537679747068473,
+            0.33162956442879304,
+            0.27468711991925193
+          ],
+          "candidate_angular_velocity_rad_s": [
+            -1.1958934544947986,
+            -0.3150109933921867,
+            -2.2784506742261437
+          ],
+          "measurements": {
+            "translation_residual_mm": 3.631693331990862,
+            "rotation_residual_deg": 7.532389455231396,
+            "linear_speed_m_s": 0.6414158412654375,
+            "angular_speed_rad_s": 2.5924371844546212,
+            "linear_acceleration_m_s2": 39.9,
+            "angular_acceleration_rad_s2": 259.9
+          },
+          "positive_slack": {
+            "translation_residual_mm": 16.368306668009136,
+            "rotation_residual_deg": 2.467610544768604,
+            "linear_speed_m_s": 0.10858415873456251,
+            "angular_speed_rad_s": 5.407562815545379,
+            "linear_acceleration_m_s2": 0.10000000000000142,
+            "angular_acceleration_rad_s2": 0.10000000000002274
+          }
+        }
+      }
+    },
+    {
+      "iteration": 33500,
+      "rejected_target_frame": 206,
+      "rejection": "No feasible wrist command at the next reference step",
+      "previous_issued_frames": [
+        204,
+        205
+      ],
+      "previous_issue_times_s": [
+        4.079999999999773,
+        4.0999999999997705
+      ],
+      "successful_intervals_before_rejection": 205,
+      "trace": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1f_seed49/formal/evaluations/33500/native_full_actor.npz",
+      "trace_sha256": "4d5217095193842b051fac9b7e3505d050f5b1c4d6972746f07c19031d918d58",
+      "evaluation_sha256": "3609fa7937cdb761f55bd72cfe1736a400ea1c2cfeeb1e4702f9df1e9e0fcf07",
+      "task_config_sha256": "24328b1b660ea467ad2ea980c9cf716992d5daa27392ab958a0e1a5bffa69881",
+      "controller_bounds": {
+        "translation_residual_mm": 20.0,
+        "rotation_residual_deg": 10.0,
+        "linear_speed_m_s": 0.75,
+        "angular_speed_rad_s": 8.0,
+        "linear_acceleration_m_s2": 40.0,
+        "angular_acceleration_rad_s2": 260.0
+      },
+      "strictly_feasible_both_wrists": true,
+      "hands": {
+        "left": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              -0.13076910376548767,
+              -0.08415377140045166,
+              -0.03409157693386078,
+              0.6776927709579468,
+              -0.6484559178352356,
+              -0.020881647244095802,
+              0.3461233079433441
+            ],
+            [
+              -0.12719900906085968,
+              -0.07931166887283325,
+              -0.02714822255074978,
+              0.6923106908798218,
+              -0.6203102469444275,
+              -0.01622525043785572,
+              0.3683176338672638
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            0.17850473523139954,
+            0.2421051263809204,
+            0.34716771915555
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            -1.2416217467482282,
+            2.0678301327584463,
+            3.0636098294447485
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            -0.13665131573638334,
+            -0.08105501184083208,
+            -0.020998255383289588,
+            0.7382674128914964,
+            -0.5989743842432542,
+            0.006462147041673901,
+            0.31007927170083954
+          ],
+          "candidate_pose_xyz_xyzw": [
+            -0.13665131573638334,
+            -0.08105501184083208,
+            -0.020998255383289588,
+            0.7255870791487231,
+            -0.5963601029968414,
+            -0.0009679897714095652,
+            0.3433323187843287
+          ],
+          "candidate_linear_velocity_m_s": [
+            -0.4726153337761829,
+            -0.08716714839994144,
+            0.30749835837300954
+          ],
+          "candidate_angular_velocity_rad_s": [
+            2.0486909566997067,
+            -1.7787593450962742,
+            4.245470947506635
+          ],
+          "measurements": {
+            "translation_residual_mm": 0.0,
+            "rotation_residual_deg": 4.177085573366617,
+            "linear_speed_m_s": 0.5705423786912293,
+            "angular_speed_rad_s": 5.038367097577684,
+            "linear_acceleration_m_s2": 36.53598340638643,
+            "angular_acceleration_rad_s2": 259.90000000000003
+          },
+          "positive_slack": {
+            "translation_residual_mm": 20.0,
+            "rotation_residual_deg": 5.822914426633383,
+            "linear_speed_m_s": 0.17945762130877074,
+            "angular_speed_rad_s": 2.9616329024223162,
+            "linear_acceleration_m_s2": 3.4640165936135716,
+            "angular_acceleration_rad_s2": 0.0999999999999659
+          }
+        },
+        "right": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              0.16117875277996063,
+              -0.07610752433538437,
+              -0.01454128883779049,
+              -0.7545105814933777,
+              0.49835872650146484,
+              -0.4135003387928009,
+              -0.10662964731454849
+            ],
+            [
+              0.14993444085121155,
+              -0.07958474010229111,
+              -0.010816671885550022,
+              -0.773259699344635,
+              0.4765954315662384,
+              -0.407884418964386,
+              -0.09250177443027496
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            -0.5622155964374542,
+            -0.17386078834533691,
+            0.18623084761202335
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            0.6459591183593848,
+            0.7271181040651852,
+            3.101293805828541
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            0.16277121896923247,
+            -0.07132496718017314,
+            -0.00018721838660246126,
+            0.7191463131860911,
+            -0.5395841257183859,
+            0.42078576839894977,
+            0.12090032512976656
+          ],
+          "candidate_pose_xyz_xyzw": [
+            0.1525827417009635,
+            -0.07629077405286068,
+            -0.0031085882274446107,
+            -0.7616156360901558,
+            0.49182686315119645,
+            -0.4107133535790204,
+            -0.09676001621391132
+          ],
+          "candidate_linear_velocity_m_s": [
+            0.13241504248759806,
+            0.16469830247152106,
+            0.38540418290527056
+          ],
+          "candidate_angular_velocity_rad_s": [
+            0.049461548004521405,
+            -0.6316823340258001,
+            -1.8803782044511888
+          ],
+          "measurements": {
+            "translation_residual_mm": 11.704644748553722,
+            "rotation_residual_deg": 7.914705297279445,
+            "linear_speed_m_s": 0.43954028087863833,
+            "angular_speed_rad_s": 1.984260871868002,
+            "linear_acceleration_m_s2": 39.9,
+            "angular_acceleration_rad_s2": 259.9
+          },
+          "positive_slack": {
+            "translation_residual_mm": 8.295355251446278,
+            "rotation_residual_deg": 2.085294702720555,
+            "linear_speed_m_s": 0.31045971912136167,
+            "angular_speed_rad_s": 6.015739128131998,
+            "linear_acceleration_m_s2": 0.10000000000000142,
+            "angular_acceleration_rad_s2": 0.10000000000002274
+          }
+        }
+      }
+    },
+    {
+      "iteration": 39500,
+      "rejected_target_frame": 424,
+      "rejection": "No feasible wrist command at the next reference step",
+      "previous_issued_frames": [
+        422,
+        423
+      ],
+      "previous_issue_times_s": [
+        8.439999999999488,
+        8.459999999999495
+      ],
+      "successful_intervals_before_rejection": 423,
+      "trace": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1f_seed49/formal/evaluations/39500/native_full_actor.npz",
+      "trace_sha256": "22e51f03bf38e0e0005a7392dfe0c57f517131b659a6e458b4620e127936f9a2",
+      "evaluation_sha256": "c7dbecc0db4ac58d3b251cf60b1f979cf2a8c44acfd5325298eb7d4d2cffaedb",
+      "task_config_sha256": "24328b1b660ea467ad2ea980c9cf716992d5daa27392ab958a0e1a5bffa69881",
+      "controller_bounds": {
+        "translation_residual_mm": 20.0,
+        "rotation_residual_deg": 10.0,
+        "linear_speed_m_s": 0.75,
+        "angular_speed_rad_s": 8.0,
+        "linear_acceleration_m_s2": 40.0,
+        "angular_acceleration_rad_s2": 260.0
+      },
+      "strictly_feasible_both_wrists": true,
+      "hands": {
+        "left": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              -0.11946841329336166,
+              -0.091157928109169,
+              -0.0516437366604805,
+              0.5845241546630859,
+              -0.7002363801002502,
+              0.07577623426914215,
+              0.4028134346008301
+            ],
+            [
+              -0.10547302663326263,
+              -0.0889929011464119,
+              -0.055873531848192215,
+              0.5987679362297058,
+              -0.67829430103302,
+              0.05340433120727539,
+              0.4225422143936157
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            0.6997693330049515,
+            0.10825134813785553,
+            -0.21148975938558578
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            0.8210723365115336,
+            3.6819285347562505,
+            1.229623755102549
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            -0.11670952049829006,
+            -0.08465402144213868,
+            -0.0438990771880774,
+            -0.6306733734157426,
+            0.6522752214933911,
+            -0.10633286048432775,
+            -0.4067941177934797
+          ],
+          "candidate_pose_xyz_xyzw": [
+            -0.10487163172929061,
+            -0.08567391478415994,
+            -0.05150152707652801,
+            0.6239476721049576,
+            -0.6540262639920125,
+            0.07700990559984777,
+            0.42072368951956723
+          ],
+          "candidate_linear_velocity_m_s": [
+            0.030069745198601616,
+            0.16594931811259808,
+            0.21860023858320998
+          ],
+          "candidate_angular_velocity_rad_s": [
+            -0.558082771121722,
+            -0.37698994423936716,
+            4.169405374535701
+          ],
+          "measurements": {
+            "translation_residual_mm": 14.105780277698406,
+            "rotation_residual_deg": 3.8044934412862843,
+            "linear_speed_m_s": 0.2760967766327261,
+            "angular_speed_rad_s": 4.223448706292962,
+            "linear_acceleration_m_s2": 39.9,
+            "angular_acceleration_rad_s2": 259.90000000000003
+          },
+          "positive_slack": {
+            "translation_residual_mm": 5.894219722301594,
+            "rotation_residual_deg": 6.195506558713715,
+            "linear_speed_m_s": 0.4739032233672739,
+            "angular_speed_rad_s": 3.776551293707038,
+            "linear_acceleration_m_s2": 0.10000000000000142,
+            "angular_acceleration_rad_s2": 0.0999999999999659
+          }
+        },
+        "right": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              0.14129087328910828,
+              -0.07237384468317032,
+              -0.01771508902311325,
+              -0.7250708937644958,
+              0.5444761514663696,
+              -0.4201788604259491,
+              -0.03560558706521988
+            ],
+            [
+              0.1445939540863037,
+              -0.08521202206611633,
+              -0.0161762535572052,
+              -0.7539256811141968,
+              0.5231711864471436,
+              -0.3956314027309418,
+              -0.03692947328090668
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            0.16515403985977173,
+            -0.6419088691473007,
+            0.07694177329540253
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            0.4482502061366236,
+            3.141211678103866,
+            2.9737428033301976
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            0.15813566369602872,
+            -0.07140824008474575,
+            -0.008804344151774474,
+            0.7110134262947746,
+            -0.5452845306395477,
+            0.43297335802560893,
+            0.09827898816024425
+          ],
+          "candidate_pose_xyz_xyzw": [
+            0.15350636268523704,
+            -0.08345415479392745,
+            -0.011441714406979917,
+            -0.7522859466459304,
+            0.5210009537609519,
+            -0.39811644073539465,
+            -0.06424297841317561
+          ],
+          "candidate_linear_velocity_m_s": [
+            0.4456204299466664,
+            0.08789336360944366,
+            0.23672695751126419
+          ],
+          "candidate_angular_velocity_rad_s": [
+            -2.2814508189575524,
+            1.1849020051722132,
+            -0.9937234885485182
+          ],
+          "measurements": {
+            "translation_residual_mm": 13.17156827763647,
+            "rotation_residual_deg": 7.829533618370807,
+            "linear_speed_m_s": 0.5121937752110753,
+            "angular_speed_rad_s": 2.756174336444677,
+            "linear_acceleration_m_s2": 39.90000000000001,
+            "angular_acceleration_rad_s2": 259.9
+          },
+          "positive_slack": {
+            "translation_residual_mm": 6.828431722363529,
+            "rotation_residual_deg": 2.1704663816291934,
+            "linear_speed_m_s": 0.23780622478892466,
+            "angular_speed_rad_s": 5.243825663555323,
+            "linear_acceleration_m_s2": 0.09999999999998721,
+            "angular_acceleration_rad_s2": 0.10000000000002274
+          }
+        }
+      }
+    },
+    {
+      "iteration": 42500,
+      "rejected_target_frame": 264,
+      "rejection": "No feasible wrist command at the next reference step",
+      "previous_issued_frames": [
+        262,
+        263
+      ],
+      "previous_issue_times_s": [
+        5.239999999999645,
+        5.259999999999643
+      ],
+      "successful_intervals_before_rejection": 263,
+      "trace": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1f_seed49/formal/evaluations/42500/native_full_actor.npz",
+      "trace_sha256": "55f9afd4dc1c51b7d10b7ae26196da613aac741a8f18c93bf9647feeaf4e7eb6",
+      "evaluation_sha256": "46443c62065fc4e18604fc6c25fb2032dd27fb5009fa76d8dee6b408001b71bf",
+      "task_config_sha256": "24328b1b660ea467ad2ea980c9cf716992d5daa27392ab958a0e1a5bffa69881",
+      "controller_bounds": {
+        "translation_residual_mm": 20.0,
+        "rotation_residual_deg": 10.0,
+        "linear_speed_m_s": 0.75,
+        "angular_speed_rad_s": 8.0,
+        "linear_acceleration_m_s2": 40.0,
+        "angular_acceleration_rad_s2": 260.0
+      },
+      "strictly_feasible_both_wrists": true,
+      "hands": {
+        "left": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              -0.12292607128620148,
+              -0.09348289668560028,
+              -0.011868080124258995,
+              0.6830620169639587,
+              -0.6655508875846863,
+              0.07786538451910019,
+              0.2905259132385254
+            ],
+            [
+              -0.12154361605644226,
+              -0.08971160650253296,
+              -0.022050295025110245,
+              0.6789882779121399,
+              -0.6723105907440186,
+              0.04707014560699463,
+              0.2911319136619568
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            0.06912276148796082,
+            0.1885645091533661,
+            -0.5091107450425625
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            1.942795629513935,
+            1.9160538322809983,
+            -1.632532916136478
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            -0.13322012423377064,
+            -0.08416299599862861,
+            -0.007489869879783895,
+            0.7312265739079,
+            -0.6283869032201436,
+            0.09267826037739867,
+            0.24869325991214894
+          ],
+          "candidate_pose_xyz_xyzw": [
+            -0.12759579678424687,
+            -0.08492846498383572,
+            -0.018146206470012412,
+            0.7009445808853835,
+            -0.6570623306336685,
+            0.0506118815345627,
+            0.2727347165969108
+          ],
+          "candidate_linear_velocity_m_s": [
+            -0.30260903639023023,
+            0.23915707593486196,
+            0.19520442775489166
+          ],
+          "candidate_angular_velocity_rad_s": [
+            1.5787581190343536,
+            -0.9302338210757937,
+            2.7016714266826876
+          ],
+          "measurements": {
+            "translation_residual_mm": 12.073794413978714,
+            "rotation_residual_deg": 7.3269127123096895,
+            "linear_speed_m_s": 0.4322882192355602,
+            "angular_speed_rad_s": 3.2644816829083037,
+            "linear_acceleration_m_s2": 39.9,
+            "angular_acceleration_rad_s2": 259.90000000000003
+          },
+          "positive_slack": {
+            "translation_residual_mm": 7.926205586021286,
+            "rotation_residual_deg": 2.6730872876903105,
+            "linear_speed_m_s": 0.3177117807644398,
+            "angular_speed_rad_s": 4.735518317091696,
+            "linear_acceleration_m_s2": 0.10000000000000142,
+            "angular_acceleration_rad_s2": 0.0999999999999659
+          }
+        },
+        "right": {
+          "previous_two_issued_pose_xyz_xyzw": [
+            [
+              0.1608809232711792,
+              -0.07726896554231644,
+              -0.015012620016932487,
+              -0.6982980370521545,
+              0.497944712638855,
+              -0.5109654068946838,
+              -0.057839058339595795
+            ],
+            [
+              0.1477174460887909,
+              -0.07353556156158447,
+              -0.008865690790116787,
+              -0.7188076972961426,
+              0.4681413173675537,
+              -0.512556254863739,
+              -0.03801846131682396
+            ]
+          ],
+          "previous_issue_linear_velocity_m_s": [
+            -0.6581738591194153,
+            0.1866701990365982,
+            0.307346461340785
+          ],
+          "previous_issue_angular_velocity_rad_s": [
+            -0.09939971515270027,
+            0.1223427110195751,
+            4.125569679877102
+          ],
+          "reference_goal_pose_xyz_xyzw": [
+            0.16470329708590858,
+            -0.067499682696504,
+            -0.005638591924522124,
+            0.6722635626528635,
+            -0.5453090943615719,
+            0.49934105127149064,
+            0.036853879726892656
+          ],
+          "candidate_pose_xyz_xyzw": [
+            0.1504115818879803,
+            -0.06859412475973772,
+            -0.00425758398070362,
+            -0.7128750066788231,
+            0.4820979606987151,
+            -0.5086514552616951,
+            -0.025777474720542856
+          ],
+          "candidate_linear_velocity_m_s": [
+            0.13470678995946994,
+            0.24707184009233726,
+            0.2304053404706583
+          ],
+          "candidate_angular_velocity_rad_s": [
+            1.7556081469288085,
+            -0.6495586702745885,
+            -0.6684180223570149
+          ],
+          "measurements": {
+            "translation_residual_mm": 14.399934363369846,
+            "rotation_residual_deg": 8.76993501448171,
+            "linear_speed_m_s": 0.3636990986312699,
+            "angular_speed_rad_s": 1.987679321294901,
+            "linear_acceleration_m_s2": 39.94458718045325,
+            "angular_acceleration_rad_s2": 259.9
+          },
+          "positive_slack": {
+            "translation_residual_mm": 5.600065636630154,
+            "rotation_residual_deg": 1.2300649855182897,
+            "linear_speed_m_s": 0.3863009013687301,
+            "angular_speed_rad_s": 6.012320678705099,
+            "linear_acceleration_m_s2": 0.0554128195467527,
+            "angular_acceleration_rad_s2": 0.10000000000002274
+          }
+        }
+      }
+    }
+  ]
+}

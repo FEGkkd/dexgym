@@ -1,0 +1,47 @@
+{
+  "num_envs": 4096,
+  "device": "cuda:0",
+  "horizon": 640,
+  "gravity": 1.0,
+  "seed": 49,
+  "contacts_per_world": 128,
+  "constraints_per_world": 512,
+  "capture_physics": true,
+  "drop_distance_m": 0.15,
+  "wrist_release_radius_m": 0.2,
+  "action": {
+    "finger_rad": 0.25,
+    "translation_m": 0.02,
+    "rotation_rad": 0.17453292519943295,
+    "linear_speed": 0.75,
+    "angular_speed": 8.0,
+    "linear_acceleration": 40.0,
+    "angular_acceleration": 260.0
+  },
+  "reward": {
+    "position_m": 0.03,
+    "rotation_rad": 0.3490658503988659,
+    "linear_velocity_m_s": 0.35,
+    "angular_velocity_rad_s": 5.0,
+    "finger_rad": 0.3,
+    "keypoint_m": 0.025,
+    "wrist_position_m": 0.045,
+    "wrist_rotation_rad": 0.5235987755982988,
+    "relative_position_m": 0.025,
+    "relative_rotation_rad": 0.5235987755982988,
+    "object_weight": 0.65,
+    "hand_weight": 0.35,
+    "action_rate_weight": 0.012,
+    "action_acceleration_weight": 0.004,
+    "wrist_residual_weight": 0.012,
+    "boundary_weight": 0.008,
+    "object_term_weights": null
+  },
+  "termination": {
+    "position_m": 0.1,
+    "rotation_rad": 1.5707963267948966,
+    "persistence_steps": 10,
+    "abnormal_collision_m": 0.025
+  },
+  "full_reference_episode": true
+}

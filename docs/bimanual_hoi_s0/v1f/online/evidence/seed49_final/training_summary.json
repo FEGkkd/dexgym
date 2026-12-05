@@ -1,0 +1,107 @@
+{
+  "iterations": 50000,
+  "seed": 49,
+  "num_envs": 4096,
+  "imagination_horizon": 16,
+  "task_version": "Task-R0",
+  "mainline_counts": {
+    "valid_physical_intervals": 409599999,
+    "attempted_physical_intervals": 409600000,
+    "physical_solver_substeps": 4096000000,
+    "imagined_candidates": 811008000,
+    "imagined_active_intervals": 777234683
+  },
+  "prefill": {
+    "attempted_physical_intervals": 262144,
+    "physical_solver_substeps": 2621440
+  },
+  "wm_updates": 250000,
+  "actor_updates": 49500,
+  "critic_updates": 990000,
+  "wm_supervised_positions": 1972957756,
+  "actual_replay_sequences": 256000000,
+  "actor_held_iterations": 0,
+  "physical_events": {
+    "numerical_failure": 0,
+    "solver_overflow": 1,
+    "partial_interval": 0,
+    "command_mismatch": 0,
+    "command_infeasible": 1585253,
+    "task_failure": 1535090,
+    "reference_end": 694336,
+    "truncated": 0
+  },
+  "warmup_timing": {
+    "mean": 0.3183173461798831,
+    "p50": 0.3179958699984127,
+    "p95": 0.3203207927028416
+  },
+  "joint_timing": {
+    "mean": 0.5050215304356638,
+    "p50": 0.5063403410022147,
+    "p95": 0.5113438571992447
+  },
+  "joint_components": {
+    "collection_seconds": {
+      "mean": 0.149659072106443,
+      "p50": 0.1510280270013027,
+      "p95": 0.15597171329864068
+    },
+    "wm_seconds": {
+      "mean": 0.20707955891848673,
+      "p50": 0.2071060799935367,
+      "p95": 0.20739726020401578
+    }
+  },
+  "actor_seconds": {
+    "mean": 0.1267120724895545,
+    "p50": 0.12665797899535391,
+    "p95": 0.1269037736019527
+  },
+  "critic_seconds": {
+    "mean": 0.02136634206207452,
+    "p50": 0.021357911988161504,
+    "p95": 0.02144371740068891
+  },
+  "active_iteration_seconds": 25160.150921461245,
+  "start_utc": "2026-12-04T19:49:42.548096+00:00",
+  "final_formal_end_utc": "2026-12-05T04:25:35.259995+00:00",
+  "measured_formal_wall_seconds": 30952.711898565292,
+  "max_logged_total_gpu_used_bytes": 13074300928,
+  "max_logged_torch_used_bytes": 2237850624,
+  "resumed_training": [
+    {
+      "iterations": 0,
+      "attempted_physical_intervals": 0,
+      "physical_solver_substeps": 0,
+      "wm_optimizer_updates": 0,
+      "actor_updates": 0,
+      "critic_updates": 0,
+      "elapsed_seconds": 0
+    }
+  ],
+  "number_of_formal_evaluations": 31,
+  "native_completions": 25,
+  "native_precision_qualified": 19,
+  "active_training_gpu_hours": 6.988930811517013,
+  "formal_elapsed_wall_hours": 8.597975527379248,
+  "selected_actor_weights": {
+    "path": "models/bimanual_hoi_s0/cube1_v1f_seed49_actor_41000.pt",
+    "bytes": 2256743,
+    "sha256": "a09c67bd2d48265235cd7e79ca9a6346752f9cc3e7ddfbcb262906d06b44e7d6"
+  },
+  "selected_wm_weights": {
+    "path": "models/bimanual_hoi_s0/cube1_v1f_seed49_wm_41000.pt",
+    "bytes": 37781449,
+    "sha256": "c041fca7b78cf0d53c54a76c5243153f8a6b61442ef3763731c38b411d4e88b3"
+  },
+  "independent_evaluation": {
+    "native_solver_substeps": 720620,
+    "warp_solver_substeps": 4583280,
+    "warp_action_probe_solver_substeps": 285200,
+    "approximate_combined_evaluation_wall_seconds": 5062.326454150047,
+    "heldout_solver_substeps": 73800,
+    "heldout_cpu_seconds": 66.30980278800416
+  },
+  "archive_bytes": 148739776303
+}

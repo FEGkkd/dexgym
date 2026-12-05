@@ -1,0 +1,892 @@
+{
+  "source": "fixed-start current-policy Warp first-episode pre-reset states and real issued commands",
+  "window_stride_controls": 8,
+  "prediction": {
+    "h1": {
+      "physical_windows": 565,
+      "finger_position": {
+        "rmse": 0.02691005729138851,
+        "p95": 0.04555290937423706
+      },
+      "finger_velocity": {
+        "rmse": 2.19752836227417,
+        "p95": 3.7546043395996094
+      },
+      "object_linear_velocity": {
+        "rmse": 0.1047355905175209,
+        "p95": 0.19101034104824066
+      },
+      "object_angular_velocity": {
+        "rmse": 3.6146953105926514,
+        "p95": 6.394865989685059
+      },
+      "object_position_mm": {
+        "rmse": 1.9529801607131958,
+        "p95": 3.4627954959869385
+      },
+      "object_rotation_deg": {
+        "rmse": 3.064394235610962,
+        "p95": 5.428135395050049
+      },
+      "hand_keypoint_mm": {
+        "rmse": 0.4513493776321411,
+        "p95": 0.9260955452919006
+      }
+    },
+    "h2": {
+      "physical_windows": 561,
+      "finger_position": {
+        "rmse": 0.039601024240255356,
+        "p95": 0.06453090161085129
+      },
+      "finger_velocity": {
+        "rmse": 2.0166473388671875,
+        "p95": 3.312406539916992
+      },
+      "object_linear_velocity": {
+        "rmse": 0.11585818976163864,
+        "p95": 0.2044610232114792
+      },
+      "object_angular_velocity": {
+        "rmse": 3.986504316329956,
+        "p95": 7.672136306762695
+      },
+      "object_position_mm": {
+        "rmse": 3.082787275314331,
+        "p95": 5.343756675720215
+      },
+      "object_rotation_deg": {
+        "rmse": 6.040282249450684,
+        "p95": 10.961371421813965
+      },
+      "hand_keypoint_mm": {
+        "rmse": 0.6864223480224609,
+        "p95": 1.440779209136963
+      }
+    },
+    "h4": {
+      "physical_windows": 557,
+      "finger_position": {
+        "rmse": 0.04909759387373924,
+        "p95": 0.08183395117521286
+      },
+      "finger_velocity": {
+        "rmse": 2.0690758228302,
+        "p95": 3.7366135120391846
+      },
+      "object_linear_velocity": {
+        "rmse": 0.12625563144683838,
+        "p95": 0.2417096197605133
+      },
+      "object_angular_velocity": {
+        "rmse": 4.315023422241211,
+        "p95": 8.585774421691895
+      },
+      "object_position_mm": {
+        "rmse": 5.142649173736572,
+        "p95": 8.636146545410156
+      },
+      "object_rotation_deg": {
+        "rmse": 10.830324172973633,
+        "p95": 21.001550674438477
+      },
+      "hand_keypoint_mm": {
+        "rmse": 0.8716610670089722,
+        "p95": 1.8717323541641235
+      }
+    },
+    "h8": {
+      "physical_windows": 544,
+      "finger_position": {
+        "rmse": 0.05972786247730255,
+        "p95": 0.10473529249429703
+      },
+      "finger_velocity": {
+        "rmse": 2.137791156768799,
+        "p95": 3.7756683826446533
+      },
+      "object_linear_velocity": {
+        "rmse": 0.14074638485908508,
+        "p95": 0.277563214302063
+      },
+      "object_angular_velocity": {
+        "rmse": 4.728304386138916,
+        "p95": 9.554455757141113
+      },
+      "object_position_mm": {
+        "rmse": 7.662378787994385,
+        "p95": 14.522649765014648
+      },
+      "object_rotation_deg": {
+        "rmse": 17.3449764251709,
+        "p95": 32.00638198852539
+      },
+      "hand_keypoint_mm": {
+        "rmse": 1.0812420845031738,
+        "p95": 2.297781467437744
+      }
+    },
+    "h16": {
+      "physical_windows": 521,
+      "finger_position": {
+        "rmse": 0.07273736596107483,
+        "p95": 0.13023316860198975
+      },
+      "finger_velocity": {
+        "rmse": 2.243748903274536,
+        "p95": 4.066511154174805
+      },
+      "object_linear_velocity": {
+        "rmse": 0.1696842908859253,
+        "p95": 0.32968926429748535
+      },
+      "object_angular_velocity": {
+        "rmse": 5.28700065612793,
+        "p95": 10.286246299743652
+      },
+      "object_position_mm": {
+        "rmse": 13.117005348205566,
+        "p95": 20.175888061523438
+      },
+      "object_rotation_deg": {
+        "rmse": 27.85856056213379,
+        "p95": 58.336456298828125
+      },
+      "hand_keypoint_mm": {
+        "rmse": 1.3420295715332031,
+        "p95": 2.7041101455688477
+      }
+    }
+  },
+  "all_reported_prediction_errors_finite": true,
+  "reward_gap": {
+    "horizon": 16,
+    "matched_finite_cases": 24,
+    "total_cases": 24,
+    "model_nonfinite_cases": 0,
+    "physical_invalid_cases": 0,
+    "failure_head_enabled": true,
+    "real_discounted_return": 5.08289909362793,
+    "imagined_discounted_return": 5.30525016784668,
+    "absolute_gap_p95": 1.2327373027801514,
+    "optimistic_gap_p95": 1.019919753074646,
+    "imagined_survival": 0.9583333730697632,
+    "real_survival": 0.9583333730697632
+  },
+  "action_response": {
+    "status": "CURRENT_POLICY_MATCHED_PULSE_DIAGNOSTIC",
+    "fixed_frames": [
+      0,
+      205,
+      411,
+      617
+    ],
+    "warmup_controls": 6,
+    "warmup_surviving_cases": 4,
+    "epsilon_normalized": 0.05,
+    "max_horizon": 16,
+    "protocol": "Symmetric first-action pulse and fixed later policy actions from a shared Warp snapshot",
+    "interpretation": "Open-loop WM receives measured issued commands for each arm. Values compare finite responses on six fixed action axes for diagnostics.",
+    "significance_minimum_si": {
+      "position_m": 1e-05,
+      "rotation_rad": 0.001,
+      "repeat_noise_multiplier": 4.0
+    },
+    "attempted_physical_intervals": 920,
+    "actual_solver_substeps": 9200,
+    "raw_trace": "warp_action_response.npz",
+    "raw_sha256": "84b774ef2da4ef51982a6267f89a2016b1ae51f11362303406044a6791262c00",
+    "groups": {
+      "left_thumb": {
+        "action_axis": 1,
+        "responses": {
+          "h1": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.5031562447547913,
+              "same_direction": 3,
+              "response_median_si": 0.0001641786511754617,
+              "repeat_noise_max_si": 6.4523919540704355e-09,
+              "magnitude_ratio_median": 0.9433603286743164
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.7668993473052979,
+              "same_direction": 3,
+              "response_median_si": 0.006005133967846632,
+              "repeat_noise_max_si": 5.231379986980755e-07,
+              "magnitude_ratio_median": 0.42879408597946167
+            }
+          },
+          "h2": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.8190508484840393,
+              "same_direction": 3,
+              "response_median_si": 0.0003330627514515072,
+              "repeat_noise_max_si": 7.264316082000732e-08,
+              "magnitude_ratio_median": 0.6455028057098389
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.9359563589096069,
+              "same_direction": 3,
+              "response_median_si": 0.01521590631455183,
+              "repeat_noise_max_si": 3.282257694081636e-06,
+              "magnitude_ratio_median": 0.5003448128700256
+            }
+          },
+          "h4": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.09404200315475464,
+              "same_direction": 1,
+              "response_median_si": 0.0005123438313603401,
+              "repeat_noise_max_si": 6.574838948836259e-07,
+              "magnitude_ratio_median": 0.33360055088996887
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.37169185280799866,
+              "same_direction": 3,
+              "response_median_si": 0.024154096841812134,
+              "repeat_noise_max_si": 4.041873035021126e-05,
+              "magnitude_ratio_median": 0.34461745619773865
+            }
+          },
+          "h8": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.059191614389419556,
+              "same_direction": 2,
+              "response_median_si": 0.0013339765137061477,
+              "repeat_noise_max_si": 8.535108122487145e-07,
+              "magnitude_ratio_median": 0.0741766020655632
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.4969606101512909,
+              "same_direction": 2,
+              "response_median_si": 0.02502104826271534,
+              "repeat_noise_max_si": 4.0879622247302905e-05,
+              "magnitude_ratio_median": 0.15014155209064484
+            }
+          },
+          "h16": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.3568045496940613,
+              "same_direction": 2,
+              "response_median_si": 0.0018125218339264393,
+              "repeat_noise_max_si": 5.056679219705984e-05,
+              "magnitude_ratio_median": 0.07513587176799774
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.5207806825637817,
+              "same_direction": 2,
+              "response_median_si": 0.10319288074970245,
+              "repeat_noise_max_si": 0.001668562414124608,
+              "magnitude_ratio_median": 0.06139817461371422
+            }
+          }
+        }
+      },
+      "right_thumb": {
+        "action_axis": 21,
+        "responses": {
+          "h1": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 2,
+              "finite_prediction": 2,
+              "median_cosine": 0.8503265380859375,
+              "same_direction": 2,
+              "response_median_si": 8.131260983645916e-05,
+              "repeat_noise_max_si": 6.4523919540704355e-09,
+              "magnitude_ratio_median": 0.4227171242237091
+            },
+            "object_rotation": {
+              "detectable": 2,
+              "finite_prediction": 2,
+              "median_cosine": 0.981438398361206,
+              "same_direction": 2,
+              "response_median_si": 0.00156536721624434,
+              "repeat_noise_max_si": 5.231379986980755e-07,
+              "magnitude_ratio_median": 0.5441550612449646
+            }
+          },
+          "h2": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 2,
+              "finite_prediction": 2,
+              "median_cosine": 0.6962938904762268,
+              "same_direction": 2,
+              "response_median_si": 0.00024815803044475615,
+              "repeat_noise_max_si": 7.264316082000732e-08,
+              "magnitude_ratio_median": 0.6868700385093689
+            },
+            "object_rotation": {
+              "detectable": 2,
+              "finite_prediction": 2,
+              "median_cosine": 0.7104682326316833,
+              "same_direction": 2,
+              "response_median_si": 0.005838513374328613,
+              "repeat_noise_max_si": 3.282257694081636e-06,
+              "magnitude_ratio_median": 0.5869755744934082
+            }
+          },
+          "h4": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.48409533500671387,
+              "same_direction": 1,
+              "response_median_si": 0.00016308017075061798,
+              "repeat_noise_max_si": 6.574838948836259e-07,
+              "magnitude_ratio_median": 0.8546214699745178
+            },
+            "object_rotation": {
+              "detectable": 2,
+              "finite_prediction": 2,
+              "median_cosine": 0.9163721799850464,
+              "same_direction": 2,
+              "response_median_si": 0.006671657785773277,
+              "repeat_noise_max_si": 4.041873035021126e-05,
+              "magnitude_ratio_median": 0.23642340302467346
+            }
+          },
+          "h8": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.9410224556922913,
+              "same_direction": 2,
+              "response_median_si": 0.0001274155656574294,
+              "repeat_noise_max_si": 8.535108122487145e-07,
+              "magnitude_ratio_median": 0.39158907532691956
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.03886047750711441,
+              "same_direction": 2,
+              "response_median_si": 0.0033848669845610857,
+              "repeat_noise_max_si": 4.0879622247302905e-05,
+              "magnitude_ratio_median": 0.3411386013031006
+            }
+          },
+          "h16": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.518388569355011,
+              "same_direction": 1,
+              "response_median_si": 0.0005576995317824185,
+              "repeat_noise_max_si": 5.056679219705984e-05,
+              "magnitude_ratio_median": 0.053319185972213745
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.24804401397705078,
+              "same_direction": 1,
+              "response_median_si": 0.024286756291985512,
+              "repeat_noise_max_si": 0.001668562414124608,
+              "magnitude_ratio_median": 0.09798776358366013
+            }
+          }
+        }
+      },
+      "left_wrist_x": {
+        "action_axis": 40,
+        "responses": {
+          "h1": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.9365761876106262,
+              "same_direction": 4,
+              "response_median_si": 0.0006671541486866772,
+              "repeat_noise_max_si": 6.4523919540704355e-09,
+              "magnitude_ratio_median": 0.6529258489608765
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.6038709878921509,
+              "same_direction": 4,
+              "response_median_si": 0.01025402918457985,
+              "repeat_noise_max_si": 5.231379986980755e-07,
+              "magnitude_ratio_median": 0.8287811875343323
+            }
+          },
+          "h2": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.9591913223266602,
+              "same_direction": 4,
+              "response_median_si": 0.0006236077169887722,
+              "repeat_noise_max_si": 7.264316082000732e-08,
+              "magnitude_ratio_median": 0.4263223111629486
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.24742522835731506,
+              "same_direction": 4,
+              "response_median_si": 0.007377234753221273,
+              "repeat_noise_max_si": 3.282257694081636e-06,
+              "magnitude_ratio_median": 0.21940374374389648
+            }
+          },
+          "h4": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.5810375213623047,
+              "same_direction": 2,
+              "response_median_si": 0.0003025376645382494,
+              "repeat_noise_max_si": 6.574838948836259e-07,
+              "magnitude_ratio_median": 0.32564568519592285
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.7922158241271973,
+              "same_direction": 3,
+              "response_median_si": 0.09693587571382523,
+              "repeat_noise_max_si": 4.041873035021126e-05,
+              "magnitude_ratio_median": 0.22154004871845245
+            }
+          },
+          "h8": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.687713086605072,
+              "same_direction": 2,
+              "response_median_si": 0.00039621139876544476,
+              "repeat_noise_max_si": 8.535108122487145e-07,
+              "magnitude_ratio_median": 0.24660243093967438
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.2568000853061676,
+              "same_direction": 2,
+              "response_median_si": 0.05219828709959984,
+              "repeat_noise_max_si": 4.0879622247302905e-05,
+              "magnitude_ratio_median": 0.6786097884178162
+            }
+          },
+          "h16": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 2,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.7774484157562256,
+              "same_direction": 2,
+              "response_median_si": 0.0002513171057216823,
+              "repeat_noise_max_si": 5.056679219705984e-05,
+              "magnitude_ratio_median": 0.44724225997924805
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.06340423226356506,
+              "same_direction": 0,
+              "response_median_si": 0.31325212121009827,
+              "repeat_noise_max_si": 0.001668562414124608,
+              "magnitude_ratio_median": 0.15850770473480225
+            }
+          }
+        }
+      },
+      "right_wrist_x": {
+        "action_axis": 43,
+        "responses": {
+          "h1": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.9293410778045654,
+              "same_direction": 4,
+              "response_median_si": 0.0003858719428535551,
+              "repeat_noise_max_si": 6.4523919540704355e-09,
+              "magnitude_ratio_median": 1.0459671020507812
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.49960190057754517,
+              "same_direction": 2,
+              "response_median_si": 0.005306482780724764,
+              "repeat_noise_max_si": 5.231379986980755e-07,
+              "magnitude_ratio_median": 0.7890421748161316
+            }
+          },
+          "h2": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.7622079253196716,
+              "same_direction": 4,
+              "response_median_si": 0.0005850206362083554,
+              "repeat_noise_max_si": 7.264316082000732e-08,
+              "magnitude_ratio_median": 0.8301276564598083
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.4811791181564331,
+              "same_direction": 2,
+              "response_median_si": 0.009673229418694973,
+              "repeat_noise_max_si": 3.282257694081636e-06,
+              "magnitude_ratio_median": 0.5479429960250854
+            }
+          },
+          "h4": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.7598564624786377,
+              "same_direction": 4,
+              "response_median_si": 0.00035888596903532743,
+              "repeat_noise_max_si": 6.574838948836259e-07,
+              "magnitude_ratio_median": 0.4092417359352112
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.4971677362918854,
+              "same_direction": 2,
+              "response_median_si": 0.03169970214366913,
+              "repeat_noise_max_si": 4.041873035021126e-05,
+              "magnitude_ratio_median": 0.3623042106628418
+            }
+          },
+          "h8": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.48149359226226807,
+              "same_direction": 3,
+              "response_median_si": 0.0026413961313664913,
+              "repeat_noise_max_si": 8.535108122487145e-07,
+              "magnitude_ratio_median": 0.1188029795885086
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.6056153774261475,
+              "same_direction": 3,
+              "response_median_si": 0.1243530660867691,
+              "repeat_noise_max_si": 4.0879622247302905e-05,
+              "magnitude_ratio_median": 0.1299218237400055
+            }
+          },
+          "h16": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.5867165923118591,
+              "same_direction": 1,
+              "response_median_si": 0.0048200758174061775,
+              "repeat_noise_max_si": 5.056679219705984e-05,
+              "magnitude_ratio_median": 0.09390553086996078
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.44375213980674744,
+              "same_direction": 2,
+              "response_median_si": 0.3717493712902069,
+              "repeat_noise_max_si": 0.001668562414124608,
+              "magnitude_ratio_median": 0.06491111218929291
+            }
+          }
+        }
+      },
+      "left_wrist_roll": {
+        "action_axis": 46,
+        "responses": {
+          "h1": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.9411147236824036,
+              "same_direction": 4,
+              "response_median_si": 0.0008261839393526316,
+              "repeat_noise_max_si": 6.4523919540704355e-09,
+              "magnitude_ratio_median": 0.7736777067184448
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.3879193067550659,
+              "same_direction": 3,
+              "response_median_si": 0.00993579626083374,
+              "repeat_noise_max_si": 5.231379986980755e-07,
+              "magnitude_ratio_median": 0.5487603545188904
+            }
+          },
+          "h2": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.8484145998954773,
+              "same_direction": 4,
+              "response_median_si": 0.00045184261398389935,
+              "repeat_noise_max_si": 7.264316082000732e-08,
+              "magnitude_ratio_median": 0.9187946915626526
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.3649153411388397,
+              "same_direction": 3,
+              "response_median_si": 0.014269305393099785,
+              "repeat_noise_max_si": 3.282257694081636e-06,
+              "magnitude_ratio_median": 0.16486291587352753
+            }
+          },
+          "h4": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.6434099674224854,
+              "same_direction": 4,
+              "response_median_si": 0.0003829659544862807,
+              "repeat_noise_max_si": 6.574838948836259e-07,
+              "magnitude_ratio_median": 0.5976855754852295
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": 0.5547777414321899,
+              "same_direction": 2,
+              "response_median_si": 0.0139233423396945,
+              "repeat_noise_max_si": 4.041873035021126e-05,
+              "magnitude_ratio_median": 1.1888344287872314
+            }
+          },
+          "h8": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.3467978835105896,
+              "same_direction": 1,
+              "response_median_si": 0.0008864700212143362,
+              "repeat_noise_max_si": 8.535108122487145e-07,
+              "magnitude_ratio_median": 0.3225233852863312
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.43321651220321655,
+              "same_direction": 0,
+              "response_median_si": 0.18076573312282562,
+              "repeat_noise_max_si": 4.0879622247302905e-05,
+              "magnitude_ratio_median": 0.21302004158496857
+            }
+          },
+          "h16": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 2,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.478952020406723,
+              "same_direction": 2,
+              "response_median_si": 0.0006159971817396581,
+              "repeat_noise_max_si": 5.056679219705984e-05,
+              "magnitude_ratio_median": 0.30192920565605164
+            },
+            "object_rotation": {
+              "detectable": 3,
+              "finite_prediction": 3,
+              "median_cosine": -0.06079784035682678,
+              "same_direction": 1,
+              "response_median_si": 0.345249205827713,
+              "repeat_noise_max_si": 0.001668562414124608,
+              "magnitude_ratio_median": 0.08417318761348724
+            }
+          }
+        }
+      },
+      "right_wrist_roll": {
+        "action_axis": 49,
+        "responses": {
+          "h1": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.7746011018753052,
+              "same_direction": 4,
+              "response_median_si": 0.00030117458663880825,
+              "repeat_noise_max_si": 6.4523919540704355e-09,
+              "magnitude_ratio_median": 1.225895881652832
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.3032963275909424,
+              "same_direction": 3,
+              "response_median_si": 0.005189185030758381,
+              "repeat_noise_max_si": 5.231379986980755e-07,
+              "magnitude_ratio_median": 0.9555658102035522
+            }
+          },
+          "h2": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 0,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.910858154296875,
+              "same_direction": 4,
+              "response_median_si": 0.00034843359026126564,
+              "repeat_noise_max_si": 7.264316082000732e-08,
+              "magnitude_ratio_median": 0.8532342910766602
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.005936481058597565,
+              "same_direction": 3,
+              "response_median_si": 0.010849254205822945,
+              "repeat_noise_max_si": 3.282257694081636e-06,
+              "magnitude_ratio_median": 0.3082750141620636
+            }
+          },
+          "h4": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.4471617639064789,
+              "same_direction": 2,
+              "response_median_si": 0.0003840775752905756,
+              "repeat_noise_max_si": 6.574838948836259e-07,
+              "magnitude_ratio_median": 0.7271831035614014
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.131786048412323,
+              "same_direction": 1,
+              "response_median_si": 0.012538713403046131,
+              "repeat_noise_max_si": 4.041873035021126e-05,
+              "magnitude_ratio_median": 0.511595606803894
+            }
+          },
+          "h8": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.16966763138771057,
+              "same_direction": 2,
+              "response_median_si": 0.0004242306458763778,
+              "repeat_noise_max_si": 8.535108122487145e-07,
+              "magnitude_ratio_median": 0.22843647003173828
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.48122841119766235,
+              "same_direction": 2,
+              "response_median_si": 0.010732711292803288,
+              "repeat_noise_max_si": 4.0879622247302905e-05,
+              "magnitude_ratio_median": 0.33084455132484436
+            }
+          },
+          "h16": {
+            "matched_excited_cases": 4,
+            "differing_loaded_mode_cases": 1,
+            "object_position": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": 0.8505039811134338,
+              "same_direction": 4,
+              "response_median_si": 0.0002395691117271781,
+              "repeat_noise_max_si": 5.056679219705984e-05,
+              "magnitude_ratio_median": 0.25170302391052246
+            },
+            "object_rotation": {
+              "detectable": 4,
+              "finite_prediction": 4,
+              "median_cosine": -0.1465415060520172,
+              "same_direction": 2,
+              "response_median_si": 0.005632911343127489,
+              "repeat_noise_max_si": 0.001668562414124608,
+              "magnitude_ratio_median": 0.19587524235248566
+            }
+          }
+        }
+      }
+    }
+  }
+}

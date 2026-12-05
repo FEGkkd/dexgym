@@ -1,0 +1,1224 @@
+{
+  "ubuntu_run_directory": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1f_seed49/formal",
+  "ubuntu_heldout_directory": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1f_seed49/final/heldout",
+  "logs": [
+    {
+      "path": "training_metrics.jsonl",
+      "bytes": 149637957,
+      "sha256": "0320fe2a95213b51077a7434cf5066ec54e17e4bf81e578f5bf12f1e1ba540c4"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 12413,
+      "sha256": "35d9d97cd4fb9f864924d24d43297d6358570c85dd6131c31c7367a22452e754"
+    },
+    {
+      "path": "prefill.json",
+      "bytes": 30550,
+      "sha256": "091f27b8e66e3274b5305d3b1b166a8b1f2e0b0a26840a78a91e0893c40b9b1e"
+    },
+    {
+      "path": "resume_events.jsonl",
+      "bytes": 3597,
+      "sha256": "3cb65ac109e25b1339f7d80a3ebc359ad4cc856a9f78d6b7ae2f9d4df99cba2b"
+    },
+    {
+      "path": "physics_failures.jsonl",
+      "bytes": 765,
+      "sha256": "a8524709f63e42d9c8c839221aeac52363423c419d945889b9c6472bd70ca33c"
+    }
+  ],
+  "checkpoints": [
+    {
+      "iteration": 500,
+      "checkpoint": {
+        "path": "checkpoint_00500.pt",
+        "bytes": 255458059,
+        "sha256": "b3225cb70ed7dcd4338c25f3644b729c2f71160b02784984ffda1ea1d0376277"
+      },
+      "replay": {
+        "path": "checkpoint_00500.replay.pt.zst",
+        "bytes": 7895532792,
+        "sha256": "1908f35afe30947a2651739c3215dc99f40be4349579b56c80660428e41dc579"
+      }
+    },
+    {
+      "iteration": 5000,
+      "checkpoint": {
+        "path": "checkpoint_05000.pt",
+        "bytes": 266478045,
+        "sha256": "8044633316809144c4c685166be80c950b35132dc036a9601ce040949d92ba42"
+      },
+      "replay": {
+        "path": "checkpoint_05000.replay.pt.zst",
+        "bytes": 4283936103,
+        "sha256": "8c3d449d7c61eeca121ca1d2cefddde4346534051a45f96958330874b4470a23"
+      },
+      "video": {
+        "path": "evaluations/05000/full_episode.mp4",
+        "bytes": 1185501,
+        "sha256": "690f087b31ba8a385e69f3a01c60026515012386242395eb9b80fd083e7f451f"
+      },
+      "native": {
+        "path": "evaluations/05000/native_full_actor.npz",
+        "bytes": 838536,
+        "sha256": "d08cec748bde8d2d57e339d910b9cdfbd7004002e6784a48d0cb007582bb3999"
+      },
+      "warp": {
+        "path": "evaluations/05000/warp_physical.npz",
+        "bytes": 22605672,
+        "sha256": "e27525782e83c9fe42d132cde46f9bc29ccd6756ffac2f531e5a75f6aeceacaf"
+      },
+      "native_report": {
+        "path": "evaluations/05000/evaluation.json",
+        "bytes": 237070,
+        "sha256": "291dc8131aef860768ae59e418f2a33dc0523936da25519bb0505f59e039ecb9"
+      },
+      "world_model_report": {
+        "path": "evaluations/05000/world_model_metrics.json",
+        "bytes": 32553,
+        "sha256": "3c3aaee312756076d14a444ee43f286011de001b718dd3658509cdb0375cc381"
+      }
+    },
+    {
+      "iteration": 6500,
+      "checkpoint": {
+        "path": "checkpoint_06500.pt",
+        "bytes": 266478045,
+        "sha256": "24d20a6738aba4831cadf38cb395b7267a4e3b03aa09dd2ac7a8a39e0796848d"
+      },
+      "replay": {
+        "path": "checkpoint_06500.replay.pt.zst",
+        "bytes": 4284271361,
+        "sha256": "a9880e3f1ca0421393493da38f3f2e339528a104aa3cb4428da3cff94447cd9b"
+      },
+      "video": {
+        "path": "evaluations/06500/full_episode.mp4",
+        "bytes": 1301215,
+        "sha256": "7746bd8a61f8e673b5fff8988ff0a985b73de338a32ee7cd270dff7f37e7fac2"
+      },
+      "native": {
+        "path": "evaluations/06500/native_full_actor.npz",
+        "bytes": 1087416,
+        "sha256": "4e2fcb0851d602aec7ea1488570ef38532c321f4114b618b3cb1875769b7fd3e"
+      },
+      "warp": {
+        "path": "evaluations/06500/warp_physical.npz",
+        "bytes": 22601415,
+        "sha256": "361bebc65321e188902564efa5e9f87a05c59dfb2e8a247854301e1139b42451"
+      },
+      "native_report": {
+        "path": "evaluations/06500/evaluation.json",
+        "bytes": 247220,
+        "sha256": "75924a893156b9d9fa2cc4068a43738f61ce85748a4fef1d0d8bd027fe697548"
+      },
+      "world_model_report": {
+        "path": "evaluations/06500/world_model_metrics.json",
+        "bytes": 32594,
+        "sha256": "cff7d66ca79fbdf291d4f6cf9f38adaf16245f6c29be374d1847c24b07c9a94b"
+      }
+    },
+    {
+      "iteration": 8000,
+      "checkpoint": {
+        "path": "checkpoint_08000.pt",
+        "bytes": 266478045,
+        "sha256": "d0678f6aa21e73a9e9dd590f5d3aba5231f37256139747f8229461e8f3fd5d7c"
+      },
+      "replay": {
+        "path": "checkpoint_08000.replay.pt.zst",
+        "bytes": 4283348656,
+        "sha256": "2cf30b9bdd94cde5fdb04704bd5c2e8d7d7c1606ca97b5235e4076b164ac23c2"
+      },
+      "video": {
+        "path": "evaluations/08000/full_episode.mp4",
+        "bytes": 1293509,
+        "sha256": "51f2a7a4d7c207d63c129aed07242ceafcd68fb67734588ef5724af4b5dc8dae"
+      },
+      "native": {
+        "path": "evaluations/08000/native_full_actor.npz",
+        "bytes": 1073940,
+        "sha256": "ffeb9d80dd97bf85819647848d9d3a51df54c2710920fba8dacd39ffc2a8fca1"
+      },
+      "warp": {
+        "path": "evaluations/08000/warp_physical.npz",
+        "bytes": 30508801,
+        "sha256": "2cf50276ac8337618ecb95a8f5da9e285eff189ed7947073fe48e0f860a9e213"
+      },
+      "native_report": {
+        "path": "evaluations/08000/evaluation.json",
+        "bytes": 236526,
+        "sha256": "73e7b89c565ef3b475c8a7521cd92f9db9bb9b25a5cdb9cf8afc1252019d0e76"
+      },
+      "world_model_report": {
+        "path": "evaluations/08000/world_model_metrics.json",
+        "bytes": 32524,
+        "sha256": "0ea68dbe18dbd65377ff8a2c556c20a08eeca943954af37412505f6cd3f7f161"
+      }
+    },
+    {
+      "iteration": 9500,
+      "checkpoint": {
+        "path": "checkpoint_09500.pt",
+        "bytes": 266478045,
+        "sha256": "55c48d4de7ade0e5ac72c7def8a28a72e2e6fdbebc842e92efe6498279523f9a"
+      },
+      "replay": {
+        "path": "checkpoint_09500.replay.pt.zst",
+        "bytes": 4282226171,
+        "sha256": "e0d0ce1492714149b429ac6cbc5b9a8018ab1578e75de7e1343b5cba2a62c13d"
+      },
+      "video": {
+        "path": "evaluations/09500/full_episode.mp4",
+        "bytes": 1278065,
+        "sha256": "56f03fd4b198d001ad6bb6a7daafab4a6505bad7b63b1262ac5fa3d39e9b20db"
+      },
+      "native": {
+        "path": "evaluations/09500/native_full_actor.npz",
+        "bytes": 1089570,
+        "sha256": "1d6a9ac79f565b2837227be0be456a6c236b8fd3c9136c7193befaaf8cf1b3db"
+      },
+      "warp": {
+        "path": "evaluations/09500/warp_physical.npz",
+        "bytes": 30532139,
+        "sha256": "dea450412b983683c21955373bffa0f8f6091b158ef554c65421531b3feaf3fb"
+      },
+      "native_report": {
+        "path": "evaluations/09500/evaluation.json",
+        "bytes": 258058,
+        "sha256": "ce6c89bd3ce2458bbb74d4c0927210c4da22e8841f91e92356542aa1e8c14c8a"
+      },
+      "world_model_report": {
+        "path": "evaluations/09500/world_model_metrics.json",
+        "bytes": 32573,
+        "sha256": "397061bdff156368f9eac5cdb088400538b70035418baeadde798922ad5b731c"
+      }
+    },
+    {
+      "iteration": 11000,
+      "checkpoint": {
+        "path": "checkpoint_11000.pt",
+        "bytes": 266478045,
+        "sha256": "f595533f583a2f3867bc95cb9cda7bc190b114fdefb0e932fff4309e3a846f83"
+      },
+      "replay": {
+        "path": "checkpoint_11000.replay.pt.zst",
+        "bytes": 4279387049,
+        "sha256": "2ed8c7b279522ab4d4717a6d155b272c72920e55342fe4bd8c5a4986d85b16f9"
+      },
+      "video": {
+        "path": "evaluations/11000/full_episode.mp4",
+        "bytes": 1264519,
+        "sha256": "07803557938c82f9423cd44bd66f98411c30ee852764dd3cef32076e11e6ff82"
+      },
+      "native": {
+        "path": "evaluations/11000/native_full_actor.npz",
+        "bytes": 1107819,
+        "sha256": "aed3d76ebb35d7c05032d1048e5f7711d00e6bc0b17f46d21bc0387b3bf7be50"
+      },
+      "warp": {
+        "path": "evaluations/11000/warp_physical.npz",
+        "bytes": 30551953,
+        "sha256": "c4547468a238238ecd2c5c9c49e8dd04a15646d840bce55af87ee279b4b1c9d9"
+      },
+      "native_report": {
+        "path": "evaluations/11000/evaluation.json",
+        "bytes": 257967,
+        "sha256": "b321bc6a892e0b3479760c9cc8e15a1a9ae88f009dee5c0fb0885deb20611365"
+      },
+      "world_model_report": {
+        "path": "evaluations/11000/world_model_metrics.json",
+        "bytes": 32585,
+        "sha256": "7857628c744ff9d7c18cbd5803ac528ad4b8d807109e572718986e7cbc40d07b"
+      }
+    },
+    {
+      "iteration": 12500,
+      "checkpoint": {
+        "path": "checkpoint_12500.pt",
+        "bytes": 266478045,
+        "sha256": "152577b995b57143c3e52f89e561e3856cef4b26e45f4251e0cde99211051900"
+      },
+      "replay": {
+        "path": "checkpoint_12500.replay.pt.zst",
+        "bytes": 4279197836,
+        "sha256": "b8eebe1a5501b408264786acef94d743c63d065ed9604283c3175a74553493d6"
+      },
+      "video": {
+        "path": "evaluations/12500/full_episode.mp4",
+        "bytes": 1268768,
+        "sha256": "84964331a6c1f39b0abe466e309a1bb50faa28573a22f5bc340f7c894df8ed91"
+      },
+      "native": {
+        "path": "evaluations/12500/native_full_actor.npz",
+        "bytes": 1110718,
+        "sha256": "a62508047889d54ab74d46fcc5c94b234fde42e11cccb0f451a234fd9b045c5d"
+      },
+      "warp": {
+        "path": "evaluations/12500/warp_physical.npz",
+        "bytes": 30578099,
+        "sha256": "029e61e2467930b325abf9b97ad930ec405164c22e12decac30cf4b33e89cb97"
+      },
+      "native_report": {
+        "path": "evaluations/12500/evaluation.json",
+        "bytes": 257510,
+        "sha256": "f9685acfd94ba79ffe2c7cdace63d795cfcced161fac42dc755ee2dc04dae0ba"
+      },
+      "world_model_report": {
+        "path": "evaluations/12500/world_model_metrics.json",
+        "bytes": 32504,
+        "sha256": "b2821b28850921fb552e5b299889def579ecc13dee14873fcd73e907a2c72742"
+      }
+    },
+    {
+      "iteration": 14000,
+      "checkpoint": {
+        "path": "checkpoint_14000.pt",
+        "bytes": 266478045,
+        "sha256": "d40cfa854ae5c0ab3db440db8d6b09148ad358e1ea1005994da6f98cbbd8df7a"
+      },
+      "replay": {
+        "path": "checkpoint_14000.replay.pt.zst",
+        "bytes": 4279290376,
+        "sha256": "6cbabc2b36a67b81a3ae8f3522e3690098611d8dbc127e8167feabd147cab299"
+      },
+      "video": {
+        "path": "evaluations/14000/full_episode.mp4",
+        "bytes": 1250151,
+        "sha256": "acbebef2d47592d123a518c1dac217960ccb7ce01d7e1e184d91b19d21ab13be"
+      },
+      "native": {
+        "path": "evaluations/14000/native_full_actor.npz",
+        "bytes": 1127576,
+        "sha256": "1efcc4a8598134d30599bca6c39701e30bb157521075de98d19dcea4af81130e"
+      },
+      "warp": {
+        "path": "evaluations/14000/warp_physical.npz",
+        "bytes": 30574598,
+        "sha256": "6d96a64c33a7d801537566f66203cc67c9ff249553d821e08a96066e82af1351"
+      },
+      "native_report": {
+        "path": "evaluations/14000/evaluation.json",
+        "bytes": 252347,
+        "sha256": "ebbaeed0a0790e37e9ac5b3b342450ecdad57af59aafa05d009936c3acbd8178"
+      },
+      "world_model_report": {
+        "path": "evaluations/14000/world_model_metrics.json",
+        "bytes": 32556,
+        "sha256": "a45fac24fdac1bb37a8f934d934c6af19cd8a17d2c044feefe4a93265df4b1db"
+      }
+    },
+    {
+      "iteration": 15500,
+      "checkpoint": {
+        "path": "checkpoint_15500.pt",
+        "bytes": 266478045,
+        "sha256": "fecd0440fc7e070f3f4f25a6db85f8fd3f10bb03a7ee4cadad94653d76b2623c"
+      },
+      "replay": {
+        "path": "checkpoint_15500.replay.pt.zst",
+        "bytes": 4278624816,
+        "sha256": "f3bcde70e7a05119b321f1e6efd1569652fdb1998df9b43ddcbf0d2d6d5d55cf"
+      },
+      "video": {
+        "path": "evaluations/15500/full_episode.mp4",
+        "bytes": 1244699,
+        "sha256": "5be0fee71fa39fe2e9fc7f49089945edebf374d7ecadbc37985d1773fa9de06d"
+      },
+      "native": {
+        "path": "evaluations/15500/native_full_actor.npz",
+        "bytes": 1148965,
+        "sha256": "9418a1ef82ec840adede87dd0de16577eeba166f53d183855027e7697ad158c1"
+      },
+      "warp": {
+        "path": "evaluations/15500/warp_physical.npz",
+        "bytes": 30601876,
+        "sha256": "9ff183c0750152f31e3ac050daa6f5b082580299a0ae1afabf5f26f99dca31cb"
+      },
+      "native_report": {
+        "path": "evaluations/15500/evaluation.json",
+        "bytes": 247249,
+        "sha256": "d332cbdb18bd793fdab4aec063cd2d6d07079e05da65393a898792c2a33915c3"
+      },
+      "world_model_report": {
+        "path": "evaluations/15500/world_model_metrics.json",
+        "bytes": 32563,
+        "sha256": "652e8550f555062fa9d765a17e053157bc92e7f988cb79ddc9c57cef39da3778"
+      }
+    },
+    {
+      "iteration": 17000,
+      "checkpoint": {
+        "path": "checkpoint_17000.pt",
+        "bytes": 266478045,
+        "sha256": "7e76a5cd955008cdac3e24d69f1211c3170a0d66e17d23512f7086f8b592fd38"
+      },
+      "replay": {
+        "path": "checkpoint_17000.replay.pt.zst",
+        "bytes": 4278106836,
+        "sha256": "2bee71f70c3c42d8e6b4e03974e8057e685803eda98f545c71a0a0a50fbba234"
+      },
+      "video": {
+        "path": "evaluations/17000/full_episode.mp4",
+        "bytes": 1228238,
+        "sha256": "f911605191e82f5fd88f8b3fb081e9061a9480e11fb533f8200520e7a2357aa1"
+      },
+      "native": {
+        "path": "evaluations/17000/native_full_actor.npz",
+        "bytes": 1167222,
+        "sha256": "b69bbbf9b3e1626af206dfde6cbf01eba0ce0ed954cd697e62579f13c304340d"
+      },
+      "warp": {
+        "path": "evaluations/17000/warp_physical.npz",
+        "bytes": 30620859,
+        "sha256": "74ec2b9d574ad291f47094d16708d87bcd9393939d1823005cb61ef00ea809a4"
+      },
+      "native_report": {
+        "path": "evaluations/17000/evaluation.json",
+        "bytes": 252257,
+        "sha256": "d7d594ff332034ef36ab3a306b2877e35b760a0ad11b7be115822029516b2658"
+      },
+      "world_model_report": {
+        "path": "evaluations/17000/world_model_metrics.json",
+        "bytes": 32564,
+        "sha256": "b3450e44d145fd31afc0c1720b9b7ed03896697aa07975107fa2659c2686637d"
+      }
+    },
+    {
+      "iteration": 18500,
+      "checkpoint": {
+        "path": "checkpoint_18500.pt",
+        "bytes": 266478045,
+        "sha256": "5fdfc8ce5cc8597b6ed2e3ac0ffedf56c7768a7054ff003757f4fd4fc92a0e88"
+      },
+      "replay": {
+        "path": "checkpoint_18500.replay.pt.zst",
+        "bytes": 4277378174,
+        "sha256": "1c82c5d8f927a3c5c76b61654cb131b8eea5531ee704a4a08ee20484964b0dd7"
+      },
+      "video": {
+        "path": "evaluations/18500/full_episode.mp4",
+        "bytes": 1265601,
+        "sha256": "57dbc20066d39bf5808430839fb866e2e28304fd65c5798ce1c50470a5fece80"
+      },
+      "native": {
+        "path": "evaluations/18500/native_full_actor.npz",
+        "bytes": 1147882,
+        "sha256": "d40f74eb1b5621c544f0616f763b3dfd133b5de3d51359c996ef1ac8fca8db6b"
+      },
+      "warp": {
+        "path": "evaluations/18500/warp_physical.npz",
+        "bytes": 30620205,
+        "sha256": "edeb5129b391f2914708cc066a9556a370412fb928503f8e9c1924a6a797722a"
+      },
+      "native_report": {
+        "path": "evaluations/18500/evaluation.json",
+        "bytes": 257588,
+        "sha256": "5f5139abc54aa7d69839e6e5b3e19b0d598faea5a5098eeca81b976032b6f1ad"
+      },
+      "world_model_report": {
+        "path": "evaluations/18500/world_model_metrics.json",
+        "bytes": 32587,
+        "sha256": "f57c72a6c4a10fd4b3d9a2a79cfc7412ecf9da7ec7369a397c7b6031ac9b4a3a"
+      }
+    },
+    {
+      "iteration": 20000,
+      "checkpoint": {
+        "path": "checkpoint_20000.pt",
+        "bytes": 266478045,
+        "sha256": "5d53bd097f1967d02b80ab7bdaa9318493853c3f9a1a01dbd47edcaf25cbe626"
+      },
+      "replay": {
+        "path": "checkpoint_20000.replay.pt.zst",
+        "bytes": 4276195160,
+        "sha256": "17e78c90c20192bae69cf3c3dd577871c6762a7d2c3abaf6da9b6c4c4474ded6"
+      },
+      "video": {
+        "path": "evaluations/20000/full_episode.mp4",
+        "bytes": 1211490,
+        "sha256": "3d3f4b88d536d56c42ed05985a36a2bd10b288d71d92e213e7956ea0547775f9"
+      },
+      "native": {
+        "path": "evaluations/20000/native_full_actor.npz",
+        "bytes": 1188136,
+        "sha256": "0690f74a3b52fc756b049b9f3a84795674a538a7a25bc95806e8a788eb87f76a"
+      },
+      "warp": {
+        "path": "evaluations/20000/warp_physical.npz",
+        "bytes": 30631057,
+        "sha256": "628f3700080cf4c021ae7333473ac80d192de07ef3c653cbac5a0c8ee9abbc2c"
+      },
+      "native_report": {
+        "path": "evaluations/20000/evaluation.json",
+        "bytes": 257448,
+        "sha256": "cc8cde7ac85847d01a0434e7d46283847499b23a6b0b767edc503b86de6298cf"
+      },
+      "world_model_report": {
+        "path": "evaluations/20000/world_model_metrics.json",
+        "bytes": 32495,
+        "sha256": "1c6b98a2fc638ffe3a8e58d22971fe43aae8aaacc03e6f11ce2198982c9d2e03"
+      }
+    },
+    {
+      "iteration": 21500,
+      "checkpoint": {
+        "path": "checkpoint_21500.pt",
+        "bytes": 266478045,
+        "sha256": "3695f0a1cb73164d75f82a8cf8530ec967ef3cbdc38b5f1c2dae58791dcee1f4"
+      },
+      "replay": {
+        "path": "checkpoint_21500.replay.pt.zst",
+        "bytes": 4273686084,
+        "sha256": "f6a83f678832820fec4c6bf4ae856ab01f82fd0a5e4e4a33d743a6a24320173c"
+      },
+      "video": {
+        "path": "evaluations/21500/full_episode.mp4",
+        "bytes": 1214431,
+        "sha256": "fb5651d937f0e95fa08f38b9c7f4cd817e5088bf1395a2e12263f59385af5908"
+      },
+      "native": {
+        "path": "evaluations/21500/native_full_actor.npz",
+        "bytes": 1201776,
+        "sha256": "cbb38c2225795605b06dd5762b090c4a7d1b2c1daa607f1722e6c599d00f38c6"
+      },
+      "warp": {
+        "path": "evaluations/21500/warp_physical.npz",
+        "bytes": 29349882,
+        "sha256": "3b0aa272f4e2008e49b72cd290b9f843d6b82c4f0aa5b103ac172d91a03bbf14"
+      },
+      "native_report": {
+        "path": "evaluations/21500/evaluation.json",
+        "bytes": 257642,
+        "sha256": "7726d8e223d733c8a6b812d31d55b65a9b783226e0f91af2f8128c3620b24923"
+      },
+      "world_model_report": {
+        "path": "evaluations/21500/world_model_metrics.json",
+        "bytes": 32555,
+        "sha256": "3a966bca44a13dca4021eff93f3f655a374d8ec2eeab6d724a29112002b154a9"
+      }
+    },
+    {
+      "iteration": 23000,
+      "checkpoint": {
+        "path": "checkpoint_23000.pt",
+        "bytes": 266478045,
+        "sha256": "c0f7f726e23fb62b0db705b0d3f374b52e3a2f634e8901ca9eff8707a87c81b8"
+      },
+      "replay": {
+        "path": "checkpoint_23000.replay.pt.zst",
+        "bytes": 4273012459,
+        "sha256": "537f78dda9ade6e9f0718c96e5a8a929ae816110ce118bd5076361b537841712"
+      },
+      "video": {
+        "path": "evaluations/23000/full_episode.mp4",
+        "bytes": 1214329,
+        "sha256": "50e832dc433c14f124700600990e85bf937b213b8f99bd9ffa1cbf72c9c175c8"
+      },
+      "native": {
+        "path": "evaluations/23000/native_full_actor.npz",
+        "bytes": 1195086,
+        "sha256": "24c366cb2063adf7c4e0c526cd0daf830358a5ddd9ec4fe5592349261d738e82"
+      },
+      "warp": {
+        "path": "evaluations/23000/warp_physical.npz",
+        "bytes": 29354898,
+        "sha256": "15a273456e43686005ea97333a8c49b77a716bce71bea200491accadb5b01ec6"
+      },
+      "native_report": {
+        "path": "evaluations/23000/evaluation.json",
+        "bytes": 257696,
+        "sha256": "7e51a0052fb541352ee74c032fd2352d19d8df11f72dd977a4aac00f2e29e9b1"
+      },
+      "world_model_report": {
+        "path": "evaluations/23000/world_model_metrics.json",
+        "bytes": 32576,
+        "sha256": "f900c9ed6dd383673ed984960219a22cc5981027496d63cda13ffd9b859b2d16"
+      }
+    },
+    {
+      "iteration": 24500,
+      "checkpoint": {
+        "path": "checkpoint_24500.pt",
+        "bytes": 266478045,
+        "sha256": "5412a0d61ed32b75ef7cd32cc85375e078969fd1638b4d90310a4aa4eb996d27"
+      },
+      "replay": {
+        "path": "checkpoint_24500.replay.pt.zst",
+        "bytes": 4271961310,
+        "sha256": "1f05f8583238e66a340ba860f98cb9b8521644da1c483c20a94bb7711e9dfd61"
+      },
+      "video": {
+        "path": "evaluations/24500/full_episode.mp4",
+        "bytes": 1217915,
+        "sha256": "f4e5738ce2a65456377b2fd7719c45ebd61e2172f8e1a219d265c201053f690f"
+      },
+      "native": {
+        "path": "evaluations/24500/native_full_actor.npz",
+        "bytes": 1200784,
+        "sha256": "ae0feb9e59d71bd5944de96444fe7e2633c174d11c094af204f74dbabbcd3bd4"
+      },
+      "warp": {
+        "path": "evaluations/24500/warp_physical.npz",
+        "bytes": 30654388,
+        "sha256": "7b99fb766075b967aff408c6e9c6705f41c9e0620afd10b31086ed9ad6a3cb99"
+      },
+      "native_report": {
+        "path": "evaluations/24500/evaluation.json",
+        "bytes": 252408,
+        "sha256": "e4ef0f4273e109b9645485f1ed8f6cd078d91663b0df8864d7a9ab2f3ab089d5"
+      },
+      "world_model_report": {
+        "path": "evaluations/24500/world_model_metrics.json",
+        "bytes": 32585,
+        "sha256": "8b23470676ad7f0eed4d18ad6b49680e4e287bd3836e9fb8505eff5d12a468f5"
+      }
+    },
+    {
+      "iteration": 26000,
+      "checkpoint": {
+        "path": "checkpoint_26000.pt",
+        "bytes": 266478045,
+        "sha256": "1ee72d07987ea480b07aae9a8c68caab8d94761c126a13a760365fb9097e3c1f"
+      },
+      "replay": {
+        "path": "checkpoint_26000.replay.pt.zst",
+        "bytes": 4271341852,
+        "sha256": "8465b3da2d9d4bb970309b35804599744f07177f45af292c3c70f95affdaafe2"
+      },
+      "video": {
+        "path": "evaluations/26000/full_episode.mp4",
+        "bytes": 1210640,
+        "sha256": "157904d6ea2b7dc80ed98accd8fc6b92ab9a53635f4888e4b285d3d6d2ab588c"
+      },
+      "native": {
+        "path": "evaluations/26000/native_full_actor.npz",
+        "bytes": 1202330,
+        "sha256": "ad44f5843967b2cec6a81e2b227fb3f558ce53fc85c3781b2b5ec9f1fb60a1a4"
+      },
+      "warp": {
+        "path": "evaluations/26000/warp_physical.npz",
+        "bytes": 30648700,
+        "sha256": "fe8588d864380f162390a1a402a148ea171a48fe9016681e1e1ade5035791ecf"
+      },
+      "native_report": {
+        "path": "evaluations/26000/evaluation.json",
+        "bytes": 257768,
+        "sha256": "de77d5b6418883e26fa5852cc7f30889cbcfd079b13caea75752c667f2bbc8ed"
+      },
+      "world_model_report": {
+        "path": "evaluations/26000/world_model_metrics.json",
+        "bytes": 32555,
+        "sha256": "f455242235fbedd20dd70363571b78140f1968d77a89b913f163b89d7d24fcf7"
+      }
+    },
+    {
+      "iteration": 27500,
+      "checkpoint": {
+        "path": "checkpoint_27500.pt",
+        "bytes": 266478045,
+        "sha256": "3ba51455f645081db8182d41c41720d9e7f5dcf356c3b504c8af835d4d093162"
+      },
+      "replay": {
+        "path": "checkpoint_27500.replay.pt.zst",
+        "bytes": 4269782924,
+        "sha256": "ce3a3de356bd925e2d2086704cee6c77f91273f84bd703aa9d6cd79a012547fa"
+      },
+      "video": {
+        "path": "evaluations/27500/full_episode.mp4",
+        "bytes": 1223478,
+        "sha256": "d848573cbc0dfbd9dc864475e329a27f15c8351df6a5ef72711f5ca2a0847110"
+      },
+      "native": {
+        "path": "evaluations/27500/native_full_actor.npz",
+        "bytes": 1213342,
+        "sha256": "507400afb20b6cca530f509c0de6ca6f9f670af0f330cb0379f882060ceff957"
+      },
+      "warp": {
+        "path": "evaluations/27500/warp_physical.npz",
+        "bytes": 30655325,
+        "sha256": "26368741954f570190c3f3a8606e4694ae70c8de75cf1461f35b47b05a00d4aa"
+      },
+      "native_report": {
+        "path": "evaluations/27500/evaluation.json",
+        "bytes": 252168,
+        "sha256": "ff7b588b70afd1c8f908b4f089f39aaac1c19bae26682cf46da82b7ff88955ac"
+      },
+      "world_model_report": {
+        "path": "evaluations/27500/world_model_metrics.json",
+        "bytes": 32592,
+        "sha256": "a4005ac0c163f63424923c56b9f841796f47dec3fc7c9522899501444b0a6020"
+      }
+    },
+    {
+      "iteration": 29000,
+      "checkpoint": {
+        "path": "checkpoint_29000.pt",
+        "bytes": 266478045,
+        "sha256": "af5ed889dccee5bc783a57bd4670083c524d43205d1090eb97d7761963c1ffc6"
+      },
+      "replay": {
+        "path": "checkpoint_29000.replay.pt.zst",
+        "bytes": 4267340309,
+        "sha256": "5ec43de82d434bd1a2c4d3a6b4fb55ccd53e0d6cf71b306abd4afcd533945085"
+      },
+      "video": {
+        "path": "evaluations/29000/full_episode.mp4",
+        "bytes": 1212758,
+        "sha256": "b76cc5a3e820bd159176d2a3b291ca2ce63151c5b37ca6c1d4ac5bc0cb6d445e"
+      },
+      "native": {
+        "path": "evaluations/29000/native_full_actor.npz",
+        "bytes": 1213352,
+        "sha256": "09ea125d7a9a36133d82ce18ae2484c9d8a2f868f43dc373d68866ed916a335c"
+      },
+      "warp": {
+        "path": "evaluations/29000/warp_physical.npz",
+        "bytes": 30656466,
+        "sha256": "0aaeee185acfac3a68cc6293091b8e2ca9721d1eea2913a81d04b0f0ce12e045"
+      },
+      "native_report": {
+        "path": "evaluations/29000/evaluation.json",
+        "bytes": 252378,
+        "sha256": "2e6aa02b1d18ad2570617e3ed6bd24cf73ae35302d60a0774156f7d21dbfd402"
+      },
+      "world_model_report": {
+        "path": "evaluations/29000/world_model_metrics.json",
+        "bytes": 32595,
+        "sha256": "a57f276942323565cce6e0685d860cacac40b4aa5bf05893df733e7fb4902f68"
+      }
+    },
+    {
+      "iteration": 30500,
+      "checkpoint": {
+        "path": "checkpoint_30500.pt",
+        "bytes": 266478045,
+        "sha256": "75b4251718173704020fbbf90150fb4a383febe8336f4bff095ca073c09084bc"
+      },
+      "replay": {
+        "path": "checkpoint_30500.replay.pt.zst",
+        "bytes": 4265845599,
+        "sha256": "690086f88a0a62070ce5e9cd4f21dffca54eed34a9074100f162e105741e745a"
+      },
+      "video": {
+        "path": "evaluations/30500/full_episode.mp4",
+        "bytes": 838301,
+        "sha256": "3073d7f9988c1bb8d8fdcc7ded939f6c447da450eb98af784e3cc9876cfa3d25"
+      },
+      "native": {
+        "path": "evaluations/30500/native_full_actor.npz",
+        "bytes": 403731,
+        "sha256": "1fa694fc969368b2bb3c7f7b429a2926d939efd8cdbb76ad40dc97d7a5976a06"
+      },
+      "warp": {
+        "path": "evaluations/30500/warp_physical.npz",
+        "bytes": 30653129,
+        "sha256": "b3003c15dc238c07954a41aab080931246a78d89a4faa9c09b02b2b0e6b7a564"
+      },
+      "native_report": {
+        "path": "evaluations/30500/evaluation.json",
+        "bytes": 247881,
+        "sha256": "fa32daa22d928566ec71821aca566a78a8c0ddd4ad99e0685fb8ae6169bb86ca"
+      },
+      "world_model_report": {
+        "path": "evaluations/30500/world_model_metrics.json",
+        "bytes": 32521,
+        "sha256": "93737b2369acbfa9e144e6ffac92f1cae26113c91e46bb6e16fb5a063dc0fd67"
+      }
+    },
+    {
+      "iteration": 32000,
+      "checkpoint": {
+        "path": "checkpoint_32000.pt",
+        "bytes": 266478045,
+        "sha256": "3ff26d8353e53f30dd36a66ea03c519203f56b7a2d8aa7b8a1f2ab7ac881b5a6"
+      },
+      "replay": {
+        "path": "checkpoint_32000.replay.pt.zst",
+        "bytes": 4264780253,
+        "sha256": "b438fee928276639cfdb30d2308f5f85caf110d7992556e1f707c45c06b4b227"
+      },
+      "video": {
+        "path": "evaluations/32000/full_episode.mp4",
+        "bytes": 1219057,
+        "sha256": "151d0fb51dededf906544a8ef3b27c2a00f68f8b911ca09e41630115e9934b71"
+      },
+      "native": {
+        "path": "evaluations/32000/native_full_actor.npz",
+        "bytes": 1207888,
+        "sha256": "3b585e567b2ee32cad13af246b3b0eb3e48b06cc5eb6b0ad645663b63ac9caf8"
+      },
+      "warp": {
+        "path": "evaluations/32000/warp_physical.npz",
+        "bytes": 30658232,
+        "sha256": "c76e0fed23faeed431403156b3a74ab6073c054d5d1a39fb91c0766cf7fe19c5"
+      },
+      "native_report": {
+        "path": "evaluations/32000/evaluation.json",
+        "bytes": 246452,
+        "sha256": "47b888a0fc643bc63e35a0edd7d498f48ef7594193e7fd39de39d69f157b4e77"
+      },
+      "world_model_report": {
+        "path": "evaluations/32000/world_model_metrics.json",
+        "bytes": 32535,
+        "sha256": "621b6c99c34ac5bf3f6e48db29e17816505d1067359fd74d2b989c2892cb5653"
+      }
+    },
+    {
+      "iteration": 33500,
+      "checkpoint": {
+        "path": "checkpoint_33500.pt",
+        "bytes": 266478045,
+        "sha256": "adb35d9f8ad5c30c957bf080d6061017fcd7666e1d9b7198093292d9f69955d4"
+      },
+      "replay": {
+        "path": "checkpoint_33500.replay.pt.zst",
+        "bytes": 4263274964,
+        "sha256": "fabaa39f9dbfeead7da38cb5157891f72aa9dd2a04d8a554b142918e150639cf"
+      },
+      "video": {
+        "path": "evaluations/33500/full_episode.mp4",
+        "bytes": 838340,
+        "sha256": "4d76ae8e88a982c961caef93bb8b0033ac2aa607219c11186b7ab72ddd4c313c"
+      },
+      "native": {
+        "path": "evaluations/33500/native_full_actor.npz",
+        "bytes": 393029,
+        "sha256": "4d5217095193842b051fac9b7e3505d050f5b1c4d6972746f07c19031d918d58"
+      },
+      "warp": {
+        "path": "evaluations/33500/warp_physical.npz",
+        "bytes": 30650051,
+        "sha256": "6424265beb4700eb9728ce59c185d3dfe5d714f074d71f6d9c83754489ee11f0"
+      },
+      "native_report": {
+        "path": "evaluations/33500/evaluation.json",
+        "bytes": 247867,
+        "sha256": "3609fa7937cdb761f55bd72cfe1736a400ea1c2cfeeb1e4702f9df1e9e0fcf07"
+      },
+      "world_model_report": {
+        "path": "evaluations/33500/world_model_metrics.json",
+        "bytes": 32570,
+        "sha256": "bde84a514a37b6a2d455a3ef3a132f2119e888a5d24193a2d591be138f45ee0e"
+      }
+    },
+    {
+      "iteration": 35000,
+      "checkpoint": {
+        "path": "checkpoint_35000.pt",
+        "bytes": 266478045,
+        "sha256": "3a05f3d90c31031e4781fe32be36b030151c55f70a19d25702e90bd63b5bb5e7"
+      },
+      "replay": {
+        "path": "checkpoint_35000.replay.pt.zst",
+        "bytes": 4262056884,
+        "sha256": "feafa0765922ba368e82541f5e86bceb52092764899114a29df65593947278cb"
+      },
+      "video": {
+        "path": "evaluations/35000/full_episode.mp4",
+        "bytes": 1229206,
+        "sha256": "cdb32b6737f0ccfc0bda75d5cd1bd2ff411cc34570c05647fcaf6c4060ee5fd6"
+      },
+      "native": {
+        "path": "evaluations/35000/native_full_actor.npz",
+        "bytes": 1205276,
+        "sha256": "1baecb93c52d2be74b53cb6a0458203783992f7017a37bc8572687c95fb408a9"
+      },
+      "warp": {
+        "path": "evaluations/35000/warp_physical.npz",
+        "bytes": 28012001,
+        "sha256": "a2c4b5afdd977698b61d92341775ac9a5baeefdd3d9be47414a8e99357fdf8ea"
+      },
+      "native_report": {
+        "path": "evaluations/35000/evaluation.json",
+        "bytes": 252024,
+        "sha256": "8650724003f1992525810beab007e45b197710e4d5dac30fb5a688cf3ce8cff6"
+      },
+      "world_model_report": {
+        "path": "evaluations/35000/world_model_metrics.json",
+        "bytes": 32556,
+        "sha256": "73a078e5ae1a1f02c175dfdb17ce36bc82fbdcde391103c5c588c3cc547b02f9"
+      }
+    },
+    {
+      "iteration": 36500,
+      "checkpoint": {
+        "path": "checkpoint_36500.pt",
+        "bytes": 266478045,
+        "sha256": "3d75ce0a683119f6a32a4dc76a529488ed3dcb85a2d02ddbda3806a31583fbf4"
+      },
+      "replay": {
+        "path": "checkpoint_36500.replay.pt.zst",
+        "bytes": 4261030805,
+        "sha256": "7b87708d7983e52ce3b535e80a3129c91d3bec310205639a34538802aa33c0cb"
+      },
+      "video": {
+        "path": "evaluations/36500/full_episode.mp4",
+        "bytes": 1225627,
+        "sha256": "d8dedfba784882605a35a8276d04c2327cedf411b49df6cfbd5a986491cfc47f"
+      },
+      "native": {
+        "path": "evaluations/36500/native_full_actor.npz",
+        "bytes": 1214642,
+        "sha256": "45c94d033a7b427fe0ab887a3717e15c8edb4ec79125201d7e9f57c6f1532da8"
+      },
+      "warp": {
+        "path": "evaluations/36500/warp_physical.npz",
+        "bytes": 30647665,
+        "sha256": "cab035f0da98cf5ceda01486a4256fd7c957cf97c61d2e2a69e03b70cde9e790"
+      },
+      "native_report": {
+        "path": "evaluations/36500/evaluation.json",
+        "bytes": 252208,
+        "sha256": "7a4df82e32aca457da3743fb3582886b640133ce6814fbc88cf573773f8141f7"
+      },
+      "world_model_report": {
+        "path": "evaluations/36500/world_model_metrics.json",
+        "bytes": 32552,
+        "sha256": "e2fae36f7e72980ca99b6403bfdc5bcbdd0abf4bfd4b8ea0fd2818f4bb34007c"
+      }
+    },
+    {
+      "iteration": 38000,
+      "checkpoint": {
+        "path": "checkpoint_38000.pt",
+        "bytes": 266478045,
+        "sha256": "b626aa8004730507d0c4b7dceb1223e372715ff8d87c6611699e6298aace9c27"
+      },
+      "replay": {
+        "path": "checkpoint_38000.replay.pt.zst",
+        "bytes": 4260165419,
+        "sha256": "7a9b68eb7645fb6078ddbcd7ca8db659bf371e9c4fb61bbb9938d57c9416c40d"
+      },
+      "video": {
+        "path": "evaluations/38000/full_episode.mp4",
+        "bytes": 1220667,
+        "sha256": "0643e505fe4987cc5be8f77cbdb3746055ffe2bcec92160765bb90b1b711d5d6"
+      },
+      "native": {
+        "path": "evaluations/38000/native_full_actor.npz",
+        "bytes": 1217455,
+        "sha256": "a06ddb40f7ebe5e4255f5b66bbab625bfd2d931582928f2c149e8529db30db60"
+      },
+      "warp": {
+        "path": "evaluations/38000/warp_physical.npz",
+        "bytes": 28018321,
+        "sha256": "497ad710d908afe1673f22a7c8de913707ba3df8ad10e5dd5c134aae091102f5"
+      },
+      "native_report": {
+        "path": "evaluations/38000/evaluation.json",
+        "bytes": 241526,
+        "sha256": "6bdba0fbbc2dd09302e126800dbf77244e6d4a27fbbd4dc65332bc80dd673844"
+      },
+      "world_model_report": {
+        "path": "evaluations/38000/world_model_metrics.json",
+        "bytes": 32565,
+        "sha256": "1fe52b57046a2250e1cf6c460248ca4bb3dae0e8b0948dff1addd34ae4440e66"
+      }
+    },
+    {
+      "iteration": 39500,
+      "checkpoint": {
+        "path": "checkpoint_39500.pt",
+        "bytes": 266478045,
+        "sha256": "80d62d04cc271fdcee6bb033a4c94d70a5cc7af8cf625ceca01f8dde7612832f"
+      },
+      "replay": {
+        "path": "checkpoint_39500.replay.pt.zst",
+        "bytes": 4259485320,
+        "sha256": "6b114ac5621933d9ca564fe4da9c275b045013279cd772f1992302ec3e796521"
+      },
+      "video": {
+        "path": "evaluations/39500/full_episode.mp4",
+        "bytes": 1046241,
+        "sha256": "78f66ecf7bf1454a9d7b8429480a5508b0f1a0f9bbf660feffaa25f40af324e6"
+      },
+      "native": {
+        "path": "evaluations/39500/native_full_actor.npz",
+        "bytes": 811349,
+        "sha256": "22e51f03bf38e0e0005a7392dfe0c57f517131b659a6e458b4620e127936f9a2"
+      },
+      "warp": {
+        "path": "evaluations/39500/warp_physical.npz",
+        "bytes": 29362967,
+        "sha256": "51215d3aec1002adb8ef36f2f0018fb3e4db0a24e39780cb35276d15cd484b34"
+      },
+      "native_report": {
+        "path": "evaluations/39500/evaluation.json",
+        "bytes": 248081,
+        "sha256": "c7dbecc0db4ac58d3b251cf60b1f979cf2a8c44acfd5325298eb7d4d2cffaedb"
+      },
+      "world_model_report": {
+        "path": "evaluations/39500/world_model_metrics.json",
+        "bytes": 32634,
+        "sha256": "57707d2ba0f726fd876de5f0aedce301ca005a3d65f8f889c4e60058812ffb40"
+      }
+    },
+    {
+      "iteration": 41000,
+      "checkpoint": {
+        "path": "checkpoint_41000.pt",
+        "bytes": 266478045,
+        "sha256": "f41b361abffda851af61d8756501a9dccd25683a9e7d1b9abfe52f0b7a2a29ba"
+      },
+      "replay": {
+        "path": "checkpoint_41000.replay.pt.zst",
+        "bytes": 4258023077,
+        "sha256": "d436e25c1e20ef90ec0080e696f9803847ce8a5cbf36c91f4ca8b16829a1cf35"
+      },
+      "video": {
+        "path": "evaluations/41000/full_episode.mp4",
+        "bytes": 1217309,
+        "sha256": "fd0a4dbea83969b2f05af1c84eed33981f27664ce270d81db5b1c0d3d07c0d27"
+      },
+      "native": {
+        "path": "evaluations/41000/native_full_actor.npz",
+        "bytes": 1222179,
+        "sha256": "567b7ba5285e95fc61882050714a3b7f197e1f5c3c52a2a2dbf4eb334b5d2c65"
+      },
+      "warp": {
+        "path": "evaluations/41000/warp_physical.npz",
+        "bytes": 30657869,
+        "sha256": "5f251e08025e6771e588c11e02c0f9cfbdc2bd6ea1883aa7d7525df4ae33f20d"
+      },
+      "native_report": {
+        "path": "evaluations/41000/evaluation.json",
+        "bytes": 246360,
+        "sha256": "7332dcbf340c2d8a80a09e227f53e0770a61f957cfb68e44e021774844fffd5f"
+      },
+      "world_model_report": {
+        "path": "evaluations/41000/world_model_metrics.json",
+        "bytes": 32543,
+        "sha256": "7a4ae58aa561bf1035e56bc9078341138a653e4b1aeb541ecb06e8a5f5a203cc"
+      }
+    },
+    {
+      "iteration": 42500,
+      "checkpoint": {
+        "path": "checkpoint_42500.pt",
+        "bytes": 266478045,
+        "sha256": "e8f0a4305982784ff83ea2367ca255ffd9178e1ca78c85c01ee39c3e9c3bbd40"
+      },
+      "replay": {
+        "path": "checkpoint_42500.replay.pt.zst",
+        "bytes": 4257887428,
+        "sha256": "aff6c1f19fed3a3126718bc97bc26d7e2c157131a7d423179bf3e2fb24c776dc"
+      },
+      "video": {
+        "path": "evaluations/42500/full_episode.mp4",
+        "bytes": 895249,
+        "sha256": "cb1a2fffa63d76b227811b60d9df7109dc7aeb56ec1b0be818af56489f55077d"
+      },
+      "native": {
+        "path": "evaluations/42500/native_full_actor.npz",
+        "bytes": 495662,
+        "sha256": "55f9afd4dc1c51b7d10b7ae26196da613aac741a8f18c93bf9647feeaf4e7eb6"
+      },
+      "warp": {
+        "path": "evaluations/42500/warp_physical.npz",
+        "bytes": 30649995,
+        "sha256": "9521e6278327b005dd493546f891fff4e327a2c2c2c919373cf019245f16f5da"
+      },
+      "native_report": {
+        "path": "evaluations/42500/evaluation.json",
+        "bytes": 253541,
+        "sha256": "46443c62065fc4e18604fc6c25fb2032dd27fb5009fa76d8dee6b408001b71bf"
+      },
+      "world_model_report": {
+        "path": "evaluations/42500/world_model_metrics.json",
+        "bytes": 32567,
+        "sha256": "902b830313241624bb765a2389ca8b2f3a583e01905b134bc0f878e9eeec6438"
+      }
+    },
+    {
+      "iteration": 44000,
+      "checkpoint": {
+        "path": "checkpoint_44000.pt",
+        "bytes": 266478045,
+        "sha256": "468703971b404d0eca9c902b4fa3943e5f3f6d624de6bf7e0932f7e8871b8aa1"
+      },
+      "replay": {
+        "path": "checkpoint_44000.replay.pt.zst",
+        "bytes": 4256499988,
+        "sha256": "377b5c5cb00656e1bc0b7bcfe5febc23725187f59f683d84b077007bc17d2b52"
+      },
+      "video": {
+        "path": "evaluations/44000/full_episode.mp4",
+        "bytes": 955049,
+        "sha256": "1d2f67d96c0139c52265c89c4ec8e98bcb67bfeed6b48078deb7c34e01c10f0d"
+      },
+      "native": {
+        "path": "evaluations/44000/native_full_actor.npz",
+        "bytes": 603673,
+        "sha256": "316e569a0a86091ac8a068fa3d04ece1cab2b80014a7b03ea31a06dbdb20422d"
+      },
+      "warp": {
+        "path": "evaluations/44000/warp_physical.npz",
+        "bytes": 28013481,
+        "sha256": "f8b06e305eee21f4bef05dbda69bc28c80b872bf4d9568b2ae9d32e9d249b529"
+      },
+      "native_report": {
+        "path": "evaluations/44000/evaluation.json",
+        "bytes": 248160,
+        "sha256": "76f103f2464d8f3edbb522d005e5fb5e06298652e2d419babc345048d17fc157"
+      },
+      "world_model_report": {
+        "path": "evaluations/44000/world_model_metrics.json",
+        "bytes": 32565,
+        "sha256": "1bd9987a5a1592041ea559c8fbeb45495c0597d8d59bdfcd901215b6e738a2b5"
+      }
+    },
+    {
+      "iteration": 45500,
+      "checkpoint": {
+        "path": "checkpoint_45500.pt",
+        "bytes": 266478045,
+        "sha256": "92aeea0f9c4604774913970512ff949538e555311ad962867027e5f740b9565e"
+      },
+      "replay": {
+        "path": "checkpoint_45500.replay.pt.zst",
+        "bytes": 4254223460,
+        "sha256": "238d8d2ff46ddd0536b1d2c8a119a32883500a67a83148dd050e39f0dd7c6cc8"
+      },
+      "video": {
+        "path": "evaluations/45500/full_episode.mp4",
+        "bytes": 1221898,
+        "sha256": "b55974e52e7bb6c081f7c1a12c84414c04fe00a61d66e99b523479cf282faf6c"
+      },
+      "native": {
+        "path": "evaluations/45500/native_full_actor.npz",
+        "bytes": 1211706,
+        "sha256": "94c970c72916f0224f0a22c9cf6569d539050b6e5c61412a83c680e889bbdc2f"
+      },
+      "warp": {
+        "path": "evaluations/45500/warp_physical.npz",
+        "bytes": 25336270,
+        "sha256": "fef8639ed8f73e752285f9070a9d1e3790c51e6e8c310e3224779db8807f3cd9"
+      },
+      "native_report": {
+        "path": "evaluations/45500/evaluation.json",
+        "bytes": 257886,
+        "sha256": "ebe56be23ed06ae47c53373cc1d6ef37d5ec904d52d69ae86924cc14cca493ac"
+      },
+      "world_model_report": {
+        "path": "evaluations/45500/world_model_metrics.json",
+        "bytes": 32546,
+        "sha256": "7478769e3baff9689205f9791e4059be970e490d713e59978743727f8000f3ec"
+      }
+    },
+    {
+      "iteration": 47000,
+      "checkpoint": {
+        "path": "checkpoint_47000.pt",
+        "bytes": 266478045,
+        "sha256": "5e99c5068548cc75e3b941db3d44f7692367afd2d410de6eb764a6bfeb99bed1"
+      },
+      "replay": {
+        "path": "checkpoint_47000.replay.pt.zst",
+        "bytes": 4253477688,
+        "sha256": "cd18803f7d2c6dd0e26924a0fa07c9ad9abc34f233b444fd722af1a434b28af4"
+      },
+      "video": {
+        "path": "evaluations/47000/full_episode.mp4",
+        "bytes": 1222106,
+        "sha256": "97f78a47f6c48300670c6440a16c924f4c35e87276d7b777960c1eeacd3872b6"
+      },
+      "native": {
+        "path": "evaluations/47000/native_full_actor.npz",
+        "bytes": 1221154,
+        "sha256": "9a7681c2376280be837be10f431db2fdbe7167f0ef32137271460ce868306175"
+      },
+      "warp": {
+        "path": "evaluations/47000/warp_physical.npz",
+        "bytes": 29357815,
+        "sha256": "f5537ac502039ed09c3a3f3045f0373ed596bd47a4dfd39644259548b8a6b631"
+      },
+      "native_report": {
+        "path": "evaluations/47000/evaluation.json",
+        "bytes": 257910,
+        "sha256": "fce2134156a8aebf9201d277515c4bfa4b71c6f3b2724d33ef9bd600abebe645"
+      },
+      "world_model_report": {
+        "path": "evaluations/47000/world_model_metrics.json",
+        "bytes": 32566,
+        "sha256": "1a44f584cc148b64728d474c120207747549863a1b682b134d4864954ca745c5"
+      }
+    },
+    {
+      "iteration": 48500,
+      "checkpoint": {
+        "path": "checkpoint_48500.pt",
+        "bytes": 266478045,
+        "sha256": "5efcda708e4121a05f11f8a7abc62da6fac87f463a6507997fc38f20f34dded7"
+      },
+      "replay": {
+        "path": "checkpoint_48500.replay.pt.zst",
+        "bytes": 4251937462,
+        "sha256": "86711993556a309060e84bae0f772eac7e0eedd564fcea77fc319a480e765929"
+      },
+      "video": {
+        "path": "evaluations/48500/full_episode.mp4",
+        "bytes": 1234681,
+        "sha256": "42e6e106e5c051f07b1074c5121ff21c3c3252e8155069223ed621a2e796c0e3"
+      },
+      "native": {
+        "path": "evaluations/48500/native_full_actor.npz",
+        "bytes": 1214115,
+        "sha256": "37cfa1706889d395275deaa1cfc0c13bd266a50521b7a765262dd201094d1b1e"
+      },
+      "warp": {
+        "path": "evaluations/48500/warp_physical.npz",
+        "bytes": 29358283,
+        "sha256": "2d62effffa616ceeff6cf94c1f71e5e2e5b09ac7773a2a3da5d086e1035c0c92"
+      },
+      "native_report": {
+        "path": "evaluations/48500/evaluation.json",
+        "bytes": 247010,
+        "sha256": "c5c210165a8e040aa7536fe1757548c464e49af8532e214aa0a5776a4116ce29"
+      },
+      "world_model_report": {
+        "path": "evaluations/48500/world_model_metrics.json",
+        "bytes": 32556,
+        "sha256": "020b9eadea7c1246f23dbbe9657b63a3f2cf32e7042339befb16b0938170b903"
+      }
+    },
+    {
+      "iteration": 50000,
+      "checkpoint": {
+        "path": "checkpoint_50000.pt",
+        "bytes": 266478045,
+        "sha256": "3f7af6861fe3bffb170bdbef87d6880cda6c5365e062da226615037ea24a1311"
+      },
+      "replay": {
+        "path": "checkpoint_50000.replay.pt.zst",
+        "bytes": 4250190234,
+        "sha256": "415b5652df3d250832ccd4ec77cf101acbc414ba399f1a57cfa04fa672330ee5"
+      },
+      "video": {
+        "path": "evaluations/50000/full_episode.mp4",
+        "bytes": 1224231,
+        "sha256": "8eb527680f4655dc2b6bda956ad1e389a7f486bcec5de2b7426957faae8c76e1"
+      },
+      "native": {
+        "path": "evaluations/50000/native_full_actor.npz",
+        "bytes": 1224335,
+        "sha256": "4d2289255bdaff92c3281c0ced8f84eab999be1dad2d947c8be22938898a8029"
+      },
+      "warp": {
+        "path": "evaluations/50000/warp_physical.npz",
+        "bytes": 30648657,
+        "sha256": "08dbed7d23861c13c0fd2436ee8e24e0529a0928dfaeb9021e0d00eb1ef620bb"
+      },
+      "native_report": {
+        "path": "evaluations/50000/evaluation.json",
+        "bytes": 258091,
+        "sha256": "04823bdf54e428c9208caee8fc3e324335159df42db109d62d86da011fe6f087"
+      },
+      "world_model_report": {
+        "path": "evaluations/50000/world_model_metrics.json",
+        "bytes": 32584,
+        "sha256": "c9f7fb4b20532974c614b83292bd76131aee8ad8b3dbab14dccba35aafadcc44"
+      }
+    }
+  ]
+}
