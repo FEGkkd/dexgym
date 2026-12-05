@@ -45,3 +45,10 @@ bash scripts/supermimic/host.sh \
 本次 Windows 复算通过已有 NumPy、SciPy 和 MuJoCo 运行库执行。使用相邻 V1-D 工作树中通过原有资产验证的固定 Hand2.2 源文件。Windows 定向导入保留了原有 FK 函数，跳过此分析用不到的 Gym 注册和 CUDA 内核声明。
 
 复核时分别注入控制时钟中断、接触端点错位、500 Hz 区域载荷清空，以及与周期峰值矛盾的逐子步穿透，计算器均拒绝这些输入。人工夹具中两个超阈子步的时长为 4 ms，已与实测时长字段交叉检查。
+
+## V1-F 在线学习
+
+- [运行协议](online/00_training_plan.md)
+- [500 轮预热验收](online/03_warmup_500.md)
+- [正式评价与任务版本](online/05_task_refinement_history.md)
+- [最终选型及独立评估](online/07_final_selection_protocol.md)
