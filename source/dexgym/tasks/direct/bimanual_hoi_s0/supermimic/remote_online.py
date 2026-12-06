@@ -5,7 +5,7 @@ from pathlib import Path
 from ..assets import load_object_asset
 from ..cube1_reward_ab import shared_starts
 from ..physics.contract import Layout
-from ..reference.loader import OBJECT_ASSET_ID, SOLVER_COMPATIBLE_REFERENCE_SHA256, Reference
+from ..reference.loader import OBJECT_ASSET_ID, V1G_REFERENCE_SHA256S, Reference
 from ..reference.rsi import layout_joint_names
 
 
@@ -21,7 +21,7 @@ def open_scene(reference_path, qualification_path):
     model = asset.load_model()
     names = layout_joint_names(Layout(model, asset))
     reference = Reference.load(reference_path, model_joint_names=names)
-    if reference.sha256 != SOLVER_COMPATIBLE_REFERENCE_SHA256:
+    if reference.sha256 not in V1G_REFERENCE_SHA256S:
         raise ValueError("V1-G requires the audited solver-compatible reference")
     starts = shared_starts(qualification_path, reference)
     if 0 not in starts or reference.control_intervals != 1232:

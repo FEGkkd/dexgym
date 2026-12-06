@@ -22,12 +22,13 @@ from .online_observation import V1G_ACTOR_ARCHITECTURE, V1G_ACTOR_LR, load_v1g_a
 from .online_physical_checkpoint import restore_physical_checkpoint
 from .online_replay import OnlineReplay
 from .online_training import (
-    append_log, config, formal_schedule, get_rng, hash_file, load_checkpoint, pointers, repair_log, restore_rng,
-    run_iterations, start_fresh, version, write_json,
+    append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, pointers, repair_log,
+    restore_rng, run_iterations, start_fresh, version, write_json,
 )
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
 from .v1g_contract import (
-    ACTION_SCALES, EXPLORATION_ACTION_NOISE, EXPLORATION_CONTRACT, REWARD_CONFIG, TASK_VERSION, TERMINATION_CONFIG,
+    ACTION_SCALES, EXPLORATION_ACTION_NOISE, EXPLORATION_CONTRACT, R018_REWARD_CONFIG, REWARD_CONFIG, TASK_VERSION,
+    TERMINATION_CONFIG,
 )
 
 
@@ -71,6 +72,66 @@ def _run_id(args, ledger):
     return uuid4().hex
 
 
+def _resume_checkpoint(args, engine, identity):
+    source_manifest = args.output / "reward_revision_source_manifest.json"
+    use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
+    if use_revision:
+        pointer = json.loads(pointers(args.output).read_text(encoding="utf-8"))
+        use_revision = pointer["iteration"] == 6000
+    if not use_revision:
+        payload, replay = load_checkpoint(args.output, args.resume, identity, engine.device, exact_run=True)
+        return payload, replay, None
+
+    if identity["reward"] != asdict(R018_REWARD_CONFIG) or identity["learner"]["max_iterations"] != 10000:
+        raise ValueError("The wrist reward revision requires weight .018 and 10,000 iterations")
+    preceding = dict(identity)
+    preceding["reward"] = asdict(REWARD_CONFIG)
+    preceding["learner"] = dict(identity["learner"], max_iterations=6000)
+    preceding["task_fingerprint"] = v1g_actor_metadata(preceding, 0)["task_fingerprint"]
+    archived = json.loads(source_manifest.read_text(encoding="utf-8"))["identity"]
+    if archived != json.loads(json.dumps(preceding, default=json_metadata)):
+        raise ValueError("The wrist revision can only change its static reward weight and iteration budget")
+    old_evaluation = args.output / "evaluations" / "06000" / "completed.json"
+    if json.loads(old_evaluation.read_text(encoding="utf-8"))["checkpoint_sha256"] != pointer["sha256"]:
+        raise ValueError("The original assessment belongs to a different source checkpoint")
+
+    payload, replay = load_checkpoint(args.output, "latest", preceding, engine.device, exact_run=True)
+    saved_engine = payload["engine"]
+    saved_config = payload["physical"]["identity"]["config"]
+    active_config = asdict(engine.task.physical.config)
+    if (saved_engine["iteration"] != 6000 or saved_engine["config"] != preceding["learner"]
+            or saved_config["reward"] != preceding["reward"]
+            or dict(saved_config, reward=identity["reward"]) != active_config):
+        raise ValueError("The 6,000-iteration learner and simulator must match their source manifest")
+    # Change identity metadata only. Modules, optimizers, Replay and the simulator restore as saved.
+    saved_engine["config"] = identity["learner"]
+    payload["physical"]["identity"]["config"] = active_config
+    old_watchdog_rows = len(payload["watchdog"])
+    payload["watchdog"] = []
+    revision = dict(
+        boundary_iteration=6000, first_iteration=6001, target_iteration=10000,
+        changed_reward_field="wrist_residual_weight", old_weight=REWARD_CONFIG.wrist_residual_weight,
+        new_weight=R018_REWARD_CONFIG.wrist_residual_weight,
+        source_checkpoint_sha256=pointer["sha256"], source_replay_sha256=pointer["replay"]["sha256"],
+        previous_task_fingerprint=preceding["task_fingerprint"],
+        active_task_fingerprint=identity["task_fingerprint"],
+        replay_reward_usage="historical diagnostics; critic uses current physical collection and imagination",
+        restarted_watchdog_statistics=old_watchdog_rows, active_watchdog_hold=payload.get("watchdog_hold"),
+    )
+    return payload, replay, revision
+
+
+def _record_revision(output, engine, identity, milestones, revision):
+    path = output / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    write_json(output / "wrist_reward_revision.json", revision)
+    write_json(path, manifest | dict(
+        identity=identity, config=asdict(engine.task.physical.config),
+        runtime=version(), planned_formal_evaluations=milestones, reward_revision=revision,
+    ))
+    print(json.dumps(dict(event="wrist_reward_revision", **revision)), flush=True)
+
+
 def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
     from .v1g_evaluate import evaluate_native_actor
 
@@ -81,7 +142,8 @@ def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
     rng = get_rng()
     try:
         actor, metadata = load_v1g_actor(checkpoint.with_suffix(".actor.pt"))
-        full = evaluate_native_actor(asset, model, reference, starts, actor, target)
+        full = evaluate_native_actor(asset, model, reference, starts, actor, target,
+                                     reward_config=engine.task.reward_config)
     finally:
         restore_rng(rng)
     write_json(target / "training_metrics.json", row)
@@ -106,9 +168,10 @@ def train(args):
                   actor_lr=V1G_ACTOR_LR, action_noise=EXPLORATION_ACTION_NOISE)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     asset, model, reference, starts = open_scene(args.reference, args.qualification)
+    reward_config = R018_REWARD_CONFIG if args.wrist_r018 else REWARD_CONFIG
     physical = make_physical_env(
         model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
-        reward_config=REWARD_CONFIG, termination_config=TERMINATION_CONFIG, action_config=ACTION_SCALES,
+        reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=ACTION_SCALES,
     )
     sampler = enable_full_reference(physical, adaptive=True)
     wm = OnlineDynamics(model, device, geometry=physical.hand_object_geometry)
@@ -123,11 +186,15 @@ def train(args):
     evaluate = partial(_evaluate, model)
 
     if args.resume:
-        payload, replay = load_checkpoint(args.output, args.resume, identity, device, exact_run=True)
+        payload, replay, revision = _resume_checkpoint(args, engine, identity)
         engine.buffer = replay
-        restore_physical_checkpoint(engine.env, payload["physical"])
+        restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
         engine.load_state_dict(payload["engine"])
+        if not torch.equal(restored_observation, engine.obs):
+            raise RuntimeError("Restored learner and simulator observations differ")
         restore_rng(payload["rng"])
+        if revision is not None:
+            _record_revision(args.output, engine, identity, milestones, revision)
         prefill, totals = payload["prefill"], payload["totals"]
         watchdog.extend(payload["watchdog"])
         hold = payload.get("watchdog_hold")
@@ -161,12 +228,16 @@ def main():
     parser.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")
+    parser.add_argument("--wrist-r018", action="store_true",
+                        help="Use the audited 6000-to-10000 wrist residual reward revision")
     parser.add_argument("--iterations", type=int, default=50000)
     parser.add_argument("--evaluation-interval", type=int)
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--stop-after", type=int)
     parser.add_argument("--recovery-seconds", type=float, default=900.)
     args = parser.parse_args()
+    if args.wrist_r018 and (not args.resume or args.smoke or args.iterations != 10000):
+        parser.error("--wrist-r018 requires an exact 10,000-iteration continuation with --resume")
     if args.iterations < 1 or (args.evaluation_interval is not None and args.evaluation_interval < 1):
         parser.error("Iteration counts and evaluation intervals must be positive")
     if args.stop_after is not None and args.stop_after < 1:

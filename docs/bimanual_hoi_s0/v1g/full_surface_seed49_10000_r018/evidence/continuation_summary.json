@@ -1,0 +1,199 @@
+{
+  "iteration": 10000,
+  "added_iterations": 4000,
+  "source_iteration": 6000,
+  "configuration_changes": {
+    "reward.wrist_residual_weight": [
+      0.012,
+      0.018
+    ],
+    "learner.max_iterations": [
+      6000,
+      10000
+    ],
+    "task_fingerprint": [
+      "53df827d6c4d0740c6136ae3d34621741cb9e3ba37ba8e57944522613d8dc383",
+      "c5b21f923a2bb1fd53355a67a624ea6b68b92b09fdfdbc02e565e0fdef782c66"
+    ]
+  },
+  "revision": {
+    "boundary_iteration": 6000,
+    "first_iteration": 6001,
+    "target_iteration": 10000,
+    "changed_reward_field": "wrist_residual_weight",
+    "old_weight": 0.012,
+    "new_weight": 0.018,
+    "source_checkpoint_sha256": "a78a058193f96da12cd02d27bcad38020bbb53944a1defad2a7814931d56deee",
+    "source_replay_sha256": "a3e1d615aa7a500ea0220b37ad3247263cb154a1d86de26d45389e7475bf620a",
+    "previous_task_fingerprint": "53df827d6c4d0740c6136ae3d34621741cb9e3ba37ba8e57944522613d8dc383",
+    "active_task_fingerprint": "c5b21f923a2bb1fd53355a67a624ea6b68b92b09fdfdbc02e565e0fdef782c66",
+    "replay_reward_usage": "historical diagnostics; critic uses current physical collection and imagination",
+    "restarted_watchdog_statistics": 200,
+    "active_watchdog_hold": null
+  },
+  "runtime": {
+    "git_commit": "da4a7eac344b5ce6c9a0083a6132db3471b6614f",
+    "git_status": [],
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "NVIDIA GeForce RTX 5090",
+    "physical_dtype": "float32"
+  },
+  "checkpoint": {
+    "iteration": 10000,
+    "checkpoint": "checkpoint_10000.pt",
+    "sha256": "33e440d3a25d6a77d818e3c88af9be669ea32cfc4c5722e86a94e27fbc3d6e3f",
+    "replay": {
+      "file": "checkpoint_10000.replay.pt.zst",
+      "sha256": "5317334253905971e7669386a6f8390bd75e94e1489f434439081d2fd737d4e6",
+      "bytes": 4312047540
+    },
+    "milestone": true,
+    "actor": {
+      "file": "checkpoint_10000.actor.pt",
+      "sha256": "cbb308cc75d03c532ac036c3ad6618f7587aebe79f3b62a9109678c35dba366f"
+    }
+  },
+  "environment_count": 4096,
+  "gravity_g": 1.0,
+  "exploration": {
+    "nominal_normalized_std": 0.1,
+    "finger_std_rad": 0.025,
+    "wrist_translation_std_m_per_axis": 0.002,
+    "wrist_rotation_std_rad_per_axis": 0.017453292519943295,
+    "independent_gaussian_clip_standard_deviations": 2.0
+  },
+  "reference_sha256": "719b0a42b622a62b3b51672f5a71d7e495a1f7761c341aa1ffd24bdea70b1d18",
+  "artifact_directory": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_remote_full_surface_seed49_10000_r018.3e233_td",
+  "source_artifact_directory": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_remote_full_surface_seed49_06000.d3E1ps",
+  "optimizer_updates": {
+    "world_model_updates": 20000,
+    "actor_updates": 4000,
+    "critic_updates": 80000
+  },
+  "counts": {
+    "valid_physical_intervals": 32768000,
+    "attempted_physical_intervals": 32768000,
+    "physical_solver_substeps": 327680000,
+    "imagined_candidates": 65536000,
+    "imagined_active_intervals": 61138706
+  },
+  "interrupted_actor_updates": 0,
+  "physical_events": {
+    "numerical_failure": 0,
+    "solver_overflow": 0,
+    "partial_interval": 0
+  },
+  "timing_s": {
+    "iteration_mean": 0.6232387007901489,
+    "iteration_p50": 0.6221985610027332,
+    "iteration_p95": 0.6296864497300703,
+    "continuation_wall": 2525.856477580004
+  },
+  "nominal_physical_evaluation_1g": {
+    "6000": {
+      "native": {
+        "trials": 5,
+        "controls_by_trial": [
+          18,
+          18,
+          18,
+          18,
+          18
+        ],
+        "seconds_by_trial": [
+          0.36000000000000026,
+          0.36000000000000026,
+          0.36000000000000026,
+          0.36000000000000026,
+          0.36000000000000026
+        ],
+        "completed": 0,
+        "passed": 0,
+        "drops": 5,
+        "numerical_failures": 0,
+        "solver_overflows": 0,
+        "hand_object_peak_mm": 3.559218952432275,
+        "observed_only_position_rmse_mm": 84.96992751843547,
+        "observed_only_rotation_rmse_deg": 82.54118388166864
+      },
+      "warp": {
+        "trials": 5,
+        "controls_by_trial": [
+          15,
+          15,
+          15,
+          15,
+          15
+        ],
+        "seconds_by_trial": [
+          0.30000025033950806,
+          0.30000025033950806,
+          0.30000025033950806,
+          0.30000025033950806,
+          0.30000025033950806
+        ],
+        "completed": 0,
+        "passed": 0,
+        "drops": 5,
+        "numerical_failures": 0,
+        "solver_overflows": 0,
+        "hand_object_peak_mm": 2.595598576590419,
+        "observed_only_position_rmse_mm": 81.64871599274895,
+        "observed_only_rotation_rmse_deg": 65.93233089738948
+      }
+    },
+    "10000": {
+      "native": {
+        "trials": 5,
+        "controls_by_trial": [
+          16,
+          16,
+          16,
+          16,
+          16
+        ],
+        "seconds_by_trial": [
+          0.32000000000000023,
+          0.32000000000000023,
+          0.32000000000000023,
+          0.32000000000000023,
+          0.32000000000000023
+        ],
+        "completed": 0,
+        "passed": 0,
+        "drops": 5,
+        "numerical_failures": 0,
+        "solver_overflows": 0,
+        "hand_object_peak_mm": 1.7802504589781165,
+        "observed_only_position_rmse_mm": 97.14499127485203,
+        "observed_only_rotation_rmse_deg": 54.16429764379432
+      },
+      "warp": {
+        "trials": 5,
+        "controls_by_trial": [
+          14,
+          14,
+          14,
+          14,
+          14
+        ],
+        "seconds_by_trial": [
+          0.2800002098083496,
+          0.2800002098083496,
+          0.2800002098083496,
+          0.2800002098083496,
+          0.2800002098083496
+        ],
+        "completed": 0,
+        "passed": 0,
+        "drops": 5,
+        "numerical_failures": 0,
+        "solver_overflows": 0,
+        "hand_object_peak_mm": 1.7543192952871323,
+        "observed_only_position_rmse_mm": 100.79777392274123,
+        "observed_only_rotation_rmse_deg": 60.696713371440026
+      }
+    }
+  }
+}

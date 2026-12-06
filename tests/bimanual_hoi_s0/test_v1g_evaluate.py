@@ -1,3 +1,4 @@
+from dataclasses import asdict
 from types import SimpleNamespace
 import json
 
@@ -8,6 +9,17 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import v1g_evaluate
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_evaluate import (
     FULL_HORIZON, SUBSTEPS, _TrialAudit, _penetration_audit, _score_trial,
 )
+
+
+def test_reward_binding_keeps_baseline_and_continuation_distinct():
+    baseline = v1g_evaluate.REWARD_CONFIG
+    continuation = v1g_evaluate.R018_REWARD_CONFIG
+    assert baseline.wrist_residual_weight == .012
+    assert asdict(baseline) | {"wrist_residual_weight": .018} == asdict(continuation)
+    assert v1g_evaluate._actor_reward(asdict(baseline)) is baseline
+    assert v1g_evaluate._actor_reward(asdict(continuation)) is continuation
+    with pytest.raises(ValueError, match="registered V1-G"):
+        v1g_evaluate._actor_reward(asdict(baseline) | {"wrist_residual_weight": .02})
 
 
 def _trace_depth_mm(depth_mm, *, substeps=True):
@@ -106,7 +118,8 @@ def test_formal_receipt_counts_all_nominal_and_separate_perturbations(
     asset = SimpleNamespace(asset_id="remote")
     reference = SimpleNamespace(object_pose_ref=[np.zeros(7)])
     monkeypatch.setattr(v1g_evaluate, "open_scene", lambda *_: (asset, object(), reference, [0]))
-    monkeypatch.setattr(v1g_evaluate, "_bind_actor", lambda *_: {})
+    revision_reward = v1g_evaluate.R018_REWARD_CONFIG
+    monkeypatch.setattr(v1g_evaluate, "_bind_actor", lambda *_: ({}, revision_reward))
     monkeypatch.setattr(v1g_evaluate, "Layout", lambda *_, **__: object())
     monkeypatch.setattr(v1g_evaluate, "geometry_depth", lambda *_: 0.)
     monkeypatch.setattr(v1g_evaluate, "_cohort", lambda _: [
@@ -115,7 +128,8 @@ def test_formal_receipt_counts_all_nominal_and_separate_perturbations(
     ])
     attempts = []
 
-    def attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None):
+    def attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None, *, reward_config):
+        assert reward_config is revision_reward
         attempts.append((device, controls, destination.name, initial_pose is None))
         initialized = not (missed and device == "cuda:0" and initial_pose is not None and initial_pose[0] == 0.)
         return dict(initialized=initialized, complete=initial_pose is None, gates={"tracking_precision": True},
@@ -130,6 +144,7 @@ def test_formal_receipt_counts_all_nominal_and_separate_perturbations(
     record = v1g_evaluate.evaluate(args)
     assert json.loads((output / "acceptance.json").read_text(encoding="utf-8")) == record
     assert record["status"] == expected
+    assert record["wrist_residual_weight"] == .018
     assert record["formal_acceptance"] == (expected == "PASS")
     assert len(attempts) == (2 if smoke_controls else 2 * (5 + v1g_evaluate.PERTURBATION_TRIALS))
     assert all(row[3] for row in attempts[:2 if smoke_controls else 10])

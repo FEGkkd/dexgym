@@ -119,7 +119,8 @@ def state_row(state, frame, time):
                 actual_object_pose=tensor_value(state.object_pose), actual_object_twist=tensor_value(state.object_twist))
 
 
-def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_object_pose=None):
+def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_object_pose=None,
+                  record_reward_terms=False):
     obs = initialize_case(env, frame, initial_object_pose)
     gravity = tensor_value(env.batch.gravity())
     if not np.allclose(gravity, (0., 0., -9.81 * env.config.gravity), rtol=0., atol=1e-6):
@@ -157,6 +158,11 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
                     failure=bool(step.transition.failure[0]), reference_end=bool(step.transition.reference_end[0]),
                     truncated=bool(step.transition.truncated[0]),
                 )
+                if record_reward_terms:
+                    metrics["reward_object_tracking"] = float(step.reward.object_tracking[0])
+                    metrics["reward_hand_tracking"] = float(step.reward.hand_tracking[0])
+                    metrics.update({f"reward_cost_{key}": float(value[0])
+                                    for key, value in step.reward.regularizers.items()})
                 substep_depth = getattr(env.batch, "penetration_substep_m", None)
                 if substep_depth is not None:
                     metrics["penetration_substep_m"] = tensor_value(substep_depth)

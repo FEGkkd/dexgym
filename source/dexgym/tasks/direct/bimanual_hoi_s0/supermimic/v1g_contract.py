@@ -1,5 +1,7 @@
 """Frozen V1-G controls, reward, penetration limits and exploration."""
 
+from dataclasses import replace
+
 from torch import Tensor
 
 from ..mdp import ActionScales, GradedPenetrationTerminationConfig, ReferenceFallbackActionScales, V1GRewardConfig
@@ -8,6 +10,7 @@ from ..mdp import ActionScales, GradedPenetrationTerminationConfig, ReferenceFal
 TASK_VERSION = "Task-V1-G"
 ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
 REWARD_CONFIG = V1GRewardConfig()
+R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
 TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
 
 EXPLORATION_ACTION_NOISE = .1

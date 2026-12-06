@@ -19,7 +19,7 @@ from ..ppo_evaluate import FULL_HORIZON, TARGETS, distribution, geometry_depth, 
 from .evaluate import write_json
 from .online_observation import V1GActor, load_v1g_actor
 from .remote_online import open_scene
-from .v1g_contract import ACTION_SCALES, REWARD_CONFIG, TERMINATION_CONFIG
+from .v1g_contract import ACTION_SCALES, R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG
 
 
 BACKENDS = {"native": "Native MuJoCo", "warp": "MuJoCo Warp"}
@@ -57,11 +57,11 @@ class _TrialAudit:
         self.solver_substeps += 1
 
 
-def _make_env(model, reference, starts, device, controls):
+def _make_env(model, reference, starts, device, controls, *, reward_config):
     return TrackingEnv(
         EnvConfig(num_envs=1, device=device, gravity=1., horizon=controls,
                   contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD,
-                  action=ACTION_SCALES, reward=REWARD_CONFIG, termination=TERMINATION_CONFIG),
+                  action=ACTION_SCALES, reward=reward_config, termination=TERMINATION_CONFIG),
         reference=reference, model=model, qualified_frames=starts,
     )
 
@@ -78,9 +78,16 @@ def _bind_actor(metadata, asset, reference, qualification):
     if asset.collision_geom_count != 165 or reference.control_intervals != FULL_HORIZON:
         raise ValueError("V1-G requires the pinned 165-part scene and 1,232-control reference")
     differing = [key for key, value in expected.items() if physical.get(key) != value]
-    if differing or metadata["reward_config"] != asdict(REWARD_CONFIG):
-        raise ValueError(f"Actor does not match the V1-G evaluation contract: {differing or ['reward_config']}")
-    return expected
+    if differing:
+        raise ValueError(f"Actor does not match the V1-G physical evaluation contract: {differing}")
+    return expected, _actor_reward(metadata["reward_config"])
+
+
+def _actor_reward(saved):
+    for config in (REWARD_CONFIG, R018_REWARD_CONFIG):
+        if saved == asdict(config):
+            return config
+    raise ValueError("Actor does not match a registered V1-G evaluation reward")
 
 
 def _penetration_audit(trace, observed, *, native):
@@ -207,14 +214,15 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
                 measured_smoothness=_smoothness(trace, reference)) | {"pass": all(checks.values())}
 
 
-def _attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None):
+def _attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None, *,
+             reward_config=REWARD_CONFIG):
     audit, trace, report = None, None, None
     native = torch.device(device).type == "cpu"
     try:
         if not native and not torch.cuda.is_available():
             raise RuntimeError("CUDA is unavailable for MuJoCo Warp")
         actor.to(device).eval()
-        env = _make_env(model, reference, starts, device, controls)
+        env = _make_env(model, reference, starts, device, controls, reward_config=reward_config)
         audit = _TrialAudit(env.batch.reset)
         env.batch.reset = audit.reset
         env.batch._wrench_substep_observer = audit
@@ -222,7 +230,8 @@ def _attempt(model, reference, starts, actor, device, controls, destination, ini
             def policy(observation):
                 return actor.simulation_action(observation["policy"])
 
-            trace, report, _ = physical_case(env, 0, controls, policy, initial_object_pose=initial_pose)
+            trace, report, _ = physical_case(env, 0, controls, policy, initial_object_pose=initial_pose,
+                                             record_reward_terms=True)
         finally:
             env.batch.reset = audit.reset_batch
             env.batch._wrench_substep_observer = None
@@ -266,14 +275,16 @@ def _cohort(scene):
     return chosen
 
 
-def evaluate_native_actor(asset, model, reference, starts, actor, output, *, limit=FULL_HORIZON):
+def evaluate_native_actor(asset, model, reference, starts, actor, output, *, limit=FULL_HORIZON,
+                          reward_config=REWARD_CONFIG):
     """Run one same-policy Native rollout at a training milestone."""
     if not isinstance(actor, V1GActor) or not 1 <= limit <= FULL_HORIZON:
         raise ValueError("Expected a V1-G actor and a valid milestone control count")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     frozen = deepcopy(actor).cpu().eval()
-    result = _attempt(model, reference, starts, frozen, "cpu", limit, output / "native_full_actor.npz")
+    result = _attempt(model, reference, starts, frozen, "cpu", limit, output / "native_full_actor.npz",
+                      reward_config=reward_config)
     write_json(output / "evaluation.json", dict(backend=BACKENDS["native"], gravity_g=1.,
                                                asset_id=asset.asset_id, reference_sha256=reference.sha256,
                                                formal_acceptance=False, full=result))
@@ -283,7 +294,7 @@ def evaluate_native_actor(asset, model, reference, starts, actor, output, *, lim
 def evaluate(args):
     actor, metadata = load_v1g_actor(args.actor)
     asset, model, reference, starts = open_scene(args.reference, args.qualification)
-    physical = _bind_actor(metadata, asset, reference, args.qualification)
+    physical, reward_config = _bind_actor(metadata, asset, reference, args.qualification)
     if 0 not in starts:
         raise ValueError("The exact first frame must be in the qualified reset set")
     layout = Layout(model, object_asset=asset)
@@ -306,7 +317,8 @@ def evaluate(args):
         task_version=metadata["task_version"], task_fingerprint=metadata["task_fingerprint"],
         actor_architecture=metadata["actor_architecture"], iteration=metadata["iteration"],
         training_smoke_actor=metadata["training_smoke"],
-        physical_identity=physical, gravity_g=1., initial_native_geometry_depth_mm=1000. * nominal_depth,
+        physical_identity=physical, wrist_residual_weight=reward_config.wrist_residual_weight, gravity_g=1.,
+        initial_native_geometry_depth_mm=1000. * nominal_depth,
         controls_per_trial=controls, tracking_thresholds=TARGETS, nominal_trials_per_backend=repeats,
         nominal={}, perturbations=dict(seed=PERTURBATION_SEED, planned_poses=0 if is_smoke else PERTURBATION_TRIALS,
                                         initial_poses=cohort, by_backend={}),
@@ -318,7 +330,8 @@ def evaluate(args):
         trials = record["nominal"][backend] = []
         for trial in range(1, repeats + 1):
             path = args.output / f"{backend}_nominal_{trial:02d}.npz"
-            result = _attempt(model, reference, starts, actor, devices[backend], controls, path)
+            result = _attempt(model, reference, starts, actor, devices[backend], controls, path,
+                              reward_config=reward_config)
             trials.append({"trial": trial, **result})
             write_json(receipt, record)
     record["nominal_totals"] = {key: dict(planned=repeats, attempted=len(rows),
@@ -332,7 +345,7 @@ def evaluate(args):
             for trial, case in enumerate(cohort, 1):
                 path = args.output / f"{backend}_perturbation_{trial:02d}.npz"
                 result = _attempt(model, reference, starts, actor, devices[backend], controls, path,
-                                  initial_pose=np.asarray(case["initial_pose_xyzw"]))
+                                  initial_pose=np.asarray(case["initial_pose_xyzw"]), reward_config=reward_config)
                 perturbed.append({"trial": trial, "candidate_index": case["candidate_index"], **result})
                 write_json(receipt, record)
     perturbed_report["totals"] = {
