@@ -7,7 +7,7 @@ from ..mdp import ActionScales, GradedPenetrationTerminationConfig, ReferenceFal
 
 TASK_VERSION = "Task-V1-G"
 ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
-REWARD_CONFIG = V1GRewardConfig()
+REWARD_CONFIG = V1GRewardConfig(wrist_residual_weight=.018)
 TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
 
 EXPLORATION_ACTION_NOISE = .1
