@@ -225,7 +225,8 @@ class Campaign:
         anchor = retry["anchor"]
         best = read(self.best_path)["pointer"]
         latest = read(pointers(self.output))
-        if best != anchor or latest not in (anchor, rejected) or rejected["iteration"] != retry["target_iteration"]:
+        allowed_latest = (anchor, rejected, pending.get("superseded_recovery"))
+        if best != anchor or latest not in allowed_latest or rejected["iteration"] != retry["target_iteration"]:
             raise ValueError("Rollback does not match the retained best and latest checkpoint pointers")
         for name, expected in ((anchor["checkpoint"], anchor["sha256"]),
                                (anchor["actor"]["file"], anchor["actor"]["sha256"]),
