@@ -168,7 +168,8 @@ class TrackingEnv:
         with self.batch.stream():
             progress, history = self.progress, self.history
             goal = self._goal(next_goal_index(progress, self.num_states))
-            decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action)
+            decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action,
+                                    progress=progress)
             rejected = decoded.command_infeasible
             if not auto_reset and bool(rejected.any()):
                 raise CommandInfeasible("No feasible wrist command at the next reference step")

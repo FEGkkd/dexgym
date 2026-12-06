@@ -17,11 +17,10 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import torch
 
-from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
-from dexgym.algorithms.supermimic.dex_reference.networks import Actor, FailureHead
+from dexgym.algorithms.supermimic.dex_reference.networks import FailureHead
 
-from ..mdp import ACTION_DIM, OBSERVATION_DIM, RewardConfig
+from ..mdp import RewardConfig, TerminationConfig, termination_from_dict
 from ..physics.contract import Layout
 from ..ppo_evaluate import distribution, kinematic_trace
 from ..ppo_render import MovieRenderer, stack
@@ -32,6 +31,7 @@ from .config import R0_REWARD, make_physical_env
 from .contact_repair import identity, open_scene
 from .evaluate import evaluate_actor, write_json
 from .online_dynamics import OnlineDynamics, prediction_metrics
+from .online_observation import OnlineActor
 from .physical_snapshot import capture_snapshot, restore_snapshot
 from .replay import PhysicalReplayEnv
 from .s0_evaluation import evaluate_trace
@@ -52,7 +52,10 @@ class _NativePolicy(torch.nn.Module):
         self.actor = actor
 
     def forward(self, observation):
-        return self.actor(observation["policy"])
+        obs = observation["policy"]
+        if isinstance(self.actor, OnlineActor):
+            return self.actor.simulation_action(obs)
+        return self.actor(obs)
 
 
 def _digest(path):
@@ -95,10 +98,11 @@ def _frames(starts, num_states, worlds):
 
 
 @torch.no_grad()
-def _collect_warp(asset, reference, starts, policy, reward, device, *, max_steps=None):
+def _collect_warp(asset, reference, starts, policy, reward, device, *, max_steps=None,
+                  termination_config=TerminationConfig()):
     frames = _frames(starts, reference.num_states, WARP_CASES)
     env = make_physical_env(asset.load_model(), reference, starts, num_envs=len(frames), device=str(device),
-                            reward_config=reward)
+                            reward_config=reward, termination_config=termination_config)
     enable_full_reference(env)
     observation = env.reset(frames=frames)
     replay_env = PhysicalReplayEnv(env)
@@ -271,7 +275,8 @@ def _action_response(asset, reference, starts, engine, policy, output):
     warmup, span, epsilon = 6, max(HORIZONS), .05
     frames = _frames(starts[starts + warmup + span < reference.num_states - 1], reference.num_states, 4)
     env = make_physical_env(asset.load_model(), reference, starts, num_envs=len(frames), device=str(engine.device),
-                            reward_config=engine.task.reward_config)
+                            reward_config=engine.task.reward_config,
+                            termination_config=engine.task.physical.config.termination)
     enable_full_reference(env)
     obs = env.reset(frames=frames)
     wrapped = PhysicalReplayEnv(env)
@@ -479,9 +484,10 @@ def _review(native, warp, world, iteration):
 
 def matched_watchdog(asset, reference, starts, engine):
     """Measure a short, matched H16 real/imagination check on fresh Warp worlds."""
-    policy = deepcopy(engine.actor).eval()
+    policy = deepcopy(engine.actor).eval().simulation_action
     frames, real, task, initial = _collect_warp(asset, reference, starts, policy, engine.task.reward_config,
-                                                 engine.device, max_steps=engine.cfg.horizon)
+                                                 engine.device, max_steps=engine.cfg.horizon,
+                                                 termination_config=engine.task.physical.config.termination)
     report = _return_gap(engine, task, initial, real, policy)
     report.update(fixed_frames=frames.tolist(), total_solver_substeps=int(real["physical_substeps"].sum()),
                   first_episode_solver_substeps=int(real["physical_substeps"][real["active"]].sum()),
@@ -503,9 +509,10 @@ def _json_finite(result):
     return None if isinstance(result, float) and not np.isfinite(result) else result
 
 
-def _native_evaluation(asset, model, reference, starts, actor, output):
+def _native_evaluation(asset, model, reference, starts, actor, output, *, termination_config=TerminationConfig()):
     baseline = _baseline_archive()
-    native = evaluate_actor(asset, reference, starts, _NativePolicy(actor), R0_REWARD, output, baseline_dir=baseline)
+    native = evaluate_actor(asset, reference, starts, _NativePolicy(actor), R0_REWARD, output,
+                            baseline_dir=baseline, termination_config=termination_config)
     native["historical_ppo6000_archive_verified"] = baseline is not None
     with np.load(output / "native_full_actor.npz", allow_pickle=False) as archive:
         trace = dict(archive)
@@ -537,12 +544,14 @@ def evaluate_milestone(asset, reference, starts, engine, output, *, library):
     if selected.sha256 != reference.sha256 or reference.control_intervals != 640:
         raise ValueError("Milestone evaluation requires the frozen 640-control Cube1 reference")
     reward = engine.task.reward_config
+    termination = engine.task.physical.config.termination
     iteration = engine.iteration
     provenance = _provenance(reference, engine.actor, iteration=iteration, reward=reward, wm=engine.wm)
     write_json(output / "provenance.json", provenance)
-    native = _native_evaluation(asset, model, reference, starts, engine.actor, output)
-    policy = deepcopy(engine.actor).eval()
-    frames, physical, task, initial = _collect_warp(asset, reference, starts, policy, reward, engine.device)
+    native = _native_evaluation(asset, model, reference, starts, engine.actor, output, termination_config=termination)
+    policy = deepcopy(engine.actor).eval().simulation_action
+    frames, physical, task, initial = _collect_warp(asset, reference, starts, policy, reward, engine.device,
+                                                     termination_config=termination)
     windows = _prediction_windows(physical)
     predicted = ({f"h{span}": {"physical_windows": 0} for span in HORIZONS} if windows is None else
                  prediction_metrics(engine.wm, windows, task.simulator_context, horizons=HORIZONS))
@@ -591,26 +600,26 @@ def main():
     if payload["schema"] != 1 or state["task_id"] != "bimanual_hoi_s0_cube1_supermimic_v1f":
         raise ValueError("Expected an online V1-F Cube1 checkpoint")
     reward = RewardConfig(**payload["reward_config"])
-    physics = make_physical_env(model, reference, starts, num_envs=1, device="cpu", reward_config=reward)
+    expected = payload["identity"]["physical"]
+    termination = termination_from_dict(expected["termination"])
+    physics = make_physical_env(model, reference, starts, num_envs=1, device="cpu", reward_config=reward,
+                                termination_config=termination)
     enable_full_reference(physics)
     actual = identity(CubeTask(physics), asset, reference, "d0-object-centric-hybrid")
-    expected = payload["identity"]["physical"]
     compare = ("reference_sha256", "scene_sha256", "mesh_sha256", "hand_scene_sha256", "cube_asset_metadata_sha256",
                "control_substeps", "action", "termination", "training_gravity", "physical_horizon")
     if any(expected[name] != actual[name] for name in compare):
         raise ValueError("Independent evaluation scene differs from the checkpoint's physical identity")
     device = torch.device("cpu" if args.native_only else "cuda:0")
-    actor = Actor(OBSERVATION_DIM, ACTION_DIM)
-    actor.norm = RunningNorm(OBSERVATION_DIM, max_count=float("inf"))
-    actor.load_state_dict(state["modules"]["actor"])
-    actor.to(device).eval()
+    actor = OnlineActor.from_state_dict(state["modules"]["actor"]).to(device).eval()
     iteration = state["iteration"]
     write_json(args.output / "independent_source.json", {"checkpoint_sha256": _digest(args.checkpoint),
                "iteration": iteration, "reference_sha256": reference.sha256,
-               "task_version": payload["task_version"], "native_only": args.native_only})
+               "task_version": payload["task_version"], "actor_observation_dim": actor.observation_dim,
+               "native_only": args.native_only})
     if args.native_only:
         write_json(args.output / "provenance.json", _provenance(reference, actor, iteration=iteration, reward=reward))
-        report = _native_evaluation(asset, model, reference, starts, actor, args.output)
+        report = _native_evaluation(asset, model, reference, starts, actor, args.output, termination_config=termination)
         report["full_episode_video"] = _render_job(args.library, args.output, iteration)
         write_json(args.output / "evaluation.json", report)
     else:
@@ -619,7 +628,8 @@ def main():
         fail_head = FailureHead(COMMAND_DIM, STATE_DIM).to(device).eval()
         fail_head.load_state_dict(state["modules"]["fail_head"])
         engine = SimpleNamespace(actor=actor, wm=wm, fail_head=fail_head, device=device, iteration=iteration,
-                                 cfg=SuperMimicConfig(**state["config"]), task=SimpleNamespace(reward_config=reward))
+                                  cfg=SuperMimicConfig(**state["config"]),
+                                  task=SimpleNamespace(reward_config=reward, physical=physics))
         evaluate_milestone(asset, reference, starts, engine, args.output, library=args.library)
 
 

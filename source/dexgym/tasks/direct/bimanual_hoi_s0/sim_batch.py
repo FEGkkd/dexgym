@@ -157,10 +157,11 @@ class NativeBatch:
         self.physics.step_control(substep_observer=getattr(self, "_wrench_substep_observer", None))
         fraction = torch.zeros(n, 2, 6)
         force = torch.zeros_like(fraction)
-        depth = torch.zeros(n, 3)
+        substep_depth = torch.zeros(n, SUBSTEPS, 3)
         fault = torch.zeros(n, dtype=torch.bool)
-        for substep in self.physics.read_contacts().substeps:
+        for tick, substep in enumerate(self.physics.read_contacts().substeps):
             load = torch.zeros_like(fraction)
+            depth = substep_depth[:, tick]
             for world, contacts in enumerate(substep):
                 for hit in contacts:
                     if not isfinite(hit.distance) or (hit.normal_force is not None and not isfinite(hit.normal_force)):
@@ -181,6 +182,8 @@ class NativeBatch:
                         continue
                     depth[world, category] = max(depth[world, category], -hit.distance)
             fraction += load > CONTACT_MIN_REGION_LOAD_N
+        self.penetration_substep_m = substep_depth
+        depth = substep_depth.amax(dim=1)
         flag = torch.zeros(n, dtype=torch.bool)
         return ContactSummary(fraction / SUBSTEPS, force, depth[:, 0], depth[:, 1], depth[:, 2], fault, flag)
 

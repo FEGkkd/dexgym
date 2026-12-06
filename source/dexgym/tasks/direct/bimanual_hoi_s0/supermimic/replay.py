@@ -6,7 +6,8 @@ from pathlib import Path
 import torch
 
 from ...wholebody_s05.v1.learning.replay import CausalReplayBuffer
-from ..mdp import Command, CONTROL_DT, _finite_contacts, _finite_state
+from ..mdp import (Command, CONTROL_DT, _finite_contacts, _finite_state, contact_termination_mask,
+                   hand_object_penetration_failure)
 from ..physics.contract import SUBSTEPS
 from .codec import CommandCodec, StateCodec
 
@@ -95,7 +96,7 @@ class PhysicalReplayEnv:
             penetration = torch.stack((contact.object_penetration, contact.self_penetration, contact.cross_penetration), -1)
             # Known drop and tracking failures are computed directly by the
             # task adapter. The learned head contributes contact-derived stops.
-            contact_failure = valid & (penetration.amax(-1) > env.config.termination.abnormal_collision_m)
+            contact_failure = valid & contact_termination_mask(contact, env.config.termination)
             truncated = transition.truncated & full
             action = decoded.raw_action
             issued = self._codec.encode(decoded.issued)
@@ -121,6 +122,8 @@ class PhysicalReplayEnv:
                     penetration_m=penetration,
                     physical_substeps=substeps, numerical_failure=numerical, solver_overflow=contact.overflow,
                     command_infeasible=decoded.command_infeasible, task_failure=task_failure,
+                    hand_object_penetration_failure=task_failure & hand_object_penetration_failure(
+                        contact, env.config.termination),
                     dropped=step.dropped, reference_end=transition.reference_end & full, truncated=truncated,
                     partial_interval=~full, object_tracking_reward=step.reward.object_tracking,
                     hand_tracking_reward=step.reward.hand_tracking, action_regularization=step.reward.regularization,

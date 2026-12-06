@@ -2,7 +2,7 @@
 
 import hashlib
 import os
-from dataclasses import replace
+from dataclasses import asdict, replace
 from math import exp, pi, sqrt
 from pathlib import Path
 
@@ -20,12 +20,16 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     ActionScales,
     Command,
     ContactSummary,
+    HandObjectTerminationConfig,
+    ReferenceFallbackActionScales,
     RewardConfig,
+    TerminationConfig,
     TrackingGoal,
     TrackingState,
     advance,
     aggregate_contact_substeps,
     commit_history,
+    contact_termination_mask,
     decode_action,
     exp_so3,
     next_goal_index,
@@ -35,6 +39,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     reset_history,
     reset_progress,
     reward,
+    termination_from_dict,
     trajectory_twist,
     validate_reference_binding,
 )
@@ -325,6 +330,40 @@ def test_contacts_do_not_shape_reward_but_physical_faults_terminate():
     assert not advance(progress, state, goal, released, 50).done.any()
     harmful = replace(released, object_penetration=torch.full_like(contacts.object_penetration, .03))
     assert advance(progress, state, goal, harmful, 50).failure.all()
+
+
+def test_hand_object_peak_above_three_mm_terminates_on_this_control():
+    state, goal, contacts = _fixture(n=5)
+    contacts = replace(contacts,
+                       object_penetration=state.finger_q.new_tensor([.002999, .003, .003001, 0., 0.]),
+                       self_penetration=state.finger_q.new_tensor([.004, 0., 0., .026, 0.]),
+                       cross_penetration=state.finger_q.new_tensor([0., .004, 0., 0., .026]))
+    cfg = HandObjectTerminationConfig()
+    progress = reset_progress(torch.zeros(5, dtype=torch.long))
+    outcome = advance(progress, state, goal, contacts, 50, config=cfg)
+    assert outcome.failure.tolist() == [False, False, True, True, True]
+    assert torch.equal(outcome.failure, contact_termination_mask(contacts, cfg))
+    assert not outcome.truncated.any()
+    assert not outcome.bootstrap[2]
+    assert outcome.progress.steps[2] == 1
+    assert advance(progress, state, goal, contacts, 50).failure.tolist() == [False, False, False, True, True]
+    assert "hand_object_penetration_m" not in asdict(TerminationConfig())
+    assert termination_from_dict(asdict(cfg)) == cfg
+
+
+def test_wrist_residual_ramp_only_applies_to_initial_prefix_of_frame_zero_episodes():
+    state, goal, _ = _fixture(n=4)
+    progress = replace(reset_progress(torch.tensor([0, 4, 8, 99])), steps=torch.tensor([0, 4, 8, 0]))
+    raw = state.finger_q.new_zeros(4, ACTION_DIM)
+    raw[:, 40] = 1.0
+    raw[:, 46] = .5
+    lower = state.finger_q.new_full((40,), -2.)
+    upper = -lower
+    decoded = decode_action(raw, goal, reset_history(state), lower, upper,
+                            ReferenceFallbackActionScales(first_frame_wrist_ramp=8), progress=progress)
+    torch.testing.assert_close(decoded.bounded_action[:, 40], raw.new_tensor([0., .5, 1., 1.]))
+    torch.testing.assert_close(decoded.bounded_action[:, 46], raw.new_tensor([0., .25, .5, .5]))
+    assert not decoded.command_infeasible.any()
 
 
 def test_convex_contact_pieces_are_unioned_per_substep_and_wrong_side_stays_distinct():

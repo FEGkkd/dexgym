@@ -1,5 +1,6 @@
-"""Scratch SuperMimic update and rollout boundary regression tests."""
+"""Scratch SuperMimic update, actor inputs and rollout boundary regression tests."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -7,10 +8,16 @@ import torch
 
 from dexgym.tasks.direct.bimanual_hoi_s0.assets import load_object_asset
 from dexgym.tasks.direct.bimanual_hoi_s0.cube1_reward_ab import shared_starts
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
+    OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, SURFACE_GEOMETRY_SLICE, observation,
+)
 from dexgym.tasks.direct.bimanual_hoi_s0.reference.cube1 import load_cube1_reference
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.config import make_learner_config, make_physical_env
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_dynamics import OnlineDynamics, fit_prefill_normalizers
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_engine import OnlineCubeEngine, lambda_targets
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import (
+    OnlineActor, migrate_actor_optimizer, migrate_actor_state,
+)
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_replay import OnlineReplay
 
 
@@ -28,7 +35,36 @@ def test_lambda_stops_across_truncation_and_bootstraps_the_timeout_observation()
     torch.testing.assert_close(actual, torch.tensor([[9.82, 5.5, 1.], [11., 11., 11.]]))
 
 
-def test_native_scratch_learning_freezes_warmup_parameters_and_updates_h16_policy(tmp_path):
+def test_surface_observation_migration_keeps_action_and_adam_columns():
+    rng = torch.Generator().manual_seed(49)
+    source = OnlineActor()
+    old_optimizer = torch.optim.AdamW(source.parameters())
+    samples = torch.randn(4, OBSERVATION_DIM, generator=rng)
+    source.norm.update_masked(samples, torch.ones(len(samples), dtype=torch.bool))
+    source(samples).sum().backward()
+    old_optimizer.step()
+
+    target = OnlineActor.from_state_dict(migrate_actor_state(source.state_dict()))
+    optimizer = torch.optim.AdamW(target.parameters())
+    optimizer.load_state_dict(migrate_actor_optimizer(old_optimizer.state_dict()))
+    centered = samples.clone()
+    centered[:, SURFACE_GEOMETRY_SLICE] = source.norm.mean[SURFACE_GEOMETRY_SLICE]
+    torch.testing.assert_close(target.simulation_action(samples), source(centered), rtol=1e-5, atol=1e-6)
+    altered = samples.clone()
+    altered[:, SURFACE_GEOMETRY_SLICE] = 1e5
+    torch.testing.assert_close(target.simulation_action(altered), target.simulation_action(samples), rtol=0., atol=0.)
+    assert target.net[0].in_features == OBSERVATION_DIM_WITHOUT_SURFACE
+    moments = optimizer.state[target.net[0].weight]
+    original = old_optimizer.state[source.net[0].weight]
+    for name in ("exp_avg", "exp_avg_sq"):
+        torch.testing.assert_close(moments[name], target.simulation_input(original[name]), rtol=0., atol=0.)
+    torch.testing.assert_close(moments["step"], original["step"], rtol=0., atol=0.)
+    target.simulation_action(samples).sum().backward()
+    optimizer.step()
+
+
+@pytest.mark.parametrize("actor_observation_dim", (OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE))
+def test_native_scratch_learning_freezes_warmup_parameters_and_updates_h16_policy(tmp_path, actor_observation_dim):
     previous_threads = torch.get_num_threads()
     torch.set_num_threads(1)
     try:
@@ -42,7 +78,16 @@ def test_native_scratch_learning_freezes_warmup_parameters_and_updates_h16_polic
         physical = make_physical_env(model, reference, starts, num_envs=2, device="cpu", horizon=640)
         world_model = OnlineDynamics(model, physical.device)
         buffer = OnlineReplay(cfg.buffer_steps, physical.num_envs, physical.device)
-        engine = OnlineCubeEngine(physical, cfg, tmp_path, world_model=world_model, replay=buffer)
+        engine = OnlineCubeEngine(physical, cfg, tmp_path, world_model=world_model, replay=buffer,
+                                  actor_observation_dim=actor_observation_dim)
+        assert engine.actor.norm.mean.numel() == actor_observation_dim
+        assert engine.critic.norm.mean.numel() == OBSERVATION_DIM
+        if actor_observation_dim == OBSERVATION_DIM_WITHOUT_SURFACE:
+            _, memory, _ = engine.task.read()
+            deploy_state = replace(physical._state, surface_distance=None)
+            deploy_obs = observation(deploy_state, engine.task.current_goal(memory), physical.history,
+                                     engine.task.simulator_context[:, :3], include_surface_geometry=False)
+            torch.testing.assert_close(deploy_obs, engine.actor.simulation_input(engine.obs), rtol=0., atol=0.)
         actor_last = engine.actor.net[-1].weight.detach().clone()
         critic_last = engine.critic.net[-1].weight.detach().clone()
         warmup = engine.collect(cfg.warmup_steps)

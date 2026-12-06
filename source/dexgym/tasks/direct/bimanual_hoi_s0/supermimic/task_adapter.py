@@ -223,7 +223,8 @@ class CubeTask:
         history = unpack_history(memory)
         cfg = self.physical.config
         goal = self.current_goal(memory) if goal is None else goal
-        decoded = decode_action(raw, goal, history, self.physical.lower, self.physical.upper, cfg.action)
+        decoded = decode_action(raw, goal, history, self.physical.lower, self.physical.upper, cfg.action,
+                                progress=unpack_progress(memory))
         rejected = decoded.command_infeasible
         hold = history.previous_command
         safe = Command(torch.where(rejected[:, None], hold.finger_q, decoded.issued.finger_q),

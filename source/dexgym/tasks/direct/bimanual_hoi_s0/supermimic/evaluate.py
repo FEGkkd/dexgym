@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from ..mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N
+from ..mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, TerminationConfig
 from ..physics.contract import HAND_REGIONS, SUBSTEPS
 from ..ppo_evaluate import compare_traces, distribution, kinematic_trace, legal_perturbations, physical_case
 from .config import make_physical_env
@@ -115,9 +115,10 @@ def physical_quality(trace, report, reference):
 
 
 def native_case(asset, reference, starts, actor, reward_config, frame, horizon, *, ablation=None,
-                initial_object_pose=None, contact_substeps=False):
+                initial_object_pose=None, contact_substeps=False, termination_config=TerminationConfig()):
     env = make_physical_env(asset.load_model(), reference, starts, num_envs=1,
-                            device="cpu", reward_config=reward_config, horizon=horizon)
+                            device="cpu", reward_config=reward_config, horizon=horizon,
+                            termination_config=termination_config)
     instrumentation = NativeContacts(env) if contact_substeps else None
     trace, report, _ = physical_case(env, frame, horizon, actor, ablation=ablation,
                                      initial_object_pose=initial_object_pose)
@@ -131,14 +132,14 @@ def native_case(asset, reference, starts, actor, reward_config, frame, horizon, 
 
 
 def evaluate_actor(asset, reference, starts, actor, reward_config, output, *, diagnostics=True,
-                   baseline_dir=None):
+                   baseline_dir=None, termination_config=TerminationConfig()):
     """Evaluate a frozen actor on the fixed full/1s/3s Native suite."""
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     policy = copy.deepcopy(actor).cpu().eval()
     horizon = reference.control_intervals
     trace, full = native_case(asset, reference, starts, policy, reward_config, 0, horizon,
-                              contact_substeps=True)
+                              contact_substeps=True, termination_config=termination_config)
     np.savez_compressed(output / "native_full_actor.npz", **trace)
     windows = {}
     for horizon in (50, 150):
@@ -146,7 +147,8 @@ def evaluate_actor(asset, reference, starts, actor, reward_config, output, *, di
         fixed = eligible[np.linspace(0, len(eligible) - 1, 6, dtype=int)]
         cases = []
         for frame in fixed:
-            abbreviated, result = native_case(asset, reference, starts, policy, reward_config, int(frame), horizon)
+            abbreviated, result = native_case(asset, reference, starts, policy, reward_config, int(frame), horizon,
+                                               termination_config=termination_config)
             np.savez_compressed(output / f"native_{horizon:03d}_{frame:04d}.npz", **abbreviated)
             cases.append(result)
         windows[str(horizon)] = dict(
@@ -171,12 +173,12 @@ def evaluate_actor(asset, reference, starts, actor, reward_config, output, *, di
         }
     if diagnostics:
         env = make_physical_env(asset.load_model(), reference, starts, num_envs=1, device="cpu",
-                                reward_config=reward_config, horizon=150)
+                                reward_config=reward_config, horizon=150, termination_config=termination_config)
         object_poses, perturbations = legal_perturbations(env, 0)
         cases = {}
         for name, object_pose in object_poses.items():
             raw, trial = native_case(asset, reference, starts, policy, reward_config, 0, 150,
-                                     initial_object_pose=object_pose)
+                                     initial_object_pose=object_pose, termination_config=termination_config)
             np.savez_compressed(output / f"perturb_{name}.npz", **raw)
             cases[name] = trial
         report["perturbations"] = dict(geometry=perturbations, cases=cases)
@@ -189,7 +191,8 @@ def evaluate_actor(asset, reference, starts, actor, reward_config, output, *, di
                 action[:, group] = 0
                 return action
 
-            raw, trial = native_case(asset, reference, starts, ablated, reward_config, 0, 150)
+            raw, trial = native_case(asset, reference, starts, ablated, reward_config, 0, 150,
+                                     termination_config=termination_config)
             report["dependency"][name] = trial
             np.savez_compressed(output / f"ablate_{name}.npz", **raw)
     write_json(output / "evaluation.json", report)

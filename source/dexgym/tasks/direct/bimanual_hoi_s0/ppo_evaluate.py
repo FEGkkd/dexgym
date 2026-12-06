@@ -14,7 +14,7 @@ import torch
 
 from .assets.object_assets import REMOTE_CONTROL_SCENE_SHA256
 from .env import CommandInfeasible, EnvConfig, REFERENCE_PATH, TrackingEnv
-from .mdp import reset_history, reset_progress
+from .mdp import hand_object_penetration_failure, reset_history, reset_progress
 from .physics.wrist_control import CONTROL_DT, SUBSTEPS, xyzw_to_wxyz
 from .ppo_train import load_checkpoint_models, to_observation
 
@@ -157,6 +157,9 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
                     failure=bool(step.transition.failure[0]), reference_end=bool(step.transition.reference_end[0]),
                     truncated=bool(step.transition.truncated[0]),
                 )
+                substep_depth = getattr(env.batch, "penetration_substep_m", None)
+                if substep_depth is not None:
+                    metrics["penetration_substep_m"] = tensor_value(substep_depth)
                 rows.append(state_row(step.state, state_index, physics_time(env)))
                 steps.append(metrics)
                 obs = step.observation
@@ -168,6 +171,20 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
                                    position_failure_steps=int(step.transition.progress.position_failure_steps[0]),
                                    rotation_failure_steps=int(step.transition.progress.rotation_failure_steps[0]),
                                    abnormal_penetration=bool(metrics["penetration_m"].max() > env.config.termination.abnormal_collision_m))
+                    if env.config.termination.hand_object_penetration_m is not None:
+                        failure["hand_object_penetration"] = bool(
+                            hand_object_penetration_failure(step.contacts, env.config.termination)[0])
+                        failure["hand_object_peak_penetration_mm"] = float(metrics["penetration_m"][0]) * 1000
+                        if substep_depth is not None and failure["hand_object_penetration"]:
+                            solved_depth = substep_depth[0, :, 0]
+                            threshold = env.config.termination.hand_object_penetration_m
+                            violations = torch.nonzero(solved_depth > threshold).flatten()
+                            if len(violations):
+                                first = int(violations[0])
+                                failure["first_hand_object_violation_substep"] = first
+                                failure["first_hand_object_violation_time_s"] = (
+                                    rows[-2]["physical_time_s"] + first * CONTROL_DT / SUBSTEPS
+                                )
                 if bool(step.transition.done[0]):
                     break
             except CommandInfeasible as error:

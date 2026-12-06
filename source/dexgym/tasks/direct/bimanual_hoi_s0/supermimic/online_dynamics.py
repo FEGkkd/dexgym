@@ -53,10 +53,14 @@ def d0_losses(wm, fail_head, batch, sim_context, *, keypoint_weight=.05, failure
 
 
 @torch.no_grad()
-def fit_prefill_normalizers(wm, fail_head, replay, sim_context, *, batch_size=8192, expected_steps=None):
-    """Fit once from the current experiment's physical prefill before any updates."""
-    if int(wm.normalization_count) or int(fail_head.norm.count):
+def fit_prefill_normalizers(wm, fail_head, replay, sim_context, *, batch_size=8192, expected_steps=None,
+                            retain_wm_statistics=False):
+    """Fit the failure normalization and initialize D0 statistics for a scratch model."""
+    inherited_count = int(wm.normalization_count)
+    if int(fail_head.norm.count) or (inherited_count and not retain_wm_statistics):
         raise ValueError("Online D0 and failure normalization are already fitted")
+    if retain_wm_statistics and not inherited_count:
+        raise ValueError("Warm-start D0 must supply fitted normalizers")
     if expected_steps is not None and replay.steps_added != expected_steps:
         raise ValueError("World-model normalization must use exactly the configured physical prefill")
     counts = replay.counts()
@@ -73,11 +77,19 @@ def fit_prefill_normalizers(wm, fail_head, replay, sim_context, *, batch_size=81
             positives.add_((batch["safety_failure"] & valid).sum())
             yield batch
 
-    report = fit_normalizers(wm, batches())
+    if retain_wm_statistics:
+        for _ in batches():
+            pass
+        report = dict(split="train", fitted_transitions=inherited_count, source="warm_start_world_model")
+    else:
+        report = fit_normalizers(wm, batches())
+        report["source"] = "scratch_physical_prefill"
     failure_count = int(fail_head.norm.count)
-    if report["fitted_transitions"] != failure_count:
+    if not failure_count:
+        raise RuntimeError("Physical prefill supplied no valid failure labels")
+    if not retain_wm_statistics and report["fitted_transitions"] != failure_count:
         raise RuntimeError("D0 and failure normalizers did not use the same physical prefill")
-    report.update(source="scratch_physical_prefill", frozen=True, prefill_steps=replay.steps_added,
+    report.update(frozen=True, prefill_steps=replay.steps_added,
                   physical_prefill_transitions=counts["retained_transitions"], failure_positions=failure_count,
                   failure_positive=int(positives))
     return report

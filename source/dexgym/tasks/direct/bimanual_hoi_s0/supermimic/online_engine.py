@@ -7,12 +7,12 @@ from pathlib import Path
 import torch
 from torch import nn
 
-from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
 from dexgym.algorithms.supermimic.dex_reference.engine import SuperMimicEngine
 from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradientGraph
-from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic, FailureHead
+from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
-from ..mdp import observation
+from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, observation
+from .online_observation import OnlineActor, migrate_actor_optimizer, migrate_actor_state
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
 from .task_adapter import CubeTask, unpack_history
@@ -83,7 +83,7 @@ class OnlineCubeEngine(SuperMimicEngine):
     """Use the shared actor, critic, failure head and optimizers with D0 next states."""
 
     def __init__(self, physical_env, cfg, log_dir, *, world_model, replay, backend="eager",
-                 exploration_seed=None, critic_calibration_steps=100):
+                 exploration_seed=None, critic_calibration_steps=100, actor_observation_dim=OBSERVATION_DIM):
         self.env = PhysicalReplayEnv(physical_env)
         self.task = CubeTask(physical_env, engine_env=self.env)
         self.task.task_id = "bimanual_hoi_s0_cube1_supermimic_v1f"
@@ -95,9 +95,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         if backend not in {"eager", "cuda_graph"} or (backend == "cuda_graph" and self.device.type != "cuda"):
             raise ValueError("Expected eager execution or CUDA graph on a CUDA device")
         self.backend = backend
-        self.actor = Actor(self.task.policy_dim, self.task.action_dim)
-        self.actor.norm = RunningNorm(self.task.policy_dim, max_count=float("inf"))
-        self.actor.to(self.device)
+        self.actor = OnlineActor(actor_observation_dim).to(self.device)
         self.critic = Critic(self.task.context_dim, amp=False).to(self.device)
         self.fail_head = FailureHead(self.task.command_dim, self.task.state_dim).to(self.device)
         with torch.no_grad():
@@ -143,9 +141,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             current = self.obs
             observed = torch.isfinite(current).all(-1) & torch.isfinite(x).all(-1)
             observed &= torch.isfinite(packed_memory).all(-1)
-            self.actor.norm.update_masked(current, observed)
+            actor_input = self.actor.simulation_input(current)
+            self.actor.norm.update_masked(actor_input, observed)
             self.critic.norm.update_masked(current, observed)
-            action = self.actor(torch.where(observed[:, None], current, 0.))
+            action = self.actor(torch.where(observed[:, None], actor_input, 0.))
             if self.cfg.action_noise:
                 noise = torch.randn(action.shape, generator=self.generator, device=self.device)
                 action = (action + self.cfg.action_noise * noise.clamp(-2., 2.)).clamp(-1., 1.)
@@ -187,6 +186,7 @@ class OnlineCubeEngine(SuperMimicEngine):
                 partial_interval=fields["partial_interval"].sum(),
                 reference_end=fields["reference_end"].sum(),
                 task_failure=fields["task_failure"].sum(),
+                hand_object_penetration_failures=fields["hand_object_penetration_failure"].sum(),
                 truncated=truncated.sum(),
                 drop_rate=cap["drop"].float().mean(),
                 object_tracking_reward=fields["object_tracking_reward"].mean(),
@@ -259,7 +259,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         for _ in range(cfg.horizon):
             goal = task.current_goal(memory)
             obs = observation(state, goal, unpack_history(memory), sim[:, :3])
-            action = self.actor(obs)
+            action = self.actor.simulation_action(obs)
             decoded = task.decode(action, memory, goal=goal)
             command = task.commands.encode(decoded.issued)
             predicted = self.wm(x, command, aux, sim)
@@ -479,16 +479,22 @@ class OnlineCubeEngine(SuperMimicEngine):
             wall_seconds=self.wall_offset + time.perf_counter() - self.started_at,
         )
 
-    def load_state_dict(self, state):
+    def load_state_dict(self, state, *, migrate_actor_observation=False):
         if state["schema"] != 1 or state["task_id"] != self.task.task_id:
             raise ValueError("Expected a Cube1 from-scratch online learner checkpoint")
+        modules, optimizers = state["modules"], state["optimizers"]
+        if migrate_actor_observation:
+            if self.actor.observation_dim != OBSERVATION_DIM_WITHOUT_SURFACE:
+                raise ValueError("Actor migration requires the observation layout without surface distances")
+            modules = dict(modules) | {"actor": migrate_actor_state(modules["actor"])}
+            optimizers = dict(optimizers) | {"actor": migrate_actor_optimizer(optimizers["actor"])}
         for graph in (self.wm_gradient_graph, self.actor_gradient_graph, self.critic_gradient_graph):
             if graph is not None:
                 graph.reset()
         for name, module in self.modules().items():
-            module.load_state_dict(state["modules"][name])
+            module.load_state_dict(modules[name])
         for name, optimizer in self.optimizers.items():
-            optimizer.load_state_dict(state["optimizers"][name])
+            optimizer.load_state_dict(optimizers[name])
         for name, optimizer in self.muon_optimizers.items():
             optimizer.load_state_dict(state["muon_optimizers"][name])
         self.generator.set_state(state["collector_rng"].cpu())

@@ -7,7 +7,7 @@ from pathlib import Path
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 
 from ..cube1_tracking import make_env
-from ..mdp import RewardConfig
+from ..mdp import RewardConfig, TerminationConfig
 from ..ppo_train import load_checkpoint_models
 from ..reference.cube1 import CLIP_ID, ROBOT_SHA
 
@@ -20,13 +20,14 @@ R0_REWARD = RewardConfig(linear_velocity_m_s=.35, angular_velocity_rad_s=5., rel
 
 
 def make_physical_env(model, reference, starts, *, num_envs=512, device="cuda:0", seed=49,
-                      reward_config=R0_REWARD, horizon=V1E_ENV_HORIZON):
+                      reward_config=R0_REWARD, horizon=V1E_ENV_HORIZON,
+                      termination_config=TerminationConfig()):
     """Build the same Cube1 physics and RSI used by V1-D at normal gravity."""
     if reference.recording != CLIP_ID or reference.sha256 != ROBOT_SHA:
         raise ValueError("V1-E requires the published Cube1 reference")
     env = make_env(model, reference, starts, num_envs, R0_GRAVITY, device, reward_config=reward_config)
     env.set_curriculum(horizon, R0_GRAVITY)
-    env.config = replace(env.config, seed=seed)
+    env.config = replace(env.config, seed=seed, termination=termination_config)
     env.rng.manual_seed(seed)
     return env
 

@@ -11,6 +11,7 @@ import random
 import shutil
 import signal
 import subprocess
+from tempfile import TemporaryDirectory
 from time import monotonic, perf_counter
 
 import numpy as np
@@ -18,12 +19,14 @@ import torch
 
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 
-from ..mdp import RewardConfig
+from ..mdp import (OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, HandObjectTerminationConfig,
+                   RewardConfig, TerminationConfig)
 from .adaptive_reset import enable_full_reference
 from .config import R0_REWARD, make_physical_env
 from .contact_repair import identity as scene_identity, open_scene
 from .online_dynamics import OnlineDynamics, fit_prefill_normalizers
 from .online_engine import OnlineCubeEngine
+from .online_observation import migrate_actor_state
 from .online_physical_checkpoint import capture_physical_checkpoint, restore_physical_checkpoint
 from .online_replay import OnlineReplay
 from .online_task_version import apply_reward_revision, prepare_reward_revision
@@ -121,7 +124,8 @@ def pointers(output):
 
 
 def load_checkpoint(output, path, identity, device):
-    if path == "latest":
+    use_latest = path == "latest"
+    if use_latest:
         current = json.loads(pointers(output).read_text(encoding="utf-8"))
         path = output / current["checkpoint"]
         if hash_file(path) != current["sha256"]:
@@ -129,18 +133,51 @@ def load_checkpoint(output, path, identity, device):
     else:
         path = Path(path)
     payload = torch.load(path, map_location="cpu", weights_only=True)
-    if payload["schema"] != 1 or payload["identity"] != identity:
-        raise ValueError("Checkpoint cannot resume with a different physical or training contract")
+    source_identity = payload["identity"]
+    if payload["schema"] != 1:
+        raise ValueError("Unsupported online checkpoint schema")
+    identity = dict(identity) | {"fresh_initialization": source_identity["fresh_initialization"]}
+    if source_identity != identity:
+        source_contract = {key: value for key, value in identity.items() if key != "actor_observation_dim"}
+        if (identity.get("actor_observation_dim") != OBSERVATION_DIM_WITHOUT_SURFACE
+                or source_identity != source_contract or use_latest):
+            raise ValueError("Checkpoint cannot resume with a different physical or training contract. "
+                             "Use --initialize-from to start a task revision with fresh replay.")
+        if (output.resolve() == path.parent.resolve() or pointers(output).exists()
+                or (output / "training_metrics.jsonl").exists()):
+            raise ValueError("Choose a fresh output directory for the observation revision")
     sidecar = path.parent / payload["replay"]["file"]
     if hash_file(sidecar) != payload["replay"]["sha256"]:
         raise ValueError("Online replay archive SHA-256 differs from checkpoint")
-    raw = sidecar.with_name("." + sidecar.name + ".restore.pt")
-    try:
+    with TemporaryDirectory(prefix=".replay-restore-", dir=output) as folder:
+        raw = Path(folder) / "replay.pt"
         subprocess.run(["zstd", "-q", "-d", "-f", str(sidecar), "-o", str(raw)], check=True)
-        replay = OnlineReplay.load(raw, device=device, identity=identity)
-    finally:
-        raw.unlink(missing_ok=True)
+        replay = OnlineReplay.load(raw, device=device, identity=source_identity)
     return payload, replay
+
+
+def initialize_from_checkpoint(engine, path, identity):
+    """Reuse actor and D0 weights and their normalizers for a new task experiment."""
+    payload = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
+    state = payload["engine"]
+    if payload["schema"] != 1 or state["task_id"] != engine.task.task_id:
+        raise ValueError("Expected a V1-F online learner checkpoint")
+    source_physical = payload["identity"]["physical"]
+    expected = identity["physical"]
+    same_scene = all(value == source_physical.get(name) for name, value in expected.items()
+                     if name not in ("num_envs", "termination"))
+    if not same_scene or RewardConfig(**payload["reward_config"]) != engine.task.reward_config:
+        raise ValueError("Warm start requires the same scene, reference, controls and R0 reward")
+    weights = state["modules"]["actor"]
+    source_width = weights["norm.mean"].numel()
+    if source_width == OBSERVATION_DIM and engine.actor.observation_dim == OBSERVATION_DIM_WITHOUT_SURFACE:
+        weights = migrate_actor_state(weights)
+    engine.actor.load_state_dict(weights)
+    engine.wm.load_state_dict(state["modules"]["wm"])
+    return dict(source_checkpoint=str(path.resolve()), source_sha256=hash_file(path),
+                origin_iteration=state["iteration"], source_task_version=payload["task_version"],
+                source_actor_observation_dim=source_width, actor_observation_dim=engine.actor.observation_dim,
+                restored_modules=["actor", "wm"], fresh_modules=["critic", "fail_head"], optimizer="fresh")
 
 
 def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone):
@@ -188,7 +225,7 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
 def run_identity(args, engine, asset, reference):
     scene = scene_identity(engine.task, asset, reference, "d0-object-centric-hybrid")
     scene.pop("teacher_sha256")
-    return dict(
+    identity = dict(
         campaign="cube1_v1f_from_scratch_online", physical=scene, task_version=TASK_VERSION,
         reward=asdict(R0_REWARD), learner=engine.cfg.to_dict(), execution_backend=args.backend,
         model={"physical_state_dim": 134, "feature_dim": 370, "issued_command_dim": 64,
@@ -198,6 +235,11 @@ def run_identity(args, engine, asset, reference):
                               "historical_replay": False, "teacher": None},
         reset={"first_frame_fraction": .25, "uniform_rsi_fraction": .5, "adaptive_rsi_fraction": .25},
     )
+    if engine.actor.observation_dim != OBSERVATION_DIM:
+        identity["actor_observation_dim"] = engine.actor.observation_dim
+    if args.initialize_from is not None:
+        identity["fresh_initialization"].update(world_model=False, actor=False)
+    return identity
 
 
 def version():
@@ -301,30 +343,52 @@ def train(args):
     device = torch.device("cuda:0")
     cfg = config(args.smoke, args.seed)
     asset, model, reference, starts = open_scene(args)
+    termination = (TerminationConfig() if args.hand_object_penetration_mm is None else
+                   HandObjectTerminationConfig(hand_object_penetration_m=.001 * args.hand_object_penetration_mm))
     physical = make_physical_env(model, reference, starts, num_envs=16 if args.smoke else 4096,
-                                 device=device, seed=args.seed)
+                                 device=device, seed=args.seed, termination_config=termination)
     sampler = enable_full_reference(physical, adaptive=True)
     wm = OnlineDynamics(model, device)
     replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71)
-    engine = OnlineCubeEngine(physical, cfg, output, world_model=wm, replay=replay, backend=args.backend)
+    actor_dim = OBSERVATION_DIM_WITHOUT_SURFACE if args.omit_surface_geometry else OBSERVATION_DIM
+    engine = OnlineCubeEngine(physical, cfg, output, world_model=wm, replay=replay, backend=args.backend,
+                              actor_observation_dim=actor_dim)
     identity = run_identity(args, engine, asset, reference)
     watchdog = deque(maxlen=200)
     hold = None
     latest_gpu = None
     if args.resume:
         payload, replay = load_checkpoint(output, args.resume, identity, device)
+        identity["fresh_initialization"] = payload["identity"]["fresh_initialization"]
+        migrated = payload["identity"].get("actor_observation_dim", OBSERVATION_DIM) != actor_dim
+        if migrated and args.reward_revision:
+            raise ValueError("Start the observation and reward revisions from separate checkpoints")
         engine.buffer = replay
         engine.task.set_reward_config(RewardConfig(**payload["reward_config"]))
         restore_physical_checkpoint(engine.env, payload["physical"])
-        engine.load_state_dict(payload["engine"])
+        engine.load_state_dict(payload["engine"], migrate_actor_observation=migrated)
         restore_rng(payload["rng"])
         prefill, totals = payload["prefill"], payload["totals"]
         watchdog.extend(payload["watchdog"])
         hold = payload.get("watchdog_hold")
         reworked = repair_log(ledger, engine.iteration)
         append_log(output / "resume_events.jsonl", dict(iteration=engine.iteration, version=version(),
-                    origin=str(args.resume), counts=totals, reused_training_cost=reworked))
-        if args.reward_revision:
+                    origin=str(args.resume), counts=totals, reused_training_cost=reworked,
+                    actor_observation_dim=actor_dim, migrated_actor_observation=migrated))
+        if migrated:
+            engine.task_version = f"{engine.task_version}-O1"
+            watchdog.clear()
+            write_json(output / "manifest.json", dict(identity=identity, runtime=version(),
+                       config=asdict(physical.config), library=str(args.library),
+                       planned_formal_evaluations=FORMAL_ITERATIONS, control_hz=50, physics_hz=500,
+                       task_version=engine.task_version, observation_revision=dict(
+                           iteration=engine.iteration, source_checkpoint=str(Path(args.resume).resolve()),
+                           source_sha256=hash_file(Path(args.resume)), removed_group="surface_geometry",
+                           source_observation_dim=OBSERVATION_DIM, actor_observation_dim=actor_dim,
+                           critic_observation_dim=engine.task.context_dim)))
+            print(json.dumps(dict(event="actor_observation_migrated", iteration=engine.iteration,
+                                  actor_observation_dim=actor_dim)), flush=True)
+        elif args.reward_revision:
             proposal = json.loads(args.reward_revision.read_text(encoding="utf-8"))
             revision = prepare_reward_revision(engine, proposal, args.resume, formal_iterations=FORMAL_ITERATIONS)
             folder = output / "task_revisions"
@@ -337,16 +401,24 @@ def train(args):
             file = output / f"checkpoint_{engine.iteration:05d}.pt"
             evaluate(args, engine, asset, reference, starts, file, totals["last"])
     else:
+        if args.omit_surface_geometry:
+            engine.task_version = f"{TASK_VERSION}-O1"
+        if termination.hand_object_penetration_m is not None:
+            engine.task_version += "-T1"
+        warm_start = (None if args.initialize_from is None else
+                      initialize_from_checkpoint(engine, args.initialize_from, identity))
         write_json(output / "manifest.json", dict(identity=identity, runtime=version(), config=asdict(physical.config),
                                                    library=str(args.library), planned_formal_evaluations=FORMAL_ITERATIONS,
+                                                   task_version=engine.task_version, warm_start=warm_start,
                                                    control_hz=50, physics_hz=500, initial_hashes={
                                                        name: module_hash(module) for name, module in engine.modules().items()}))
         before = perf_counter()
         physical_prefill = metrics(engine.collect(cfg.warmup_steps))
         fitted = fit_prefill_normalizers(engine.wm, engine.fail_head, replay, engine.task.simulator_context,
-                                         expected_steps=cfg.warmup_steps)
+                                         expected_steps=cfg.warmup_steps, retain_wm_statistics=warm_start is not None)
         prefill = dict(physical=physical_prefill, collected_transitions=engine.sim_steps,
                        actual_solver_substeps=int(engine.solver_substeps), normalization=fitted,
+                       warm_start=warm_start,
                        wall_seconds=perf_counter() - before)
         totals = dict(valid_physical_intervals=0, attempted_physical_intervals=0,
                       physical_solver_substeps=0, imagined_candidates=0, imagined_active_intervals=0)
@@ -455,11 +527,18 @@ def main():
     args.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
     args.add_argument("--seed", type=int, default=49)
     args.add_argument("--resume", nargs="?", const="latest")
+    args.add_argument("--initialize-from", type=Path, help="Initialize actor and D0 for a task revision with fresh replay")
     args.add_argument("--reward-revision", type=Path, help="Registered reward proposal for a restored formal checkpoint")
+    args.add_argument("--omit-surface-geometry", action="store_true",
+                      help="Use 745D actor input, or migrate an explicit 757D checkpoint into a fresh run")
+    args.add_argument("--hand-object-penetration-mm", type=float,
+                      help="Terminate on a hand-object depth above this limit in any physical substep")
     args.add_argument("--smoke", action="store_true")
     args.add_argument("--stop-after", type=int)
     args.add_argument("--recovery-seconds", type=float, default=900.)
     parsed = args.parse_args()
+    if parsed.resume and parsed.initialize_from is not None:
+        args.error("Choose checkpoint resume or warm-start initialization")
     if parsed.reward_revision and (not parsed.resume or parsed.resume == "latest" or parsed.smoke):
         args.error("--reward-revision requires an explicit evaluated formal checkpoint path")
     train(parsed)

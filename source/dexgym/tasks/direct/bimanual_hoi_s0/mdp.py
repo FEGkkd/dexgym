@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from math import isclose, isfinite, pi
+from typing import ClassVar
 
 import torch
 from torch import Tensor
@@ -24,7 +25,7 @@ class TrackingState:
     object_pose: Tensor
     object_twist: Tensor
     hand_points: Tensor
-    surface_distance: Tensor
+    surface_distance: Tensor | None = None
 
 
 @dataclass(frozen=True)
@@ -63,6 +64,25 @@ class ActionScales:
     angular_speed: float = 8.0
     linear_acceleration: float = 40.0
     angular_acceleration: float = 260.0
+    reference_fallback: ClassVar[bool] = False
+    first_frame_wrist_ramp: ClassVar[int] = 0
+
+
+@dataclass(frozen=True)
+class ReferenceFallbackActionScales(ActionScales):
+    """Use a second rate-limited trajectory toward the reference as a backup."""
+
+    reference_fallback: bool = True
+    first_frame_wrist_ramp: int = 0
+
+    def __post_init__(self):
+        if self.first_frame_wrist_ramp < 0:
+            raise ValueError("The wrist residual ramp must be nonnegative")
+
+
+def action_scales_from_dict(fields: dict) -> ActionScales:
+    config = ReferenceFallbackActionScales if "reference_fallback" in fields else ActionScales
+    return config(**fields)
 
 
 @dataclass(frozen=True)
@@ -140,6 +160,36 @@ class TerminationConfig:
     rotation_rad: float = pi / 2
     persistence_steps: int = 10
     abnormal_collision_m: float = 0.025
+    hand_object_penetration_m: ClassVar[float | None] = None
+
+
+@dataclass(frozen=True)
+class HandObjectTerminationConfig(TerminationConfig):
+    """Opt-in hand-object limit with the same serialized legacy contract."""
+
+    hand_object_penetration_m: float = .003
+
+    def __post_init__(self):
+        if not isfinite(self.hand_object_penetration_m) or self.hand_object_penetration_m <= 0:
+            raise ValueError("Hand-object penetration limit must be a positive finite distance in metres")
+
+
+def termination_from_dict(fields: dict) -> TerminationConfig:
+    config = HandObjectTerminationConfig if "hand_object_penetration_m" in fields else TerminationConfig
+    return config(**fields)
+
+
+def hand_object_penetration_failure(contacts: ContactSummary, config: TerminationConfig) -> Tensor:
+    limit = config.hand_object_penetration_m
+    if limit is None:
+        return torch.zeros_like(contacts.overflow)
+    return contacts.object_penetration > limit
+
+
+def contact_termination_mask(contacts: ContactSummary, config: TerminationConfig) -> Tensor:
+    abnormal_depth = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
+                                   contacts.object_penetration)
+    return (abnormal_depth > config.abnormal_collision_m) | hand_object_penetration_failure(contacts, config)
 
 
 @dataclass(frozen=True)
@@ -315,16 +365,28 @@ def _checked_wrist_command(requested: Tensor, reference: Tensor, prior: Tensor, 
 
     p_issue = prior_p + CONTROL_DT * linear
     p_projected = ref_p + _cap(p_issue - ref_p, scales.translation_m)
-    ps = torch.stack((p_issue, p_projected, ref_p, prior_p), dim=-2)
-    p, linear_ok = _first_feasible(
-        ps, (ps - prior_p.unsqueeze(-2)) / CONTROL_DT, ps - ref_p.unsqueeze(-2), prior_twist[..., :3],
-        scales.translation_m, scales.linear_speed, scales.linear_acceleration,
-    )
+    positions = (p_issue, p_projected, ref_p, prior_p)
 
     r_issue = _unit(quaternion_product(exp_so3(CONTROL_DT * angular), prior_r))
     geodesic = _cap(orientation_error(ref_r, r_issue), scales.rotation_rad)
     r_projected = _unit(quaternion_product(exp_so3(geodesic), ref_r))
-    rs = torch.stack((r_issue, r_projected, ref_r, prior_r), dim=-2)
+    rotations = (r_issue, r_projected, ref_r, prior_r)
+    if scales.reference_fallback:
+        reference_twist = trajectory_twist(prior, reference)
+        # The final feasibility check uses the original limits. Reserve room for
+        # FP32 pose integration and SO(3) logarithm near a rate boundary.
+        fallback_linear = _rate_limit(reference_twist[..., :3], prior_twist[..., :3],
+                                      .999 * scales.linear_speed, .998 * scales.linear_acceleration)
+        fallback_angular = _rate_limit(reference_twist[..., 3:], prior_twist[..., 3:],
+                                       .999 * scales.angular_speed, .998 * scales.angular_acceleration)
+        positions += (prior_p + CONTROL_DT * fallback_linear,)
+        rotations += (_unit(quaternion_product(exp_so3(CONTROL_DT * fallback_angular), prior_r)),)
+    ps = torch.stack(positions, dim=-2)
+    p, linear_ok = _first_feasible(
+        ps, (ps - prior_p.unsqueeze(-2)) / CONTROL_DT, ps - ref_p.unsqueeze(-2), prior_twist[..., :3],
+        scales.translation_m, scales.linear_speed, scales.linear_acceleration,
+    )
+    rs = torch.stack(rotations, dim=-2)
     r, angular_ok = _first_feasible(
         rs, orientation_error(prior_r.unsqueeze(-2), rs) / CONTROL_DT,
         orientation_error(ref_r.unsqueeze(-2), rs), prior_twist[..., 3:],
@@ -336,7 +398,7 @@ def _checked_wrist_command(requested: Tensor, reference: Tensor, prior: Tensor, 
 
 
 def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower: Tensor, upper: Tensor,
-                  scales: ActionScales = ActionScales()) -> DecodedAction:
+                  scales: ActionScales = ActionScales(), *, progress: TaskProgress | None = None) -> DecodedAction:
     """Decode raw Gaussian samples; PPO stores raw samples for its log probability."""
     if raw.ndim != 2 or raw.shape[1] != ACTION_DIM:
         raise ValueError("Expected one 52D action per environment")
@@ -344,6 +406,13 @@ def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower
     bounded = finite_raw.clamp(-1.0, 1.0)
     translation = _cap(bounded[:, 40:46].reshape(-1, 2, 3), 1.0)
     rotation = _cap(bounded[:, 46:52].reshape(-1, 2, 3), 1.0)
+    if scales.first_frame_wrist_ramp:
+        if progress is None:
+            raise ValueError("The first-frame wrist ramp requires episode progress")
+        factor = torch.where(progress.cursor == progress.steps,
+                             (progress.steps / scales.first_frame_wrist_ramp).clamp(max=1.0), 1.0)
+        translation = translation * factor[:, None, None]
+        rotation = rotation * factor[:, None, None]
     bounded = torch.cat((bounded[:, :40], translation.flatten(1), rotation.flatten(1)), dim=-1)
     q = goal.finger_q + scales.finger_rad * bounded[:, :40]
     ref_q = goal.wrist_pose[..., 3:]
@@ -397,9 +466,23 @@ OBSERVATION_GROUPS = (
     ("gravity", 3),
 )
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
+_surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
+_surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
+_surface_width = OBSERVATION_GROUPS[_surface_group][1]
+SURFACE_GEOMETRY_SLICE = slice(_surface_start, _surface_start + _surface_width)
+OBSERVATION_DIM_WITHOUT_SURFACE = OBSERVATION_DIM - _surface_width
 
 
-def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory, gravity: Tensor) -> Tensor:
+def without_surface_geometry(features: Tensor) -> Tensor:
+    """Remove the signed-distance columns from the full observation layout."""
+    if features.shape[-1] != OBSERVATION_DIM:
+        raise ValueError(f"Expected {OBSERVATION_DIM} observation columns")
+    section = SURFACE_GEOMETRY_SLICE
+    return torch.cat((features[..., :section.start], features[..., section.stop:]), dim=-1)
+
+
+def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory, gravity: Tensor,
+                *, include_surface_geometry: bool = True) -> Tensor:
     if gravity.ndim == 1:
         gravity = gravity.expand(len(state.finger_q), 3)
     rel_object = _relative(state.wrist_pose, state.object_pose[:, None])
@@ -409,11 +492,16 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
     goal_points = _local_points(goal.wrist_pose, goal.hand_points)
     points = _local_points(state.wrist_pose, state.hand_points)
     past = history.previous_command
+    surface = ()
+    if include_surface_geometry:
+        if state.surface_distance is None:
+            raise ValueError("The full observation requires hand-to-object surface distances")
+        surface = (state.surface_distance,)
     features = _vectors(
         state.finger_q, state.finger_qd,
         _pose6(state.wrist_pose), state.wrist_twist,
         _pose6(state.object_pose), state.object_twist,
-        _pose6(rel_object), _pose6(rel_wrists), state.surface_distance,
+        _pose6(rel_object), _pose6(rel_wrists), *surface,
         goal.finger_q, _pose6(goal.wrist_pose), _pose6(goal.object_pose), goal.object_twist, goal_points,
         _pose6(goal_rel_object), _pose6(goal_rel_wrists),
         goal.finger_q - state.finger_q, goal.wrist_pose[..., :3] - state.wrist_pose[..., :3],
@@ -460,7 +548,9 @@ def _pose_errors(a: Tensor, b: Tensor) -> tuple[Tensor, Tensor]:
 
 def _finite_state(state: TrackingState) -> Tensor:
     fields = (state.finger_q, state.finger_qd, state.wrist_pose, state.wrist_twist, state.object_pose,
-              state.object_twist, state.hand_points, state.surface_distance)
+              state.object_twist, state.hand_points)
+    if state.surface_distance is not None:
+        fields += (state.surface_distance,)
     return torch.isfinite(_vectors(*fields)).all(dim=-1)
 
 
@@ -549,9 +639,7 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
         numerical |= ~torch.isfinite(raw_action).all(dim=-1)
     failure = numerical | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
     if contacts is not None:
-        collision = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
-                                  contacts.object_penetration) > config.abnormal_collision_m
-        failure |= collision
+        failure |= contact_termination_mask(contacts, config)
     if dropped is not None:
         failure = failure | dropped
     if command_infeasible is not None:

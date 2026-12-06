@@ -10,16 +10,15 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import torch
 
-from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
-from dexgym.algorithms.supermimic.dex_reference.networks import Actor
 
-from ..mdp import ACTION_DIM, OBSERVATION_DIM
 from ..ppo_evaluate import geometry_depth
+from ..mdp import termination_from_dict
 from .adaptive_reset import enable_full_reference
 from .config import R0_REWARD, make_physical_env
 from .contact_repair import identity as scene_identity, open_scene
 from .evaluate import native_case
 from .evaluation_manager import _NativePolicy, _provenance
+from .online_observation import OnlineActor
 from .online_training import write_json
 from .task_adapter import CubeTask
 from .train import LIBRARY
@@ -67,19 +66,18 @@ def evaluate(args):
     engine = payload["engine"]
     if payload["schema"] != 1 or engine["task_id"] != "bimanual_hoi_s0_cube1_supermimic_v1f":
         raise ValueError("Expected a V1-F Cube1 checkpoint")
-    physical = make_physical_env(model, reference, starts, num_envs=1, device="cpu", seed=args.seed)
-    enable_full_reference(physical)
     expected = payload["identity"]["physical"]
+    termination = termination_from_dict(expected["termination"])
+    physical = make_physical_env(model, reference, starts, num_envs=1, device="cpu", seed=args.seed,
+                                 termination_config=termination)
+    enable_full_reference(physical)
     actual = scene_identity(CubeTask(physical), asset, reference, "d0-object-centric-hybrid")
     identity_fields = ("reference_sha256", "scene_sha256", "mesh_sha256", "hand_scene_sha256",
                        "cube_asset_metadata_sha256", "control_substeps", "action", "termination",
                        "training_gravity", "physical_horizon")
     if any(expected[field] != actual[field] for field in identity_fields):
         raise ValueError("Held-out evaluation scene differs from the training checkpoint")
-    actor = Actor(OBSERVATION_DIM, ACTION_DIM)
-    actor.norm = RunningNorm(OBSERVATION_DIM, max_count=float("inf"))
-    actor.load_state_dict(engine["modules"]["actor"])
-    actor.eval()
+    actor = OnlineActor.from_state_dict(engine["modules"]["actor"]).eval()
     policy = _NativePolicy(actor).eval()
     configs, rejected = cohort(physical, args.seed, args.cases)
     provenance = _provenance(reference, actor, iteration=engine["iteration"], reward=R0_REWARD)
@@ -93,7 +91,8 @@ def evaluate(args):
     trials = []
     for index, row in enumerate(configs):
         trace, report = native_case(asset, reference, starts, policy, R0_REWARD, 0, reference.control_intervals,
-                                    initial_object_pose=np.asarray(row["initial_pose_xyzw"]), contact_substeps=True)
+                                    initial_object_pose=np.asarray(row["initial_pose_xyzw"]), contact_substeps=True,
+                                    termination_config=termination)
         path = args.output / f"case_{index:02d}.npz"
         np.savez_compressed(path, **trace)
         trials.append(dict(case=index, trace=path.name, sha256=digest(path), **report))
