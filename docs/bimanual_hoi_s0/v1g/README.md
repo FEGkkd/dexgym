@@ -58,3 +58,13 @@ bash scripts/supermimic/host.sh \
   --qualification "$data/rsi_qualification_solver_compatible.json" \
   --output artifacts/bimanual_hoi_s0/v1g_evaluation
 ```
+
+## Verified implementation on 2026-12-06
+
+- The full bimanual task suite reported 223 passed and one skipped.
+- The RTX 5090 ran the fresh 16-world smoke, restored the exact iteration-one checkpoint and executed a joint update. This produced 1 Actor update, 20 Critic updates and 10 world-model updates across the two iterations. The Actor's parameter L2 change after the joint iteration was 0.1161.
+- A separate 4,096-world Warp collection advanced four intervals per world at 1g. It solved 16,384 control intervals with zero numerical failures and zero contact buffer overflows. The highest sampled hand–object penetration was 1.233 mm in this check.
+- Actor-only playback completed the 12-control integration check in both Native and Warp. Each backend measured 120 solver calls and one initialization.
+- The independent full evaluator attempted all five nominal episodes and initialized all 12 additional perturbations per backend using the marked smoke weights. The smoke Actor scored 0/5 on each set of nominal episodes. Formal training and the trained-policy 5/5 acceptance remain pending.
+
+The [verification summary](evidence/seed49/verification.json), [training ledger](evidence/seed49/training_metrics.jsonl), [short replay](evidence/seed49/short_physical_replay.json), and [individual full-protocol trials](evidence/seed49/full_protocol_probe.json) cover the verified implementation. The [4,096-world check](evidence/seed49/validate_4096.py) accepts the output directory of the two-iteration smoke run.
