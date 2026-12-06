@@ -1,6 +1,7 @@
 """Frozen V1-G controls, reward, penetration limits and exploration."""
 
 from dataclasses import asdict, replace
+from itertools import combinations
 from math import radians
 
 from torch import Tensor
@@ -13,16 +14,20 @@ HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, transla
 ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
 REWARD_CONFIG = V1GRewardConfig()
 R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
-CAMPAIGN_REWARDS = {
-    "R0": REWARD_CONFIG,
-    "relative_position": replace(REWARD_CONFIG, relative_position_m=.020),
-    "wrist_position": replace(REWARD_CONFIG, wrist_position_m=.035),
-    "rotation": replace(REWARD_CONFIG, rotation_rad=radians(16.)),
-    "position": replace(REWARD_CONFIG, position_m=.024),
-    "angular_velocity": replace(REWARD_CONFIG, angular_velocity_rad_s=4.),
-    "penetration": replace(REWARD_CONFIG, penetration_immediate_penalty=.19),
-    "action_smoothness": replace(REWARD_CONFIG, action_rate_weight=.016),
+CAMPAIGN_CHANGES = {
+    "relative_position": {"relative_position_m": .020},
+    "wrist_position": {"wrist_position_m": .035},
+    "rotation": {"rotation_rad": radians(16.)},
+    "position": {"position_m": .024},
+    "angular_velocity": {"angular_velocity_rad_s": 4.},
+    "penetration": {"penetration_immediate_penalty": .19},
+    "action_smoothness": {"action_rate_weight": .016},
 }
+CAMPAIGN_REWARDS = {"R0": REWARD_CONFIG}
+for count in range(1, len(CAMPAIGN_CHANGES) + 1):
+    for names in combinations(sorted(CAMPAIGN_CHANGES), count):
+        changes = {key: value for name in names for key, value in CAMPAIGN_CHANGES[name].items()}
+        CAMPAIGN_REWARDS["+".join(names)] = replace(REWARD_CONFIG, **changes)
 TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
 
 EXPLORATION_ACTION_NOISE = .1

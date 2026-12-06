@@ -2,6 +2,7 @@
 
 from dataclasses import asdict
 import json
+from pathlib import Path
 import re
 
 import torch
@@ -49,23 +50,10 @@ def rank(rows):
             -max(peak(trial) for trial in rows)]
 
 
-def decide(current, rows, score, history):
+def choose_trial(current, rows, score, used):
     if score[0] < 2:
-        return current, "Hold while the physical evaluation has an invalid backend"
-    if current != "R0":
-        entry = next((row for row in reversed(history) if row["reward"] == "R0"
-                      and row["next_reward"] == current), None)
-        if entry is not None:
-            previous = entry["score"]
-            lost_survival = score[1] < previous[1] or score[2] < previous[2]
-            gained = score[1] > previous[1] or score[2] > previous[2]
-            improved_tracking = score[5] > previous[5] + .1 and score[2] == previous[2]
-            improved_depth = current == "penetration" and score[6] > previous[6] + .6
-            if lost_survival or not (gained or improved_tracking or improved_depth):
-                return "R0", "Return to the baseline reward after the single-factor trial failed to improve physical tracking"
-        return current, "Keep the current reward while physical performance improves or is being confirmed"
-
-    used = {row["next_reward"] for row in history}
+        return current, "A physical backend did not produce a valid comparison"
+    active = set() if current == "R0" else set(current.split("+"))
     worst_position = max(object_metric(trial, "position_mm", "rms") for trial in rows)
     worst_rotation = max(object_metric(trial, "rotation_deg", "rms") for trial in rows)
     extra_rotation = max(object_metric(trial, "cumulative_rotation_deg", "rms", 0.)
@@ -89,13 +77,31 @@ def decide(current, rows, score, history):
                     for trial in rows]
     if score[2] >= 150 and max(value or 0. for value in action_rates) > 30.:
         priorities.append(("action_smoothness", "The control trace crosses the predeclared action-rate diagnostic threshold"))
-    return next(((name, reason) for name, reason in priorities if name not in used),
-                (current, "Continue the baseline with the existing comparisons and remaining optimization budget"))
+    for name, reason in priorities:
+        if name not in active:
+            candidate = "+".join(sorted(active | {name}))
+            if candidate not in used:
+                return candidate, reason
+    return current, "Continue the current reward after reviewing physical outcomes"
+
+
+def regression(before, after):
+    if after[0] < before[0]:
+        return "One physical backend lost a valid rollout"
+    if after[1] < before[1] or after[2] < before[2]:
+        return "Precision passes or worst-backend episode length decreased"
+    if before[6] >= -5. and after[6] < -5.:
+        return "Peak hand-object penetration crossed the 5 mm termination band"
+    if after[2] == before[2] and (after[5] < before[5] - .1 or after[6] < before[6] - .5):
+        return "Tracking or penetration regressed at matched episode length"
+    return None
 
 
 class Campaign:
     def __init__(self, output):
         self.output = output
+        self.trial_path = output / "active_reward_trial.json"
+        self.pending_path = output / "rollback_pending.json"
         self.best_path = output / "best_checkpoint.json"
 
     def checkpoint_reward(self):
@@ -115,12 +121,18 @@ class Campaign:
             raise ValueError("The campaign requires the current 25 mm and 15 degree action contract")
         return actor, metadata, physical, reward, action
 
+    def trial(self, pointer, reward, score, candidate, reason, *, attempt=1, tried=()):
+        return dict(anchor=pointer, anchor_score=score, anchor_reward=reward, target_reward=candidate,
+                    target_iteration=pointer["iteration"] + 3000, attempt=attempt,
+                    tried=[*tried, candidate], reason=reason)
+
     def milestone(self, model, identity, watchdog, args, engine, asset, reference, starts, checkpoint, row):
         pointer = read(pointers(self.output))
         folder = self.output / "evaluations" / f"{engine.iteration:05d}"
         folder.mkdir(parents=True, exist_ok=True)
         receipt_path = folder / "completed.json"
         stage_reward = reward_name(asdict(engine.task.reward_config))
+        active = read(self.trial_path) if self.trial_path.exists() else None
         if receipt_path.exists():
             receipt = read(receipt_path)
             if receipt["checkpoint_sha256"] != pointer["sha256"] or receipt["reward"] != stage_reward:
@@ -138,19 +150,63 @@ class Campaign:
             score = rank(rows)
             history = [read(path) for path in sorted((self.output / "evaluations").glob("*/completed.json"))
                        if int(path.parent.name) < engine.iteration]
-            next_reward, reason = (decide(stage_reward, rows, score, history) if engine.iteration < 60000
-                                   else (stage_reward, "Final training boundary"))
+            attempts = [read(path) for path in sorted((self.output / "rejected_reward_attempts").glob("*/completed.json"))]
+            used = {result["reward"] for result in history + attempts} | {stage_reward}
             incumbent = read(self.best_path) if self.best_path.exists() else None
-            selected = incumbent is None or score > incumbent["score"]
-            best = dict(pointer=pointer, score=score, reward=stage_reward) if selected else incumbent
+            end_of_trial = active is not None and engine.iteration == active["target_iteration"]
+            if end_of_trial and active["target_reward"] != stage_reward:
+                raise ValueError("Evaluated objective differs from the active reward trial")
+            reject = (regression(active["anchor_score"], score)
+                      if end_of_trial and stage_reward != active["anchor_reward"] else None)
+            best = incumbent
+            next_trial = None
+            reason = "Continue the current reward after the physical comparison"
+            retry = None
+            if reject:
+                if incumbent is None or incumbent["pointer"] != active["anchor"]:
+                    raise ValueError("The rejected reward requires its complete trial-start checkpoint")
+                baseline = active["anchor_reward"]
+                candidate, retry_reason = (choose_trial(baseline, rows, score, used | set(active["tried"]))
+                                           if active["attempt"] < 2 else
+                                           (baseline, "Retrain the same interval with the accepted baseline reward"))
+                retry = self.trial(active["anchor"], baseline, active["anchor_score"], candidate, retry_reason,
+                                   attempt=active["attempt"] + 1, tried=active["tried"])
+                reason = reject
+            else:
+                if incumbent is None or score > incumbent["score"]:
+                    best = dict(pointer=pointer, score=score, reward=stage_reward)
+                if engine.iteration == 60000:
+                    reason = "Final training boundary"
+                elif best["pointer"] == pointer:
+                    candidate, reason = choose_trial(stage_reward, rows, score, used)
+                    if candidate != stage_reward:
+                        next_trial = self.trial(pointer, stage_reward, score, candidate, reason)
+
             receipt = dict(iteration=engine.iteration, checkpoint=checkpoint.name, checkpoint_sha256=pointer["sha256"],
                            actor_sha256=pointer["actor"]["sha256"], task_fingerprint=metadata["task_fingerprint"],
                            physical_identity=physical, reward=stage_reward, reward_config=asdict(reward), trials=trials,
-                           score=score, next_reward=next_reward, reason=reason, best=best)
+                           score=score, next_reward=(retry or next_trial or {}).get("target_reward", stage_reward),
+                           reason=reason, best=best, rejected=bool(reject), assessed_trial=active if end_of_trial else None,
+                           next_trial=next_trial, retry=retry)
             write_json(folder / "training_metrics.json", row)
             write_json(receipt_path, receipt)
+
+        if receipt["rejected"]:
+            write_json(self.pending_path, dict(rejected=pointer, retry=receipt["retry"], reason=receipt["reason"]))
+            print(json.dumps(dict(event="reward_trial_rejected", iteration=engine.iteration,
+                                  reward=receipt["reward"], next_reward=receipt["next_reward"],
+                                  restore=receipt["retry"]["anchor"]["iteration"], reason=receipt["reason"])),
+                  flush=True)
+            raise SystemExit(75)
+
         write_json(self.best_path, receipt["best"])
-        target = CAMPAIGN_REWARDS[receipt["next_reward"]]
+        selection = active if active is not None and active["anchor"] == pointer else receipt["next_trial"]
+        if selection is None:
+            self.trial_path.unlink(missing_ok=True)
+        else:
+            write_json(self.trial_path, selection)
+        next_reward = selection["target_reward"] if selection is not None else stage_reward
+        target = CAMPAIGN_REWARDS[next_reward]
         if target != engine.task.reward_config:
             engine.task.set_reward_config(target)
             identity["reward"] = asdict(target)
@@ -158,8 +214,42 @@ class Campaign:
             watchdog.clear()
         self.prune()
         print(json.dumps(dict(event="campaign_review", iteration=engine.iteration, reward=receipt["reward"],
-                              score=receipt["score"], next_reward=receipt["next_reward"],
-                              reason=receipt["reason"], best=receipt["best"]["pointer"]["iteration"])), flush=True)
+                              score=receipt["score"], next_reward=next_reward,
+                              reason=selection["reason"] if selection is not None else receipt["reason"],
+                              best=receipt["best"]["pointer"]["iteration"])), flush=True)
+
+    def rollback(self):
+        pending = read(self.pending_path)
+        rejected = pending["rejected"]
+        retry = pending["retry"]
+        anchor = retry["anchor"]
+        best = read(self.best_path)["pointer"]
+        latest = read(pointers(self.output))
+        if best != anchor or latest not in (anchor, rejected) or rejected["iteration"] != retry["target_iteration"]:
+            raise ValueError("Rollback does not match the retained best and latest checkpoint pointers")
+        for name, expected in ((anchor["checkpoint"], anchor["sha256"]),
+                               (anchor["actor"]["file"], anchor["actor"]["sha256"]),
+                               (anchor["replay"]["file"], anchor["replay"]["sha256"])):
+            if hash_file(self.output / name) != expected:
+                raise ValueError(f"Rollback anchor checksum mismatch for {name}")
+        number = rejected["iteration"]
+        source = self.output / "evaluations" / f"{number:05d}"
+        archive = self.output / "rejected_reward_attempts"
+        archive.mkdir(exist_ok=True)
+        archived = archive / f"{number:05d}_attempt_{retry['attempt'] - 1:02d}"
+        if not archived.exists():
+            source.rename(archived)
+        receipt = read(archived / "completed.json")
+        if receipt["checkpoint_sha256"] != rejected["sha256"] or not receipt["rejected"]:
+            raise ValueError("The archived review is inconsistent with the rejected checkpoint")
+        write_json(archived / "rollback.json", pending)
+        write_json(self.trial_path, retry)
+        write_json(pointers(self.output), anchor)
+        self.prune()
+        self.pending_path.unlink()
+        print(json.dumps(dict(event="checkpoint_rollback", from_iteration=number, to_iteration=anchor["iteration"],
+                              next_reward=retry["target_reward"], retry_attempt=retry["attempt"],
+                              rejected_evaluation=str(archived))), flush=True)
 
     def prune(self):
         latest = read(pointers(self.output))
@@ -178,7 +268,6 @@ class Campaign:
         best = read(self.best_path)
         pointer = best["pointer"]
         args = read(self.output / "manifest.json")
-        from pathlib import Path
         actor, metadata, physical, reward, action = self._actor(pointer, Path(args["qualification"]), asset, reference)
         folder = self.output / "final_1g"
         folder.mkdir(exist_ok=True)
@@ -206,3 +295,10 @@ class Campaign:
         self.prune()
         print(json.dumps(dict(event="campaign_complete", selected=pointer["iteration"],
                               final=result["nominal_totals"])), flush=True)
+
+
+if __name__ == "__main__":
+    import argparse
+    cli = argparse.ArgumentParser(description="Restore the complete anchor of a rejected campaign reward trial")
+    cli.add_argument("--rollback", type=Path, required=True)
+    Campaign(cli.parse_args().rollback).rollback()
