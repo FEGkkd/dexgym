@@ -19,7 +19,9 @@ from ..ppo_evaluate import FULL_HORIZON, TARGETS, distribution, geometry_depth, 
 from .evaluate import write_json
 from .online_observation import V1GActor, load_v1g_actor
 from .remote_online import open_scene
-from .v1g_contract import ACTION_SCALES, R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG
+from .v1g_contract import (
+    ACTION_SCALES, R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG, action_scales_for_saved_contract,
+)
 
 
 BACKENDS = {"native": "Native MuJoCo", "warp": "MuJoCo Warp"}
@@ -57,30 +59,31 @@ class _TrialAudit:
         self.solver_substeps += 1
 
 
-def _make_env(model, reference, starts, device, controls, *, reward_config):
+def _make_env(model, reference, starts, device, controls, *, reward_config, action_config):
     return TrackingEnv(
         EnvConfig(num_envs=1, device=device, gravity=1., horizon=controls,
                   contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD,
-                  action=ACTION_SCALES, reward=reward_config, termination=TERMINATION_CONFIG),
+                  action=action_config, reward=reward_config, termination=TERMINATION_CONFIG),
         reference=reference, model=model, qualified_frames=starts,
     )
 
 
 def _bind_actor(metadata, asset, reference, qualification):
+    physical = metadata["physical_identity"]
+    action_config = action_scales_for_saved_contract(physical.get("action"))
     expected = dict(
         asset_id=asset.asset_id, scene_sha256=_sha(asset.scene_path), reference_sha256=reference.sha256,
         asset_manifest_sha256=_sha(asset.manifest_path), qualification_sha256=_sha(qualification),
         collision_geom_count=165, reference_control_intervals=FULL_HORIZON,
         training_gravity=1., physical_horizon=FULL_HORIZON, control_substeps=SUBSTEPS,
-        action=asdict(ACTION_SCALES), termination=asdict(TERMINATION_CONFIG),
+        action=asdict(action_config), termination=asdict(TERMINATION_CONFIG),
     )
-    physical = metadata["physical_identity"]
     if asset.collision_geom_count != 165 or reference.control_intervals != FULL_HORIZON:
         raise ValueError("V1-G requires the pinned 165-part scene and 1,232-control reference")
     differing = [key for key, value in expected.items() if physical.get(key) != value]
     if differing:
         raise ValueError(f"Actor does not match the V1-G physical evaluation contract: {differing}")
-    return expected, _actor_reward(metadata["reward_config"])
+    return expected, _actor_reward(metadata["reward_config"]), action_config
 
 
 def _actor_reward(saved):
@@ -215,14 +218,15 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
 
 
 def _attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None, *,
-             reward_config=REWARD_CONFIG):
+             reward_config=REWARD_CONFIG, action_config=ACTION_SCALES):
     audit, trace, report = None, None, None
     native = torch.device(device).type == "cpu"
     try:
         if not native and not torch.cuda.is_available():
             raise RuntimeError("CUDA is unavailable for MuJoCo Warp")
         actor.to(device).eval()
-        env = _make_env(model, reference, starts, device, controls, reward_config=reward_config)
+        env = _make_env(model, reference, starts, device, controls, reward_config=reward_config,
+                        action_config=action_config)
         audit = _TrialAudit(env.batch.reset)
         env.batch.reset = audit.reset
         env.batch._wrench_substep_observer = audit
@@ -276,7 +280,7 @@ def _cohort(scene):
 
 
 def evaluate_native_actor(asset, model, reference, starts, actor, output, *, limit=FULL_HORIZON,
-                          reward_config=REWARD_CONFIG):
+                          reward_config=REWARD_CONFIG, action_config=ACTION_SCALES):
     """Run one same-policy Native rollout at a training milestone."""
     if not isinstance(actor, V1GActor) or not 1 <= limit <= FULL_HORIZON:
         raise ValueError("Expected a V1-G actor and a valid milestone control count")
@@ -284,7 +288,7 @@ def evaluate_native_actor(asset, model, reference, starts, actor, output, *, lim
     output.mkdir(parents=True, exist_ok=True)
     frozen = deepcopy(actor).cpu().eval()
     result = _attempt(model, reference, starts, frozen, "cpu", limit, output / "native_full_actor.npz",
-                      reward_config=reward_config)
+                      reward_config=reward_config, action_config=action_config)
     write_json(output / "evaluation.json", dict(backend=BACKENDS["native"], gravity_g=1.,
                                                asset_id=asset.asset_id, reference_sha256=reference.sha256,
                                                formal_acceptance=False, full=result))
@@ -294,7 +298,7 @@ def evaluate_native_actor(asset, model, reference, starts, actor, output, *, lim
 def evaluate(args):
     actor, metadata = load_v1g_actor(args.actor)
     asset, model, reference, starts = open_scene(args.reference, args.qualification)
-    physical, reward_config = _bind_actor(metadata, asset, reference, args.qualification)
+    physical, reward_config, action_config = _bind_actor(metadata, asset, reference, args.qualification)
     if 0 not in starts:
         raise ValueError("The exact first frame must be in the qualified reset set")
     layout = Layout(model, object_asset=asset)
@@ -331,7 +335,7 @@ def evaluate(args):
         for trial in range(1, repeats + 1):
             path = args.output / f"{backend}_nominal_{trial:02d}.npz"
             result = _attempt(model, reference, starts, actor, devices[backend], controls, path,
-                              reward_config=reward_config)
+                              reward_config=reward_config, action_config=action_config)
             trials.append({"trial": trial, **result})
             write_json(receipt, record)
     record["nominal_totals"] = {key: dict(planned=repeats, attempted=len(rows),
@@ -345,7 +349,8 @@ def evaluate(args):
             for trial, case in enumerate(cohort, 1):
                 path = args.output / f"{backend}_perturbation_{trial:02d}.npz"
                 result = _attempt(model, reference, starts, actor, devices[backend], controls, path,
-                                  initial_pose=np.asarray(case["initial_pose_xyzw"]), reward_config=reward_config)
+                                  initial_pose=np.asarray(case["initial_pose_xyzw"]),
+                                  reward_config=reward_config, action_config=action_config)
                 perturbed.append({"trial": trial, "candidate_index": case["candidate_index"], **result})
                 write_json(receipt, record)
     perturbed_report["totals"] = {

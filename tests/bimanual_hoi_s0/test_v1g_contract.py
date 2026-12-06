@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import asdict, replace
+from math import radians
 
 import pytest
 import torch
@@ -12,7 +13,8 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     reset_progress, reward, reward_config_from_dict, termination_from_dict,
 )
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import (
-    ACTION_SCALES, EXPLORATION_ACTION_NOISE, REWARD_CONFIG, TERMINATION_CONFIG, exploration_std,
+    ACTION_SCALES, EXPLORATION_ACTION_NOISE, HISTORICAL_ACTION_SCALES, REWARD_CONFIG, TERMINATION_CONFIG,
+    action_scales_for_saved_contract, exploration_std,
 )
 
 
@@ -42,19 +44,22 @@ def _reward(state, goal, contacts, decoded, history, *, depth=None):
                   termination_config=TERMINATION_CONFIG, modeled_object_penetration=depth)
 
 
-def test_widened_request_has_per_wrist_radial_bounds_and_retains_servo_limits():
+@pytest.mark.parametrize(("scales", "translation_m", "rotation_rad"), [
+    (ACTION_SCALES, .025, radians(15.)),
+    (HISTORICAL_ACTION_SCALES, .06, 1.),
+])
+def test_request_has_per_wrist_radial_bounds_and_retains_servo_limits(scales, translation_m, rotation_rad):
     state, goal, _ = _fixture()
     history = reset_history(state)
     action = state.finger_q.new_full((1, 52), 1.5)
     action[0, 20:40] *= -1
-    decoded = _decode(action, goal, history, ACTION_SCALES)
+    decoded = _decode(action, goal, history, scales)
     torch.testing.assert_close(decoded.requested.finger_q[:, :20], action.new_full((1, 20), .25))
     torch.testing.assert_close(decoded.requested.finger_q[:, 20:40], action.new_full((1, 20), -.25))
     dp = decoded.requested.wrist_pose[..., :3] - goal.wrist_pose[..., :3]
     dr = orientation_error(goal.wrist_pose[..., 3:], decoded.requested.wrist_pose[..., 3:])
-    torch.testing.assert_close(dp.norm(dim=-1), action.new_full((1, 2), .06))
-    torch.testing.assert_close(dr.norm(dim=-1), action.new_ones((1, 2)))
-    scales = ACTION_SCALES
+    torch.testing.assert_close(dp.norm(dim=-1), action.new_full((1, 2), translation_m))
+    torch.testing.assert_close(dr.norm(dim=-1), action.new_full((1, 2), rotation_rad))
     assert (scales.linear_speed, scales.angular_speed, scales.linear_acceleration, scales.angular_acceleration) == (
         .75, 8., 40., 260.,
     )
@@ -77,6 +82,16 @@ def test_widened_request_has_per_wrist_radial_bounds_and_retains_servo_limits():
         assert av.norm(dim=-1).amax() <= scales.angular_speed + 1e-8
         assert dl.norm(dim=-1).amax() <= .02 * scales.linear_acceleration + 1e-8
         assert da.norm(dim=-1).amax() <= .02 * scales.angular_acceleration + 1e-8
+
+
+def test_saved_action_contract_preserves_each_physical_exploration_scale():
+    for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES):
+        assert action_scales_for_saved_contract(asdict(scales)) is scales
+        std = exploration_std(torch.zeros(52, dtype=torch.float64), scales=scales)
+        torch.testing.assert_close(std[40:46] * scales.translation_m, std.new_full((6,), .002))
+        torch.testing.assert_close(std[46:] * scales.rotation_rad, std.new_full((6,), radians(1.)))
+    with pytest.raises(ValueError, match="unregistered V1-G action"):
+        action_scales_for_saved_contract(asdict(ACTION_SCALES) | {"translation_m": .03})
 
 
 def test_equal_physical_residual_history_has_equal_regularizers():

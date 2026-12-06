@@ -63,7 +63,7 @@ def evaluate(run):
     reference_file = run / "input" / "reference.npz"
     qualification = run / "input" / "rsi_qualification.json"
     asset, model, reference, starts = open_scene(reference_file, qualification)
-    physical_identity, reward_config = _bind_actor(actor_meta, asset, reference, qualification)
+    physical_identity, reward_config, action_config = _bind_actor(actor_meta, asset, reference, qualification)
     horizon = reference.control_intervals
     output = run / "evaluation_10000"
     output.mkdir(exist_ok=True)
@@ -93,7 +93,7 @@ def evaluate(run):
             if path.exists():
                 raise FileExistsError(f"Unregistered partial trial requires investigation: {path}")
             result = _attempt(model, reference, starts, actor, device, horizon, path,
-                              reward_config=reward_config)
+                              reward_config=reward_config, action_config=action_config)
             rows.append(dict(trial=index, source="standalone_nominal_rollout", **result))
             write_json(report_path, report)
             print(f"RECORDED {backend} {index}/{TRIALS}: {result['observed_control_intervals']}/{horizon}", flush=True)

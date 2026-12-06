@@ -1,6 +1,7 @@
 """Frozen V1-G controls, reward, penetration limits and exploration."""
 
-from dataclasses import replace
+from dataclasses import asdict, replace
+from math import radians
 
 from torch import Tensor
 
@@ -8,7 +9,8 @@ from ..mdp import ActionScales, GradedPenetrationTerminationConfig, ReferenceFal
 
 
 TASK_VERSION = "Task-V1-G"
-ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
+HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
+ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
 REWARD_CONFIG = V1GRewardConfig()
 R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
 TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
@@ -29,12 +31,21 @@ EXPLORATION_CONTRACT = {
 }
 
 
-def exploration_std(action: Tensor, legacy_std: float = EXPLORATION_ACTION_NOISE) -> Tensor:
+def action_scales_for_saved_contract(saved):
+    """Bind a checkpoint to the exact V1-G action range used to train it."""
+    for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES):
+        if saved == asdict(scales):
+            return scales
+    raise ValueError("Checkpoint uses an unregistered V1-G action contract")
+
+
+def exploration_std(action: Tensor, legacy_std: float = EXPLORATION_ACTION_NOISE, *,
+                    scales: ActionScales = ACTION_SCALES) -> Tensor:
     """Normalized per-axis noise that preserves the V1-F requested physical amplitude."""
     factor = legacy_std / EXPLORATION_ACTION_NOISE
     finger, translation, rotation = _PHYSICAL_STD
     return action.new_tensor(
-        [factor * finger / ACTION_SCALES.finger_rad] * 40
-        + [factor * translation / ACTION_SCALES.translation_m] * 6
-        + [factor * rotation / ACTION_SCALES.rotation_rad] * 6
+        [factor * finger / scales.finger_rad] * 40
+        + [factor * translation / scales.translation_m] * 6
+        + [factor * rotation / scales.rotation_rad] * 6
     )

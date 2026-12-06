@@ -119,7 +119,8 @@ def test_formal_receipt_counts_all_nominal_and_separate_perturbations(
     reference = SimpleNamespace(object_pose_ref=[np.zeros(7)])
     monkeypatch.setattr(v1g_evaluate, "open_scene", lambda *_: (asset, object(), reference, [0]))
     revision_reward = v1g_evaluate.R018_REWARD_CONFIG
-    monkeypatch.setattr(v1g_evaluate, "_bind_actor", lambda *_: ({}, revision_reward))
+    action_config = v1g_evaluate.ACTION_SCALES
+    monkeypatch.setattr(v1g_evaluate, "_bind_actor", lambda *_: ({}, revision_reward, action_config))
     monkeypatch.setattr(v1g_evaluate, "Layout", lambda *_, **__: object())
     monkeypatch.setattr(v1g_evaluate, "geometry_depth", lambda *_: 0.)
     monkeypatch.setattr(v1g_evaluate, "_cohort", lambda _: [
@@ -128,8 +129,10 @@ def test_formal_receipt_counts_all_nominal_and_separate_perturbations(
     ])
     attempts = []
 
-    def attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None, *, reward_config):
+    def attempt(model, reference, starts, actor, device, controls, destination, initial_pose=None, *,
+                reward_config, action_config):
         assert reward_config is revision_reward
+        assert action_config is v1g_evaluate.ACTION_SCALES
         attempts.append((device, controls, destination.name, initial_pose is None))
         initialized = not (missed and device == "cuda:0" and initial_pose is not None and initial_pose[0] == 0.)
         return dict(initialized=initialized, complete=initial_pose is None, gates={"tracking_precision": True},

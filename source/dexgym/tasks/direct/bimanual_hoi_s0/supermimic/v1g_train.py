@@ -28,7 +28,7 @@ from .online_training import (
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
 from .v1g_contract import (
     ACTION_SCALES, EXPLORATION_ACTION_NOISE, EXPLORATION_CONTRACT, R018_REWARD_CONFIG, REWARD_CONFIG, TASK_VERSION,
-    TERMINATION_CONFIG,
+    TERMINATION_CONFIG, action_scales_for_saved_contract,
 )
 
 
@@ -58,7 +58,7 @@ def run_identity(args, engine, asset, reference, sampler, run_id):
     return identity
 
 
-def _run_id(args, ledger):
+def _run_settings(args, ledger):
     manifest = args.output / "manifest.json"
     if args.resume:
         if not manifest.is_file():
@@ -66,10 +66,10 @@ def _run_id(args, ledger):
         identity = json.loads(manifest.read_text(encoding="utf-8")).get("identity", {})
         if identity.get("campaign") != "remote_controller_v1g_from_scratch_online" or not identity.get("run_id"):
             raise ValueError("V1-G exact resume requires its own from-scratch run manifest")
-        return identity["run_id"]
+        return identity["run_id"], action_scales_for_saved_contract(identity["physical"]["action"])
     if any(path.exists() for path in (manifest, pointers(args.output), ledger)):
         raise FileExistsError("Choose a fresh V1-G output directory or resume the original run")
-    return uuid4().hex
+    return uuid4().hex, ACTION_SCALES
 
 
 def _resume_checkpoint(args, engine, identity):
@@ -143,7 +143,8 @@ def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
     try:
         actor, metadata = load_v1g_actor(checkpoint.with_suffix(".actor.pt"))
         full = evaluate_native_actor(asset, model, reference, starts, actor, target,
-                                     reward_config=engine.task.reward_config)
+                                     reward_config=engine.task.reward_config,
+                                     action_config=engine.task.physical.config.action)
     finally:
         restore_rng(rng)
     write_json(target / "training_metrics.json", row)
@@ -157,7 +158,7 @@ def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
 def train(args):
     args.output.mkdir(parents=True, exist_ok=True)
     ledger = args.output / "training_metrics.jsonl"
-    run_id = _run_id(args, ledger)
+    run_id, action_config = _run_settings(args, ledger)
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -171,7 +172,7 @@ def train(args):
     reward_config = R018_REWARD_CONFIG if args.wrist_r018 else REWARD_CONFIG
     physical = make_physical_env(
         model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
-        reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=ACTION_SCALES,
+        reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
     )
     sampler = enable_full_reference(physical, adaptive=True)
     wm = OnlineDynamics(model, device, geometry=physical.hand_object_geometry)

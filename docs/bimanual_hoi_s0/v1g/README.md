@@ -10,14 +10,15 @@ V1-G uses one reference-conditioned Actor for every control interval and every t
 | Trainable Actor parameters | 1,433,396 |
 | Input normalization and Actor learning rate | One RunningNorm, 0.0001 |
 | Hand residual | ±0.25 rad |
-| Wrist residual limits per hand | 60 mm translation norm, 1 rad rotation norm |
+| Wrist residual limits per hand | 25 mm translation norm, 15-degree rotation norm |
 | Wrist speed limits | 0.75 m/s and 8 rad/s |
 | Wrist acceleration limits | 40 m/s² and 260 rad/s² |
 | Physical environment | Two Wuji hands, a free Remote Controller with 165 convex colliders, 1g |
 | Control and solver frequency | 50 Hz and 500 Hz |
 | Reference | Solver-compatible `remote_control_0820_take01`, 1,233 states and 1,232 controls |
 
-The wider spatial bounds preserve the established wrist feasibility limits. Action regularization uses the physical residual represented in the previous action units so an equivalent requested movement receives the same regularization scale. Exploration is scaled per channel to preserve its nominal physical magnitude. The D0 world model and Critic keep their established backbone sizes.
+Fresh V1-G runs use these residual bounds. Exact resume and evaluation read the bounds from the run or actor manifest;
+the published 6,000- and 10,000-update runs used 60 mm and 1 rad. Action regularization uses the physical residual represented in the previous action units so an equivalent requested movement receives the same regularization scale. Exploration is scaled per channel to preserve its nominal physical magnitude. The D0 world model and Critic keep their established backbone sizes.
 
 ## Reward and termination
 

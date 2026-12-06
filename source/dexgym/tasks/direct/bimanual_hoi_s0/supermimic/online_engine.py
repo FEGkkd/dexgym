@@ -107,7 +107,8 @@ class OnlineCubeEngine(SuperMimicEngine):
                 raise ValueError("V1-G requires its fixed actor learning rate and collection exploration")
             self.task_version = TASK_VERSION
             self.actor = V1GActor().to(self.device)
-            self.grouped_exploration = exploration_std(self.actor.net[-1].bias, cfg.action_noise)
+            self.grouped_exploration = exploration_std(self.actor.net[-1].bias, cfg.action_noise,
+                                                       scales=physical_env.config.action)
         else:
             self.actor = OnlineActor(actor_observation_dim).to(self.device)
         self.critic = Critic(self.task.context_dim, amp=False).to(self.device)
