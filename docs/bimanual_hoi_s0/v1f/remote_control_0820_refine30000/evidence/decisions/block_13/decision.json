@@ -1,0 +1,384 @@
+{
+  "native": {
+    "controls": [
+      1225,
+      1232
+    ],
+    "duration_s": [
+      24.4999999999973,
+      24.639999999997222
+    ],
+    "complete": [
+      false,
+      true
+    ],
+    "precision": [
+      false,
+      false
+    ],
+    "healthy": true,
+    "failure": null,
+    "shared_controls": 1225,
+    "shared": [
+      {
+        "position_mm": 8.601221659259574,
+        "rotation_deg": 28.19786945172469,
+        "peak_penetration_mm": 2.773865222930908
+      },
+      {
+        "position_mm": 17.986123133722227,
+        "rotation_deg": 16.241119264444414,
+        "peak_penetration_mm": 3.377819776535034
+      }
+    ],
+    "opening": [
+      {
+        "position_mm": 2.289171170684221,
+        "rotation_deg": 3.744492745748977,
+        "peak_penetration_mm": 1.3615986108779907
+      },
+      {
+        "position_mm": 2.289171170684221,
+        "rotation_deg": 3.744492745748977,
+        "peak_penetration_mm": 1.3615986108779907
+      }
+    ]
+  },
+  "warp": {
+    "controls": [
+      1172,
+      332
+    ],
+    "duration_s": [
+      23.44221305847168,
+      6.639883518218994
+    ],
+    "complete": [
+      false,
+      false
+    ],
+    "precision": [
+      false,
+      false
+    ],
+    "healthy": true,
+    "failure": {
+      "frame_index": 332,
+      "reference_time_s": 6.64,
+      "dropped": false,
+      "numerical_failure": false,
+      "overflow": false,
+      "position_error_m": 0.03490118682384491,
+      "rotation_error_deg": 76.23874227041158,
+      "position_failure_steps": 0,
+      "rotation_failure_steps": 0,
+      "abnormal_penetration": false,
+      "hand_object_penetration": true,
+      "penetration_failure_steps": 3,
+      "hand_object_peak_penetration_mm": 4.548154771327972
+    },
+    "shared_controls": 332,
+    "shared": [
+      {
+        "position_mm": 6.748811219795218,
+        "rotation_deg": 6.495001881456527,
+        "peak_penetration_mm": 1.9080759957432747
+      },
+      {
+        "position_mm": 9.631651986835902,
+        "rotation_deg": 12.755388834634259,
+        "peak_penetration_mm": 4.832581616938114
+      }
+    ],
+    "opening": [
+      {
+        "position_mm": 2.3721607722189586,
+        "rotation_deg": 3.9416242152962626,
+        "peak_penetration_mm": 1.6458480386063457
+      },
+      {
+        "position_mm": 2.3295488326853264,
+        "rotation_deg": 3.418688462731988,
+        "peak_penetration_mm": 1.347305136732757
+      }
+    ]
+  },
+  "promote": false,
+  "dominant_failure": "pose",
+  "opening_preserved": true,
+  "common_interval_quality_preserved": false,
+  "native_coverage_preserved": true,
+  "warp_coverage_preserved": false,
+  "measurable_gain": true,
+  "reason": "Restore the previous verified actor, WM, critic, optimizer, Replay and physical collector",
+  "block": 13,
+  "gross_round": 66000,
+  "trial": {
+    "variant": "angular_response",
+    "patch": {
+      "angular_velocity_rad_s": 3.5
+    },
+    "hypothesis": "Increase sensitivity to angular-velocity error while the object is turning.",
+    "prefix_scale": 8.0,
+    "gated_prefix": true,
+    "phase_profile": "terminal",
+    "graded_penetration": true
+  },
+  "source": {
+    "iteration": 44000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_09/train/checkpoint_44000.pt",
+    "sha256": "523b86cf9c584ed078bb0665422c9d0f2d59051438b6553e6b210d57877621c3",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_09/train/checkpoint_44000.replay.pt.zst",
+    "replay_sha256": "44f412db97009d1e7c3ec83c544ba131304074c53d56164d368220f9b0495375",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P07-PenBands",
+    "prefix_scale": 8.0,
+    "preexisting": false,
+    "refinement_phase": {
+      "frozen_controls": 960,
+      "learned_controls_begin": 1010,
+      "actor_focus_from": 955,
+      "anchor_actor_sha256": "02e360c3f557e819de7ee1069d9d15a82945ef27125338256fbfac7943701a33",
+      "source_checkpoint_sha256": "081100ee44284d9caaa3fb440e9e195be4a67988be79b1a1f5c4812b8f27fd26"
+    },
+    "graded_penetration": true
+  },
+  "candidate": {
+    "iteration": 46000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/train/checkpoint_46000.pt",
+    "sha256": "2f90ac3004690f67f7b50b113566358c90f3f7af5382a00b005f471ce4e1a921",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/train/checkpoint_46000.replay.pt.zst",
+    "replay_sha256": "ba47c88bc7cea325d2e790998ff46610faaffb54b515c416e6000d5d85c3ebb1",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P07-PenBands-P13",
+    "prefix_scale": 8.0,
+    "preexisting": false,
+    "refinement_phase": {
+      "frozen_controls": 960,
+      "learned_controls_begin": 1010,
+      "actor_focus_from": 955,
+      "anchor_actor_sha256": "02e360c3f557e819de7ee1069d9d15a82945ef27125338256fbfac7943701a33",
+      "source_checkpoint_sha256": "081100ee44284d9caaa3fb440e9e195be4a67988be79b1a1f5c4812b8f27fd26"
+    },
+    "graded_penetration": true
+  },
+  "cost": {
+    "attempted_rounds": 2000,
+    "measured_actor_updates": 2000,
+    "valid_controls": 16384000,
+    "solver_substeps": 163840000,
+    "technical_reworked_rounds": 0,
+    "fresh_label_controls": 0,
+    "timed_training_s": 1292.6031390327262
+  },
+  "first_warp_rollouts": {
+    "controls": [
+      1232,
+      179
+    ],
+    "duration_s": [
+      24.642698287963867,
+      3.5800552368164062
+    ],
+    "complete": [
+      true,
+      false
+    ],
+    "precision": [
+      false,
+      false
+    ],
+    "healthy": true,
+    "failure": {
+      "frame_index": 179,
+      "reference_time_s": 3.58,
+      "dropped": false,
+      "numerical_failure": false,
+      "overflow": false,
+      "position_error_m": 0.025916388258337975,
+      "rotation_error_deg": 118.52863032792173,
+      "position_failure_steps": 0,
+      "rotation_failure_steps": 3,
+      "abnormal_penetration": false,
+      "hand_object_penetration": true,
+      "penetration_failure_steps": 2,
+      "hand_object_peak_penetration_mm": 5.153645761311054
+    },
+    "shared_controls": 179,
+    "shared": [
+      {
+        "position_mm": 4.6851843418676635,
+        "rotation_deg": 5.876625340851626,
+        "peak_penetration_mm": 1.9204438431188464
+      },
+      {
+        "position_mm": 7.226124090540521,
+        "rotation_deg": 21.399227357752988,
+        "peak_penetration_mm": 5.153645761311054
+      }
+    ],
+    "opening": [
+      {
+        "position_mm": 2.2160314234178506,
+        "rotation_deg": 3.6888299154945026,
+        "peak_penetration_mm": 1.5344844432547688
+      },
+      {
+        "position_mm": 2.321763780135671,
+        "rotation_deg": 3.8822572516556493,
+        "peak_penetration_mm": 1.3482647482305765
+      }
+    ]
+  },
+  "warp_repeats": [
+    {
+      "label": "retained",
+      "controls": [
+        1232,
+        1172,
+        344
+      ],
+      "median_index": 1,
+      "paths": [
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_09/train/evaluations/44000",
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/warp_repeat_retained_2",
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/warp_repeat_retained_3"
+      ]
+    },
+    {
+      "label": "trial",
+      "controls": [
+        179,
+        332,
+        1232
+      ],
+      "median_index": 1,
+      "paths": [
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/train/evaluations/46000",
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/warp_repeat_trial_2",
+        "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_13/warp_repeat_trial_3"
+      ]
+    }
+  ],
+  "strict_3mm_control": {
+    "native": {
+      "controls": [
+        1225,
+        1163
+      ],
+      "duration_s": [
+        24.4999999999973,
+        23.259999999997987
+      ],
+      "complete": [
+        false,
+        false
+      ],
+      "precision": [
+        false,
+        false
+      ],
+      "healthy": true,
+      "failure": {
+        "frame_index": 1163,
+        "reference_time_s": 23.26,
+        "dropped": false,
+        "numerical_failure": false,
+        "overflow": false,
+        "position_error_m": 0.03139456361532211,
+        "rotation_error_deg": 40.25949479841339,
+        "position_failure_steps": 0,
+        "rotation_failure_steps": 0,
+        "abnormal_penetration": false,
+        "hand_object_penetration": true,
+        "hand_object_peak_penetration_mm": 3.3319443464279175,
+        "first_hand_object_violation_substep": 7,
+        "first_hand_object_violation_time_s": 23.253999999997998
+      },
+      "shared_controls": 1163,
+      "shared": [
+        {
+          "position_mm": 7.730837346155501,
+          "rotation_deg": 21.148673038458554,
+          "peak_penetration_mm": 2.773865222930908
+        },
+        {
+          "position_mm": 8.549994078221728,
+          "rotation_deg": 13.812997209419779,
+          "peak_penetration_mm": 3.331944465637207
+        }
+      ],
+      "opening": [
+        {
+          "position_mm": 2.289171170684221,
+          "rotation_deg": 3.744492745748977,
+          "peak_penetration_mm": 1.3615986108779907
+        },
+        {
+          "position_mm": 2.289171170684221,
+          "rotation_deg": 3.744492745748977,
+          "peak_penetration_mm": 1.3615986108779907
+        }
+      ]
+    },
+    "warp": {
+      "controls": [
+        574,
+        538
+      ],
+      "duration_s": [
+        11.479533195495605,
+        10.7595853805542
+      ],
+      "complete": [
+        false,
+        false
+      ],
+      "precision": [
+        false,
+        false
+      ],
+      "healthy": false,
+      "failure": {
+        "frame_index": 538,
+        "reference_time_s": 10.76,
+        "dropped": true,
+        "numerical_failure": false,
+        "overflow": false,
+        "position_error_m": 0.19083736836910248,
+        "rotation_error_deg": 19.50168930690922,
+        "position_failure_steps": 4,
+        "rotation_failure_steps": 0,
+        "abnormal_penetration": false,
+        "hand_object_penetration": false,
+        "hand_object_peak_penetration_mm": 0.0
+      },
+      "shared_controls": 538,
+      "shared": [
+        {
+          "position_mm": 7.777444895861744,
+          "rotation_deg": 18.23301097045092,
+          "peak_penetration_mm": 2.6603268925100565
+        },
+        {
+          "position_mm": 22.764324686509507,
+          "rotation_deg": 31.386905423010678,
+          "peak_penetration_mm": 2.020658925175667
+        }
+      ],
+      "opening": [
+        {
+          "position_mm": 2.3063711116134717,
+          "rotation_deg": 3.4902349325433772,
+          "peak_penetration_mm": 1.3430776307359338
+        },
+        {
+          "position_mm": 2.46517917432225,
+          "rotation_deg": 4.2239155696518225,
+          "peak_penetration_mm": 1.7404610989615321
+        }
+      ]
+    },
+    "promote": false,
+    "dominant_failure": "prefix_drift",
+    "reason": "A solver did not produce a healthy opening trace"
+  }
+}

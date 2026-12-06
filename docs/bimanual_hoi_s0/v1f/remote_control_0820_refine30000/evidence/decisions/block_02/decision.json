@@ -1,0 +1,169 @@
+{
+  "native": {
+    "controls": [
+      987,
+      128
+    ],
+    "duration_s": [
+      19.739999999999938,
+      2.5599999999999397
+    ],
+    "complete": [
+      false,
+      false
+    ],
+    "precision": [
+      false,
+      false
+    ],
+    "healthy": true,
+    "failure": {
+      "frame_index": 128,
+      "reference_time_s": 2.56,
+      "dropped": false,
+      "numerical_failure": false,
+      "overflow": false,
+      "position_error_m": 0.008154475130140781,
+      "rotation_error_deg": 8.671995783483586,
+      "position_failure_steps": 0,
+      "rotation_failure_steps": 0,
+      "abnormal_penetration": false,
+      "hand_object_penetration": true,
+      "hand_object_peak_penetration_mm": 13.14777135848999,
+      "first_hand_object_violation_substep": 2,
+      "first_hand_object_violation_time_s": 2.543999999999942
+    },
+    "shared_controls": 128,
+    "shared": [
+      {
+        "position_mm": 2.2481730188315634,
+        "rotation_deg": 3.8006646080008504,
+        "peak_penetration_mm": 1.3615986108779907
+      },
+      {
+        "position_mm": 8.278410173660996,
+        "rotation_deg": 4.060306231363179,
+        "peak_penetration_mm": 13.147771835327148
+      }
+    ],
+    "opening": [
+      {
+        "position_mm": 2.2481730188315634,
+        "rotation_deg": 3.8006646080008504,
+        "peak_penetration_mm": 1.3615986108779907
+      },
+      {
+        "position_mm": 8.278410173660996,
+        "rotation_deg": 4.060306231363179,
+        "peak_penetration_mm": 13.147771835327148
+      }
+    ]
+  },
+  "warp": {
+    "controls": [
+      652,
+      690
+    ],
+    "duration_s": [
+      13.039420127868652,
+      13.799365043640137
+    ],
+    "complete": [
+      false,
+      false
+    ],
+    "precision": [
+      false,
+      false
+    ],
+    "healthy": true,
+    "failure": {
+      "frame_index": 690,
+      "reference_time_s": 13.8,
+      "dropped": false,
+      "numerical_failure": false,
+      "overflow": false,
+      "position_error_m": 0.025819001719355583,
+      "rotation_error_deg": 58.16789904744457,
+      "position_failure_steps": 0,
+      "rotation_failure_steps": 0,
+      "abnormal_penetration": false,
+      "hand_object_penetration": true,
+      "hand_object_peak_penetration_mm": 5.316561087965965
+    },
+    "shared_controls": 652,
+    "shared": [
+      {
+        "position_mm": 8.991058295218496,
+        "rotation_deg": 19.59736500754774,
+        "peak_penetration_mm": 2.220862079411745
+      },
+      {
+        "position_mm": 9.103486241137913,
+        "rotation_deg": 10.972893756736035,
+        "peak_penetration_mm": 1.844294834882021
+      }
+    ],
+    "opening": [
+      {
+        "position_mm": 2.4334507829823706,
+        "rotation_deg": 3.4754190315513243,
+        "peak_penetration_mm": 1.6558632487431169
+      },
+      {
+        "position_mm": 3.298243153803448,
+        "rotation_deg": 3.919726473948809,
+        "peak_penetration_mm": 1.618248992599547
+      }
+    ]
+  },
+  "promote": false,
+  "dominant_failure": "prefix_drift",
+  "reason": "A solver did not produce a healthy opening trace",
+  "block": 2,
+  "gross_round": 44000,
+  "trial": {
+    "variant": "independent_pose",
+    "patch": {
+      "object_term_weights": [
+        0.35,
+        0.45,
+        0.1,
+        0.1
+      ]
+    },
+    "hypothesis": "Increase preservation of the measured stable opening.",
+    "prefix_scale": 16.0
+  },
+  "source": {
+    "iteration": 40000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_00600_to_20000_rPa9wl/train/checkpoint_40000.pt",
+    "sha256": "77cb62164bdbb84dbd33c0c69a3b91c4047a4bcc53248e0402e013e83a842325",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_00600_to_20000_rPa9wl/train/checkpoint_40000.replay.pt.zst",
+    "replay_sha256": "b64db6a611cdc484e146329a2796b355b2d972da2e81e2f0798da01aef7356ca",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018",
+    "prefix_scale": 8.0,
+    "preexisting": true
+  },
+  "candidate": {
+    "iteration": 42000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_02/train/checkpoint_42000.pt",
+    "sha256": "f43edcbdb124c7206f832f8f973ff918c78acac7d32163b5ca4684f3300e49cf",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_02/train/checkpoint_42000.replay.pt.zst",
+    "replay_sha256": "45728540821615ce9d7b25f807902945f355c1b221dec83f893f79076bebb3e7",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P02",
+    "prefix_scale": 16.0,
+    "preexisting": false,
+    "refinement_phase": null,
+    "graded_penetration": false
+  },
+  "cost": {
+    "attempted_rounds": 2000,
+    "measured_actor_updates": 2000,
+    "valid_controls": 16384000,
+    "solver_substeps": 163840000,
+    "technical_reworked_rounds": 0,
+    "fresh_label_controls": 0,
+    "timed_training_s": 1273.8935247401823
+  }
+}

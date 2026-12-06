@@ -1,0 +1,20 @@
+{
+  "iteration": 44000,
+  "from_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P07-PenBands",
+  "version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P07-PenBands-P15",
+  "checkpoint_sha256": "523b86cf9c584ed078bb0665422c9d0f2d59051438b6553e6b210d57877621c3",
+  "reward_patch": {
+    "object_term_weights": [
+      0.3,
+      0.5,
+      0.05,
+      0.15
+    ]
+  },
+  "observed_problem": "Retained frame-zero rollouts fail before the 24.64 second goal, and previous continuation lost the opening.",
+  "hypothesis": "Give independent orientation and angular-velocity errors more weight.",
+  "expected_effect": "Extend the physical trajectory while preserving the measured opening.",
+  "primary_metric": "Matched frame-zero control count and common-interval pose quality in Native and Warp at 1g.",
+  "acceptable_regression": "Frozen opening, tracking, penetration and Warp tolerances in the paired decision.",
+  "rollback_condition": "Retain the previous complete checkpoint pair unless the paired physical decision promotes this candidate."
+}

@@ -1,0 +1,67 @@
+{
+  "block": 8,
+  "gross_round_range": [
+    54000,
+    56000
+  ],
+  "start_checkpoint": {
+    "iteration": 42000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_07/train/checkpoint_42000.pt",
+    "sha256": "081100ee44284d9caaa3fb440e9e195be4a67988be79b1a1f5c4812b8f27fd26",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_07/train/checkpoint_42000.replay.pt.zst",
+    "replay_sha256": "36edc65a84887628a2ca6695fc62f61e031527f9a972731270cd238dc3f53ee0",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P07-PenBands",
+    "prefix_scale": 8.0,
+    "preexisting": false,
+    "refinement_phase": {
+      "frozen_controls": 500,
+      "learned_controls_begin": 560,
+      "anchor_actor_sha256": "e0fb20e26bfdd325e21776bc52613a8e37c62357d939db1dcdba5858202d5037",
+      "source_checkpoint_sha256": "77cb62164bdbb84dbd33c0c69a3b91c4047a4bcc53248e0402e013e83a842325",
+      "early_authority": 0.25,
+      "late_release_start": 910,
+      "late_release_end": 955,
+      "support_authority": 0.075,
+      "support_transition_start": 750,
+      "support_transition_end": 800
+    },
+    "graded_penetration": true
+  },
+  "lineage_round_from": 42000,
+  "lineage_round_to": 44000,
+  "trial": {
+    "variant": "continue",
+    "patch": {},
+    "prefix_scale": 8.0,
+    "gated_prefix": true,
+    "phase_profile": "support",
+    "hypothesis": "Test whether the previously improved policy continues improving.",
+    "graded_penetration": true
+  },
+  "prefix_archive_sha256": "f1c8a444a0046df231a8ad7feaae7f5c59dbaab2566393ec683723ff452f2624",
+  "refinement_phase": {
+    "frozen_controls": 500,
+    "learned_controls_begin": 560,
+    "anchor_actor": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/prefix_actor.pt",
+    "anchor_actor_sha256": "e0fb20e26bfdd325e21776bc52613a8e37c62357d939db1dcdba5858202d5037",
+    "source_checkpoint_sha256": "77cb62164bdbb84dbd33c0c69a3b91c4047a4bcc53248e0402e013e83a842325",
+    "early_authority": 0.25,
+    "late_release_start": 910,
+    "late_release_end": 955,
+    "support_authority": 0.075,
+    "support_transition_start": 750,
+    "support_transition_end": 800
+  },
+  "refinement_phase_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/phase_policy_support.json",
+  "graded_baseline": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_07/train/evaluations/42000",
+  "graded_rule": {
+    "mild_threshold_m": 0.002,
+    "persistence_threshold_m": 0.003,
+    "hard_threshold_m": 0.005,
+    "persistence_controls": 3,
+    "light_reward_cost": 0.03,
+    "strong_reward_cost": 0.15,
+    "actual_depth": "Maximum real hand-object penetration over the ten 500Hz substeps",
+    "actor_depth": "Approximated from the D0 endpoint collision geometry"
+  }
+}

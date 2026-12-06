@@ -53,3 +53,7 @@ bash scripts/supermimic/host.sh \
 - [正式评价与任务版本](online/05_task_refinement_history.md)
 - [最终选型及独立评估](online/07_final_selection_protocol.md)
 - [50,000 轮结果、权重与真实物理对照视频](online/07_final_results.md)
+
+## Remote Controller experiments
+
+- [24.64 s Remote Controller continuation and physical evaluation](remote_control_0820_refine30000/README.md)

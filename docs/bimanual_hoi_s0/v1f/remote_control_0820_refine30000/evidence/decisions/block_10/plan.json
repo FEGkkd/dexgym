@@ -1,0 +1,57 @@
+{
+  "block": 10,
+  "gross_round_range": [
+    58000,
+    60000
+  ],
+  "start_checkpoint": {
+    "iteration": 44000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_09/train/checkpoint_44000.pt",
+    "sha256": "523b86cf9c584ed078bb0665422c9d0f2d59051438b6553e6b210d57877621c3",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_09/train/checkpoint_44000.replay.pt.zst",
+    "replay_sha256": "44f412db97009d1e7c3ec83c544ba131304074c53d56164d368220f9b0495375",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018-P07-PenBands",
+    "prefix_scale": 8.0,
+    "preexisting": false,
+    "refinement_phase": {
+      "frozen_controls": 960,
+      "learned_controls_begin": 1010,
+      "actor_focus_from": 955,
+      "anchor_actor_sha256": "02e360c3f557e819de7ee1069d9d15a82945ef27125338256fbfac7943701a33",
+      "source_checkpoint_sha256": "081100ee44284d9caaa3fb440e9e195be4a67988be79b1a1f5c4812b8f27fd26"
+    },
+    "graded_penetration": true
+  },
+  "lineage_round_from": 44000,
+  "lineage_round_to": 46000,
+  "trial": {
+    "variant": "continue",
+    "patch": {},
+    "prefix_scale": 8.0,
+    "gated_prefix": true,
+    "phase_profile": "terminal",
+    "hypothesis": "Test whether the previously improved policy continues improving.",
+    "graded_penetration": true
+  },
+  "prefix_archive_sha256": "f1c8a444a0046df231a8ad7feaae7f5c59dbaab2566393ec683723ff452f2624",
+  "refinement_phase": {
+    "frozen_controls": 960,
+    "learned_controls_begin": 1010,
+    "actor_focus_from": 955,
+    "anchor_actor": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/late_prefix_081100ee4428.pt",
+    "anchor_actor_sha256": "02e360c3f557e819de7ee1069d9d15a82945ef27125338256fbfac7943701a33",
+    "source_checkpoint_sha256": "081100ee44284d9caaa3fb440e9e195be4a67988be79b1a1f5c4812b8f27fd26"
+  },
+  "refinement_phase_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/phase_policy_terminal.json",
+  "graded_baseline": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/attempts/block_09/train/evaluations/44000",
+  "graded_rule": {
+    "mild_threshold_m": 0.002,
+    "persistence_threshold_m": 0.003,
+    "hard_threshold_m": 0.005,
+    "persistence_controls": 3,
+    "light_reward_cost": 0.03,
+    "strong_reward_cost": 0.15,
+    "actual_depth": "Maximum real hand-object penetration over the ten 500Hz substeps",
+    "actor_depth": "Approximated from the D0 endpoint collision geometry"
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "block": 6,
+  "gross_round_range": [
+    50000,
+    52000
+  ],
+  "start_checkpoint": {
+    "iteration": 40000,
+    "checkpoint_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_00600_to_20000_rPa9wl/train/checkpoint_40000.pt",
+    "sha256": "77cb62164bdbb84dbd33c0c69a3b91c4047a4bcc53248e0402e013e83a842325",
+    "replay_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_00600_to_20000_rPa9wl/train/checkpoint_40000.replay.pt.zst",
+    "replay_sha256": "b64db6a611cdc484e146329a2796b355b2d972da2e81e2f0798da01aef7356ca",
+    "task_version": "Remote-R0-O1-T1-W1-alpha002-clear012-speedloss006-Ref1g-R1Clear018",
+    "prefix_scale": 8.0,
+    "preexisting": true
+  },
+  "lineage_round_from": 40000,
+  "lineage_round_to": 42000,
+  "trial": {
+    "variant": "angular_response",
+    "patch": {
+      "angular_velocity_rad_s": 3.5
+    },
+    "hypothesis": "Increase sensitivity to angular-velocity error while the object is turning.",
+    "prefix_scale": 8.0,
+    "gated_prefix": true,
+    "phase_profile": "limited",
+    "graded_penetration": true
+  },
+  "prefix_archive_sha256": "f1c8a444a0046df231a8ad7feaae7f5c59dbaab2566393ec683723ff452f2624",
+  "refinement_phase": {
+    "frozen_controls": 500,
+    "learned_controls_begin": 560,
+    "anchor_actor": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/prefix_actor.pt",
+    "anchor_actor_sha256": "e0fb20e26bfdd325e21776bc52613a8e37c62357d939db1dcdba5858202d5037",
+    "source_checkpoint_sha256": "77cb62164bdbb84dbd33c0c69a3b91c4047a4bcc53248e0402e013e83a842325",
+    "early_authority": 0.25,
+    "late_release_start": 880,
+    "late_release_end": 930
+  },
+  "refinement_phase_path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/phase_policy_limited.json",
+  "graded_baseline": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/remote_control_0820_supermimic_1g/seed49_from040000_refine30000/preflight/graded_77cb62164bdb",
+  "graded_rule": {
+    "mild_threshold_m": 0.002,
+    "persistence_threshold_m": 0.003,
+    "hard_threshold_m": 0.005,
+    "persistence_controls": 3,
+    "light_reward_cost": 0.03,
+    "strong_reward_cost": 0.15,
+    "actual_depth": "Maximum real hand-object penetration over the ten 500Hz substeps",
+    "actor_depth": "Approximated from the D0 endpoint collision geometry"
+  }
+}
