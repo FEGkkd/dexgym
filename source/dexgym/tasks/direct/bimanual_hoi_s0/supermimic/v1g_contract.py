@@ -13,6 +13,16 @@ HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, transla
 ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
 REWARD_CONFIG = V1GRewardConfig()
 R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
+CAMPAIGN_REWARDS = {
+    "R0": REWARD_CONFIG,
+    "relative_position": replace(REWARD_CONFIG, relative_position_m=.020),
+    "wrist_position": replace(REWARD_CONFIG, wrist_position_m=.035),
+    "rotation": replace(REWARD_CONFIG, rotation_rad=radians(16.)),
+    "position": replace(REWARD_CONFIG, position_m=.024),
+    "angular_velocity": replace(REWARD_CONFIG, angular_velocity_rad_s=4.),
+    "penetration": replace(REWARD_CONFIG, penetration_immediate_penalty=.19),
+    "action_smoothness": replace(REWARD_CONFIG, action_rate_weight=.016),
+}
 TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
 
 EXPLORATION_ACTION_NOISE = .1

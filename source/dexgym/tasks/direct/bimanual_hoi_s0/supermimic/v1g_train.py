@@ -169,7 +169,12 @@ def train(args):
                   actor_lr=V1G_ACTOR_LR, action_noise=EXPLORATION_ACTION_NOISE)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     asset, model, reference, starts = open_scene(args.reference, args.qualification)
-    reward_config = R018_REWARD_CONFIG if args.wrist_r018 else REWARD_CONFIG
+    campaign = None
+    if args.campaign:
+        from .v1g_campaign import Campaign
+        campaign = Campaign(args.output)
+    reward_config = (campaign.checkpoint_reward() if campaign is not None and args.resume
+                     else R018_REWARD_CONFIG if args.wrist_r018 else REWARD_CONFIG)
     physical = make_physical_env(
         model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
@@ -184,7 +189,8 @@ def train(args):
     watchdog = deque(maxlen=200)
     hold = None
 
-    evaluate = partial(_evaluate, model)
+    evaluate = (partial(campaign.milestone, model, identity, watchdog) if campaign is not None
+                else partial(_evaluate, model))
 
     if args.resume:
         payload, replay, revision = _resume_checkpoint(args, engine, identity)
@@ -216,8 +222,10 @@ def train(args):
 
     run_iterations(
         args, engine, asset, reference, starts, identity, prefill, totals, watchdog, hold, sampler, milestones,
-        evaluate=evaluate,
+        evaluate=evaluate, after_checkpoint=campaign.prune if campaign is not None else None,
     )
+    if campaign is not None and engine.iteration == cfg.max_iterations:
+        campaign.finish(asset, model, reference, starts)
 
 
 def main():
@@ -229,6 +237,7 @@ def main():
     parser.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")
+    parser.add_argument("--campaign", action="store_true", help="Run the 60,000-update V1-G reward campaign")
     parser.add_argument("--wrist-r018", action="store_true",
                         help="Use the audited 6000-to-10000 wrist residual reward revision")
     parser.add_argument("--iterations", type=int, default=50000)
@@ -237,6 +246,9 @@ def main():
     parser.add_argument("--stop-after", type=int)
     parser.add_argument("--recovery-seconds", type=float, default=900.)
     args = parser.parse_args()
+    if args.campaign and (args.wrist_r018 or args.smoke or args.iterations != 60000
+                          or args.evaluation_interval != 3000 or args.resume not in (None, "latest")):
+        parser.error("--campaign requires 60,000 updates, 3,000-update evaluation, and exact latest recovery")
     if args.wrist_r018 and (not args.resume or args.smoke or args.iterations != 10000):
         parser.error("--wrist-r018 requires an exact 10,000-iteration continuation with --resume")
     if args.iterations < 1 or (args.evaluation_interval is not None and args.evaluation_interval < 1):

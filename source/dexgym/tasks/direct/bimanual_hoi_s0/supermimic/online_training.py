@@ -462,7 +462,7 @@ def train(args):
 
 
 def run_iterations(args, engine, asset, reference, starts, identity, prefill, totals, watchdog, hold, sampler,
-                   milestones, *, evaluate):
+                   milestones, *, evaluate, after_checkpoint=None):
     cfg = engine.cfg
     output = args.output
     ledger = output / "training_metrics.jsonl"
@@ -551,6 +551,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
             next_recovery = monotonic() + args.recovery_seconds
             if formal:
                 evaluate(args, engine, asset, reference, starts, checkpoint, row)
+            if after_checkpoint is not None:
+                after_checkpoint()
         if step == 1 or step % 25 == 0 or step == max_iteration:
             print(json.dumps({"event": "progress", **row}), flush=True)
         if args.smoke and step > cfg.wm_only_iters:
