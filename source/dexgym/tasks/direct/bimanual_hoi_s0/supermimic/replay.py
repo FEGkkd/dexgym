@@ -96,7 +96,9 @@ class PhysicalReplayEnv:
             penetration = torch.stack((contact.object_penetration, contact.self_penetration, contact.cross_penetration), -1)
             # Known drop and tracking failures are computed directly by the
             # task adapter. The learned head contributes contact-derived stops.
-            contact_failure = valid & contact_termination_mask(contact, env.config.termination)
+            contact_failure = valid & contact_termination_mask(
+                contact, env.config.termination, progress=transition.progress,
+            )
             truncated = transition.truncated & full
             action = decoded.raw_action
             issued = self._codec.encode(decoded.issued)
@@ -123,7 +125,7 @@ class PhysicalReplayEnv:
                     physical_substeps=substeps, numerical_failure=numerical, solver_overflow=contact.overflow,
                     command_infeasible=decoded.command_infeasible, task_failure=task_failure,
                     hand_object_penetration_failure=task_failure & hand_object_penetration_failure(
-                        contact, env.config.termination),
+                        contact, env.config.termination, progress=transition.progress),
                     dropped=step.dropped, reference_end=transition.reference_end & full, truncated=truncated,
                     partial_interval=~full, object_tracking_reward=step.reward.object_tracking,
                     hand_tracking_reward=step.reward.hand_tracking, action_regularization=step.reward.regularization,

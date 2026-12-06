@@ -12,7 +12,7 @@ from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradi
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
 from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, observation
-from .online_observation import OnlineActor, migrate_actor_optimizer, migrate_actor_state
+from .online_observation import V1G_ACTOR_LR, OnlineActor, V1GActor, migrate_actor_optimizer, migrate_actor_state
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
 from .task_adapter import CubeTask, unpack_history
@@ -83,10 +83,13 @@ class OnlineCubeEngine(SuperMimicEngine):
     """Use the shared actor, critic, failure head and optimizers with D0 next states."""
 
     def __init__(self, physical_env, cfg, log_dir, *, world_model, replay, backend="eager",
-                 exploration_seed=None, critic_calibration_steps=100, actor_observation_dim=OBSERVATION_DIM):
+                 exploration_seed=None, critic_calibration_steps=100, actor_observation_dim=OBSERVATION_DIM,
+                 v1g=False):
         self.env = PhysicalReplayEnv(physical_env)
         self.task = CubeTask(physical_env, engine_env=self.env)
-        self.task.task_id = "bimanual_hoi_s0_cube1_supermimic_v1f"
+        self.v1g = v1g
+        self.task.task_id = ("bimanual_hoi_s0_remote_controller_supermimic_v1g" if v1g
+                             else "bimanual_hoi_s0_cube1_supermimic_v1f")
         self.task.freeze_actor_norm = False
         self.cfg = cfg
         self.device = self.task.device
@@ -95,7 +98,18 @@ class OnlineCubeEngine(SuperMimicEngine):
         if backend not in {"eager", "cuda_graph"} or (backend == "cuda_graph" and self.device.type != "cuda"):
             raise ValueError("Expected eager execution or CUDA graph on a CUDA device")
         self.backend = backend
-        self.actor = OnlineActor(actor_observation_dim).to(self.device)
+        self.task_version = "Task-R0"
+        self.grouped_exploration = None
+        if v1g:
+            from .v1g_contract import EXPLORATION_ACTION_NOISE, TASK_VERSION, exploration_std
+
+            if cfg.actor_lr != V1G_ACTOR_LR or cfg.action_noise != EXPLORATION_ACTION_NOISE:
+                raise ValueError("V1-G requires its fixed actor learning rate and collection exploration")
+            self.task_version = TASK_VERSION
+            self.actor = V1GActor().to(self.device)
+            self.grouped_exploration = exploration_std(self.actor.net[-1].bias, cfg.action_noise)
+        else:
+            self.actor = OnlineActor(actor_observation_dim).to(self.device)
         self.critic = Critic(self.task.context_dim, amp=False).to(self.device)
         self.fail_head = FailureHead(self.task.command_dim, self.task.state_dim).to(self.device)
         with torch.no_grad():
@@ -113,7 +127,6 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.generator.manual_seed(cfg.seed + 17 if exploration_seed is None else exploration_seed)
         self.critic_calibration_steps = critic_calibration_steps
         self.reward_calibration_start_policy_update = None
-        self.task_version = "Task-R0"
         self.obs = self.env.reset()[0]["policy"]
         self.real_critic_batch = None
         self.iteration = self.sim_steps = 0
@@ -147,7 +160,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             action = self.actor(torch.where(observed[:, None], actor_input, 0.))
             if self.cfg.action_noise:
                 noise = torch.randn(action.shape, generator=self.generator, device=self.device)
-                action = (action + self.cfg.action_noise * noise.clamp(-2., 2.)).clamp(-1., 1.)
+                std = self.cfg.action_noise if self.grouped_exploration is None else self.grouped_exploration
+                action = (action + std * noise.clamp(-2., 2.)).clamp(-1., 1.)
             observations, reward, terminated, truncated, info = self.env.step(action)
             cap = self.env.transition
             fields = cap["replay_fields"]
@@ -481,8 +495,13 @@ class OnlineCubeEngine(SuperMimicEngine):
 
     def load_state_dict(self, state, *, migrate_actor_observation=False):
         if state["schema"] != 1 or state["task_id"] != self.task.task_id:
-            raise ValueError("Expected a Cube1 from-scratch online learner checkpoint")
+            raise ValueError("Expected a matching from-scratch online learner checkpoint")
         modules, optimizers = state["modules"], state["optimizers"]
+        if self.v1g and (migrate_actor_observation or state["task_version"] != self.task_version
+                         or state["config"] != self.cfg.to_dict()
+                         or state.get("reward_calibration_start_policy_update") is not None
+                         or any(group["lr"] != V1G_ACTOR_LR for group in optimizers["actor"]["param_groups"])):
+            raise ValueError("Expected the exact V1-G learner configuration and actor optimizer")
         if migrate_actor_observation:
             if self.actor.observation_dim != OBSERVATION_DIM_WITHOUT_SURFACE:
                 raise ValueError("Actor migration requires the observation layout without surface distances")

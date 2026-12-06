@@ -9,8 +9,9 @@ import torch
 
 from .assets import load_object_asset
 from .mdp import (
-    ActionScales, Command, RewardConfig, TerminationConfig, TrackingGoal, advance, commit_history, decode_action,
-    next_goal_index, object_errors, observation, reset_history, reset_progress, reward,
+    ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
+    advance, commit_history, decode_action, next_goal_index, object_errors, observation, reset_history,
+    reset_progress, reward,
 )
 from .reference.loader import Reference
 from .sim_batch import NativeBatch, WarpBatch
@@ -146,7 +147,9 @@ class TrackingEnv:
             "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")))
         self._state = self.batch.state()
         if self.progress is None:
-            self.progress = reset_progress(frames)
+            self.progress = reset_progress(
+                frames, graded_penetration=isinstance(self.config.termination, GradedPenetrationTerminationConfig),
+            )
             self.history = reset_history(self._state)
         else:
             self.progress = reset_progress(frames, self.progress, mask)
@@ -196,7 +199,8 @@ class TrackingEnv:
             distance = torch.linalg.vector_norm(solved.object_pose[:, None, :3] - solved.wrist_pose[..., :3], dim=-1)
             downward = goal.object_pose[:, 2] - solved.object_pose[:, 2]
             dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
-            scores = reward(solved, goal, contacts, decoded, history, self.config.reward)
+            scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
+                            termination_config=self.config.termination)
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, num_states=self.num_states, config=self.config.termination)
             error = object_errors(solved, goal)

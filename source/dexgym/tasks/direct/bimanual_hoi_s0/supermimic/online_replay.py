@@ -10,7 +10,7 @@ import torch
 
 from .basic_dynamics.world_model import WRIST_CONTEXT_DIM
 from .codec import COMMAND_DIM, STATE_DIM
-from .task_adapter import HISTORY_KEYS, MEMORY_DIM, MEMORY_WIDTHS, PROGRESS_KEYS
+from .task_adapter import GRADED_MEMORY_DIM, HISTORY_KEYS, MEMORY_DIM, MEMORY_WIDTHS, PROGRESS_KEYS
 
 
 _FIELDS = {
@@ -58,7 +58,6 @@ _ARCHIVE_ALIASES = (
     _ArchiveAlias("previous_previous_action", "m", _SECOND_ACTION, "m", _PREVIOUS_ACTION, -1),
 )
 _MEMORY_BASE_COLUMNS = (slice(0, _PREVIOUS_FINGER.start), slice(_PREVIOUS_FINGER.stop, _SECOND_ACTION.start))
-_MEMORY_BASE_WIDTH = sum(columns.stop - columns.start for columns in _MEMORY_BASE_COLUMNS)
 _ARCHIVE_BASE_FIELDS = tuple(name for name in _FIELDS if name not in {"x1", "aux", "m"})
 
 
@@ -68,6 +67,12 @@ def _row_shape(width, *batch):
 
 def _bit_values(storage, field, columns):
     return storage[field][..., columns].view(torch.int32)
+
+
+def _archived_memory_columns(memory):
+    if memory.shape[-1] == GRADED_MEMORY_DIM:
+        return (*_MEMORY_BASE_COLUMNS, slice(MEMORY_DIM, GRADED_MEMORY_DIM))
+    return _MEMORY_BASE_COLUMNS
 
 
 def _archive_blocks(size, num_envs, steps_added, offset):
@@ -84,7 +89,7 @@ def _pack_archive(records, steps_added, *, owns_storage):
     """Encode only bit-identical neighbours, with literal FP32 bit patterns for every exception."""
     size, num_envs = records["valid"].shape
     base = {key: records[key] if owns_storage else records[key].clone() for key in _ARCHIVE_BASE_FIELDS}
-    memory_parts = [_bit_values(records, "m", columns) for columns in _MEMORY_BASE_COLUMNS]
+    memory_parts = [_bit_values(records, "m", columns) for columns in _archived_memory_columns(records["m"])]
     base["m"] = torch.cat(memory_parts, dim=-1).view(torch.float32)
     aliases = {}
     for relation in _ARCHIVE_ALIASES:
@@ -114,9 +119,10 @@ def _unpack_archive(base, aliases, records, steps_added):
         destination = records[name]
         source = _checked_archive_tensor(base[name], name, destination.shape, destination.dtype)
         destination.copy_(source)
-    memory = _checked_archive_tensor(base["m"], "m.base", (size, num_envs, _MEMORY_BASE_WIDTH), torch.float32)
-    widths = [columns.stop - columns.start for columns in _MEMORY_BASE_COLUMNS]
-    for columns, source in zip(_MEMORY_BASE_COLUMNS, memory.view(torch.int32).split(widths, dim=-1), strict=True):
+    archive_columns = _archived_memory_columns(records["m"])
+    widths = [columns.stop - columns.start for columns in archive_columns]
+    memory = _checked_archive_tensor(base["m"], "m.base", (size, num_envs, sum(widths)), torch.float32)
+    for columns, source in zip(archive_columns, memory.view(torch.int32).split(widths, dim=-1), strict=True):
         _bit_values(records, "m", columns).copy_(source)
 
     for relation in _ARCHIVE_ALIASES:
@@ -155,12 +161,14 @@ class OnlineReplay:
     positions in the sampled window.
     """
 
-    def __init__(self, capacity, num_envs, device, *, seed=49):
+    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False):
         if capacity < 1 or num_envs < 1:
             raise ValueError("Replay capacity and environment count must be positive")
         self.capacity = capacity
         self.num_envs = num_envs
         self.train_end = num_envs
+        self.graded_penetration = graded_penetration
+        self._fields = (_FIELDS | {"m": (GRADED_MEMORY_DIM, torch.float32)} if graded_penetration else _FIELDS)
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")
@@ -181,10 +189,9 @@ class OnlineReplay:
             self._free_staging.extend((self._allocate(num_envs, pin_memory=True), torch.cuda.Event())
                                       for _ in range(2))
 
-    @staticmethod
-    def _allocate(*batch, pin_memory=False):
+    def _allocate(self, *batch, pin_memory=False):
         return {name: torch.empty(_row_shape(width, *batch), device="cpu", dtype=dtype, pin_memory=pin_memory)
-                for name, (width, dtype) in _FIELDS.items()}
+                for name, (width, dtype) in self._fields.items()}
 
     @property
     def size(self):
@@ -195,7 +202,7 @@ class OnlineReplay:
     def capacity_bytes(self):
         """Bytes in the CPU ring, excluding two small CUDA transfer rows."""
         row_bytes = sum((width or 1) * self._storage[name].element_size()
-                        for name, (width, _) in _FIELDS.items())
+                        for name, (width, _) in self._fields.items())
         return self.capacity * self.num_envs * row_bytes
 
     def counts(self):
@@ -235,7 +242,7 @@ class OnlineReplay:
     def add(self, record):
         """Append one vectorized physical control tick before environment resets."""
         index = self.steps_added % self.capacity
-        for name, (width, dtype) in _FIELDS.items():
+        for name, (width, dtype) in self._fields.items():
             value = record[name]
             if value.shape != _row_shape(width, self.num_envs):
                 raise ValueError(f"Replay field {name} has invalid shape {tuple(value.shape)}")
@@ -374,6 +381,8 @@ class OnlineReplay:
                        num_envs=self.num_envs, steps_added=self.steps_added, sampler_state=self.generator.get_state(),
                        sampled_wm_sequences=self.sampled_wm_sequences, sampled_wm_positions=self.sampled_wm_positions,
                        sampled_imagination_starts=self.sampled_imagination_starts, storage=storage, aliases=aliases)
+        if self.graded_penetration:
+            payload["graded_penetration"] = True
         try:
             torch.save(payload, temporary)
             temporary.replace(path)
@@ -438,7 +447,10 @@ class OnlineReplay:
         payload = torch.load(path, map_location="cpu", weights_only=True, mmap=True)
         if payload["format_version"] not in (1, _FORMAT_VERSION) or payload["identity"] != identity:
             raise ValueError("Replay checkpoint format or physical identity does not match this run")
-        replay = cls(payload["capacity"], payload["num_envs"], device)
+        graded = payload.get("graded_penetration", False)
+        if not isinstance(graded, bool) or (graded and payload["format_version"] != _FORMAT_VERSION):
+            raise ValueError("Invalid graded penetration replay format")
+        replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded)
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
             value = payload[count]
             if not isinstance(value, int) or value < 0:

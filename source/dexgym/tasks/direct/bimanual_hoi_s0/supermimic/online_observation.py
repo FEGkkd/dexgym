@@ -1,4 +1,7 @@
-"""Online Cube1 actor layouts and migration of the surface-distance input columns."""
+"""Online actor layouts and migration of the surface-distance input columns."""
+
+from hashlib import sha256
+import json
 
 import torch
 
@@ -9,10 +12,10 @@ from ..mdp import ACTION_DIM, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, 
 
 
 class OnlineActor(Actor):
-    def __init__(self, observation_dim=OBSERVATION_DIM):
+    def __init__(self, observation_dim=OBSERVATION_DIM, *, hidden=(512, 256, 128)):
         if observation_dim not in (OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE):
             raise ValueError(f"Unknown Cube1 actor observation width: {observation_dim}")
-        super().__init__(observation_dim, ACTION_DIM)
+        super().__init__(observation_dim, ACTION_DIM, hidden=hidden)
         self.observation_dim = observation_dim
         self.norm = RunningNorm(observation_dim, max_count=float("inf"))
 
@@ -50,3 +53,77 @@ def migrate_actor_optimizer(state):
         for key, value in slots.items()
     }
     return dict(state) | {"state": dict(state["state"]) | {first_weight: retained}}
+
+
+V1G_ACTOR_LR = 1e-4
+V1G_ACTOR_ARCHITECTURE = {
+    "input_dim": OBSERVATION_DIM_WITHOUT_SURFACE,
+    "hidden_dims": [1024, 512, 256],
+    "output_dim": ACTION_DIM,
+    "hidden_activation": "ELU",
+    "output_activation": "Tanh",
+    "normalization": {"type": "RunningNorm", "eps": 1e-2, "max_count": None},
+}
+
+
+class V1GActor(OnlineActor):
+    """One remote-controller policy with one normalizer shared across the reference."""
+
+    def __init__(self):
+        super().__init__(OBSERVATION_DIM_WITHOUT_SURFACE, hidden=(1024, 512, 256))
+
+    @classmethod
+    def from_state_dict(cls, state):
+        actor = cls()
+        expected = actor.state_dict()
+        if not isinstance(state, dict) or set(state) != set(expected):
+            raise ValueError("V1-G actor state must contain exactly the MLP and RunningNorm")
+        for name, value in state.items():
+            if (not isinstance(value, torch.Tensor) or value.shape != expected[name].shape
+                    or value.dtype != expected[name].dtype or not torch.isfinite(value).all()):
+                raise ValueError(f"Invalid V1-G actor tensor {name}")
+        if (state["norm.var"] < 0).any() or state["norm.count"] < 0:
+            raise ValueError("V1-G RunningNorm variance and count must be nonnegative")
+        actor.load_state_dict(state)
+        return actor
+
+
+def v1g_task_fingerprint(metadata):
+    contract = {name: metadata[name] for name in (
+        "task_version", "actor_architecture", "physical_identity", "reward_config",
+        "reset", "collection_exploration", "training_smoke",
+    )}
+    encoded = json.dumps(contract, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return sha256(encoded.encode()).hexdigest()
+
+
+def v1g_actor_metadata(identity, iteration):
+    metadata = dict(
+        iteration=iteration, task_version=identity["task_version"], actor_architecture=identity["actor_architecture"],
+        physical_identity=identity["physical"], reward_config=identity["reward"], reset=identity["reset"],
+        collection_exploration=identity["collection_exploration"], training_smoke=identity["training_smoke"],
+    )
+    metadata["task_fingerprint"] = v1g_task_fingerprint(metadata)
+    return metadata
+
+
+def load_v1g_actor(path):
+    """Load just a V1-G policy and its immutable training task identity on CPU."""
+    from .v1g_contract import TASK_VERSION
+
+    bundle = torch.load(path, map_location="cpu", weights_only=True)
+    if not isinstance(bundle, dict) or set(bundle) != {"metadata", "actor_state_dict"}:
+        raise ValueError("Expected a V1-G actor-only checkpoint")
+    metadata = bundle["metadata"]
+    if (not isinstance(metadata, dict) or metadata.get("task_version") != TASK_VERSION
+            or metadata.get("actor_architecture") != V1G_ACTOR_ARCHITECTURE
+            or type(metadata.get("training_smoke")) is not bool
+            or type(metadata.get("iteration")) is not int or metadata["iteration"] < 0):
+        raise ValueError("Invalid V1-G checkpoint task version, actor architecture, or iteration")
+    try:
+        expected_fingerprint = v1g_task_fingerprint(metadata)
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError("Incomplete V1-G checkpoint task identity") from error
+    if metadata.get("task_fingerprint") != expected_fingerprint:
+        raise ValueError("V1-G checkpoint task fingerprint differs from its metadata")
+    return V1GActor.from_state_dict(bundle["actor_state_dict"]).eval(), metadata

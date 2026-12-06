@@ -1,0 +1,178 @@
+"""Train the V1-G Remote Controller policy from fresh online experience."""
+
+import argparse
+from collections import deque
+from dataclasses import asdict, replace
+from functools import partial
+import json
+import os
+from pathlib import Path
+import random
+from uuid import uuid4
+
+import numpy as np
+import torch
+
+from ..physics import SUBSTEPS
+from .adaptive_reset import enable_full_reference
+from .config import make_physical_env
+from .online_dynamics import OnlineDynamics
+from .online_engine import OnlineCubeEngine
+from .online_observation import V1G_ACTOR_ARCHITECTURE, V1G_ACTOR_LR, load_v1g_actor, v1g_actor_metadata
+from .online_physical_checkpoint import restore_physical_checkpoint
+from .online_replay import OnlineReplay
+from .online_training import (
+    append_log, config, formal_schedule, get_rng, hash_file, load_checkpoint, pointers, repair_log, restore_rng,
+    run_iterations, start_fresh, version, write_json,
+)
+from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
+from .v1g_contract import (
+    ACTION_SCALES, EXPLORATION_ACTION_NOISE, EXPLORATION_CONTRACT, REWARD_CONFIG, TASK_VERSION, TERMINATION_CONFIG,
+)
+
+
+def run_identity(args, engine, asset, reference, sampler, run_id):
+    physical = engine.task.physical
+    identity = dict(
+        campaign="remote_controller_v1g_from_scratch_online", run_id=run_id, task_version=TASK_VERSION,
+        actor_observation_dim=engine.actor.observation_dim, actor_architecture=V1G_ACTOR_ARCHITECTURE,
+        reward=asdict(physical.config.reward),
+        reset=asdict(sampler.config),
+        collection_exploration=EXPLORATION_CONTRACT,
+        physical=dict(
+            asset_id=asset.asset_id, scene_sha256=hash_file(asset.scene_path),
+            asset_manifest_sha256=hash_file(asset.manifest_path), collision_geom_count=asset.collision_geom_count,
+            reference_sha256=reference.sha256, qualification_sha256=hash_file(args.qualification),
+            reference_control_intervals=reference.control_intervals, num_envs=physical.num_envs,
+            training_gravity=physical.config.gravity, physical_horizon=physical.config.horizon,
+            control_substeps=SUBSTEPS, physics_context=engine.task.simulator_context[0].tolist(),
+            action=asdict(physical.config.action), termination=asdict(physical.config.termination),
+        ),
+        learner=engine.cfg.to_dict(), execution_backend=args.backend, evaluation_interval=args.evaluation_interval,
+        training_smoke=args.smoke,
+        fresh_initialization={"world_model": True, "actor": True, "critic": True,
+                              "historical_replay": False, "teacher": None},
+    )
+    identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
+    return identity
+
+
+def _run_id(args, ledger):
+    manifest = args.output / "manifest.json"
+    if args.resume:
+        if not manifest.is_file():
+            raise FileNotFoundError("V1-G exact resume requires the original output and run manifest")
+        identity = json.loads(manifest.read_text(encoding="utf-8")).get("identity", {})
+        if identity.get("campaign") != "remote_controller_v1g_from_scratch_online" or not identity.get("run_id"):
+            raise ValueError("V1-G exact resume requires its own from-scratch run manifest")
+        return identity["run_id"]
+    if any(path.exists() for path in (manifest, pointers(args.output), ledger)):
+        raise FileExistsError("Choose a fresh V1-G output directory or resume the original run")
+    return uuid4().hex
+
+
+def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
+    from .v1g_evaluate import evaluate_native_actor
+
+    target = args.output / "evaluations" / f"{engine.iteration:05d}"
+    target.mkdir(parents=True, exist_ok=True)
+    if (target / "completed.json").exists():
+        return
+    rng = get_rng()
+    try:
+        actor, metadata = load_v1g_actor(checkpoint.with_suffix(".actor.pt"))
+        full = evaluate_native_actor(asset, model, reference, starts, actor, target)
+    finally:
+        restore_rng(rng)
+    write_json(target / "training_metrics.json", row)
+    write_json(target / "task_config.json", asdict(engine.task.physical.config))
+    write_json(target / "completed.json", dict(
+        iteration=engine.iteration, checkpoint=checkpoint.name, checkpoint_sha256=hash_file(checkpoint),
+        task_version=TASK_VERSION, task_fingerprint=metadata["task_fingerprint"], full=full,
+    ))
+
+
+def train(args):
+    args.output.mkdir(parents=True, exist_ok=True)
+    ledger = args.output / "training_metrics.jsonl"
+    run_id = _run_id(args, ledger)
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.set_float32_matmul_precision("highest")
+
+    device = torch.device("cuda:0")
+    cfg = replace(config(args.smoke, args.seed, iterations=args.iterations),
+                  actor_lr=V1G_ACTOR_LR, action_noise=EXPLORATION_ACTION_NOISE)
+    milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
+    asset, model, reference, starts = open_scene(args.reference, args.qualification)
+    physical = make_physical_env(
+        model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
+        reward_config=REWARD_CONFIG, termination_config=TERMINATION_CONFIG, action_config=ACTION_SCALES,
+    )
+    sampler = enable_full_reference(physical, adaptive=True)
+    wm = OnlineDynamics(model, device, geometry=physical.hand_object_geometry)
+    replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71, graded_penetration=True)
+    engine = OnlineCubeEngine(
+        physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
+    )
+    identity = run_identity(args, engine, asset, reference, sampler, run_id)
+    watchdog = deque(maxlen=200)
+    hold = None
+
+    evaluate = partial(_evaluate, model)
+
+    if args.resume:
+        payload, replay = load_checkpoint(args.output, args.resume, identity, device, exact_run=True)
+        engine.buffer = replay
+        restore_physical_checkpoint(engine.env, payload["physical"])
+        engine.load_state_dict(payload["engine"])
+        restore_rng(payload["rng"])
+        prefill, totals = payload["prefill"], payload["totals"]
+        watchdog.extend(payload["watchdog"])
+        hold = payload.get("watchdog_hold")
+        reworked = repair_log(ledger, engine.iteration)
+        append_log(args.output / "resume_events.jsonl", dict(
+            iteration=engine.iteration, version=version(), origin=str(args.resume), counts=totals,
+            reused_training_cost=reworked, task_version=TASK_VERSION,
+            task_fingerprint=identity["task_fingerprint"],
+        ))
+        if payload["evaluation_pending"] and not args.smoke:
+            checkpoint = args.output / f"checkpoint_{engine.iteration:05d}.pt"
+            evaluate(args, engine, asset, reference, starts, checkpoint, totals["last"])
+    else:
+        prefill, totals = start_fresh(
+            args.output, engine, identity, milestones,
+            reference=str(args.reference), qualification=str(args.qualification),
+        )
+
+    run_iterations(
+        args, engine, asset, reference, starts, identity, prefill, totals, watchdog, hold, sampler, milestones,
+        evaluate=evaluate,
+    )
+
+
+def main():
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reference", type=Path, default=REFERENCE_PATH)
+    parser.add_argument("--qualification", type=Path, default=QUALIFICATION_PATH)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
+    parser.add_argument("--seed", type=int, default=49)
+    parser.add_argument("--resume", nargs="?", const="latest")
+    parser.add_argument("--iterations", type=int, default=50000)
+    parser.add_argument("--evaluation-interval", type=int)
+    parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--stop-after", type=int)
+    parser.add_argument("--recovery-seconds", type=float, default=900.)
+    args = parser.parse_args()
+    if args.iterations < 1 or (args.evaluation_interval is not None and args.evaluation_interval < 1):
+        parser.error("Iteration counts and evaluation intervals must be positive")
+    if args.stop_after is not None and args.stop_after < 1:
+        parser.error("--stop-after requires a positive iteration")
+    train(args)
+
+
+if __name__ == "__main__":
+    main()

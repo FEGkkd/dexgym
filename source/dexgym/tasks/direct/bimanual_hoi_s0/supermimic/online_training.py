@@ -26,7 +26,7 @@ from .config import R0_REWARD, make_physical_env
 from .contact_repair import identity as scene_identity, open_scene
 from .online_dynamics import OnlineDynamics, fit_prefill_normalizers
 from .online_engine import OnlineCubeEngine
-from .online_observation import migrate_actor_state
+from .online_observation import migrate_actor_state, v1g_actor_metadata
 from .online_physical_checkpoint import capture_physical_checkpoint, restore_physical_checkpoint
 from .online_replay import OnlineReplay
 from .online_task_version import apply_reward_revision, prepare_reward_revision
@@ -64,9 +64,9 @@ def sha256_stream(stream):
     return digest.hexdigest()
 
 
-def config(smoke, seed):
+def config(smoke, seed, *, iterations=50000):
     return SuperMimicConfig(
-        seed=seed, max_iterations=2 if smoke else 50000, buffer_steps=48 if smoke else 1000,
+        seed=seed, max_iterations=2 if smoke else iterations, buffer_steps=48 if smoke else 1000,
         warmup_steps=16 if smoke else 64, utd=.5, wm_only_iters=1 if smoke else WARMUP_ITERATION,
         wm_window=8, wm_batch=16 if smoke else 1024, wm_batches=5,
         wm_hidden=(2048, 2048, 2048), wm_failure_frac=0., contact_weight=0.,
@@ -123,7 +123,7 @@ def pointers(output):
     return output / "latest_checkpoint.json"
 
 
-def load_checkpoint(output, path, identity, device):
+def load_checkpoint(output, path, identity, device, *, exact_run=False):
     use_latest = path == "latest"
     if use_latest:
         current = json.loads(pointers(output).read_text(encoding="utf-8"))
@@ -132,10 +132,15 @@ def load_checkpoint(output, path, identity, device):
             raise ValueError("Latest checkpoint SHA-256 differs from its saved pointer")
     else:
         path = Path(path)
+    if exact_run and path.resolve().parent != output.resolve():
+        raise ValueError("V1-G exact resume requires a checkpoint in the original output directory")
     payload = torch.load(path, map_location="cpu", weights_only=True)
     source_identity = payload["identity"]
     if payload["schema"] != 1:
         raise ValueError("Unsupported online checkpoint schema")
+    if exact_run and (source_identity != identity or payload["task_version"] != identity["task_version"]
+                      or payload["reward_config"] != identity["reward"]):
+        raise ValueError("V1-G exact resume requires the same run, actor architecture and task fingerprint")
     identity = dict(identity) | {"fresh_initialization": source_identity["fresh_initialization"]}
     if source_identity != identity:
         source_contract = {key: value for key, value in identity.items() if key != "actor_observation_dim"}
@@ -180,7 +185,7 @@ def initialize_from_checkpoint(engine, path, identity):
                 restored_modules=["actor", "wm"], fresh_modules=["critic", "fail_head"], optimizer="fresh")
 
 
-def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone):
+def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
     iteration = engine.iteration
     stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
     checkpoint = output / (stem + ".pt")
@@ -192,6 +197,8 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
     temp_raw = output / ("." + stem + ".replay.pt")
     temp_sidecar = output / ("." + sidecar.name + ".tmp")
     temp_checkpoint = output / ("." + checkpoint.name + ".tmp")
+    actor_bundle = output / (stem + ".actor.pt")
+    temp_actor = output / ("." + actor_bundle.name + ".tmp")
     retained_bytes = engine.buffer.capacity_bytes * engine.buffer.size / engine.buffer.capacity
     if shutil.disk_usage(output).free < (2.1 * retained_bytes + (512 << 20)):
         raise OSError("Insufficient storage to atomically preserve the exact online replay")
@@ -204,21 +211,34 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
             task_version=engine.task_version,
             engine=cpu_tree(engine.state_dict()), physical=capture_physical_checkpoint(engine.env),
             rng=get_rng(), prefill=prefill, totals=totals, replay=replay_record,
-            evaluation_pending=iteration in FORMAL_ITERATIONS, watchdog=list(watchdog), watchdog_hold=hold,
+            evaluation_pending=(iteration in FORMAL_ITERATIONS if evaluation_pending is None else evaluation_pending),
+            watchdog=list(watchdog), watchdog_hold=hold,
         )
+        actor_record = {}
+        if "actor_architecture" in identity:
+            metadata = v1g_actor_metadata(identity, iteration)
+            if metadata["task_fingerprint"] != identity["task_fingerprint"]:
+                raise ValueError("V1-G actor export requires the training task fingerprint")
+            torch.save({"metadata": metadata, "actor_state_dict": state["engine"]["modules"]["actor"]}, temp_actor)
+            actor_record["actor"] = {"file": actor_bundle.name, "sha256": hash_file(temp_actor)}
         torch.save(state, temp_checkpoint)
         temp_sidecar.replace(sidecar)
         temp_checkpoint.replace(checkpoint)
+        if actor_record:
+            temp_actor.replace(actor_bundle)
         checkpoint_hash = hash_file(checkpoint)
         write_json(pointer, dict(iteration=iteration, checkpoint=checkpoint.name, sha256=checkpoint_hash,
-                                 replay=replay_record, milestone=milestone))
+                                 replay=replay_record, milestone=milestone, **actor_record))
         if previous and not previous["milestone"] and previous["checkpoint"] != checkpoint.name:
             (output / previous["checkpoint"]).unlink(missing_ok=True)
             (output / previous["replay"]["file"]).unlink(missing_ok=True)
+            if "actor" in previous:
+                (output / previous["actor"]["file"]).unlink(missing_ok=True)
     finally:
         temp_raw.unlink(missing_ok=True)
         temp_sidecar.unlink(missing_ok=True)
         temp_checkpoint.unlink(missing_ok=True)
+        temp_actor.unlink(missing_ok=True)
     return checkpoint
 
 
@@ -240,6 +260,12 @@ def run_identity(args, engine, asset, reference):
     if args.initialize_from is not None:
         identity["fresh_initialization"].update(world_model=False, actor=False)
     return identity
+
+
+def formal_schedule(max_iterations, evaluation_interval):
+    if evaluation_interval is None:
+        return tuple(step for step in FORMAL_ITERATIONS if step <= max_iterations)
+    return (*range(evaluation_interval, max_iterations, evaluation_interval), max_iterations)
 
 
 def version():
@@ -330,6 +356,28 @@ def watch_state(recent):
             and avg(current, "drop") - avg(previous, "drop") > .02)
 
 
+def start_fresh(output, engine, identity, milestones, *, warm_start=None, **source):
+    cfg = engine.cfg
+    physical = engine.task.physical
+    write_json(output / "manifest.json", dict(identity=identity, runtime=version(), config=asdict(physical.config),
+                                               planned_formal_evaluations=milestones, task_version=engine.task_version,
+                                               warm_start=warm_start, control_hz=50, physics_hz=500, initial_hashes={
+                                                   name: module_hash(module) for name, module in engine.modules().items()
+                                               }, **source))
+    before = perf_counter()
+    physical_prefill = metrics(engine.collect(cfg.warmup_steps))
+    fitted = fit_prefill_normalizers(engine.wm, engine.fail_head, engine.buffer, engine.task.simulator_context,
+                                     expected_steps=cfg.warmup_steps, retain_wm_statistics=warm_start is not None)
+    prefill = dict(physical=physical_prefill, collected_transitions=engine.sim_steps,
+                   actual_solver_substeps=int(engine.solver_substeps), normalization=fitted,
+                   warm_start=warm_start, wall_seconds=perf_counter() - before)
+    totals = dict(valid_physical_intervals=0, attempted_physical_intervals=0,
+                  physical_solver_substeps=0, imagined_candidates=0, imagined_active_intervals=0)
+    write_json(output / "prefill.json", prefill)
+    print(json.dumps({"event": "prefill_complete", **prefill}), flush=True)
+    return prefill, totals
+
+
 def train(args):
     output = args.output
     output.mkdir(parents=True, exist_ok=True)
@@ -356,7 +404,6 @@ def train(args):
     identity = run_identity(args, engine, asset, reference)
     watchdog = deque(maxlen=200)
     hold = None
-    latest_gpu = None
     if args.resume:
         payload, replay = load_checkpoint(output, args.resume, identity, device)
         identity["fresh_initialization"] = payload["identity"]["fresh_initialization"]
@@ -407,24 +454,19 @@ def train(args):
             engine.task_version += "-T1"
         warm_start = (None if args.initialize_from is None else
                       initialize_from_checkpoint(engine, args.initialize_from, identity))
-        write_json(output / "manifest.json", dict(identity=identity, runtime=version(), config=asdict(physical.config),
-                                                   library=str(args.library), planned_formal_evaluations=FORMAL_ITERATIONS,
-                                                   task_version=engine.task_version, warm_start=warm_start,
-                                                   control_hz=50, physics_hz=500, initial_hashes={
-                                                       name: module_hash(module) for name, module in engine.modules().items()}))
-        before = perf_counter()
-        physical_prefill = metrics(engine.collect(cfg.warmup_steps))
-        fitted = fit_prefill_normalizers(engine.wm, engine.fail_head, replay, engine.task.simulator_context,
-                                         expected_steps=cfg.warmup_steps, retain_wm_statistics=warm_start is not None)
-        prefill = dict(physical=physical_prefill, collected_transitions=engine.sim_steps,
-                       actual_solver_substeps=int(engine.solver_substeps), normalization=fitted,
-                       warm_start=warm_start,
-                       wall_seconds=perf_counter() - before)
-        totals = dict(valid_physical_intervals=0, attempted_physical_intervals=0,
-                      physical_solver_substeps=0, imagined_candidates=0, imagined_active_intervals=0)
-        write_json(output / "prefill.json", prefill)
-        print(json.dumps({"event": "prefill_complete", **prefill}), flush=True)
+        prefill, totals = start_fresh(output, engine, identity, FORMAL_ITERATIONS,
+                                      warm_start=warm_start, library=str(args.library))
 
+    run_iterations(args, engine, asset, reference, starts, identity, prefill, totals, watchdog, hold, sampler,
+                   FORMAL_ITERATIONS, evaluate=evaluate)
+
+
+def run_iterations(args, engine, asset, reference, starts, identity, prefill, totals, watchdog, hold, sampler,
+                   milestones, *, evaluate):
+    cfg = engine.cfg
+    output = args.output
+    ledger = output / "training_metrics.jsonl"
+    latest_gpu = None
     stopping = False
 
     def request_stop(_signum, _frame):
@@ -484,7 +526,7 @@ def train(args):
                    world_model_updates=engine.wm_updates, actor_updates=engine.policy_updates,
                    critic_updates=engine.critic_updates, collection_seconds=t_collect - t0,
                    wm_seconds=t_wm - t_collect, iteration_seconds=elapsed,
-                   attempted_intervals_per_second=physical.num_envs * round(1/cfg.utd) / elapsed,
+                   attempted_intervals_per_second=engine.env.num_envs * round(1/cfg.utd) / elapsed,
                    gpu=dict(used_bytes=total - free, peak_torch_bytes=torch.cuda.max_memory_allocated(),
                             utilization_percent_sampled=latest_gpu),
                    wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
@@ -499,11 +541,12 @@ def train(args):
             write_json(output / "warmup_probe.json", dict(iteration=step, probe=probe,
                        wm_updates=engine.wm_updates, actor_updates=engine.policy_updates,
                        critic_updates=engine.critic_updates, reset=sampler.metrics()))
-        formal = not args.smoke and step in FORMAL_ITERATIONS
+        formal = not args.smoke and step in milestones
         milestone = formal or step == cfg.wm_only_iters
         repair_exhausted = hold is not None and step - hold["iteration"] >= WATCHDOG_REPAIR_LIMIT
         if milestone or stopping or repair_exhausted or step == max_iteration or monotonic() >= next_recovery:
-            checkpoint = save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, milestone=milestone)
+            checkpoint = save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold,
+                                         milestone=milestone, evaluation_pending=formal)
             print(json.dumps(dict(event="checkpoint", iteration=step, path=str(checkpoint))), flush=True)
             next_recovery = monotonic() + args.recovery_seconds
             if formal:

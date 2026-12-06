@@ -79,10 +79,10 @@ class FailureHead(nn.Module):
 
 
 class Actor(nn.Module):
-    def __init__(self, obs_dim, action_dim):
+    def __init__(self, obs_dim, action_dim, *, hidden=(512, 256, 128)):
         super().__init__()
         self.norm = EmpiricalNorm(obs_dim)
-        self.net = mlp(obs_dim, [512, 256, 128], action_dim)
+        self.net = mlp(obs_dim, list(hidden), action_dim, act=nn.ELU)
         nn.init.orthogonal_(self.net[-1].weight, gain=0.01)
         nn.init.zeros_(self.net[-1].bias)
 

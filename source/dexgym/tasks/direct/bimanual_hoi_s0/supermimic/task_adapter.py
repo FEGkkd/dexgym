@@ -7,22 +7,25 @@ import torch
 from torch import nn
 
 from ..mdp import (
-    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, RewardBreakdown,
+    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, GradedPenetrationProgress,
+    GradedPenetrationTerminationConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
     next_goal_index, object_errors, observation, reward, trajectory_twist,
 )
 from ..ppo_train import PPOConfig, make_models, to_observation
 from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
-from .geometry import HandObjectGeometry
+from .geometry import CollisionClearance, HandObjectGeometry
 
 
 PROGRESS_KEYS = ("cursor", "steps", "position_failure_steps", "rotation_failure_steps")
+PENETRATION_PROGRESS_KEY = "hand_object_penetration_steps"
 HISTORY_KEYS = (
     "previous_finger_q", "previous_wrist_pose", "previous_wrist_twist",
     "previous_action", "previous_previous_action",
 )
 MEMORY_WIDTHS = (1, 1, 1, 1, 40, 14, 12, 52, 52)
 MEMORY_DIM = sum(MEMORY_WIDTHS)
+GRADED_MEMORY_DIM = MEMORY_DIM + 1
 WRIST_CONTEXT_DIM = 24
 SIM_CONTEXT_DIM = 10
 DELTA_GROUPS = (
@@ -40,7 +43,7 @@ DELTA_GROUPS = (
 
 
 def task_memory(progress, history):
-    return {
+    memory = {
         "cursor": progress.cursor,
         "steps": progress.steps,
         "position_failure_steps": progress.position_failure_steps,
@@ -51,10 +54,16 @@ def task_memory(progress, history):
         "previous_action": history.previous_action,
         "previous_previous_action": history.previous_previous_action,
     }
+    if isinstance(progress, GradedPenetrationProgress):
+        memory[PENETRATION_PROGRESS_KEY] = progress.hand_object_penetration_steps
+    return memory
 
 
 def unpack_progress(memory):
-    return TaskProgress(*(memory[key] for key in PROGRESS_KEYS))
+    counters = tuple(memory[key] for key in PROGRESS_KEYS)
+    if PENETRATION_PROGRESS_KEY in memory:
+        return GradedPenetrationProgress(*counters, memory[PENETRATION_PROGRESS_KEY])
+    return TaskProgress(*counters)
 
 
 def unpack_history(memory):
@@ -65,15 +74,25 @@ def unpack_history(memory):
 def pack_memory(memory):
     dtype = memory["previous_finger_q"].dtype
     fields = [memory[key].to(dtype=dtype).unsqueeze(-1) for key in PROGRESS_KEYS]
-    return torch.cat((*fields, memory["previous_finger_q"],
-                      memory["previous_wrist_pose"].flatten(-2),
-                      memory["previous_wrist_twist"].flatten(-2),
-                      memory["previous_action"], memory["previous_previous_action"]), dim=-1)
+    fields.extend((memory["previous_finger_q"], memory["previous_wrist_pose"].flatten(-2),
+                   memory["previous_wrist_twist"].flatten(-2), memory["previous_action"],
+                   memory["previous_previous_action"]))
+    if PENETRATION_PROGRESS_KEY in memory:
+        fields.append(memory[PENETRATION_PROGRESS_KEY].to(dtype=dtype).unsqueeze(-1))
+    return torch.cat(fields, dim=-1)
 
 
 def decode_memory(encoded):
-    cursor, steps, position, rotation, fingers, wrists, twist, past, before = encoded.split(MEMORY_WIDTHS, dim=-1)
-    progress = TaskProgress(*(counter.squeeze(-1).long() for counter in (cursor, steps, position, rotation)))
+    cursor, steps, position, rotation, fingers, wrists, twist, past, before = (
+        encoded[..., :MEMORY_DIM].split(MEMORY_WIDTHS, dim=-1)
+    )
+    counters = tuple(counter.squeeze(-1).long() for counter in (cursor, steps, position, rotation))
+    if encoded.shape[-1] == GRADED_MEMORY_DIM:
+        progress = GradedPenetrationProgress(*counters, encoded[..., MEMORY_DIM].long())
+    elif encoded.shape[-1] == MEMORY_DIM:
+        progress = TaskProgress(*counters)
+    else:
+        raise ValueError("Unexpected packed Cube1 running-state width")
     history = ActionHistory(Command(fingers, wrists.unflatten(-1, (2, 7))),
                             twist.unflatten(-1, (2, 6)), past, before)
     return task_memory(progress, history)
@@ -143,6 +162,10 @@ class CubeTask:
         else:
             geometry = physical_env.hand_object_geometry
         self.codec = StateCodec(geometry)
+        self._penetration_geometry = (
+            CollisionClearance(physical_env.model, mesh_distance=geometry.mesh_distance).to(self.device)
+            if isinstance(physical_env.config.termination, GradedPenetrationTerminationConfig) else None
+        )
         self.commands = CommandCodec()
         self.simulator_context = physics_context(physical_env)
         self.encoder_bias = self.simulator_context.new_empty((physical_env.num_envs, 0))
@@ -248,9 +271,16 @@ class CubeTask:
         distance = torch.linalg.vector_norm(state.object_pose[:, None, :3] - state.wrist_pose[..., :3], dim=-1)
         downward = goal.object_pose[:, 2] - state.object_pose[:, 2]
         dropped = (downward > cfg.drop_distance_m) & (distance > cfg.wrist_release_radius_m).all(-1)
-        scores = reward(state, goal, contacts, decoded, history, self.reward_config)
+        modeled_penetration = None
+        if contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig):
+            # The predicted endpoint supplies sampled geometry in place of physical substep contacts.
+            frames = self.codec.geometry.body_frames(state.finger_q, state.wrist_pose)
+            modeled_penetration = self._penetration_geometry(*frames, state.object_pose).amax(dim=-1)
+        scores = reward(state, goal, contacts, decoded, history, self.reward_config,
+                        termination_config=cfg.termination, modeled_object_penetration=modeled_penetration)
         outcome = advance(unpack_progress(memory), state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
+                          modeled_object_penetration=modeled_penetration,
                           num_states=self.physical.num_states, config=cfg.termination)
         return EvaluatedStep(scores, outcome, commit_history(history, decoded))
 

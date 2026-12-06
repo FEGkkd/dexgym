@@ -20,7 +20,7 @@ import torch
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 from dexgym.algorithms.supermimic.dex_reference.networks import FailureHead
 
-from ..mdp import RewardConfig, TerminationConfig, termination_from_dict
+from ..mdp import ActionScales, RewardConfig, TerminationConfig, termination_from_dict
 from ..physics.contract import Layout
 from ..ppo_evaluate import distribution, kinematic_trace
 from ..ppo_render import MovieRenderer, stack
@@ -99,10 +99,10 @@ def _frames(starts, num_states, worlds):
 
 @torch.no_grad()
 def _collect_warp(asset, reference, starts, policy, reward, device, *, max_steps=None,
-                  termination_config=TerminationConfig()):
+                  termination_config=TerminationConfig(), action_config=ActionScales()):
     frames = _frames(starts, reference.num_states, WARP_CASES)
     env = make_physical_env(asset.load_model(), reference, starts, num_envs=len(frames), device=str(device),
-                            reward_config=reward, termination_config=termination_config)
+                            reward_config=reward, termination_config=termination_config, action_config=action_config)
     enable_full_reference(env)
     observation = env.reset(frames=frames)
     replay_env = PhysicalReplayEnv(env)
@@ -487,7 +487,8 @@ def matched_watchdog(asset, reference, starts, engine):
     policy = deepcopy(engine.actor).eval().simulation_action
     frames, real, task, initial = _collect_warp(asset, reference, starts, policy, engine.task.reward_config,
                                                  engine.device, max_steps=engine.cfg.horizon,
-                                                 termination_config=engine.task.physical.config.termination)
+                                                 termination_config=engine.task.physical.config.termination,
+                                                 action_config=engine.task.physical.config.action)
     report = _return_gap(engine, task, initial, real, policy)
     report.update(fixed_frames=frames.tolist(), total_solver_substeps=int(real["physical_substeps"].sum()),
                   first_episode_solver_substeps=int(real["physical_substeps"][real["active"]].sum()),

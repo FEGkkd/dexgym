@@ -95,6 +95,7 @@ class DecodedAction:
     issued: Command
     issued_wrist_twist: Tensor
     command_infeasible: Tensor
+    scales: ActionScales = ActionScales()
 
 
 @dataclass(frozen=True)
@@ -138,6 +139,33 @@ class RewardConfig:
 
 
 @dataclass(frozen=True)
+class V1GRewardConfig(RewardConfig):
+    """Cube1 tracking, physical-scale residual costs and graded penetration."""
+
+    linear_velocity_m_s: float = .35
+    angular_velocity_rad_s: float = 5.
+    relative_position_m: float = .025
+    object_term_weights: tuple[float, float, float, float] | None = (.35, .45, .10, .10)
+    penetration_persistent_penalty: float = .03
+    penetration_immediate_penalty: float = .15
+
+    def __post_init__(self):
+        super().__post_init__()
+        if (not isfinite(self.penetration_immediate_penalty)
+                or not 0 <= self.penetration_persistent_penalty <= self.penetration_immediate_penalty):
+            raise ValueError("Graded penetration penalties must be finite, nonnegative and ordered")
+
+
+def reward_config_from_dict(fields: dict) -> RewardConfig:
+    values = dict(fields)
+    if isinstance(values.get("object_term_weights"), list):
+        values["object_term_weights"] = tuple(values["object_term_weights"])
+    cls = (V1GRewardConfig if "penetration_persistent_penalty" in values or "penetration_immediate_penalty" in values
+           else RewardConfig)
+    return cls(**values)
+
+
+@dataclass(frozen=True)
 class RewardBreakdown:
     total: Tensor
     object_tracking: Tensor
@@ -152,6 +180,11 @@ class TaskProgress:
     steps: Tensor
     position_failure_steps: Tensor
     rotation_failure_steps: Tensor
+
+
+@dataclass(frozen=True)
+class GradedPenetrationProgress(TaskProgress):
+    hand_object_penetration_steps: Tensor
 
 
 @dataclass(frozen=True)
@@ -174,22 +207,54 @@ class HandObjectTerminationConfig(TerminationConfig):
             raise ValueError("Hand-object penetration limit must be a positive finite distance in metres")
 
 
+@dataclass(frozen=True)
+class GradedPenetrationTerminationConfig(TerminationConfig):
+    """Limits use the maximum hand-object depth across a control interval."""
+
+    warning_m: float = .002
+    persistent_m: float = .003
+    immediate_m: float = .005
+    penetration_persistence_steps: int = 3
+
+    def __post_init__(self):
+        if (not isfinite(self.immediate_m)
+                or not 0 < self.warning_m < self.persistent_m < self.immediate_m
+                or type(self.penetration_persistence_steps) is not int
+                or self.penetration_persistence_steps < 1):
+            raise ValueError("Graded penetration limits must be finite, positive and increasing")
+
+
 def termination_from_dict(fields: dict) -> TerminationConfig:
+    if "penetration_persistence_steps" in fields:
+        return GradedPenetrationTerminationConfig(**fields)
     config = HandObjectTerminationConfig if "hand_object_penetration_m" in fields else TerminationConfig
     return config(**fields)
 
 
-def hand_object_penetration_failure(contacts: ContactSummary, config: TerminationConfig) -> Tensor:
+def _graded_penetration_failure(depth: Tensor, config: GradedPenetrationTerminationConfig,
+                                progress: TaskProgress | None) -> Tensor:
+    immediate = depth > config.immediate_m
+    if not isinstance(progress, GradedPenetrationProgress):
+        return immediate
+    return immediate | (progress.hand_object_penetration_steps >= config.penetration_persistence_steps)
+
+
+def hand_object_penetration_failure(contacts: ContactSummary, config: TerminationConfig, *,
+                                    progress: TaskProgress | None = None) -> Tensor:
+    if isinstance(config, GradedPenetrationTerminationConfig):
+        return _graded_penetration_failure(contacts.object_penetration, config, progress)
     limit = config.hand_object_penetration_m
     if limit is None:
         return torch.zeros_like(contacts.overflow)
     return contacts.object_penetration > limit
 
 
-def contact_termination_mask(contacts: ContactSummary, config: TerminationConfig) -> Tensor:
+def contact_termination_mask(contacts: ContactSummary, config: TerminationConfig, *,
+                             progress: TaskProgress | None = None) -> Tensor:
     abnormal_depth = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
                                    contacts.object_penetration)
-    return (abnormal_depth > config.abnormal_collision_m) | hand_object_penetration_failure(contacts, config)
+    return ((abnormal_depth > config.abnormal_collision_m)
+            | hand_object_penetration_failure(contacts, config, progress=progress))
 
 
 @dataclass(frozen=True)
@@ -424,7 +489,7 @@ def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower
         requested.wrist_pose, goal.wrist_pose, prior_pose, history.previous_wrist_twist, scales,
     )
     issued = Command(q.clamp(min=lower, max=upper), wrist_pose)
-    return DecodedAction(raw, bounded, requested, issued, trajectory_twist(prior_pose, wrist_pose), infeasible)
+    return DecodedAction(raw, bounded, requested, issued, trajectory_twist(prior_pose, wrist_pose), infeasible, scales)
 
 
 def _masked(mask: Tensor, a: Tensor, b: Tensor) -> Tensor:
@@ -560,8 +625,28 @@ def _finite_contacts(contacts: ContactSummary) -> Tensor:
     return torch.isfinite(_vectors(*fields)).all(dim=-1)
 
 
+def _legacy_scaled_action(action: Tensor, scales: ActionScales) -> Tensor:
+    """Express each projected residual as a fraction of its original physical limit."""
+    nominal = ActionScales()
+    finger, translation, rotation = action.split((40, 6, 6), dim=-1)
+    return torch.cat((finger * (scales.finger_rad / nominal.finger_rad),
+                      translation * (scales.translation_m / nominal.translation_m),
+                      rotation * (scales.rotation_rad / nominal.rotation_rad)), dim=-1)
+
+
+def graded_penetration_cost(depth: Tensor, limits: GradedPenetrationTerminationConfig,
+                            config: V1GRewardConfig) -> Tensor:
+    """Interpolate the warning and persistent intervals and cap at the hard-stop cost."""
+    warning = ((depth - limits.warning_m) / (limits.persistent_m - limits.warning_m)).clamp(0., 1.)
+    persistent = ((depth - limits.persistent_m) / (limits.immediate_m - limits.persistent_m)).clamp(0., 1.)
+    return (config.penetration_persistent_penalty * warning
+            + (config.penetration_immediate_penalty - config.penetration_persistent_penalty) * persistent)
+
+
 def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None, decoded: DecodedAction,
-           history: ActionHistory, config: RewardConfig = RewardConfig()) -> RewardBreakdown:
+           history: ActionHistory, config: RewardConfig = RewardConfig(), *,
+           termination_config: TerminationConfig | None = None,
+           modeled_object_penetration: Tensor | None = None) -> RewardBreakdown:
     p, r, v, w = object_errors(state, goal)
     errors = (p / config.position_m, r / config.rotation_rad,
               v / config.linear_velocity_m_s, w / config.angular_velocity_rad_s)
@@ -584,6 +669,11 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
     action = decoded.bounded_action
     first = action - history.previous_action
     second = first - (history.previous_action - history.previous_previous_action)
+    if isinstance(config, V1GRewardConfig):
+        # History stores radially projected requested residuals at the run's action scales.
+        action = _legacy_scaled_action(action, decoded.scales)
+        first = _legacy_scaled_action(first, decoded.scales)
+        second = _legacy_scaled_action(second, decoded.scales)
     requested = decoded.requested
     regularizers = {
         "action_rate": config.action_rate_weight * first.square().mean(dim=-1),
@@ -591,10 +681,19 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
         "wrist_residual": config.wrist_residual_weight * action[:, 40:].square().mean(dim=-1),
         "finger_boundary": config.boundary_weight * (requested.finger_q - decoded.issued.finger_q).abs().mean(dim=-1),
     }
+    if isinstance(config, V1GRewardConfig):
+        if not isinstance(termination_config, GradedPenetrationTerminationConfig):
+            raise ValueError("V1-G reward requires the graded penetration limits")
+        depth = contacts.object_penetration if contacts is not None else modeled_object_penetration
+        if depth is None or depth.shape != p.shape:
+            raise ValueError("V1-G reward requires measured or modeled hand-object depth per world")
+        regularizers["hand_object_penetration"] = graded_penetration_cost(depth, termination_config, config)
     regularization = sum(regularizers.values())
     total = config.object_weight * object_score + config.hand_weight * hand_score - regularization
     finite = (_finite_state(state) & torch.isfinite(total)
               & torch.isfinite(decoded.raw_action).all(dim=-1) & ~decoded.command_infeasible)
+    if isinstance(config, V1GRewardConfig):
+        finite &= torch.isfinite(depth)
     if contacts is not None:
         finite &= _finite_contacts(contacts) & ~(contacts.solver_failure | contacts.overflow)
 
@@ -605,15 +704,22 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
                            {name: safe(value) for name, value in regularizers.items()})
 
 
-def reset_progress(start_frame: Tensor, prior: TaskProgress | None = None, mask: Tensor | None = None) -> TaskProgress:
+def reset_progress(start_frame: Tensor, prior: TaskProgress | None = None, mask: Tensor | None = None, *,
+                   graded_penetration: bool = False) -> TaskProgress:
     zeros = torch.zeros_like(start_frame)
     if prior is None and mask is None:
-        return TaskProgress(start_frame.clone(), zeros, zeros.clone(), zeros.clone())
-    if prior is None or mask is None:
+        counters = (start_frame.clone(), zeros, zeros.clone(), zeros.clone())
+    elif prior is None or mask is None:
         raise ValueError("Partial progress reset requires prior progress and a world mask")
-    return TaskProgress(torch.where(mask, start_frame, prior.cursor), torch.where(mask, zeros, prior.steps),
-                        torch.where(mask, zeros, prior.position_failure_steps),
-                        torch.where(mask, zeros, prior.rotation_failure_steps))
+    else:
+        counters = (torch.where(mask, start_frame, prior.cursor), torch.where(mask, zeros, prior.steps),
+                    torch.where(mask, zeros, prior.position_failure_steps),
+                    torch.where(mask, zeros, prior.rotation_failure_steps))
+    if isinstance(prior, GradedPenetrationProgress):
+        return GradedPenetrationProgress(*counters, torch.where(mask, zeros, prior.hand_object_penetration_steps))
+    if graded_penetration:
+        return GradedPenetrationProgress(*counters, zeros.clone())
+    return TaskProgress(*counters)
 
 
 def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) -> Tensor:
@@ -623,6 +729,7 @@ def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) 
 def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None,
             horizon: int | Tensor, *, dropped: Tensor | None = None, raw_action: Tensor | None = None,
             command_infeasible: Tensor | None = None,
+            modeled_object_penetration: Tensor | None = None,
             num_states: int = REFERENCE_STATES,
             config: TerminationConfig = TerminationConfig()) -> Transition:
     """Finalize one solved control interval, then advance the reference cursor."""
@@ -637,9 +744,23 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
         numerical |= ~_finite_contacts(contacts) | contacts.solver_failure | contacts.overflow
     if raw_action is not None:
         numerical |= ~torch.isfinite(raw_action).all(dim=-1)
+    counters = (cursor, steps, p_run, r_run)
+    if isinstance(config, GradedPenetrationTerminationConfig):
+        depth = contacts.object_penetration if contacts is not None else modeled_object_penetration
+        if depth is None or depth.shape != steps.shape:
+            raise ValueError("Graded termination requires measured or modeled hand-object depth per world")
+        numerical |= ~torch.isfinite(depth)
+        previous = (progress.hand_object_penetration_steps if isinstance(progress, GradedPenetrationProgress)
+                    else torch.zeros_like(steps))
+        penetration_run = torch.where(depth > config.persistent_m, previous + 1, 0)
+        updated = GradedPenetrationProgress(*counters, torch.where(moving, penetration_run, previous))
+    else:
+        updated = TaskProgress(*counters)
     failure = numerical | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
     if contacts is not None:
-        failure |= contact_termination_mask(contacts, config)
+        failure |= contact_termination_mask(contacts, config, progress=updated)
+    elif isinstance(config, GradedPenetrationTerminationConfig):
+        failure |= _graded_penetration_failure(depth, config, updated)
     if dropped is not None:
         failure = failure | dropped
     if command_infeasible is not None:
@@ -647,4 +768,4 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
     failure &= moving
     end = moving & ~failure & (cursor == num_states - 1)
     timeout = moving & ~failure & ~end & (steps >= horizon)
-    return Transition(TaskProgress(cursor, steps, p_run, r_run), failure, end, timeout, moving & numerical)
+    return Transition(updated, failure, end, timeout, moving & numerical)
