@@ -7,7 +7,6 @@ from torch import nn
 
 from ...physics.wrist_control import CONTROL_DT
 from ..codec import COMMAND_DIM, STATE_DIM, STATE_SLICES, matrix_to_quat
-from ..geometry import box_signed_distance
 
 
 WRIST_CONTEXT_DIM = 24
@@ -95,7 +94,7 @@ class StateFeatures(nn.Module):
         palms = (wrist_p, wrist_r, wrist_v, wrist_w)
         points = self.geometry.landmarks(finger_q, torch.cat((wrist_p, matrix_to_quat(wrist_r)), dim=-1))
         obj_points = _relative_vector(obj_r[..., None, None, :, :], points - obj_p[..., None, None, :])
-        sdf = box_signed_distance(obj_points, self.geometry.box_center, self.geometry.box_half_size)
+        sdf = self.geometry.signed_distance_local(obj_points)
         if self.mode == "object":
             relative_pose, relative_twist = _relative_geometry(*object_frame, *palms)
             local_points = obj_points

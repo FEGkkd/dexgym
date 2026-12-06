@@ -96,17 +96,21 @@ class ObjectSurface:
         from scipy.spatial.transform import Rotation
         vertices = Rotation.from_quat(model.geom_quat[geom], scalar_first=True).apply(vertices) + model.geom_pos[geom]
         faces = model.mesh_face[fstart:fstart + model.mesh_facenum[mesh]]
+        self.bounds = np.stack((vertices.min(axis=0), vertices.max(axis=0)))
         self.mesh = wp.Mesh(points=wp.array(vertices, dtype=wp.vec3, device=str(device)),
                             indices=wp.array(faces.reshape(-1), dtype=wp.int32, device=str(device)),
                             support_winding_number=True)
 
-    def distances(self, points, pose):
-        body_quat = quat_inverse(pose[:, None, None, 3:]).expand(*points.shape[:-1], 4)
-        query = quat_rotate(body_quat, points - pose[:, None, None, :3]).reshape(-1, 3).float().contiguous()
+    def signed_distances_local(self, points):
+        query = points.reshape(-1, 3).float().contiguous()
         distance = torch.empty(len(query), device=self.device)
         wp.launch(_object_distances, len(query), [self.mesh.id, wp.from_torch(query, dtype=wp.vec3),
                   wp.from_torch(distance, dtype=wp.float32)], device=str(self.device), stream=self.stream)
-        distance = distance.reshape(*points.shape[:-1])
+        return distance.reshape(points.shape[:-1])
+
+    def distances(self, points, pose):
+        body_quat = quat_inverse(pose[:, None, None, 3:]).expand(*points.shape[:-1], 4)
+        distance = self.signed_distances_local(quat_rotate(body_quat, points - pose[:, None, None, :3]))
         digits = distance[..., 1:].reshape(len(points), 2, 5, 4)
         nearest = digits.gather(-1, digits.abs().argmin(-1, keepdim=True)).squeeze(-1)
         return torch.cat((nearest, distance[..., :1]), -1)

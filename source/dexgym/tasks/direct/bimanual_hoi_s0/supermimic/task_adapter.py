@@ -138,7 +138,11 @@ class CubeTask:
         self.reader = self
         self.teacher = teacher
         self.set_reward_config(physical_env.config.reward if reward_config is None else reward_config)
-        self.codec = StateCodec(HandObjectGeometry(physical_env.model).to(self.device))
+        if getattr(physical_env.reference, "object_asset_id", "cube1") == "cube1":
+            geometry = HandObjectGeometry(physical_env.model).to(self.device)
+        else:
+            geometry = physical_env.hand_object_geometry
+        self.codec = StateCodec(geometry)
         self.commands = CommandCodec()
         self.simulator_context = physics_context(physical_env)
         self.encoder_bias = self.simulator_context.new_empty((physical_env.num_envs, 0))

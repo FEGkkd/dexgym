@@ -11,6 +11,8 @@ from scipy.spatial.transform import Rotation
 
 REFERENCE_PATH = Path("data/hoi/processed/remote_control_0820_take01/reference.npz")
 REFERENCE_SHA256 = "703f43756d434611830e93815ea4b015bf48adb7e6e7dacf8ce55d3a4c5fdf33"
+SOLVER_COMPATIBLE_REFERENCE_SHA256 = "f5b0689a9a08c625c4edcfe81f972209cd694d0d0563ca36fdcc3e8579e89529"
+REMOTE_REFERENCE_SHA256S = frozenset((REFERENCE_SHA256, SOLVER_COMPATIBLE_REFERENCE_SHA256))
 OBJECT_ASSET_ID = "remote_control-a40d7079b9ab"
 RECORDING = "Remote_Control_0820_fwd--take01"
 FRAMES = 1233
@@ -142,7 +144,7 @@ class Reference:
         path = Path(path)
         content = path.read_bytes()
         sha256 = hashlib.sha256(content).hexdigest()
-        if sha256 != REFERENCE_SHA256:
+        if sha256 not in REMOTE_REFERENCE_SHA256S:
             raise ValueError(f"Reference SHA256 differs from the frozen recording: {sha256}")
         with np.load(io.BytesIO(content), allow_pickle=False) as archive:
             return cls._from_archive(path, sha256, archive, model_joint_names)

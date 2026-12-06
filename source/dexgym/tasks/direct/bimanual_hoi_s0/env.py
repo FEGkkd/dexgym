@@ -1,5 +1,6 @@
 """Single-reference physical task with terminal observations kept before reset."""
 
+from functools import cached_property
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -103,6 +104,16 @@ class TrackingEnv:
                 or len(np.unique(array)) != len(array)):
             raise ValueError("Invalid, duplicate, or geometry-rejected RSI frame")
         return array
+
+    @cached_property
+    def hand_object_geometry(self):
+        from .supermimic.geometry import HandObjectGeometry
+        from .supermimic.mesh_distance import MeshSignedDistance
+
+        with self.batch.stream():
+            distance = (None if self.reference.object_asset_id == "cube1"
+                        else MeshSignedDistance(self.batch.surface))
+            return HandObjectGeometry(self.model, mesh_distance=distance).to(self.device)
 
     def set_curriculum(self, horizon, gravity):
         if not 1 <= horizon <= self.num_states - 1 or not 0 <= gravity <= 1:

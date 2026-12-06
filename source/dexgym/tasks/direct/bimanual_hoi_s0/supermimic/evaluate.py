@@ -29,7 +29,9 @@ class NativeContacts:
         self.physics = environment.batch.physics
         self.layout = self.physics.layout
         self.center_id = self.layout.object_body_id
-        self.cube = environment.model.geom(self.layout.object_geom_id).name
+        self.object_geom_names = {
+            geom: environment.model.geom(geom).name for geom in self.layout.object_geom_ids
+        }
         self.original_contacts = self.physics._read_contacts_backend
         self.original_step = environment.batch.step
         self.pending = []
@@ -50,7 +52,8 @@ class NativeContacts:
             if normal_force is None or normal_force <= 0:
                 continue
             side = hit.hand_side
-            sign = 1 if hit.geom[1] == self.cube else -1
+            # The contact-frame force points from geom[0] onto geom[1].
+            sign = 1 if hit.geom[1] == self.object_geom_names[hit.object_geom] else -1
             force = sign * (normal_force * np.asarray(hit.normal) + np.asarray(hit.tangential_force))
             loads[side, hit.hand_region] += normal_force
             moments[side] += np.cross(np.asarray(hit.position) - center, force)

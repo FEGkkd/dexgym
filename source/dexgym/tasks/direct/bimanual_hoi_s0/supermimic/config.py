@@ -7,9 +7,11 @@ from pathlib import Path
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 
 from ..cube1_tracking import make_env
-from ..mdp import RewardConfig, TerminationConfig
+from ..env import EnvConfig, TrackingEnv
+from ..mdp import ActionScales, RewardConfig, TerminationConfig
 from ..ppo_train import load_checkpoint_models
 from ..reference.cube1 import CLIP_ID, ROBOT_SHA
+from ..reference.loader import OBJECT_ASSET_ID as REMOTE_ASSET_ID, REMOTE_REFERENCE_SHA256S
 
 
 PPO6000_SHA256 = "778b2da62a7ba0d38edcf39fee1e4ee7eedf41ad5bd5b43a17b3ab89b18c8102"
@@ -21,13 +23,19 @@ R0_REWARD = RewardConfig(linear_velocity_m_s=.35, angular_velocity_rad_s=5., rel
 
 def make_physical_env(model, reference, starts, *, num_envs=512, device="cuda:0", seed=49,
                       reward_config=R0_REWARD, horizon=V1E_ENV_HORIZON,
-                      termination_config=TerminationConfig()):
-    """Build the same Cube1 physics and RSI used by V1-D at normal gravity."""
-    if reference.recording != CLIP_ID or reference.sha256 != ROBOT_SHA:
-        raise ValueError("V1-E requires the published Cube1 reference")
-    env = make_env(model, reference, starts, num_envs, R0_GRAVITY, device, reward_config=reward_config)
+                      termination_config=TerminationConfig(), action_config=ActionScales()):
+    """Use the validated physical scene and RSI of the selected frozen reference."""
+    if reference.object_asset_id == REMOTE_ASSET_ID and reference.sha256 in REMOTE_REFERENCE_SHA256S:
+        config = EnvConfig(num_envs=num_envs, device=device, seed=seed, horizon=horizon,
+                           gravity=R0_GRAVITY, contacts_per_world=128, constraints_per_world=1536,
+                           reward=reward_config, action=action_config, termination=termination_config)
+        env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
+    elif reference.recording == CLIP_ID and reference.sha256 == ROBOT_SHA:
+        env = make_env(model, reference, starts, num_envs, R0_GRAVITY, device, reward_config=reward_config)
+    else:
+        raise ValueError("Expected a frozen Cube1 or remote-control reference")
     env.set_curriculum(horizon, R0_GRAVITY)
-    env.config = replace(env.config, seed=seed, termination=termination_config)
+    env.config = replace(env.config, seed=seed, termination=termination_config, action=action_config)
     env.rng.manual_seed(seed)
     return env
 
