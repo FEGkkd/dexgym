@@ -222,7 +222,8 @@ def _attempt(model, reference, starts, actor, device, controls, destination, ini
             def policy(observation):
                 return actor.simulation_action(observation["policy"])
 
-            trace, report, _ = physical_case(env, 0, controls, policy, initial_object_pose=initial_pose)
+            trace, report, _ = physical_case(env, 0, controls, policy, initial_object_pose=initial_pose,
+                                             record_reward_terms=True)
         finally:
             env.batch.reset = audit.reset_batch
             env.batch._wrench_substep_observer = None
