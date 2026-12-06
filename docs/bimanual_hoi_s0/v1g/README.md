@@ -68,3 +68,7 @@ bash scripts/supermimic/host.sh \
 - The independent full evaluator attempted all five nominal episodes and initialized all 12 additional perturbations per backend using the marked smoke weights. The smoke Actor scored 0/5 on each set of nominal episodes. Formal training and the trained-policy 5/5 acceptance remain pending.
 
 The [verification summary](evidence/seed49/verification.json), [training ledger](evidence/seed49/training_metrics.jsonl), [short replay](evidence/seed49/short_physical_replay.json), and [individual full-protocol trials](evidence/seed49/full_protocol_probe.json) cover the verified implementation. The [4,096-world check](evidence/seed49/validate_4096.py) accepts the output directory of the two-iteration smoke run.
+
+## Full-surface reference experiment
+
+- [Seed 49 at 6,000 updates and ten 1g physical evaluations](full_surface_seed49_06000/README.md)
