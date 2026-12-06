@@ -191,7 +191,7 @@ class Campaign:
             write_json(folder / "training_metrics.json", row)
             write_json(receipt_path, receipt)
 
-        if receipt["rejected"]:
+        if receipt.get("rejected", False):
             write_json(self.pending_path, dict(rejected=pointer, retry=receipt["retry"], reason=receipt["reason"]))
             print(json.dumps(dict(event="reward_trial_rejected", iteration=engine.iteration,
                                   reward=receipt["reward"], next_reward=receipt["next_reward"],
@@ -200,7 +200,7 @@ class Campaign:
             raise SystemExit(75)
 
         write_json(self.best_path, receipt["best"])
-        selection = active if active is not None and active["anchor"] == pointer else receipt["next_trial"]
+        selection = active if active is not None and active["anchor"] == pointer else receipt.get("next_trial")
         if selection is None:
             self.trial_path.unlink(missing_ok=True)
         else:
