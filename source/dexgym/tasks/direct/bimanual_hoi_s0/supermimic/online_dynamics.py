@@ -27,7 +27,9 @@ class OnlineDynamics(BasicWorldModel):
 def _with_context(batch, sim_context):
     if "sim" in batch:
         return batch
-    return dict(batch, sim=sim_context[batch["env"]])
+    from .study_gravity import sampled_context
+
+    return dict(batch, sim=sampled_context(batch, sim_context))
 
 
 def d0_losses(wm, fail_head, batch, sim_context, *, keypoint_weight=.05, failure_positive_weight=1.):

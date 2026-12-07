@@ -117,7 +117,7 @@ class Runner:
                          "--iterations", end, "--evaluation-interval", 1000, "--study-floor", self.floor,
                          "--study-variant", variant, "--no-fused-contacts", *extra)
 
-    def recover(self, variant, output, end, guard):
+    def recover(self, variant, output, end, guard, *, limit=None, extra=()):
         candidate = guard["rollback_checkpoint"]
         if candidate is None:
             return None
@@ -139,12 +139,14 @@ class Runner:
                     file = checkpoint.with_suffix(extension)
                     if file.exists():
                         file.replace(archive / file.name)
-        repair_end = min(end, initial + 500)
+        stop = end if limit is None else limit
+        repair_end = min(stop, initial + 500)
         write(archive / "repair.json", dict(anchor=str(anchor), start=initial, stop=repair_end, mode="WM_ONLY"))
-        rc = self.update(variant, output, end, ["--resume", str(anchor), "--study-wm-only", "--stop-after", str(repair_end)])
-        if rc or repair_end == end:
+        repair = ["--resume", str(anchor), "--study-wm-only", "--stop-after", str(repair_end)]
+        rc = self.update(variant, output, end, [*extra, *repair])
+        if rc or repair_end == stop:
             return rc
-        return self.update(variant, output, end, ["--resume", "latest"])
+        return self.update(variant, output, end, [*extra, "--resume", "latest", "--stop-after", str(stop)])
 
     def archive(self, output, result):
         report = self.root / "reports" / f"{output.name}.json"
@@ -189,44 +191,63 @@ class Runner:
             result = dict(status="EXECUTION_ERROR", reason="Missing terminal study gate")
         return self.archive(output, dict(variant=variant, **result))
 
+    def long_segment(self, variant, output, stop, *, extra=()):
+        pointer = output / "latest_checkpoint.json"
+        guard = output / "study_guard_stop.json"
+        resume = ["--resume", "latest"] if pointer.exists() else []
+        if not guard.exists() and (not pointer.exists() or read(pointer)["iteration"] < stop):
+            rc = self.update(variant, output, 50000, [*extra, *resume, "--stop-after", str(stop)])
+            if rc:
+                return rc
+        if guard.exists() and not any((output / "attempts").glob("*/repair.json")):
+            recovered = self.recover(variant, output, 50000, read(guard), limit=stop, extra=extra)
+            if recovered:
+                return recovered
+        return 1 if guard.exists() else 0
+
+    def inspect_long_policy(self, output, step):
+        acceptance = output / f"acceptance_{step}"
+        receipt = acceptance / "acceptance.json"
+        if receipt.exists() and read(receipt)["status"] != "IN_PROGRESS":
+            return read(receipt)
+        if acceptance.exists():
+            archived = acceptance.with_name(f"{acceptance.name}_interrupted_{int(time.time())}")
+            acceptance.replace(archived)
+        path = output / f"checkpoint_{step:05d}.actor.pt"
+        rc = self.task("v1g_evaluate", f"{output.name}_acceptance", *self.source, "--output", acceptance,
+                       "--actor", path, "--backend", "both")
+        if not receipt.exists():
+            raise RuntimeError(f"Final 1g acceptance did not write a report (exit {rc})")
+        return read(receipt)
+
+    def qualify_long(self, variant, output, *, extra=()):
+        for bound in (30000, 50000):
+            rc = self.long_segment(variant, output, bound, extra=extra)
+            if rc:
+                return self.archive(output, dict(status="LONG_STOPPED", return_code=rc, requested_iteration=bound))
+            evaluation = self.inspect_long_policy(output, bound)
+            acceptance = output / f"acceptance_{bound}/acceptance.json"
+            shutil.copy2(acceptance, output / "study_gate.json")
+            result = dict(status=evaluation["status"], formal_acceptance=evaluation["formal_acceptance"],
+                          iteration=bound, gravity_ramp=bool(extra))
+            if evaluation["formal_acceptance"] or bound == 50000:
+                return self.archive(output, result)
+            self.archive(output, dict(**(result | {"status": "CONTINUE_TO_50000"})))
+
     def long_run(self, variant):
         output = self.root / "LONG"
-        resume = ["--resume", "latest"] if (output / "latest_checkpoint.json").exists() else []
-        rc = self.update(variant, output, 50000, [*resume, "--stop-after", "10000"])
+        status_path = self.root / "reports/LONG.json"
+        if status_path.exists() and read(status_path)["status"] == "CURRICULUM_TRIGGERED":
+            return self.qualify_long(variant, self.root / "LONG_G1500", extra=("--study-gravity-ramp",))
+        rc = self.long_segment(variant, output, 10000)
         test = output / "evaluations/10000/study.json"
-        guard = output / "study_guard_stop.json"
-        if rc or guard.exists() or not test.exists():
+        if rc or not test.exists():
             return self.archive(output, dict(status="LONG_STOPPED_BEFORE_10000", return_code=rc))
         survival = read(test)["median_survival"]["native"]
         if survival < 300:
-            result = dict(status="CURRICULUM_TRIGGERED", controls=survival, threshold=300, iteration=10000)
-            self.archive(output, result)
-            return result
-        rc = self.update(variant, output, 50000, ["--resume", "latest", "--stop-after", "30000"])
-        if rc or guard.exists():
-            return self.archive(output, dict(status="LONG_STOPPED", return_code=rc))
-        acceptance = output / "acceptance_30000"
-        path = output / "checkpoint_30000.actor.pt"
-        rc = self.task("v1g_evaluate", "LONG_acceptance", *self.source, "--output", acceptance,
-                       "--actor", path, "--backend", "both")
-        if (acceptance / "acceptance.json").is_file():
-            measured = read(acceptance / "acceptance.json")
-            shutil.copy2(acceptance / "acceptance.json", output / "study_gate.json")
-            if not measured["formal_acceptance"]:
-                self.archive(output, dict(status="CONTINUE_TO_50000", formal_acceptance=False))
-                rc = self.update(variant, output, 50000, ["--resume", "latest"])
-                if rc or guard.exists():
-                    return self.archive(output, dict(status="LONG_STOPPED", return_code=rc))
-                acceptance = output / "acceptance_50000"
-                path = output / "checkpoint_50000.actor.pt"
-                rc = self.task("v1g_evaluate", "LONG_acceptance", *self.source, "--output", acceptance,
-                               "--actor", path, "--backend", "both")
-                if not (acceptance / "acceptance.json").is_file():
-                    return self.archive(output, dict(status="EVALUATION_ERROR", return_code=rc))
-                measured = read(acceptance / "acceptance.json")
-                shutil.copy2(acceptance / "acceptance.json", output / "study_gate.json")
-            return self.archive(output, dict(status=measured["status"], formal_acceptance=measured["formal_acceptance"]))
-        return self.archive(output, dict(status="EVALUATION_ERROR", return_code=rc))
+            self.archive(output, dict(status="CURRICULUM_TRIGGERED", controls=survival, threshold=300, iteration=10000))
+            return self.qualify_long(variant, self.root / "LONG_G1500", extra=("--study-gravity-ramp",))
+        return self.qualify_long(variant, output)
 
     def run(self):
         self.ready_floor()

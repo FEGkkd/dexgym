@@ -77,6 +77,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     active_options = {name: enabled for name, enabled in performance.items() if enabled}
     if active_options:
         identity["performance"] = active_options
+    if engine.buffer.gravity_ramp is not None:
+        identity["gravity_curriculum"] = asdict(engine.buffer.gravity_ramp)
     if args.study_floor is not None:
         identity["zero_residual_floor_sha256"] = hash_file(args.study_floor)
         identity["study_variant"] = engine.study_variant
@@ -221,12 +223,23 @@ def train(args):
         model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
         batched_keypoints=performance["batched_wm_keypoints"],
     )
-    replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71, graded_penetration=True)
+    gravity_ramp = None
+    if args.study_gravity_ramp:
+        from .study_gravity import GravityRamp
+
+        gravity_ramp = GravityRamp(cfg.warmup_steps, round(1 / cfg.utd))
+        wm.study_gravity_ramp = True
+    replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71,
+                          graded_penetration=True, gravity_ramp=gravity_ramp)
     engine = OnlineCubeEngine(
         physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
         study_variant=args.study_variant,
     )
+    if gravity_ramp is not None:
+        engine.task_version += "-G1500"
     identity = run_identity(args, engine, asset, reference, sampler, run_id, performance)
+    if gravity_ramp is not None and not args.resume:
+        engine.set_study_gravity(0)
     watchdog = deque(maxlen=200)
     hold = None
 
@@ -236,6 +249,8 @@ def train(args):
     if args.resume:
         payload, replay, revision = _resume_checkpoint(args, engine, identity)
         engine.buffer = replay
+        if gravity_ramp is not None:
+            engine.set_study_gravity(payload["engine"]["iteration"])
         restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
         engine.load_state_dict(payload["engine"])
         if not torch.equal(restored_observation, engine.obs):
@@ -293,6 +308,7 @@ def main():
     parser.add_argument("--evaluation-interval", type=int)
     parser.add_argument("--study-floor", type=Path, help="Use the registered paired zero-residual study protocol")
     parser.add_argument("--study-variant", choices=STUDY_VARIANTS, default="e1")
+    parser.add_argument("--study-gravity-ramp", action="store_true", help="Enable the registered 0-to-1g ramp")
     parser.add_argument("--study-wm-only", action="store_true", help="Freeze policy optimizers during a study rollback")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--stop-after", type=int)
@@ -305,6 +321,8 @@ def main():
         parser.error("--wrist-r018 requires an exact 10,000-iteration continuation with --resume")
     if args.study_wm_only and (args.study_floor is None or not args.resume or not args.stop_after or args.smoke):
         parser.error("--study-wm-only requires the paired floor, a checkpoint, and a bounded recovery")
+    if args.study_gravity_ramp and args.study_floor is None:
+        parser.error("The study gravity ramp requires --study-floor")
     if args.study_variant != "e1" and args.study_floor is None:
         parser.error("A V1-H variant requires --study-floor")
     if args.study_floor is not None and (args.campaign or args.wrist_r018 or args.evaluation_interval != 1000):

@@ -150,7 +150,7 @@ def assessment(model, floors, args, engine, asset, reference, starts, checkpoint
         record["guard_stop"] = len(records) >= 3 and all(not item["native_guard_pass"] for item in records[-3:])
     good = [item for item in previous if item["native_guard_pass"]]
     record["rollback_checkpoint"] = good[-1]["checkpoint"] if good else None
-    if step == 6000:
+    if step == 6000 and engine.cfg.max_iterations == 6000:
         prefill = read(args.output / "prefill.json")["physical"]
         training = training_windows(args.output, REPORT_POINTS, engine.cfg.horizon)
         record["gate"] = criteria(prefill, training, trial_sets, floors)

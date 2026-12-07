@@ -161,13 +161,14 @@ class OnlineReplay:
     positions in the sampled window.
     """
 
-    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False):
+    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None):
         if capacity < 1 or num_envs < 1:
             raise ValueError("Replay capacity and environment count must be positive")
         self.capacity = capacity
         self.num_envs = num_envs
         self.train_end = num_envs
         self.graded_penetration = graded_penetration
+        self.gravity_ramp = gravity_ramp
         self._fields = (_FIELDS | {"m": (GRADED_MEMORY_DIM, torch.float32)} if graded_penetration else _FIELDS)
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
@@ -332,7 +333,8 @@ class OnlineReplay:
         anchors = self._starts(batch)
         timeline = anchors[:, None] + torch.arange(window) * self.num_envs
         available = timeline < self.size * self.num_envs
-        indices = self._indices(torch.where(available, timeline, anchors[:, None]))
+        chronological = torch.where(available, timeline, anchors[:, None])
+        indices = self._indices(chronological)
         mask = self._clip_window(indices, available)
         result = {"env": anchors.remainder(self.num_envs), "mask": mask}
         for name in _WINDOW_FIELDS:
@@ -340,6 +342,9 @@ class OnlineReplay:
             width, dtype = _FIELDS[name]
             missing = -1 if dtype in (torch.int32, torch.int64) else 0
             result[name] = torch.where(mask.unsqueeze(-1) if width else mask, value, value.new_full((), missing))
+        if self.gravity_ramp is not None:
+            result["gravity_z"] = self.gravity_ramp.replay_z(
+                chronological, first_control=self.steps_added - self.size, num_envs=self.num_envs)
         self.sampled_wm_sequences += batch
         self.sampled_wm_positions += int(mask.sum())
         return self._transfer(result)
@@ -350,6 +355,9 @@ class OnlineReplay:
         indices = self._indices(anchors)
         result = {name: self._take(name, indices) for name in _FIELDS}
         result["env"] = anchors.remainder(self.num_envs)
+        if self.gravity_ramp is not None:
+            result["gravity_z"] = self.gravity_ramp.replay_z(
+                anchors, first_control=self.steps_added - self.size, num_envs=self.num_envs)
         self.sampled_imagination_starts += batch
         return self._transfer(result)
 
@@ -450,7 +458,12 @@ class OnlineReplay:
         graded = payload.get("graded_penetration", False)
         if not isinstance(graded, bool) or (graded and payload["format_version"] != _FORMAT_VERSION):
             raise ValueError("Invalid graded penetration replay format")
-        replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded)
+        gravity_ramp = None
+        if "gravity_curriculum" in identity:
+            from .study_gravity import GravityRamp
+            gravity_ramp = GravityRamp(**identity["gravity_curriculum"])
+        replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded,
+                     gravity_ramp=gravity_ramp)
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
             value = payload[count]
             if not isinstance(value, int) or value < 0:

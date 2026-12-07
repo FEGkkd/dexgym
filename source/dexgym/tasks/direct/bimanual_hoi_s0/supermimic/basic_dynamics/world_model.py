@@ -165,6 +165,12 @@ def fit_normalizers(model, train_batches):
     if count != physical_rows:
         raise FloatingPointError("Some measured finite rows did not produce finite normalization features or targets")
     input_std = features.var.clamp_min(0.).sqrt().clamp_min(model.input_std_floor)
+    if getattr(model, "study_gravity_ramp", False):
+        from .state_features import FEATURE_SLICES
+
+        start = FEATURE_SLICES["physics_context"].start
+        # The physical prefill uses 0g, so the gravity feature needs a known 1g scale.
+        input_std[start:start + 3] = 9.81
     delta_std = target.var.clamp_min(0.).sqrt().maximum(model.error_scale_floor)
     groups = physical.var.clamp_min(0.).split(GROUP_WIDTHS)
     physical_std = torch.cat((*[group.sqrt() for group in groups[:2]],
@@ -201,11 +207,19 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
     mask = batch["mask"].bool() & torch.isfinite(measured).all(-1) & torch.isfinite(issued).all(-1)
     if "full_step" in batch:
         mask &= batch["full_step"].bool()
-    initial = torch.isfinite(x).all(-1) & torch.isfinite(memory).all(-1) & torch.isfinite(sim).all(-1)
+    step_context = sim.ndim == 3
+    finite_sim = torch.isfinite(sim).all(-1)
+    if step_context:
+        mask &= finite_sim
+    initial = torch.isfinite(x).all(-1) & torch.isfinite(memory).all(-1)
+    initial &= finite_sim[:, 0] if step_context else finite_sim
     mask = (mask & initial[:, None]).long().cummin(dim=1).values.bool()
     x = torch.where(initial[:, None], x, model._invalid_state_placeholder)
     memory = torch.where(initial[:, None], memory, model._invalid_aux_placeholder)
-    sim = torch.where(initial[:, None], sim, 1.)
+    if step_context:
+        sim = torch.where((initial[:, None] & finite_sim)[..., None], sim, 1.)
+    else:
+        sim = torch.where(initial[:, None], sim, 1.)
     counts = mask.sum()
     grouped_sum = x.new_zeros(len(GROUP_NAMES))
     point_sum = x.new_zeros(())
@@ -217,7 +231,7 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
         valid = mask[:, tick]
         hold = torch.cat((x[:, :40], memory), -1)
         u = torch.where(valid[:, None], issued[:, tick], hold)
-        x = model(x, u, memory, sim)
+        x = model(x, u, memory, sim[:, tick] if step_context else sim)
         if trajectory is not None:
             trajectory.append(x)
         memory = u[..., -WRIST_CONTEXT_DIM:]

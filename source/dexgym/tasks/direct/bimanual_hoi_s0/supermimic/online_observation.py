@@ -140,7 +140,9 @@ def load_v1g_actor(path):
     if not isinstance(bundle, dict) or set(bundle) != {"metadata", "actor_state_dict"}:
         raise ValueError("Expected a V1-G actor-only checkpoint")
     metadata = bundle["metadata"]
-    if (not isinstance(metadata, dict) or metadata.get("task_version") not in (TASK_VERSION, *STUDY_TASKS.values())
+    task_versions = (TASK_VERSION, *STUDY_TASKS.values())
+    registered = (*task_versions, *(f"{name}-G1500" for name in task_versions))
+    if (not isinstance(metadata, dict) or metadata.get("task_version") not in registered
             or metadata.get("actor_architecture") != V1G_ACTOR_ARCHITECTURE
             or type(metadata.get("training_smoke")) is not bool
             or type(metadata.get("iteration")) is not int or metadata["iteration"] < 0):

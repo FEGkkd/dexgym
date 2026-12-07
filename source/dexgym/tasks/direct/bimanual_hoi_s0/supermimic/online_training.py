@@ -487,6 +487,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     for step in range(engine.iteration + 1, max_iteration + 1):
         t0 = perf_counter()
         engine.iteration = step
+        if getattr(engine.buffer, "gravity_ramp", None) is not None:
+            engine.set_study_gravity(step)
         collected = metrics(engine.collect(round(1 / cfg.utd)))
         t_collect = perf_counter()
         wm_metrics = metrics(average([engine.fit_world_model() for _ in range(cfg.wm_batches)]))
@@ -534,6 +536,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                             utilization_percent_sampled=latest_gpu),
                    wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
                    replay=engine.buffer.counts())
+        if getattr(engine.buffer, "gravity_ramp", None) is not None:
+            row["training_gravity_g"] = engine.study_gravity_scale
         totals["last"] = row
         append_log(ledger, row)
         if step == cfg.wm_only_iters and not prior_probe:

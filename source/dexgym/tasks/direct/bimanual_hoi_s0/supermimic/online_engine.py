@@ -400,12 +400,31 @@ class OnlineCubeEngine(SuperMimicEngine):
                     real_value_loss=real_loss.detach(), real_value_target_mean=real_targets.detach().mean(),
                     real_value_mean=real_estimate.detach().mean()), grads
 
+    @torch.no_grad()
+    def set_study_gravity(self, iteration):
+        ramp = self.buffer.gravity_ramp
+        if ramp is None:
+            raise RuntimeError("Gravity updates need the registered study curriculum")
+        physical = self.task.physical
+        expected_controls = ramp.prefill_controls + iteration * ramp.controls_per_iteration
+        # At prefill or restore the existing physics state is initialized separately.
+        if iteration > 0 and self.buffer.steps_added not in (expected_controls, expected_controls - ramp.controls_per_iteration):
+            raise ValueError("Replay clock is inconsistent with the physical gravity schedule")
+        self.study_gravity_scale = ramp.scale(iteration)
+        with physical.batch.stream():
+            physical.batch.set_gravity(self.study_gravity_scale)
+            self.task.simulator_context[:, :3].copy_(physical.batch.gravity())
+            self.obs = physical._observation()
+            self.env._observation = self.obs
+
     def _policy_gradient(self, *, eager=False, starts=None):
         if starts is None:
             starts = self.buffer.sample_starts(self.cfg.pi_batch)
         x = starts["x"]
         fraction = min(1., self.policy_updates / max(1, self.critic_calibration_steps))
-        args = (x, starts["m"], starts["aux"], self.task.simulator_context[starts["env"]],
+        from .study_gravity import sampled_context
+
+        args = (x, starts["m"], starts["aux"], sampled_context(starts, self.task.simulator_context),
                 x.new_tensor(self.cfg.actor_bootstrap_weight * fraction),
                 x.new_tensor(float(self.cfg.failure_head and self.iteration >=
                                    self.cfg.wm_only_iters + self.cfg.failure_warmup_iters)),
