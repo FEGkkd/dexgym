@@ -481,6 +481,9 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     next_recovery = monotonic() + args.recovery_seconds
     next_telemetry = 0.
     prior_probe = (output / "warmup_probe.json").exists()
+    frozen_for_study = getattr(args, "study_wm_only", False)
+    if frozen_for_study:
+        engine.freeze_policy_normalizers = True
     for step in range(engine.iteration + 1, max_iteration + 1):
         t0 = perf_counter()
         engine.iteration = step
@@ -488,7 +491,6 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         t_collect = perf_counter()
         wm_metrics = metrics(average([engine.fit_world_model() for _ in range(cfg.wm_batches)]))
         t_wm = perf_counter()
-        frozen_for_study = getattr(args, 'study_wm_only', False)
         if step > cfg.wm_only_iters and not args.smoke and not frozen_for_study and (hold or watch_state(watchdog)):
             from .evaluation_manager import matched_watchdog
 

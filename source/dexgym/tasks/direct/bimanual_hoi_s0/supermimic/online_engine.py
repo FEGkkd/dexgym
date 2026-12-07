@@ -105,6 +105,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.backend = backend
         self.task_version = "Task-R0"
         self.grouped_exploration = None
+        self.freeze_policy_normalizers = False
         if v1g:
             from .v1g_contract import (
                 EXPLORATION_ACTION_NOISE, STUDY_TASKS, TASK_VERSION, study_exploration,
@@ -171,9 +172,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             observed = torch.isfinite(current).all(-1) & torch.isfinite(x).all(-1)
             observed &= torch.isfinite(packed_memory).all(-1)
             actor_input = self.actor.simulation_input(current)
-            self.actor.norm.update_masked(actor_input, observed)
             critic_input = actor_input if self.v1g else current
-            self.critic.norm.update_masked(critic_input, observed)
+            if not self.freeze_policy_normalizers:
+                self.actor.norm.update_masked(actor_input, observed)
+                self.critic.norm.update_masked(critic_input, observed)
             action = self.actor(torch.where(observed[:, None], actor_input, 0.))
             if self.cfg.action_noise:
                 noise = torch.randn(action.shape, generator=self.generator, device=self.device)
