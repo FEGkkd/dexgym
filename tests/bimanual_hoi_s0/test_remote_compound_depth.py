@@ -102,3 +102,29 @@ def test_remote_depth_across_warp_batch_boundaries():
         torch.testing.assert_close(candidate > threshold, baseline > threshold)
     for actual, expected in zip(new_grad, old_grad):
         torch.testing.assert_close(actual, expected, atol=1e-5, rtol=1e-5)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="GPU contact reduction requires CUDA")
+def test_active_contact_reduction_preserves_witness_order_and_ignores_padding():
+    import warp as wp
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.query_witness import first_witness, max_depth
+
+    stream = wp.stream_from_torch(torch.cuda.current_stream())
+    def field(values, dtype):
+        return torch.tensor(values, dtype=dtype, device="cuda")
+
+    # Equal peaks with opposite geom order must keep the earlier witness.
+    pairs = field([[0, 1], [1, 0], [2, 0], [1, 2], [0, 3], [0, 1], [2, 0]], torch.int32)
+    owners = field([-2, 0, 21, -1], torch.int32)
+    worlds = field([0, 0, 1, 0, 1, 0, 1], torch.int32)
+    distance = field([-.004, -.004, -.006, -.04, -.035, .002, -.025], torch.float32)
+    count = field([6], torch.int32)
+    peaks = torch.zeros(4, device="cuda")
+    winners = torch.full((4,), len(distance), dtype=torch.int32, device="cuda")
+    inputs = [wp.from_torch(count), wp.from_torch(worlds), wp.from_torch(pairs, dtype=wp.vec2i),
+              wp.from_torch(distance), wp.from_torch(owners)]
+    wp.launch(max_depth, dim=len(distance), inputs=inputs, outputs=[wp.from_torch(peaks)], stream=stream)
+    wp.launch(first_witness, dim=len(distance), inputs=inputs + [wp.from_torch(peaks)],
+              outputs=[wp.from_torch(winners)], stream=stream)
+    torch.testing.assert_close(peaks, field([.004, 0., 0., .006], torch.float32))
+    assert winners.tolist() == [0, 7, 7, 2]

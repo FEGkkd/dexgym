@@ -26,9 +26,9 @@ def _pose_lerp(a, b, times):
 class CompoundDepth(nn.Module):
     """Private collision scratch, shared with neither the solver nor the WM weights."""
 
-    def __init__(self, model, geometry, *, warp_batch_size=512):
+    def __init__(self, model, geometry, *, warp_batch_size=None):
         super().__init__()
-        if warp_batch_size < 1:
+        if warp_batch_size is not None and warp_batch_size < 1:
             raise ValueError("warp_batch_size must be positive")
         self.warp_batch_size = warp_batch_size
         self.model = model
@@ -45,6 +45,9 @@ class CompoundDepth(nn.Module):
                 carrier[geom] = by_body[body]
         obj = np.zeros(model.ngeom, dtype=bool)
         obj[list(layout.object_geom_ids)] = True
+        # -2 identifies an object part, -1 an unrelated geom, and 0..41 a hand carrier.
+        owner = np.where(obj, -2, carrier).astype(np.int32)
+        self.register_buffer("query_owner", torch.from_numpy(owner), persistent=False)
         self.cpu_carrier, self.cpu_object = carrier, obj
         self.local = local()
         self.gpu_scratch = {}
@@ -85,6 +88,7 @@ class CompoundDepth(nn.Module):
     def _warp(self, qpos):
         import mujoco_warp as mjw
         import warp as wp
+        from .query_witness import first_witness, max_depth
 
         device = qpos.device
         n = len(qpos)
@@ -123,20 +127,19 @@ class CompoundDepth(nn.Module):
             cap = len(dist)
             count = nacon[0]
             torch._assert_async((count <= cap) & (npairs[0] <= d.naconmax), "Collision probe buffer exceeded")
-            index = torch.arange(cap, device=device)
-            a, b = geom.long().clamp(0, self.model.ngeom - 1).unbind(-1)
-            world = worldid.long().clamp(0, n - 1)
+            contact = d.contact
+            peaks = qpos.new_zeros(2 * n)
+            winners = torch.full((2 * n,), cap, device=device, dtype=torch.int32)
+            inputs = [d.nacon, contact.worldid, contact.geom, contact.dist, wp.from_torch(self.query_owner)]
+            wp.launch(max_depth, dim=cap, inputs=inputs, outputs=[wp.from_torch(peaks)], stream=stream)
+            wp.launch(first_witness, dim=cap, inputs=inputs + [wp.from_torch(peaks)],
+                      outputs=[wp.from_torch(winners)], stream=stream)
+            ids = winners.long().clamp_max(cap - 1)
+            a, b = geom[ids].long().clamp(0, self.model.ngeom - 1).unbind(-1)
             hand_a = self.object_mask[b]
             hand = torch.where(hand_a, self.carrier[a], self.carrier[b])
-            valid = (index < count) & (hand_a | self.object_mask[a]) & (hand >= 0) & (dist < 0.0)
-            lane = world * 2 + (hand.clamp_min(0) // 21)
-            depth = torch.where(valid, -dist, 0.0)
-            peaks = depth.new_zeros(2 * n).scatter_reduce_(0, lane, depth, reduce="amax")
-            winners = torch.full_like(peaks, cap, dtype=torch.long)
-            winners.scatter_reduce_(0, lane, torch.where(valid & (depth == peaks[lane]), index, cap), reduce="amin")
-            ids = winners.clamp_max(cap - 1)
-            sign = torch.where(hand_a[ids], 1.0, -1.0)
-            raw = torch.cat((peaks[:, None], hand[ids, None], point[ids], frame[ids, 0, :] * sign[:, None]), dim=-1)
+            sign = torch.where(hand_a, 1.0, -1.0)
+            raw = torch.cat((peaks[:, None], hand[:, None], point[ids], frame[ids, 0, :] * sign[:, None]), dim=-1)
             return torch.where((winners < cap)[:, None], raw, 0.0).reshape(n, 2, 8)
 
     def forward(self, q, wrist, obj):
@@ -148,7 +151,12 @@ class CompoundDepth(nn.Module):
             positions[:, self.wrist_slots] = wrist.index_select(-1, self.wxyz).flatten(1)
             positions[:, self.object_slots] = obj.index_select(-1, self.wxyz)
             if q.is_cuda:
-                records = torch.cat([self._warp(chunk) for chunk in positions.split(self.warp_batch_size)])
+                batch_size = self.warp_batch_size
+                if batch_size is None:
+                    # The larger query pool has been qualified on a 32 GB RTX 5090.
+                    memory = torch.cuda.get_device_properties(q.device).total_memory
+                    batch_size = 2048 if memory >= 30 * 2**30 else 128
+                records = torch.cat([self._warp(chunk) for chunk in positions.split(batch_size)])
             else:
                 records = self._native(positions)
         depth, carrier, mid, normal = records.split((1, 1, 3, 3), dim=-1)
