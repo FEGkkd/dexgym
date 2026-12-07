@@ -1,0 +1,76 @@
+"""Regression from the frozen 39025 rollout, tick 16 of the Remote Controller task."""
+
+from pathlib import Path
+
+import numpy as np
+import pytest
+import torch
+
+from dexgym.tasks.direct.bimanual_hoi_s0.assets import load_object_asset
+from dexgym.tasks.direct.bimanual_hoi_s0.physics.contract import Layout
+from dexgym.tasks.direct.bimanual_hoi_s0.physics.wrist_control import wxyz_to_xyzw
+from dexgym.tasks.direct.bimanual_hoi_s0.reference.loader import OBJECT_ASSET_ID
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.compound_depth import CompoundDepth
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry
+
+
+@pytest.mark.parametrize("device", ["cpu", "cuda"])
+def test_remote_contact_depth_and_witness_derivative(device):
+    if device == "cuda" and not torch.cuda.is_available():
+        pytest.skip("CUDA unavailable")
+    model = load_object_asset(OBJECT_ASSET_ID).load_model()
+    layout = Layout(model)
+    # Only the compiled hand FK is used by CompoundDepth.
+    hand = HandObjectGeometry(model, mesh_distance=torch.nn.Identity())
+    depth = CompoundDepth(model, hand).to(device)
+    qpos = np.load(Path(__file__).parent / "fixtures" / "remote_wrist_depth_qpos.npy", allow_pickle=False)
+    tensor = lambda a: torch.as_tensor(a, dtype=torch.float32, device=device)
+    q = tensor(qpos[:, layout.finger_qpos]).requires_grad_()
+    wrist = tensor(wxyz_to_xyzw(qpos[:, layout.wrist_qpos])).requires_grad_()
+    obj = tensor(wxyz_to_xyzw(qpos[:, layout.object_qpos])).requires_grad_()
+    result = depth(q, wrist, obj)
+    # Independent full-forward solver readings at substeps 3, 10, and the integrated endpoint.
+    expected = [7.05395, 6.14231, 4.87578] if device == "cpu" else [4.658256, 4.8368025, 4.875791]
+    torch.testing.assert_close(1000 * result[:, 0], tensor(expected), atol=0.02, rtol=0)
+    torch.testing.assert_close(result[:, 1], torch.zeros_like(result[:, 1]))
+    grad_q, grad_w, grad_o = torch.autograd.grad(result.sum(), (q, wrist, obj))
+    for g in (grad_q, grad_w, grad_o):
+        assert torch.isfinite(g).all()
+    # Vary rigid translation and a hinge participating in the deepest contact.
+    with torch.no_grad():
+        for inp, direction, g in ((obj, grad_o, grad_o), (q, grad_q, grad_q)):
+            direction = direction.clone()
+            if inp is obj:
+                direction[:, 3:] = 0.0
+            direction = direction / direction.norm(dim=-1, keepdim=True).clamp_min(1.0e-9)
+            # The endpoint switches contact features over a 1e-3 rad perturbation.
+            eps = 2.0e-5 if inp is obj else 2.0e-4
+            plus, minus = inp + eps * direction, inp - eps * direction
+
+            def value(candidate):
+                return depth(q, wrist, candidate) if inp is obj else depth(candidate, wrist, obj)
+
+            fd = (value(plus) - value(minus)).sum(-1) / (2 * eps)
+            torch.testing.assert_close((g * direction).sum(-1), fd, atol=0.001, rtol=0.03)
+        away = obj.clone()
+        away[:, 0] += 1.0
+        assert not depth(q, wrist, away).any()
+    if device == "cuda":
+        static = obj.detach().clone().requires_grad_()
+
+        def work():
+            value = depth(q, wrist, static)
+            return value, torch.autograd.grad(value.sum(), static)[0]
+
+        work()
+        torch.cuda.synchronize()
+        graph = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(graph):
+            result, grad = work()
+        for target in (away, obj.detach()):
+            with torch.no_grad():
+                static.copy_(target)
+            graph.replay()
+            eager, g = work()
+            torch.testing.assert_close(result, eager, atol=1.0e-5, rtol=0)
+            torch.testing.assert_close(grad, g, atol=1.0e-4, rtol=0)

@@ -15,6 +15,7 @@ from ..mdp import (
 from ..ppo_train import PPOConfig, make_models, to_observation
 from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
 from .geometry import CollisionClearance, HandObjectGeometry
+from .compound_depth import CompoundDepth
 
 
 PROGRESS_KEYS = ("cursor", "steps", "position_failure_steps", "rotation_failure_steps")
@@ -162,10 +163,12 @@ class CubeTask:
         else:
             geometry = physical_env.hand_object_geometry
         self.codec = StateCodec(geometry)
-        self._penetration_geometry = (
-            CollisionClearance(physical_env.model, mesh_distance=geometry.mesh_distance).to(self.device)
-            if isinstance(physical_env.config.termination, GradedPenetrationTerminationConfig) else None
-        )
+        self._penetration_geometry = None
+        if isinstance(physical_env.config.termination, GradedPenetrationTerminationConfig):
+            if geometry.mesh_distance is None:
+                self._penetration_geometry = CollisionClearance(physical_env.model).to(self.device)
+            else:
+                self._penetration_geometry = CompoundDepth(physical_env.model, geometry).to(self.device)
         self.commands = CommandCodec()
         self.simulator_context = physics_context(physical_env)
         self.encoder_bias = self.simulator_context.new_empty((physical_env.num_envs, 0))
@@ -263,7 +266,16 @@ class CubeTask:
         command = self.commands.encode(self.decode(action, memory).issued)
         return command, command
 
-    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None):
+    def modeled_depth(self, state, previous=None, previous_command=None, issued=None):
+        geometry = self._penetration_geometry
+        if isinstance(geometry, CompoundDepth):
+            if previous is None:
+                return geometry(state.finger_q, state.wrist_pose, state.object_pose)
+            return geometry.interval(previous, state, previous_command, issued)
+        frames = self.codec.geometry.body_frames(state.finger_q, state.wrist_pose)
+        return geometry(*frames, state.object_pose)
+
+    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None, previous=None):
         state = self.codec.decode(x1) if state is None else state
         goal = self.current_goal(memory) if goal is None else goal
         history = unpack_history(memory)
@@ -273,9 +285,9 @@ class CubeTask:
         dropped = (downward > cfg.drop_distance_m) & (distance > cfg.wrist_release_radius_m).all(-1)
         modeled_penetration = None
         if contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig):
-            # The predicted endpoint supplies sampled geometry in place of physical substep contacts.
-            frames = self.codec.geometry.body_frames(state.finger_q, state.wrist_pose)
-            modeled_penetration = self._penetration_geometry(*frames, state.object_pose).amax(dim=-1)
+            modeled_penetration = self.modeled_depth(
+                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose,
+            ).amax(dim=-1)
         scores = reward(state, goal, contacts, decoded, history, self.reward_config,
                         termination_config=cfg.termination, modeled_object_penetration=modeled_penetration)
         outcome = advance(unpack_progress(memory), state, goal, contacts, cfg.horizon,

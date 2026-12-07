@@ -1,0 +1,181 @@
+"""Signed hand-object overlap from the scene's compiled convex narrow phase.
+
+Only geometry is queried. Local witness points supply the rigid-motion derivative
+on a fixed contact feature. Changes of feature or deepest pair are nonsmooth.
+"""
+
+from threading import local
+
+import mujoco
+import numpy as np
+import torch
+from torch import nn
+
+from ..mdp import exp_so3, orientation_error, quaternion_product
+from ..physics.contract import Layout
+from ..physics.wrist_control import SUBSTEPS
+from .codec import quat_to_matrix
+
+
+def _pose_lerp(a, b, times):
+    xyz = torch.lerp(a[..., :3], b[..., :3], times)
+    turn = exp_so3(times * orientation_error(a[..., 3:], b[..., 3:]))
+    return torch.cat((xyz, quaternion_product(turn, a[..., 3:])), dim=-1)
+
+
+class CompoundDepth(nn.Module):
+    """Private collision scratch, shared with neither the solver nor the WM weights."""
+
+    def __init__(self, model, geometry):
+        super().__init__()
+        self.model = model
+        self.geometry = geometry
+        layout = Layout(model)
+        bodies = np.column_stack((layout.wrist_ids, model.jnt_bodyid[layout.joint_ids].reshape(2, 20)))
+        by_body = {int(body): i for i, body in enumerate(bodies.flat)}
+        carrier = np.full(model.ngeom, -1, dtype=np.int64)
+        for geom in np.flatnonzero(layout.hand_side >= 0):
+            body = int(model.geom_bodyid[geom])
+            while body and body not in by_body:
+                body = int(model.body_parentid[body])
+            if body in by_body:
+                carrier[geom] = by_body[body]
+        obj = np.zeros(model.ngeom, dtype=bool)
+        obj[list(layout.object_geom_ids)] = True
+        self.cpu_carrier, self.cpu_object = carrier, obj
+        self.local = local()
+        self.gpu_scratch = {}
+        for key, val in (
+            ("carrier", carrier),
+            ("object_mask", obj),
+            ("finger_slots", layout.finger_qpos),
+            ("wrist_slots", layout.wrist_qpos.reshape(-1)),
+            ("object_slots", layout.object_qpos),
+            ("initial_qpos", model.qpos0.copy()),
+            ("wxyz", [0, 1, 2, 6, 3, 4, 5]),
+        ):
+            self.register_buffer(key, torch.as_tensor(val), persistent=False)
+
+    def _native(self, qpos):
+        if not hasattr(self.local, "data"):
+            self.local.data = mujoco.MjData(self.model)
+        data = self.local.data
+        records = np.zeros((len(qpos), 2, 8))
+        for row, positions in enumerate(qpos.numpy()):
+            data.qpos[:] = positions
+            mujoco.mj_kinematics(self.model, data)
+            mujoco.mj_collision(self.model, data)
+            c = data.contact
+            if not len(c):
+                continue
+            a, b = c.geom.T
+            for hand, other, sign in ((a, b, 1), (b, a, -1)):
+                cid = self.cpu_carrier[hand]
+                for side in (0, 1):
+                    found = self.cpu_object[other] & (cid >= 21 * side) & (cid < 21 * (side + 1))
+                    ids = np.flatnonzero(found & (c.dist < -records[row, side, 0]))
+                    if len(ids):
+                        j = ids[np.argmin(c.dist[ids])]
+                        records[row, side] = np.r_[-c.dist[j], cid[j], c.pos[j], sign * c.frame[j, :3]]
+        return torch.as_tensor(records, dtype=qpos.dtype)
+
+    def _warp(self, qpos):
+        import mujoco_warp as mjw
+        import warp as wp
+
+        device = qpos.device
+        n = len(qpos)
+        key = (device, n)
+        wp.init()
+        caller = torch.cuda.current_stream(device)
+        stream = wp.stream_from_torch(caller)
+        with wp.ScopedStream(stream, sync_enter=False, sync_exit=False):
+            if key not in self.gpu_scratch:
+                sim = mjw.put_model(self.model)
+                d = mjw.make_data(self.model, nworld=n, nconmax=512, njmax=1)
+                c = d.contact
+                views = tuple(
+                    wp.to_torch(a) for a in (d.qpos, d.nacon, d.ncollision, c.dist, c.geom, c.worldid, c.pos, c.frame)
+                )
+                setup = torch.cuda.Stream(device=device)
+                setup.wait_stream(caller)
+                warp_setup = wp.stream_from_torch(setup)
+                with wp.ScopedStream(warp_setup, sync_enter=False, sync_exit=False):
+                    mjw.kinematics(sim, d)
+                    mjw.collision(sim, d)
+                    with wp.ScopedCapture(stream=warp_setup) as capture:
+                        mjw.kinematics(sim, d)
+                        mjw.collision(sim, d)
+                caller.wait_stream(setup)
+                self.gpu_scratch[key] = sim, d, views, capture.graph
+            _, d, views, graph = self.gpu_scratch[key]
+            qbuf, nacon, npairs, dist, geom, worldid, point, frame = views
+            qbuf.copy_(qpos)
+            if torch.cuda.is_current_stream_capturing():
+                with wp.ScopedCapture(stream=stream, external=True):
+                    mjw.kinematics(self.gpu_scratch[key][0], d)
+                    mjw.collision(self.gpu_scratch[key][0], d)
+            else:
+                wp.capture_launch(graph, stream=stream)
+            cap = len(dist)
+            count = nacon[0]
+            torch._assert_async((count <= cap) & (npairs[0] <= d.naconmax), "Collision probe buffer exceeded")
+            index = torch.arange(cap, device=device)
+            a, b = geom.long().clamp(0, self.model.ngeom - 1).unbind(-1)
+            world = worldid.long().clamp(0, n - 1)
+            hand_a = self.object_mask[b]
+            hand = torch.where(hand_a, self.carrier[a], self.carrier[b])
+            valid = (index < count) & (hand_a | self.object_mask[a]) & (hand >= 0) & (dist < 0.0)
+            lane = world * 2 + (hand.clamp_min(0) // 21)
+            depth = torch.where(valid, -dist, 0.0)
+            peaks = depth.new_zeros(2 * n).scatter_reduce_(0, lane, depth, reduce="amax")
+            winners = torch.full_like(peaks, cap, dtype=torch.long)
+            winners.scatter_reduce_(0, lane, torch.where(valid & (depth == peaks[lane]), index, cap), reduce="amin")
+            ids = winners.clamp_max(cap - 1)
+            sign = torch.where(hand_a[ids], 1.0, -1.0)
+            raw = torch.cat((peaks[:, None], hand[ids, None], point[ids], frame[ids, 0, :] * sign[:, None]), dim=-1)
+            return torch.where((winners < cap)[:, None], raw, 0.0).reshape(n, 2, 8)
+
+    def forward(self, q, wrist, obj):
+        shape = q.shape[:-1]
+        q, wrist, obj = q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)
+        with torch.no_grad():
+            positions = self.initial_qpos.to(q).expand(len(q), -1).clone()
+            positions[:, self.finger_slots] = q
+            positions[:, self.wrist_slots] = wrist.index_select(-1, self.wxyz).flatten(1)
+            positions[:, self.object_slots] = obj.index_select(-1, self.wxyz)
+            if q.is_cuda:
+                records = torch.cat([self._warp(chunk) for chunk in positions.split(128)])
+            else:
+                records = self._native(positions)
+        depth, carrier, mid, normal = records.split((1, 1, 3, 3), dim=-1)
+        if not torch.is_grad_enabled() or not any(x.requires_grad for x in (q, wrist, obj)):
+            return depth.reshape(*shape, 2)
+        pos, rot = self.geometry.body_frames(q, wrist)
+        row = torch.arange(len(q), device=q.device)[:, None]
+        hand = carrier.squeeze(-1).long()
+        hp = pos.flatten(1, 2)[row, hand]
+        hr = rot.flatten(1, 2)[row, hand]
+        op = obj[:, None, :3]
+        ort = quat_to_matrix(obj[:, None, 3:])
+        # With normal hand -> object, hand and object witnesses straddle the midpoint.
+        with torch.no_grad():
+            local_h = hr.mT @ (mid + 0.5 * depth * normal - hp).unsqueeze(-1)
+            local_o = ort.mT @ (mid - 0.5 * depth * normal - op).unsqueeze(-1)
+        separation = hp - op + (hr @ local_h - ort @ local_o).squeeze(-1)
+        return (separation * normal).sum(-1).clamp_min(0.0).reshape(*shape, 2)
+
+    def interval(self, previous, current, previous_command, issued):
+        """Estimate the same ten pre-solve configurations as the real interval.
+
+        Fingers and object are interpolated between 50 Hz WM predictions. Wrist
+        poses at each solve use the controller's prescribed command trajectory.
+        """
+        t = (
+            torch.arange(SUBSTEPS, device=current.finger_q.device, dtype=current.finger_q.dtype)[None, :, None]
+            / SUBSTEPS
+        )
+        q = torch.lerp(previous.finger_q[:, None], current.finger_q[:, None], t)
+        obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t)
+        wrist = _pose_lerp(previous_command[:, None], issued[:, None], t.unsqueeze(-1))
+        return self(q, wrist, obj).amax(dim=1)

@@ -175,7 +175,7 @@ def _return_gap(engine, task, initial, real, policy):
         next_state = engine.wm(state, issued, auxiliary, task.simulator_context)
         valid_next = torch.isfinite(next_state).all(-1)
         next_state = torch.where((alive & valid_next)[:, None], next_state, state)
-        outcome = task.evaluate_transition(next_state, memory, decoded, goal=goal)
+        outcome = task.evaluate_transition(next_state, memory, decoded, goal=goal, previous=task.codec.decode(state))
         scores = outcome.scores.total
         model_finite = valid_next & torch.isfinite(scores)
         finite &= ~alive | model_finite

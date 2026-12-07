@@ -279,8 +279,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             command = task.commands.encode(decoded.issued)
             predicted = self.wm(x, command, aux, sim)
             x1 = torch.where(alive[:, None], predicted, x)
-            state = task.codec.decode(x1)
-            outcome = task.evaluate_transition(x1, memory, decoded, state=state, goal=goal)
+            previous, state = state, task.codec.decode(x1)
+            outcome = task.evaluate_transition(x1, memory, decoded, state=state, goal=goal, previous=previous)
             terminated = outcome.transition.terminated | ~alive
             truncated = outcome.transition.truncated & ~terminated
             failure = self.fail_head(self.fail_head.features(x, command)).sigmoid()
