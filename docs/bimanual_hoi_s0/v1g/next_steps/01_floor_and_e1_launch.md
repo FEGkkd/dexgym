@@ -22,6 +22,14 @@ would have stopped the policy. Both direct-reference replays solved all
 1,232 requested controls. Their full execution is a forensic trace and
 does not change the 139-control acceptance floor.
 
+Pairing the same start and control offset across the 26 windows gives a
+median absolute depth difference of 0.107 mm and a P95 of 0.971 mm. Six
+paired controls exceeded 3 mm in both backends, while 16 exceeded it only
+in Native and 92 only in Warp. The first-frame survival trace gives a P95
+difference of 1.010 mm. The pairing compares rollout offsets after the same
+reset, and the two solvers may subsequently visit different physical states.
+[Paired depth statistics](evidence/zero_residual/depth_pair_comparison.json)
+
 The frozen inputs, exact termination, per-control depth, and solver audit
 are in [the paired floor JSON](evidence/zero_residual/zero_residual_floor.json).
 The Ubuntu run retains both raw frame-zero traces and independent backend
