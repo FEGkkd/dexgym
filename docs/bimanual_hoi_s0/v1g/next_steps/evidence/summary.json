@@ -1,0 +1,90 @@
+{
+  "status": "NO_VARIANT_QUALIFIED",
+  "baseline_controls": {
+    "native": 139,
+    "warp": 139
+  },
+  "runs": {
+    "E1": {
+      "status": "FAIL",
+      "terminal_update": 3000,
+      "latest_paired_update": 3000,
+      "median_survival": {
+        "native": 21,
+        "warp": 22
+      },
+      "physical_training_transitions": 41222144,
+      "gates": null,
+      "trailing_training": null
+    },
+    "E2A": {
+      "status": "FAIL",
+      "terminal_update": 5500,
+      "latest_paired_update": 5000,
+      "median_survival": {
+        "native": 85,
+        "warp": 90
+      },
+      "physical_training_transitions": 57606144,
+      "gates": null,
+      "trailing_training": null
+    },
+    "E2B": {
+      "status": "FAIL",
+      "terminal_update": 6000,
+      "latest_paired_update": 6000,
+      "median_survival": {
+        "native": 181,
+        "warp": 139
+      },
+      "physical_training_transitions": 61702144,
+      "gates": {
+        "training_return": false,
+        "contact": true,
+        "median_at_least_floor": true,
+        "strict_floor_improvement": false,
+        "wrist": false,
+        "imagination_gap": false
+      },
+      "trailing_training": {
+        "reward": 0.4187239466607571,
+        "contact_left": 0.7607049560546875,
+        "contact_right": 0.79470703125,
+        "wrist_translation_saturation": 0.16753692626953126,
+        "iterations": 200,
+        "paired_reward_rows": 200,
+        "signed_reward_gap": 0.07430296957492828
+      }
+    },
+    "E2C": {
+      "status": "FAIL",
+      "terminal_update": 6000,
+      "latest_paired_update": 6000,
+      "median_survival": {
+        "native": 164,
+        "warp": 86
+      },
+      "physical_training_transitions": 61702144,
+      "gates": {
+        "training_return": false,
+        "contact": true,
+        "median_at_least_floor": false,
+        "strict_floor_improvement": false,
+        "wrist": false,
+        "imagination_gap": false
+      },
+      "trailing_training": {
+        "reward": 0.418140419870615,
+        "contact_left": 0.7684686279296875,
+        "contact_right": 0.792371826171875,
+        "wrist_translation_saturation": 0.20774688720703124,
+        "iterations": 200,
+        "paired_reward_rows": 200,
+        "signed_reward_gap": 0.07117760807275772
+      }
+    }
+  },
+  "long_training_executed": false,
+  "acceleration_stage_executed": false,
+  "actual_training_transitions": 222232576
+}
