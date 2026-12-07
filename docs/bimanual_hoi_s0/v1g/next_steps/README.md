@@ -112,3 +112,4 @@ comparisons with reproducible arguments in their Ubuntu log files.
 - [E2c at 2,000 updates](18_e2c_02000.md)
 - [E2c intermediate physical results](19_e2c_midpoints.md)
 - [E2c first guard and selected recovery point](20_e2c_guard.md)
+- [E2c verified repair and second 5,000-update replay](21_e2c_repair.md)
