@@ -265,12 +265,12 @@ class Campaign:
             if CHECKPOINT.fullmatch(child.name) and child.name not in names:
                 child.unlink()
 
-    def finish(self, asset, model, reference, starts):
+    def finish(self, asset, model, reference, starts, *, directory=None):
         best = read(self.best_path)
         pointer = best["pointer"]
         args = read(self.output / "manifest.json")
         actor, metadata, physical, reward, action = self._actor(pointer, Path(args["qualification"]), asset, reference)
-        folder = self.output / "final_1g"
+        folder = self.output / "final_1g" if directory is None else Path(directory)
         folder.mkdir(exist_ok=True)
         target = folder / "evaluation.json"
         trial_map = {"native": [], "warp": []}
@@ -294,7 +294,7 @@ class Campaign:
                                     for name, rows in result["nominal"].items()}
         write_json(target, result)
         self.prune()
-        print(json.dumps(dict(event="campaign_complete", selected=pointer["iteration"],
+        print(json.dumps(dict(event="campaign_complete" if directory is None else "paused_1g_evaluated", selected=pointer["iteration"],
                               final=result["nominal_totals"])), flush=True)
 
 
