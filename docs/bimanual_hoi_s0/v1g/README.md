@@ -76,6 +76,7 @@ The [verification summary](evidence/seed49/verification.json), [training ledger]
 
 - [Seed 49 at 6,000 updates and ten 1g physical evaluations](full_surface_seed49_06000/README.md)
 - [Seed 49 at 10,000 updates with wrist residual weight 0.018](full_surface_seed49_10000_r018/README.md)
+- [25 mm / 15 degree seed 49 campaign pause and best 1g evaluation](wrist25_seed49_paused/README.md)
 
 ## Training performance audit
 
