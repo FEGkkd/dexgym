@@ -26,8 +26,11 @@ def _pose_lerp(a, b, times):
 class CompoundDepth(nn.Module):
     """Private collision scratch, shared with neither the solver nor the WM weights."""
 
-    def __init__(self, model, geometry):
+    def __init__(self, model, geometry, *, warp_batch_size=512):
         super().__init__()
+        if warp_batch_size < 1:
+            raise ValueError("warp_batch_size must be positive")
+        self.warp_batch_size = warp_batch_size
         self.model = model
         self.geometry = geometry
         layout = Layout(model)
@@ -145,7 +148,7 @@ class CompoundDepth(nn.Module):
             positions[:, self.wrist_slots] = wrist.index_select(-1, self.wxyz).flatten(1)
             positions[:, self.object_slots] = obj.index_select(-1, self.wxyz)
             if q.is_cuda:
-                records = torch.cat([self._warp(chunk) for chunk in positions.split(128)])
+                records = torch.cat([self._warp(chunk) for chunk in positions.split(self.warp_batch_size)])
             else:
                 records = self._native(positions)
         depth, carrier, mid, normal = records.split((1, 1, 3, 3), dim=-1)

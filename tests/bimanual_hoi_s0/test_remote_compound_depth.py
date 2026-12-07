@@ -74,3 +74,31 @@ def test_remote_contact_depth_and_witness_derivative(device):
             eager, g = work()
             torch.testing.assert_close(result, eager, atol=1.0e-5, rtol=0)
             torch.testing.assert_close(grad, g, atol=1.0e-4, rtol=0)
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="Warp batch comparison requires CUDA")
+def test_remote_depth_across_warp_batch_boundaries():
+    model = load_object_asset(OBJECT_ASSET_ID).load_model()
+    layout = Layout(model)
+    hand = HandObjectGeometry(model, mesh_distance=torch.nn.Identity())
+    query = CompoundDepth(model, hand).cuda()
+    fixture = np.load(Path(__file__).parent / "fixtures" / "remote_wrist_depth_qpos.npy", allow_pickle=False)
+    rows = np.arange(515)
+    poses = fixture[rows % len(fixture)].copy()
+    # Include separating and penetrating states, and a partial final batch.
+    poses[:, layout.object_qpos[0]] += 0.011 * np.sin(rows * 0.13)
+    arrays = (poses[:, layout.finger_qpos], wxyz_to_xyzw(poses[:, layout.wrist_qpos]),
+              wxyz_to_xyzw(poses[:, layout.object_qpos]))
+    inputs = tuple(torch.tensor(v, device="cuda", dtype=torch.float32, requires_grad=True) for v in arrays)
+
+    def measure(batch_size):
+        query.warp_batch_size = batch_size
+        depth = query(*inputs)
+        return depth.detach(), torch.autograd.grad(depth.sum(), inputs)
+
+    baseline, old_grad = measure(128)
+    candidate, new_grad = measure(512)
+    torch.testing.assert_close(candidate, baseline, atol=1e-7, rtol=0)
+    for threshold in (0.002, 0.003, 0.005):
+        torch.testing.assert_close(candidate > threshold, baseline > threshold)
+    for actual, expected in zip(new_grad, old_grad):
+        torch.testing.assert_close(actual, expected, atol=1e-5, rtol=1e-5)
