@@ -31,5 +31,5 @@ infeasibility in this controlled check. Suppressing both wrists also
 reduces depth over the observed 16 controls. This is localization of
 one failure and does not qualify an ablated policy.
 
-[Nominal evaluation](evidence/E1/02000.json)
+[Nominal evaluation](evidence/E1/first_attempt_02000.json)
 [Wrist ablation](evidence/E1/02000_wrist_ablation.json)
