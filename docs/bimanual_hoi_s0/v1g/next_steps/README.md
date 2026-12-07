@@ -68,8 +68,8 @@ own exact resume identity under Task-V1-H.
 The first qualifying configuration is selected for a fresh long run.
 At 10,000 updates compare frame-zero survival with 300 controls. If below
 the threshold, record the curriculum trigger and preserve the checkpoint
-and run evidence. A gravity-ramp run requires a new from-scratch experiment
-and gravity-aware replay validation. The historical 146c1b5 change was a
+and run evidence. The conditional gravity-ramp implementation has passed the Warp restart
+smoke. It requires a new from-scratch experiment when activated. The historical 146c1b5 change was a
 PPO ramp over 1200 updates; it does not establish the planned SuperMimic
 1500-update contract.
 
@@ -90,4 +90,12 @@ directory. Keep their worker PID files and logs under the run root.
 and publishes the floor, waits for 4096-world GPU memory, and runs the staged
 comparisons with reproducible arguments in their Ubuntu log files.
 
-See the [Stage 0 result and E1 launch](01_floor_and_e1_launch.md).
+## Report index
+
+- [Stage 0 results and E1 launch](01_floor_and_e1_launch.md)
+- [E1 first checkpoint and exact restore](02_e1_first_checkpoint.md)
+- [E1 wrist diagnostic](03_e1_02000_wrist_diagnostic.md)
+- [E1 guard rollback and WM-only repair](04_e1_guard_and_repair.md)
+- [E1 decision and E2a launch](05_e1_decision_e2a.md)
+- [Conditional gravity ramp readiness](06_conditional_gravity_readiness.md)
+- [E2a first nominal checkpoint](07_e2a_first_checkpoint.md)
