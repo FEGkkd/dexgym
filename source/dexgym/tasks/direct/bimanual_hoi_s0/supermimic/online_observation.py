@@ -6,9 +6,34 @@ import json
 import torch
 
 from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
-from dexgym.algorithms.supermimic.dex_reference.networks import Actor
+from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic
 
 from ..mdp import ACTION_DIM, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, without_surface_geometry
+
+
+class V1GCritic(Critic):
+    """Use the actor's surface-free layout on physical and imagined observations."""
+
+    def __init__(self):
+        super().__init__(OBSERVATION_DIM_WITHOUT_SURFACE, amp=False)
+
+    @staticmethod
+    def simulation_input(obs):
+        if obs.shape[-1] == OBSERVATION_DIM_WITHOUT_SURFACE:
+            return obs
+        return without_surface_geometry(obs)
+
+    def forward(self, obs):
+        return super().forward(self.simulation_input(obs))
+
+
+def module_digest(state):
+    digest = sha256()
+    for name, tensor in sorted(state.items()):
+        array = tensor.detach().cpu().contiguous().numpy()
+        digest.update(repr((name, array.shape, str(array.dtype))).encode())
+        digest.update(array.tobytes())
+    return digest.hexdigest()
 
 
 class OnlineActor(Actor):

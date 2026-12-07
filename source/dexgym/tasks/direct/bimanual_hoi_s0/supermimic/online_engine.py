@@ -2,6 +2,7 @@
 
 import time
 from collections import deque
+from dataclasses import asdict
 from pathlib import Path
 
 import torch
@@ -12,7 +13,10 @@ from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradi
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
 from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, observation
-from .online_observation import V1G_ACTOR_LR, OnlineActor, V1GActor, migrate_actor_optimizer, migrate_actor_state
+from .online_observation import (
+    V1G_ACTOR_LR, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
+    migrate_actor_state, module_digest,
+)
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
 from .task_adapter import CubeTask, unpack_history
@@ -111,7 +115,8 @@ class OnlineCubeEngine(SuperMimicEngine):
                                                        scales=physical_env.config.action)
         else:
             self.actor = OnlineActor(actor_observation_dim).to(self.device)
-        self.critic = Critic(self.task.context_dim, amp=False).to(self.device)
+        self.critic = (V1GCritic() if v1g else Critic(self.task.context_dim, amp=False)).to(self.device)
+        self.critic_calibration_source = None
         self.fail_head = FailureHead(self.task.command_dim, self.task.state_dim).to(self.device)
         with torch.no_grad():
             self.fail_head.net[-1].bias.fill_(-4.0)
@@ -157,7 +162,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             observed &= torch.isfinite(packed_memory).all(-1)
             actor_input = self.actor.simulation_input(current)
             self.actor.norm.update_masked(actor_input, observed)
-            self.critic.norm.update_masked(current, observed)
+            critic_input = actor_input if self.v1g else current
+            self.critic.norm.update_masked(critic_input, observed)
             action = self.actor(torch.where(observed[:, None], actor_input, 0.))
             if self.cfg.action_noise:
                 noise = torch.randn(action.shape, generator=self.generator, device=self.device)
@@ -179,8 +185,10 @@ class OnlineCubeEngine(SuperMimicEngine):
                 reference_cursor=fields["reference_cursor"], next_reference_cursor=fields["next_reference_cursor"],
                 imagination_valid=valid & ~fields["command_infeasible"] & ~cap["safety_failure"],
             ))
+            terminal = info["terminal_observation"]
             real_critic_rows.append((
-                current, info["terminal_observation"], reward, terminated, done, fields["episode_id"],
+                critic_input, self.critic.simulation_input(terminal) if self.v1g else terminal,
+                reward, terminated, done, fields["episode_id"],
                 valid & finite_terminal,
             ))
             self.sim_steps += self.env.num_envs
@@ -304,6 +312,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             survival = survival * discount * (~truncated)
         features.append(observation(state, task.current_goal(memory), unpack_history(memory), sim[:, :3]))
         features = torch.stack(features)
+        if isinstance(self.critic, V1GCritic):
+            features = self.critic.simulation_input(features)
         values = self.limit_value(self.critic(features)) * recalibration
         rewards = torch.stack(rewards)
         discounts, truncations, starts = map(torch.stack, (discounts, truncations, starts))
@@ -485,6 +495,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             muon_optimizers={name: optimizer.state_dict() for name, optimizer in self.muon_optimizers.items()},
             collector_rng=self.generator.get_state(), obs=self.obs, real_critic_batch=self.real_critic_batch,
             critic_calibration_steps=self.critic_calibration_steps,
+            critic_calibration_source=self.critic_calibration_source,
             reward_calibration_start_policy_update=self.reward_calibration_start_policy_update,
             task_version=self.task_version,
             episode=self.env._episode, auto_reset=self.env._auto_reset, behavior=self.env.behavior_id,
@@ -508,6 +519,27 @@ class OnlineCubeEngine(SuperMimicEngine):
                 raise ValueError("Actor migration requires the observation layout without surface distances")
             modules = dict(modules) | {"actor": migrate_actor_state(modules["actor"])}
             optimizers = dict(optimizers) | {"actor": migrate_actor_optimizer(optimizers["actor"])}
+        self.critic_calibration_source = state.get("critic_calibration_source")
+        calibrated = None
+        if self.v1g and modules["critic"]["net.0.weight"].shape[-1] == OBSERVATION_DIM:
+            source = modules["critic"]
+            sidecar = self.log_dir / f"critic745_{state['iteration']:05d}.pt"
+            if sidecar.is_file():
+                calibrated = torch.load(sidecar, map_location="cpu", weights_only=True)
+                if (calibrated["schema"] != "v1g_critic745_native_mc_v1"
+                        or calibrated["iteration"] != state["iteration"]
+                        or calibrated["source_actor_digest"] != module_digest(modules["actor"])
+                        or calibrated["source_critic_digest"] != module_digest(source)
+                        or calibrated["reference_sha256"] != self.task.physical.reference.sha256
+                        or calibrated["reward_config"] != asdict(self.task.reward_config)):
+                    raise ValueError("Calibrated Critic and source learner identities differ")
+                critic_state = calibrated["critic"]
+                self.critic_calibration_source = {"iteration": state["iteration"], "file": sidecar.name,
+                                                 "critic_digest": module_digest(critic_state)}
+            else:
+                critic_state = migrate_actor_state(source)
+            modules = dict(modules) | {"critic": critic_state}
+            optimizers = dict(optimizers) | {"critic": migrate_actor_optimizer(optimizers["critic"])}
         for graph in (self.wm_gradient_graph, self.actor_gradient_graph, self.critic_gradient_graph):
             if graph is not None:
                 graph.reset()
@@ -517,11 +549,17 @@ class OnlineCubeEngine(SuperMimicEngine):
             optimizer.load_state_dict(optimizers[name])
         for name, optimizer in self.muon_optimizers.items():
             optimizer.load_state_dict(state["muon_optimizers"][name])
+        if calibrated is not None:
+            for optimizer in self.optimizers_for("critic"):
+                optimizer.state.clear()
         self.generator.set_state(state["collector_rng"].cpu())
         self.obs = state["obs"].to(self.device)
         self.env._observation = self.obs
         real = state["real_critic_batch"]
         self.real_critic_batch = None if real is None else tuple(value.to(self.device) for value in real)
+        if self.v1g and self.real_critic_batch is not None:
+            obs, terminal, *labels = self.real_critic_batch
+            self.real_critic_batch = (self.critic.simulation_input(obs), self.critic.simulation_input(terminal), *labels)
         self.env._episode.copy_(state["episode"])
         self.env._auto_reset.copy_(state["auto_reset"])
         self.env.behavior_id.copy_(state["behavior"])
