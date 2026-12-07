@@ -1,0 +1,28 @@
+{
+  "valid_steps": 7629,
+  "reference_loss": 4.463377952575684,
+  "bf16": {
+    "wm_loss": 4.465993404388428,
+    "position_delta_mm_p95": 0.37920542955398534,
+    "rotation_delta_deg_p95": 0.48075865213462765,
+    "gradient_relative_l2": 0.028258195577403465,
+    "gradient_cosine": 0.9996082585632049,
+    "peak_component_delta": 0.41771936416625977
+  },
+  "batched_fk": {
+    "wm_loss": 4.463377952575684,
+    "position_delta_mm_p95": 0.0,
+    "rotation_delta_deg_p95": 1.0485785193472345e-13,
+    "gradient_relative_l2": 1.473842867619078e-06,
+    "gradient_cosine": 0.9999999999986584,
+    "peak_component_delta": 0.0
+  },
+  "with_head": {
+    "wm_loss": 4.463377952575684,
+    "position_delta_mm_p95": 0.0,
+    "rotation_delta_deg_p95": 1.0485785193472345e-13,
+    "gradient_relative_l2": 0.0,
+    "gradient_cosine": 0.9999999999997499,
+    "peak_component_delta": 0.0
+  }
+}

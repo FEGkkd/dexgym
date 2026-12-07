@@ -87,3 +87,6 @@ The sampling and phase profiles are replay_cpu.json, replay_resident_probe.json,
 contact512.json, control256_issued.json and *_wm.json. Matched numerical
 results are in wm_numerical_parity.json. The upstream comparison is pinned
 to Uni-SuperMimic 25065f6e9b877fac683ecb1498e579c79edd119b.
+
+[Archived measurements and smoke-test logs](evidence/performance_seed49/) include the
+10,000-update tracking-only run used as the benchmark baseline.
