@@ -99,3 +99,4 @@ comparisons with reproducible arguments in their Ubuntu log files.
 - [E1 decision and E2a launch](05_e1_decision_e2a.md)
 - [Conditional gravity ramp readiness](06_conditional_gravity_readiness.md)
 - [E2a first nominal checkpoint](07_e2a_first_checkpoint.md)
+- [E2a at 2,000 updates](08_e2a_02000.md)
