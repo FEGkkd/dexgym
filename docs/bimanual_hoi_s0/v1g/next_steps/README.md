@@ -103,3 +103,4 @@ comparisons with reproducible arguments in their Ubuntu log files.
 - [E2a guard rollback and repair](09_e2a_guard_and_repair.md)
 - [E2a decision and E2b launch](10_e2a_decision_e2b.md)
 - [E2b first nominal checkpoint](11_e2b_first_checkpoint.md)
+- [E2b at 2,000 updates](12_e2b_02000.md)
