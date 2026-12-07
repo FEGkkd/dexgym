@@ -110,3 +110,4 @@ comparisons with reproducible arguments in their Ubuntu log files.
 - [E2b decision and E2c launch](16_e2b_decision_e2c.md)
 - [E2c first nominal checkpoint](17_e2c_first_checkpoint.md)
 - [E2c at 2,000 updates](18_e2c_02000.md)
+- [E2c intermediate physical results](19_e2c_midpoints.md)
