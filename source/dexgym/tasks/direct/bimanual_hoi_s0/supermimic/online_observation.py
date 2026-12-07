@@ -134,13 +134,13 @@ def v1g_actor_metadata(identity, iteration):
 
 def load_v1g_actor(path):
     """Load just a V1-G policy and its immutable training task identity on CPU."""
-    from .v1g_contract import TASK_VERSION
+    from .v1g_contract import STUDY_TASKS, TASK_VERSION
 
     bundle = torch.load(path, map_location="cpu", weights_only=True)
     if not isinstance(bundle, dict) or set(bundle) != {"metadata", "actor_state_dict"}:
         raise ValueError("Expected a V1-G actor-only checkpoint")
     metadata = bundle["metadata"]
-    if (not isinstance(metadata, dict) or metadata.get("task_version") != TASK_VERSION
+    if (not isinstance(metadata, dict) or metadata.get("task_version") not in (TASK_VERSION, *STUDY_TASKS.values())
             or metadata.get("actor_architecture") != V1G_ACTOR_ARCHITECTURE
             or type(metadata.get("training_smoke")) is not bool
             or type(metadata.get("iteration")) is not int or metadata["iteration"] < 0):

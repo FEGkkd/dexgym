@@ -488,7 +488,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         t_collect = perf_counter()
         wm_metrics = metrics(average([engine.fit_world_model() for _ in range(cfg.wm_batches)]))
         t_wm = perf_counter()
-        if step > cfg.wm_only_iters and not args.smoke and (hold or watch_state(watchdog)):
+        frozen_for_study = getattr(args, 'study_wm_only', False)
+        if step > cfg.wm_only_iters and not args.smoke and not frozen_for_study and (hold or watch_state(watchdog)):
             from .evaluation_manager import matched_watchdog
 
             if hold is None:
@@ -500,7 +501,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                 append_log(output / "watchdog.jsonl", dict(iteration=step, event="matched_physical_probe", **check))
                 if check["compatible"]:
                     hold = None
-        if step > cfg.wm_only_iters and hold is None:
+        if step > cfg.wm_only_iters and hold is None and not frozen_for_study:
             policy_metrics = metrics(engine.policy_update())
         else:
             policy_metrics = {}
@@ -522,7 +523,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         elapsed = t_update - t0
         row = dict(iteration=step, task_version=engine.task_version, physical=collected, world_model=wm_metrics,
                    policy=policy_metrics, counts={key: value for key, value in totals.items() if key != "last"},
-                   actor_paused_for_model_repair=hold is not None,
+                   actor_paused_for_model_repair=hold is not None or frozen_for_study,
                    world_model_updates=engine.wm_updates, actor_updates=engine.policy_updates,
                    critic_updates=engine.critic_updates, collection_seconds=t_collect - t0,
                    wm_seconds=t_wm - t_collect, iteration_seconds=elapsed,
@@ -549,8 +550,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                                          milestone=milestone, evaluation_pending=formal)
             print(json.dumps(dict(event="checkpoint", iteration=step, path=str(checkpoint))), flush=True)
             next_recovery = monotonic() + args.recovery_seconds
-            if formal:
-                evaluate(args, engine, asset, reference, starts, checkpoint, row)
+            if formal and evaluate(args, engine, asset, reference, starts, checkpoint, row) is True:
+                return
             if after_checkpoint is not None:
                 after_checkpoint()
         if step == 1 or step % 25 == 0 or step == max_iteration:

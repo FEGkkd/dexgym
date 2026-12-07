@@ -88,10 +88,11 @@ class OnlineCubeEngine(SuperMimicEngine):
 
     def __init__(self, physical_env, cfg, log_dir, *, world_model, replay, backend="eager",
                  exploration_seed=None, critic_calibration_steps=100, actor_observation_dim=OBSERVATION_DIM,
-                 v1g=False):
+                 v1g=False, study_variant="e1"):
         self.env = PhysicalReplayEnv(physical_env)
         self.task = CubeTask(physical_env, engine_env=self.env)
         self.v1g = v1g
+        self.study_variant = study_variant
         self.task.task_id = ("bimanual_hoi_s0_remote_controller_supermimic_v1g" if v1g
                              else "bimanual_hoi_s0_cube1_supermimic_v1f")
         self.task.freeze_actor_norm = False
@@ -105,14 +106,21 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.task_version = "Task-R0"
         self.grouped_exploration = None
         if v1g:
-            from .v1g_contract import EXPLORATION_ACTION_NOISE, TASK_VERSION, exploration_std
+            from .v1g_contract import (
+                EXPLORATION_ACTION_NOISE, STUDY_TASKS, TASK_VERSION, study_exploration,
+            )
 
             if cfg.actor_lr != V1G_ACTOR_LR or cfg.action_noise != EXPLORATION_ACTION_NOISE:
                 raise ValueError("V1-G requires its fixed actor learning rate and collection exploration")
-            self.task_version = TASK_VERSION
+            self.task_version = STUDY_TASKS.get(study_variant, TASK_VERSION)
             self.actor = V1GActor().to(self.device)
-            self.grouped_exploration = exploration_std(self.actor.net[-1].bias, cfg.action_noise,
-                                                       scales=physical_env.config.action)
+            action_scale = physical_env.config.action
+            std = study_exploration(study_variant)
+            self.grouped_exploration = self.actor.net[-1].bias.new_tensor(
+                [std["finger_std_rad"] / action_scale.finger_rad] * 40
+                + [std["wrist_translation_std_m_per_axis"] / action_scale.translation_m] * 6
+                + [std["wrist_rotation_std_rad_per_axis"] / action_scale.rotation_rad] * 6
+            )
         else:
             self.actor = OnlineActor(actor_observation_dim).to(self.device)
         self.critic = (V1GCritic() if v1g else Critic(self.task.context_dim, amp=False)).to(self.device)
@@ -274,7 +282,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_updates += 1
         return {name: value.detach().clone() for name, value in stats.items()}
 
-    def _actor_gradient(self, x, encoded_memory, aux, sim, bootstrap_weight, use_failure, recalibration):
+    def _actor_gradient(self, x, encoded_memory, aux, sim, bootstrap_weight, use_failure, recalibration,
+                        zero_action_weight=None):
         cfg, task = self.cfg, self.task
         memory = task.decode_memory(encoded_memory)
         features, actions, rewards = [], [], []
@@ -326,10 +335,13 @@ class OnlineCubeEngine(SuperMimicEngine):
         timeout_value = (cfg.gamma * gamma * starts * discounts * truncations * values[1:]).sum(0)
         horizon_value = (cfg.gamma**cfg.horizon) * survival * values[-1]
         loss = -(objective + bootstrap_weight * (timeout_value + horizon_value)).mean()
+        alive_mask = torch.stack(masks)
+        if zero_action_weight is not None:
+            action_l2 = (torch.stack(actions).square().mean(-1) * alive_mask).sum() / alive_mask.sum().clamp_min(1)
+            loss = loss + zero_action_weight * action_l2
         params = tuple(self.actor.parameters())
         gradients = torch.autograd.grad(loss, (*params, *actions))
         act_grad = torch.stack(gradients[len(params):]).detach()
-        alive_mask = torch.stack(masks)
         act_denom = alive_mask.sum().clamp_min(1) * act_grad.shape[-1]
         stats = dict(
             actor_loss=loss.detach(),
@@ -343,6 +355,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             wrist_action_gradient_norm=act_grad[..., 40:].norm(),
             actor_bootstrap_weight=bootstrap_weight.detach(),
         )
+        if zero_action_weight is not None:
+            stats.update(zero_action_l2=action_l2.detach(), zero_action_weight=zero_action_weight.detach())
         targets = lambda_targets(
             rewards.detach(), discounts.detach(), truncations, values[1:].detach(), cfg.gamma, cfg.lam,
         )
@@ -394,6 +408,9 @@ class OnlineCubeEngine(SuperMimicEngine):
                 x.new_tensor(float(self.cfg.failure_head and self.iteration >=
                                    self.cfg.wm_only_iters + self.cfg.failure_warmup_iters)),
                 x.new_tensor(critic_recalibration_fraction(self)))
+        if self.study_variant == "e2c":
+            active_updates = self.policy_updates
+            args += (x.new_tensor(max(.1, 1. - .9 * active_updates / 2999.)),)
         frozen = self.wm, self.fail_head, self.critic
         parameters = tuple(p for module in frozen for p in module.parameters() if p.requires_grad)
         for parameter in parameters:

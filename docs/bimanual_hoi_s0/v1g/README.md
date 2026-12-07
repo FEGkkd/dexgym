@@ -82,3 +82,5 @@ The [verification summary](evidence/seed49/verification.json), [training ledger]
 
 See [the Uni-SuperMimic comparison](performance_audit.md) for the measured
 baseline, isolated GPU probes and the exact task settings used in this audit.
+
+The [zero-residual and learning study](next_steps/README.md) records staged work and its evidence.

@@ -27,8 +27,8 @@ from .online_training import (
 )
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
 from .v1g_contract import (
-    ACTION_SCALES, EXPLORATION_ACTION_NOISE, EXPLORATION_CONTRACT, R018_REWARD_CONFIG, REWARD_CONFIG, TASK_VERSION,
-    TERMINATION_CONFIG, action_scales_for_saved_contract,
+    ACTION_SCALES, EXPLORATION_ACTION_NOISE, R018_REWARD_CONFIG, REWARD_CONFIG, STUDY_VARIANTS, TASK_VERSION,
+    TERMINATION_CONFIG, action_scales_for_saved_contract, study_exploration,
 )
 
 
@@ -55,11 +55,11 @@ def _performance_options(args):
 def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     physical = engine.task.physical
     identity = dict(
-        campaign="remote_controller_v1g_from_scratch_online", run_id=run_id, task_version=TASK_VERSION,
+        campaign="remote_controller_v1g_from_scratch_online", run_id=run_id, task_version=engine.task_version,
         actor_observation_dim=engine.actor.observation_dim, actor_architecture=V1G_ACTOR_ARCHITECTURE,
         reward=asdict(physical.config.reward),
         reset=asdict(sampler.config),
-        collection_exploration=EXPLORATION_CONTRACT,
+        collection_exploration=study_exploration(engine.study_variant),
         physical=dict(
             asset_id=asset.asset_id, scene_sha256=hash_file(asset.scene_path),
             asset_manifest_sha256=hash_file(asset.manifest_path), collision_geom_count=asset.collision_geom_count,
@@ -77,6 +77,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     active_options = {name: enabled for name, enabled in performance.items() if enabled}
     if active_options:
         identity["performance"] = active_options
+    if args.study_floor is not None:
+        identity["zero_residual_floor_sha256"] = hash_file(args.study_floor)
+        identity["study_variant"] = engine.study_variant
     identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
     return identity
 
@@ -192,8 +195,16 @@ def train(args):
     cfg = replace(config(args.smoke, args.seed, iterations=args.iterations),
                   actor_lr=V1G_ACTOR_LR, action_noise=EXPLORATION_ACTION_NOISE,
                   failure_head=TERMINATION_CONFIG.terminate_on_penetration)
+    if args.study_variant != "e1":
+        cfg = replace(cfg, horizon=8, actor_bootstrap_weight=.3)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     asset, model, reference, starts = open_scene(args.reference, args.qualification)
+    study = None
+    if args.study_floor is not None:
+        from .next_steps_eval import make_assessment, milestones as study_milestones
+
+        study = make_assessment(model, args.study_floor, reference, asset)
+        milestones = study_milestones(milestones, cfg.max_iterations)
     campaign = None
     if args.campaign:
         from .v1g_campaign import Campaign
@@ -213,13 +224,14 @@ def train(args):
     replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71, graded_penetration=True)
     engine = OnlineCubeEngine(
         physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
+        study_variant=args.study_variant,
     )
     identity = run_identity(args, engine, asset, reference, sampler, run_id, performance)
     watchdog = deque(maxlen=200)
     hold = None
 
     evaluate = (partial(campaign.milestone, model, identity, watchdog) if campaign is not None
-                else partial(_evaluate, model))
+                else study if study is not None else partial(_evaluate, model))
 
     if args.resume:
         payload, replay, revision = _resume_checkpoint(args, engine, identity)
@@ -237,12 +249,13 @@ def train(args):
         reworked = repair_log(ledger, engine.iteration)
         append_log(args.output / "resume_events.jsonl", dict(
             iteration=engine.iteration, version=version(), origin=str(args.resume), counts=totals,
-            reused_training_cost=reworked, task_version=TASK_VERSION,
+            reused_training_cost=reworked, task_version=engine.task_version,
             task_fingerprint=identity["task_fingerprint"],
         ))
         if payload["evaluation_pending"] and not args.smoke:
             checkpoint = args.output / f"checkpoint_{engine.iteration:05d}.pt"
-            evaluate(args, engine, asset, reference, starts, checkpoint, totals["last"])
+            if evaluate(args, engine, asset, reference, starts, checkpoint, totals["last"]) is True:
+                return
     else:
         prefill, totals = start_fresh(
             args.output, engine, identity, milestones,
@@ -278,6 +291,9 @@ def main():
                         help="Use the audited 6000-to-10000 wrist residual reward revision")
     parser.add_argument("--iterations", type=int, default=50000)
     parser.add_argument("--evaluation-interval", type=int)
+    parser.add_argument("--study-floor", type=Path, help="Use the registered paired zero-residual study protocol")
+    parser.add_argument("--study-variant", choices=STUDY_VARIANTS, default="e1")
+    parser.add_argument("--study-wm-only", action="store_true", help="Freeze policy optimizers during a study rollback")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--stop-after", type=int)
     parser.add_argument("--recovery-seconds", type=float, default=900.)
@@ -287,6 +303,12 @@ def main():
         parser.error("--campaign requires 60,000 updates, 3,000-update evaluation, and exact latest recovery")
     if args.wrist_r018 and (not args.resume or args.smoke or args.iterations != 10000):
         parser.error("--wrist-r018 requires an exact 10,000-iteration continuation with --resume")
+    if args.study_wm_only and (args.study_floor is None or not args.resume or not args.stop_after or args.smoke):
+        parser.error("--study-wm-only requires the paired floor, a checkpoint, and a bounded recovery")
+    if args.study_variant != "e1" and args.study_floor is None:
+        parser.error("A V1-H variant requires --study-floor")
+    if args.study_floor is not None and (args.campaign or args.wrist_r018 or args.evaluation_interval != 1000):
+        parser.error("--study-floor requires the unchanged reward and 1000-update nominal evaluations")
     if args.iterations < 1 or (args.evaluation_interval is not None and args.evaluation_interval < 1):
         parser.error("Iteration counts and evaluation intervals must be positive")
     if args.stop_after is not None and args.stop_after < 1:
