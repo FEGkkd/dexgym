@@ -1,0 +1,71 @@
+{
+  "status": "FAIL",
+  "gates": {
+    "training_return": false,
+    "contact": true,
+    "median_at_least_floor": true,
+    "strict_floor_improvement": false,
+    "wrist": false,
+    "imagination_gap": false
+  },
+  "median_survival": {
+    "native": 181,
+    "warp": 139
+  },
+  "prefill": {
+    "reward": 0.45706498622894287,
+    "valid_fraction": 1.0,
+    "physical_valid_transitions": 262144,
+    "physical_full_intervals": 262144,
+    "physical_solver_substeps": 2621440,
+    "command_mismatch": 0,
+    "command_infeasible": 0,
+    "numerical_failure": 0,
+    "solver_overflow": 0,
+    "partial_interval": 0,
+    "reference_end": 237,
+    "task_failure": 6651,
+    "hand_object_penetration_failures": 0,
+    "truncated": 0,
+    "drop_rate": 0.01692962646484375,
+    "object_tracking_reward": 0.2988004684448242,
+    "hand_tracking_reward": 0.7609589099884033,
+    "action_regularization": 0.0034909257665276527,
+    "action_saturation": 0.0,
+    "wrist_translation_saturation": 0.0,
+    "wrist_rotation_saturation": 0.0,
+    "contact_left": 0.5974388122558594,
+    "contact_right": 0.6640853881835938,
+    "contact_both": 0.4434051513671875,
+    "max_object_penetration_m": 0.014151585288345814
+  },
+  "training": {
+    "2000": {
+      "reward": 0.4186104580760002,
+      "contact_left": 0.7035247802734375,
+      "contact_right": 0.7507904052734375,
+      "wrist_translation_saturation": 0.0464251708984375,
+      "iterations": 200,
+      "paired_reward_rows": 200,
+      "signed_reward_gap": 0.02424200564622879
+    },
+    "4000": {
+      "reward": 0.41942818120121955,
+      "contact_left": 0.7603472900390625,
+      "contact_right": 0.7576568603515625,
+      "wrist_translation_saturation": 0.127125244140625,
+      "iterations": 200,
+      "paired_reward_rows": 200,
+      "signed_reward_gap": 0.05293165042996407
+    },
+    "6000": {
+      "reward": 0.4187239466607571,
+      "contact_left": 0.7607049560546875,
+      "contact_right": 0.79470703125,
+      "wrist_translation_saturation": 0.16753692626953126,
+      "iterations": 200,
+      "paired_reward_rows": 200,
+      "signed_reward_gap": 0.07430296957492828
+    }
+  }
+}
