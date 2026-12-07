@@ -144,7 +144,9 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wall_offset = 0.0
         self.last_gradients = {}
         graph = backend == "cuda_graph"
-        self.wm_gradient_graph = WorldModelGradientGraph(self) if graph else None
+        self.wm_update_names = ("wm", "fail_head") if cfg.failure_head else ("wm",)
+        self.wm_loss_keys = ("wm_loss", "failure_loss")[:len(self.wm_update_names)]
+        self.wm_gradient_graph = WorldModelGradientGraph(self, names=self.wm_update_names) if graph else None
         self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
 
@@ -249,13 +251,14 @@ class OnlineCubeEngine(SuperMimicEngine):
     def world_model_losses(self, batch):
         from .online_dynamics import d0_losses
 
-        return d0_losses(self.wm, self.fail_head, batch, self.task.simulator_context)
+        failure = self.fail_head if self.cfg.failure_head else None
+        return d0_losses(self.wm, failure, batch, self.task.simulator_context)
 
     def _world_model_gradient(self, batch):
         losses, stats = self.world_model_losses(batch)
         gradients = tuple(
             torch.autograd.grad(loss, tuple(self.modules()[name].parameters()))
-            for name, loss in zip(("wm", "fail_head"), losses, strict=True)
+            for name, loss in zip(self.wm_update_names, losses, strict=True)
         )
         return losses, stats, gradients
 
@@ -265,8 +268,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             losses, stats, gradients = self._world_model_gradient(batch)
         else:
             stats, gradients = self.wm_gradient_graph(batch)
-            losses = (stats["wm_loss"], stats["failure_loss"])
-        for name, loss, values in zip(("wm", "fail_head"), losses, gradients, strict=True):
+            losses = tuple(stats[key] for key in self.wm_loss_keys)
+        for name, loss, values in zip(self.wm_update_names, losses, gradients, strict=True):
             self._apply(name, loss, values)
         self.wm_updates += 1
         return {name: value.detach().clone() for name, value in stats.items()}
@@ -427,10 +430,13 @@ class OnlineCubeEngine(SuperMimicEngine):
         graph_wm, captured_wm = self.wm_gradient_graph(batch)
         reports = {
             "wm_loss_max_difference": compare(
-                (eager_wm["wm_loss"], eager_wm["failure_loss"]),
-                (graph_wm["wm_loss"], graph_wm["failure_loss"]),
+                tuple(eager_wm[key] for key in self.wm_loss_keys),
+                tuple(graph_wm[key] for key in self.wm_loss_keys),
             ),
-            "wm_gradient_max_difference": compare((*grad_wm[0], *grad_wm[1]), (*captured_wm[0], *captured_wm[1])),
+            "wm_gradient_max_difference": compare(
+                tuple(tensor for group in grad_wm for tensor in group),
+                tuple(tensor for group in captured_wm for tensor in group),
+            ),
         }
         starts = self.buffer.sample_starts(self.cfg.pi_batch)
         eager_actor, grad_actor, data = self._policy_gradient(eager=True, starts=starts)

@@ -41,11 +41,11 @@ def rotation_quat(vector):
 
 
 def model_pose(pose):
-    return pose[..., [0, 1, 2, 6, 3, 4, 5]]
+    return torch.cat((pose[..., :3], pose[..., 6:], pose[..., 3:6]), dim=-1)
 
 
 def world_pose(pose):
-    return pose[..., [0, 1, 2, 4, 5, 6, 3]]
+    return torch.cat((pose[..., :3], pose[..., 4:], pose[..., 3:4]), dim=-1)
 
 
 def twist_with_rotation(twist, rotation):

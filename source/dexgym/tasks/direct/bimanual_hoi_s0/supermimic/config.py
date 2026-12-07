@@ -8,6 +8,7 @@ from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 
 from ..cube1_tracking import make_env
 from ..env import EnvConfig, TrackingEnv
+from ..contact_reduce import WarpContactReduction
 from ..mdp import ActionScales, RewardConfig, TerminationConfig
 from ..ppo_train import load_checkpoint_models
 from ..reference.cube1 import CLIP_ID, ROBOT_SHA
@@ -23,13 +24,17 @@ R0_REWARD = RewardConfig(linear_velocity_m_s=.35, angular_velocity_rad_s=5., rel
 
 def make_physical_env(model, reference, starts, *, num_envs=512, device="cuda:0", seed=49,
                       reward_config=R0_REWARD, horizon=V1E_ENV_HORIZON,
-                      termination_config=TerminationConfig(), action_config=ActionScales()):
+                      termination_config=TerminationConfig(), action_config=ActionScales(),
+                      fused_remote_contacts=False):
     """Use the validated physical scene and RSI of the selected frozen reference."""
     if reference.object_asset_id == REMOTE_ASSET_ID and reference.sha256 in REMOTE_REFERENCE_SHA256S:
         config = EnvConfig(num_envs=num_envs, device=device, seed=seed, horizon=horizon,
                            gravity=R0_GRAVITY, contacts_per_world=128, constraints_per_world=1536,
                            reward=reward_config, action=action_config, termination=termination_config)
         env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
+        if fused_remote_contacts and env.device.type == "cuda":
+            with env.batch.stream():
+                env.batch._contacts = WarpContactReduction(env.batch)
     elif reference.recording == CLIP_ID and reference.sha256 == ROBOT_SHA:
         env = make_env(model, reference, starts, num_envs, R0_GRAVITY, device, reward_config=reward_config)
     else:

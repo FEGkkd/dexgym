@@ -32,7 +32,27 @@ from .v1g_contract import (
 )
 
 
-def run_identity(args, engine, asset, reference, sampler, run_id):
+_PERFORMANCE_OPTIONS = {
+    "fused_contacts": True,
+    "wm_mlp_bf16": False,
+    "batched_wm_keypoints": False,
+}
+
+
+def _performance_options(args):
+    options = _PERFORMANCE_OPTIONS.copy()
+    if args.resume:
+        manifest = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))
+        saved = manifest["identity"].get("performance", {})
+        options = {name: saved.get(name, False) for name in options}
+    for name in options:
+        explicit_option = getattr(args, name)
+        if explicit_option is not None:
+            options[name] = explicit_option
+    return options
+
+
+def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     physical = engine.task.physical
     identity = dict(
         campaign="remote_controller_v1g_from_scratch_online", run_id=run_id, task_version=TASK_VERSION,
@@ -54,6 +74,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id):
         fresh_initialization={"world_model": True, "actor": True, "critic": True,
                               "historical_replay": False, "teacher": None},
     )
+    active_options = {name: enabled for name, enabled in performance.items() if enabled}
+    if active_options:
+        identity["performance"] = active_options
     identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
     return identity
 
@@ -159,6 +182,7 @@ def train(args):
     args.output.mkdir(parents=True, exist_ok=True)
     ledger = args.output / "training_metrics.jsonl"
     run_id, action_config = _run_settings(args, ledger)
+    performance = _performance_options(args)
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -179,14 +203,18 @@ def train(args):
     physical = make_physical_env(
         model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
+        fused_remote_contacts=performance["fused_contacts"],
     )
     sampler = enable_full_reference(physical, adaptive=True)
-    wm = OnlineDynamics(model, device, geometry=physical.hand_object_geometry)
+    wm = OnlineDynamics(
+        model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
+        batched_keypoints=performance["batched_wm_keypoints"],
+    )
     replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71, graded_penetration=True)
     engine = OnlineCubeEngine(
         physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
     )
-    identity = run_identity(args, engine, asset, reference, sampler, run_id)
+    identity = run_identity(args, engine, asset, reference, sampler, run_id, performance)
     watchdog = deque(maxlen=200)
     hold = None
 
@@ -236,6 +264,13 @@ def main():
     parser.add_argument("--qualification", type=Path, default=QUALIFICATION_PATH)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
+    parser.add_argument("--fused-contacts", action=argparse.BooleanOptionalAction, default=None,
+                        help="Use the Warp reduction for active contact rows")
+    parser.add_argument("--wm-mlp-bf16", action=argparse.BooleanOptionalAction, default=None,
+                        help="Use experimental BF16 for D0 MLP only")
+    parser.add_argument("--batched-wm-keypoints", action=argparse.BooleanOptionalAction, default=None,
+                        help="Use experimental batched rollout keypoint supervision")
+
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")
     parser.add_argument("--campaign", action="store_true", help="Run the 60,000-update V1-G reward campaign")

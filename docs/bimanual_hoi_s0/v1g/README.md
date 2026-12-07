@@ -76,3 +76,8 @@ The [verification summary](evidence/seed49/verification.json), [training ledger]
 
 - [Seed 49 at 6,000 updates and ten 1g physical evaluations](full_surface_seed49_06000/README.md)
 - [Seed 49 at 10,000 updates with wrist residual weight 0.018](full_surface_seed49_10000_r018/README.md)
+
+## Training performance audit
+
+See [the Uni-SuperMimic comparison](performance_audit.md) for the measured
+baseline, isolated GPU probes and the exact task settings used in this audit.

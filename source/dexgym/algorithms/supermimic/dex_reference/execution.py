@@ -6,8 +6,9 @@ import torch
 class WorldModelGradientGraph:
     """Capture pure loss/gradient work. Parameter and optimizer updates stay outside."""
 
-    def __init__(self, engine):
+    def __init__(self, engine, *, names=("wm", "fail_head")):
         self.engine = engine
+        self.names = names
         self.device = torch.device(engine.device)
         if self.device.type != "cuda":
             raise ValueError("World model gradient graph requires CUDA")
@@ -24,7 +25,7 @@ class WorldModelGradientGraph:
             losses, stats = self.engine.world_model_losses(inputs)
             gradients = tuple(
                 torch.autograd.grad(loss, tuple(self.engine.modules()[name].parameters()))
-                for name, loss in zip(("wm", "fail_head"), losses, strict=True)
+                for name, loss in zip(self.names, losses, strict=True)
             )
         return stats, gradients
 
@@ -32,7 +33,8 @@ class WorldModelGradientGraph:
         shapes = tuple((name, value.shape, value.dtype, value.device) for name, value in inputs.items())
         storages = tuple(
             value.data_ptr()
-            for module in (self.engine.wm, self.engine.fail_head)
+            for name in self.names
+            for module in (self.engine.modules()[name],)
             for value in (*module.parameters(), *module.buffers())
         )
         return shapes, storages, self.engine.cfg, self.engine.task.reward_config

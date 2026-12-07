@@ -35,7 +35,7 @@ class BasicWorldModel(nn.Module):
     """Same SiLU/LayerNorm MLP and analytic wrists across the three Delta codecs."""
 
     def __init__(self, features, *, variant="d0", hidden=(2048, 2048, 2048), d1_velocity="semi_implicit",
-                 input_std_floor=.01):
+                 input_std_floor=.01, mlp_bf16=False):
         super().__init__()
         if not hidden or not all(isinstance(width, int) and width > 0 for width in hidden):
             raise ValueError("World-model hidden layers must have positive widths")
@@ -45,6 +45,7 @@ class BasicWorldModel(nn.Module):
         self.variant = variant
         self.hidden = tuple(hidden)
         self.input_std_floor = input_std_floor
+        self.mlp_bf16 = mlp_bf16
         self.codec = DeltaCodec(variant, d1_velocity)
         self.net = mlp(features.feature_dim, list(hidden), HYBRID_DELTA_DIM, act=nn.SiLU, layer_norm=True)
         nn.init.zeros_(self.net[-1].weight)
@@ -74,7 +75,9 @@ class BasicWorldModel(nn.Module):
                     error_floors={key: floor for key, _, floor in GROUPS},
                     output_coordinates=("world" if self.variant == "baseline" else "start object frame"),
                     error_coordinates="world, isotropic per object error group",
-                    dtype="float32", parameter_count=sum(parameter.numel() for parameter in self.parameters()))
+                    dtype="float32",
+                    **({"mlp_dtype": "bfloat16"} if self.mlp_bf16 else {}),
+                    parameter_count=sum(parameter.numel() for parameter in self.parameters()))
 
     def target_delta(self, start, following):
         return self.codec.target(start, following)
@@ -87,7 +90,12 @@ class BasicWorldModel(nn.Module):
             x, issued, aux, sim = x.float(), issued.float(), aux.float(), sim.float()
             features = self.features(x, issued, aux, sim)
             normalized = (features - self.input_mean) / self.input_std
-            delta = self.net(normalized) * self.delta_std + self.delta_mean
+            if self.mlp_bf16 and x.is_cuda:
+                with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
+                    prediction = self.net(normalized)
+            else:
+                prediction = self.net(normalized)
+            delta = prediction.float() * self.delta_std + self.delta_mean
             return self.decode_delta(x, delta, issued, aux)
 
 
@@ -185,7 +193,8 @@ def _keypoints(geometry, state):
     return geometry.landmarks(state[..., STATE_SLICES["finger_q"]], wrist)
 
 
-def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_rollout=False):
+def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_rollout=False,
+                 batched_keypoints=False):
     """Train on true initial state and executed commands, recursively feeding only predictions."""
     source, measured, issued, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
     x, memory = source[:, 0], aux[:, 0]
@@ -200,7 +209,8 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
     counts = mask.sum()
     grouped_sum = x.new_zeros(len(GROUP_NAMES))
     point_sum = x.new_zeros(())
-    trajectory = [] if return_rollout else None
+    batch_points = batched_keypoints and bool(keypoint_weight)
+    trajectory = [] if (return_rollout or batch_points) else None
     if keypoint_weight and geometry is None:
         geometry = model.features.geometry
     for tick in range(issued.shape[1]):
@@ -215,9 +225,14 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
         error = model.codec.state_error(x, truth) / model.error_scale
         groups = torch.stack([field.square().mean(-1) for field in error.split(GROUP_WIDTHS, dim=-1)], -1)
         grouped_sum = grouped_sum + torch.where(valid[:, None], groups, 0.).sum(0)
-        if keypoint_weight:
+        if keypoint_weight and not batch_points:
             delta = (_keypoints(geometry, x) - _keypoints(geometry, truth)) / .004
             point_sum = point_sum + torch.where(valid, delta.square().sum(-1).mean((-2, -1)), 0.).sum()
+    predictions = torch.stack(trajectory, dim=1) if trajectory is not None else None
+    if batch_points:
+        truth = torch.where(mask[..., None], measured, predictions.detach())
+        delta = (_keypoints(geometry, predictions) - _keypoints(geometry, truth)) / .004
+        point_sum = torch.where(mask, delta.square().sum(-1).mean((-2, -1)), 0.).sum()
     grouped = grouped_sum / counts.clamp_min(1)
     point = point_sum / counts.clamp_min(1)
     state = grouped.mean()
@@ -226,6 +241,6 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
                for name, value in zip(GROUP_NAMES, grouped.unbind(), strict=True)}
     stats = dict(wm_loss=loss.detach(), state_loss=state.detach(), keypoint_loss=point.detach(),
                  valid_steps=counts.detach(), **metrics)
-    if trajectory is not None:
-        return loss, stats, torch.stack(trajectory, dim=1), mask
+    if return_rollout:
+        return loss, stats, predictions, mask
     return loss, stats

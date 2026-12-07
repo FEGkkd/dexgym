@@ -13,13 +13,14 @@ from .geometry import HandObjectGeometry
 class OnlineDynamics(BasicWorldModel):
     """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
 
-    def __init__(self, mujoco_model, device, *, geometry=None):
+    def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False):
         if geometry is None:
             geometry = HandObjectGeometry(mujoco_model)
         features = StateFeatures(geometry, mode="object", control_error=True)
-        super().__init__(features, variant="d0", hidden=(2048, 2048, 2048))
+        super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16)
         if features.feature_dim != 370 or HYBRID_DELTA_DIM != 92:
             raise RuntimeError("V1-F requires the 370-input, 92-delta D0 contract")
+        self.batched_keypoints = batched_keypoints
         self.to(device)
 
 
@@ -38,7 +39,11 @@ def d0_losses(wm, fail_head, batch, sim_context, *, keypoint_weight=.05, failure
     completion/termination rules.
     """
     batch = _with_context(batch, sim_context)
-    wm_loss, stats = rollout_loss(wm, batch, keypoint_weight=keypoint_weight)
+    wm_loss, stats = rollout_loss(
+        wm, batch, keypoint_weight=keypoint_weight, batched_keypoints=getattr(wm, "batched_keypoints", False),
+    )
+    if fail_head is None:
+        return (wm_loss,), stats
     mask = batch["mask"] & torch.isfinite(batch["x"]).all(-1) & torch.isfinite(batch["u"]).all(-1)
     features = fail_head.features(batch["x"], batch["u"])
     logits = fail_head(torch.where(mask.unsqueeze(-1), features, 0.))

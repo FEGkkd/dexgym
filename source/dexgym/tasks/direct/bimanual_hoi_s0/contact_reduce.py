@@ -1,4 +1,4 @@
-"""Device-side contact reduction for the Cube1 training batch."""
+"""Reduce active Warp contacts into hand regions and depth classes."""
 
 import torch
 import warp as wp
@@ -15,7 +15,7 @@ def _reduce(
     wrenches: wp.array(dtype=wp.spatial_vector),
     side: wp.array(dtype=wp.int32),
     region: wp.array(dtype=wp.int32),
-    object_id: int,
+    object_geom: wp.array(dtype=wp.bool),
     max_distance: float,
     peak: wp.array(dtype=wp.float32),
     load: wp.array(dtype=wp.float32),
@@ -40,9 +40,9 @@ def _reduce(
         return
 
     overlap = wp.max(-dist, 0.0)
-    if (a == object_id and side_b >= 0) or (b == object_id and side_a >= 0):
+    if (object_geom[a] and side_b >= 0) or (object_geom[b] and side_a >= 0):
         wp.atomic_max(depth, world * 3, overlap)
-        hand = b if a == object_id else a
+        hand = b if object_geom[a] else a
         digit = region[hand]
         if digit >= 0 and dist <= max_distance and wp.isfinite(normal) and normal > 0.0:
             slot = world * 12 + side[hand] * 6 + digit
@@ -53,12 +53,12 @@ def _reduce(
         wp.atomic_max(depth, world * 3 + category, overlap)
 
 
-class CubeContactReduction:
+class WarpContactReduction:
     """Reduce active contact rows while retaining the full solver buffers."""
 
     def __init__(self, batch):
         self.batch = batch
-        (self.object_id,) = batch.layout.object_geom_ids
+        self.object_geom = wp.from_torch(batch._object_geoms, dtype=wp.bool)
         self.side = wp.array(batch.layout.hand_side, dtype=wp.int32, device=str(batch.device))
         self.region = wp.array(batch.layout.hand_region, dtype=wp.int32, device=str(batch.device))
 
@@ -74,7 +74,7 @@ class CubeContactReduction:
         wp.launch(
             _reduce, dim=contact.dist.shape[0], stream=batch._stream,
             inputs=[batch.data.nacon, contact.worldid, contact.geom, contact.dist, batch._force,
-                    self.side, self.region, self.object_id, CONTACT_MAX_DISTANCE_M],
+                    self.side, self.region, self.object_geom, CONTACT_MAX_DISTANCE_M],
             outputs=[wp.from_torch(peak), wp.from_torch(load), wp.from_torch(depth), wp.from_torch(bad)],
         )
         overflow = (batch._overflow.reshape(n, -1) != 0).any(-1)
