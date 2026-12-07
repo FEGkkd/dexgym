@@ -268,7 +268,23 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     for field in ("run-root", "reference", "qualification"):
         cli.add_argument(f"--{field}", type=Path, required=True)
+    cli.add_argument("--continue-after-pid", type=int,
+                     help="Continue a registered legacy supervisor only if it records the curriculum trigger")
     args = cli.parse_args()
+    if args.continue_after_pid is not None:
+        process = Path(f"/proc/{args.continue_after_pid}/cmdline")
+        if process.exists() and str(args.run_root).encode() not in process.read_bytes():
+            cli.error("The previous supervisor must belong to this exact run root")
+        while True:
+            try:
+                if b"next_steps/run.py" not in process.read_bytes():
+                    break
+            except FileNotFoundError:
+                break
+            time.sleep(30)
+        prior = args.run_root / "reports" / "LONG.json"
+        if not prior.exists() or read(prior)["status"] != "CURRICULUM_TRIGGERED":
+            return 0
     runner = Runner(args)
     try:
         return runner.run()
