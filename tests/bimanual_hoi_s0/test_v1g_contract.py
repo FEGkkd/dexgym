@@ -13,7 +13,8 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     reset_progress, reward, reward_config_from_dict, termination_from_dict,
 )
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import (
-    ACTION_SCALES, EXPLORATION_ACTION_NOISE, HISTORICAL_ACTION_SCALES, HISTORICAL_TERMINATION_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
+    ACTION_SCALES, EXPLORATION_ACTION_NOISE, HISTORICAL_ACTION_SCALES, HISTORICAL_REWARD_CONFIG,
+    HISTORICAL_TERMINATION_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
     action_scales_for_saved_contract, exploration_std,
 )
 
@@ -39,8 +40,8 @@ def _decode(raw, goal, history, scales):
     return decode_action(raw, goal, history, raw.new_full((40,), -2.), raw.new_full((40,), 2.), scales)
 
 
-def _reward(state, goal, contacts, decoded, history, *, depth=None):
-    return reward(state, goal, contacts, decoded, history, REWARD_CONFIG,
+def _reward(state, goal, contacts, decoded, history, *, depth=None, config=REWARD_CONFIG):
+    return reward(state, goal, contacts, decoded, history, config,
                   termination_config=TERMINATION_CONFIG, modeled_object_penetration=depth)
 
 
@@ -128,8 +129,9 @@ def test_penetration_reward_curve_is_shared_and_differentiable():
     history = reset_history(state)
     decoded = _decode(history.previous_action, goal, history, ACTION_SCALES)
     depths = state.finger_q.new_tensor((.001, .002, .0025, .003, .004, .005, .006), requires_grad=True)
-    physical = _reward(state, goal, replace(contacts, object_penetration=depths.detach()), decoded, history)
-    modeled = _reward(state, goal, None, decoded, history, depth=depths)
+    physical = _reward(state, goal, replace(contacts, object_penetration=depths.detach()), decoded, history,
+                       config=HISTORICAL_REWARD_CONFIG)
+    modeled = _reward(state, goal, None, decoded, history, depth=depths, config=HISTORICAL_REWARD_CONFIG)
     torch.testing.assert_close(physical.total, modeled.total)
     torch.testing.assert_close(modeled.regularizers["hand_object_penetration"],
                                depths.new_tensor((0., 0., .015, .03, .09, .15, .15)))
@@ -137,6 +139,23 @@ def test_penetration_reward_curve_is_shared_and_differentiable():
     torch.testing.assert_close(modeled.hand_tracking, torch.ones_like(depths))
     modeled.total.sum().backward()
     torch.testing.assert_close(depths.grad[[0, 2, 4, 6]], depths.new_tensor((0., -30., -60., 0.)))
+
+
+def test_default_reward_and_imagination_work_without_penetration():
+    state, goal, contacts = _fixture(2)
+    history = reset_history(state)
+    decoded = _decode(history.previous_action, goal, history, ACTION_SCALES)
+    measured = replace(contacts, object_penetration=state.finger_q.new_tensor([.002, .010]))
+    physical = _reward(state, goal, measured, decoded, history)
+    imagined = _reward(state, goal, None, decoded, history)
+    historical = _reward(state, goal, measured, decoded, history, config=HISTORICAL_REWARD_CONFIG)
+    torch.testing.assert_close(physical.total, imagined.total)
+    torch.testing.assert_close(physical.total - historical.total, state.finger_q.new_tensor([0., .15]))
+    assert "hand_object_penetration" not in imagined.regularizers
+    progress = reset_progress(torch.tensor([10, 20]), graded_penetration=True)
+    result = advance(progress, state, goal, None, 100, config=TERMINATION_CONFIG)
+    assert not result.done.any()
+    assert result.progress.cursor.tolist() == [11, 21]
 
 
 def test_historical_hard_stop_and_consecutive_penetration_are_shared():

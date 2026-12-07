@@ -8,7 +8,7 @@ from torch import nn
 
 from ..mdp import (
     ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, GradedPenetrationProgress,
-    GradedPenetrationTerminationConfig, RewardBreakdown,
+    GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
     next_goal_index, object_errors, observation, reward, trajectory_twist,
 )
@@ -284,7 +284,11 @@ class CubeTask:
         downward = goal.object_pose[:, 2] - state.object_pose[:, 2]
         dropped = (downward > cfg.drop_distance_m) & (distance > cfg.wrist_release_radius_m).all(-1)
         modeled_penetration = None
-        if contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig):
+        penalizes_penetration = (
+            isinstance(self.reward_config, V1GRewardConfig) and self.reward_config.penalizes_penetration
+        )
+        if (contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig)
+                and (cfg.termination.terminate_on_penetration or penalizes_penetration)):
             modeled_penetration = self.modeled_depth(
                 state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose,
             ).amax(dim=-1)

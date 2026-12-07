@@ -20,7 +20,8 @@ from .evaluate import write_json
 from .online_observation import V1GActor, load_v1g_actor
 from .remote_online import open_scene
 from .v1g_contract import (
-    ACTION_SCALES, CAMPAIGN_REWARDS, HISTORICAL_TERMINATION_CONFIG, R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
+    ACTION_SCALES, CAMPAIGN_REWARDS, HISTORICAL_REWARDS, HISTORICAL_TERMINATION_CONFIG,
+    R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
     action_scales_for_saved_contract,
 )
 
@@ -91,7 +92,7 @@ def _bind_actor(metadata, asset, reference, qualification):
 
 
 def _actor_reward(saved):
-    for config in (*CAMPAIGN_REWARDS.values(), R018_REWARD_CONFIG):
+    for config in (*CAMPAIGN_REWARDS.values(), R018_REWARD_CONFIG, *HISTORICAL_REWARDS):
         if saved == asdict(config):
             return config
     raise ValueError("Actor does not match a registered V1-G evaluation reward")

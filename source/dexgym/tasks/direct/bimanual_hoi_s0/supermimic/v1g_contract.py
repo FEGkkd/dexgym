@@ -12,7 +12,8 @@ from ..mdp import ActionScales, GradedPenetrationTerminationConfig, MonitoredPen
 TASK_VERSION = "Task-V1-G"
 HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
 ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
-REWARD_CONFIG = V1GRewardConfig()
+HISTORICAL_REWARD_CONFIG = V1GRewardConfig()
+REWARD_CONFIG = replace(HISTORICAL_REWARD_CONFIG, penetration_persistent_penalty=0., penetration_immediate_penalty=0.)
 R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
 CAMPAIGN_CHANGES = {
     "relative_position": {"relative_position_m": .020},
@@ -20,14 +21,23 @@ CAMPAIGN_CHANGES = {
     "rotation": {"rotation_rad": radians(16.)},
     "position": {"position_m": .024},
     "angular_velocity": {"angular_velocity_rad_s": 4.},
-    "penetration": {"penetration_immediate_penalty": .19},
     "action_smoothness": {"action_rate_weight": .016},
 }
-CAMPAIGN_REWARDS = {"R0": REWARD_CONFIG}
-for count in range(1, len(CAMPAIGN_CHANGES) + 1):
-    for names in combinations(sorted(CAMPAIGN_CHANGES), count):
-        changes = {key: value for name in names for key, value in CAMPAIGN_CHANGES[name].items()}
-        CAMPAIGN_REWARDS["+".join(names)] = replace(REWARD_CONFIG, **changes)
+def _reward_variants(baseline, changes_by_name):
+    rewards = {"R0": baseline}
+    for count in range(1, len(changes_by_name) + 1):
+        for names in combinations(sorted(changes_by_name), count):
+            changes = {key: value for name in names for key, value in changes_by_name[name].items()}
+            rewards["+".join(names)] = replace(baseline, **changes)
+    return rewards
+
+
+CAMPAIGN_REWARDS = _reward_variants(REWARD_CONFIG, CAMPAIGN_CHANGES)
+HISTORICAL_REWARDS = (
+    *_reward_variants(HISTORICAL_REWARD_CONFIG,
+                     CAMPAIGN_CHANGES | {"penetration": {"penetration_immediate_penalty": .19}}).values(),
+    replace(HISTORICAL_REWARD_CONFIG, wrist_residual_weight=.018),
+)
 HISTORICAL_TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
 TERMINATION_CONFIG = MonitoredPenetrationConfig()
 

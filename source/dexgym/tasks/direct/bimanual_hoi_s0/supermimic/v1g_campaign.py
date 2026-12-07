@@ -60,8 +60,6 @@ def choose_trial(current, rows, score, used):
                          / max(object_metric(trial, "target_cumulative_rotation_deg", "rms", 1.), 1.)
                          for trial in rows)
     priorities = []
-    if max(peak(trial) for trial in rows) > 5.:
-        priorities.append(("penetration", "Peak hand-object penetration crossed the immediate quality band"))
     if score[2] < 150:
         priorities.extend([
             ("relative_position", "Early loss of support makes hand-object relative geometry the first tracking target"),

@@ -155,6 +155,10 @@ class V1GRewardConfig(RewardConfig):
                 or not 0 <= self.penetration_persistent_penalty <= self.penetration_immediate_penalty):
             raise ValueError("Graded penetration penalties must be finite, nonnegative and ordered")
 
+    @property
+    def penalizes_penetration(self) -> bool:
+        return self.penetration_immediate_penalty > 0.
+
 
 def reward_config_from_dict(fields: dict) -> RewardConfig:
     values = dict(fields)
@@ -695,7 +699,8 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
         "wrist_residual": config.wrist_residual_weight * action[:, 40:].square().mean(dim=-1),
         "finger_boundary": config.boundary_weight * (requested.finger_q - decoded.issued.finger_q).abs().mean(dim=-1),
     }
-    if isinstance(config, V1GRewardConfig):
+    penalizes_penetration = isinstance(config, V1GRewardConfig) and config.penalizes_penetration
+    if penalizes_penetration:
         if not isinstance(termination_config, GradedPenetrationTerminationConfig):
             raise ValueError("V1-G reward requires the graded penetration limits")
         depth = contacts.object_penetration if contacts is not None else modeled_object_penetration
@@ -706,7 +711,7 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
     total = config.object_weight * object_score + config.hand_weight * hand_score - regularization
     finite = (_finite_state(state) & torch.isfinite(total)
               & torch.isfinite(decoded.raw_action).all(dim=-1) & ~decoded.command_infeasible)
-    if isinstance(config, V1GRewardConfig):
+    if penalizes_penetration:
         finite &= torch.isfinite(depth)
     if contacts is not None:
         finite &= _finite_contacts(contacts) & ~(contacts.solver_failure | contacts.overflow)
@@ -761,19 +766,24 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
     counters = (cursor, steps, p_run, r_run)
     if isinstance(config, GradedPenetrationTerminationConfig):
         depth = contacts.object_penetration if contacts is not None else modeled_object_penetration
-        if depth is None or depth.shape != steps.shape:
-            raise ValueError("Graded termination requires measured or modeled hand-object depth per world")
-        numerical |= ~torch.isfinite(depth)
         previous = (progress.hand_object_penetration_steps if isinstance(progress, GradedPenetrationProgress)
                     else torch.zeros_like(steps))
-        penetration_run = torch.where(depth > config.persistent_m, previous + 1, 0)
-        updated = GradedPenetrationProgress(*counters, torch.where(moving, penetration_run, previous))
+        penetration_run = previous
+        if depth is None:
+            if config.terminate_on_penetration:
+                raise ValueError("Graded termination requires measured or modeled hand-object depth per world")
+        else:
+            if depth.shape != steps.shape:
+                raise ValueError("Hand-object depth must be recorded per world")
+            numerical |= ~torch.isfinite(depth)
+            penetration_run = torch.where(moving, torch.where(depth > config.persistent_m, previous + 1, 0), previous)
+        updated = GradedPenetrationProgress(*counters, penetration_run)
     else:
         updated = TaskProgress(*counters)
     failure = numerical | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
     if contacts is not None:
         failure |= contact_termination_mask(contacts, config, progress=updated)
-    elif isinstance(config, GradedPenetrationTerminationConfig):
+    elif isinstance(config, GradedPenetrationTerminationConfig) and config.terminate_on_penetration:
         failure |= _graded_penetration_failure(depth, config, updated)
     if dropped is not None:
         failure = failure | dropped

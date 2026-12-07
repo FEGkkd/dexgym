@@ -22,6 +22,12 @@ def test_reward_binding_keeps_baseline_and_continuation_distinct():
         v1g_evaluate._actor_reward(asdict(baseline) | {"wrist_residual_weight": .02})
 
 
+def test_historical_v1g_actors_keep_their_saved_reward_config():
+    for config in v1g_evaluate.HISTORICAL_REWARDS:
+        assert v1g_evaluate._actor_reward(asdict(config)) == config
+    assert not v1g_evaluate.REWARD_CONFIG.penalizes_penetration
+
+
 def _trace_depth_mm(depth_mm, *, substeps=True):
     depth = np.column_stack((np.asarray(depth_mm, dtype=np.float32) / 1000., np.zeros((len(depth_mm), 2))))
     result = {"penetration_m": depth}
