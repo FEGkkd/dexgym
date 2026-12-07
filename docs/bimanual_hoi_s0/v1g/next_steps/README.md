@@ -89,3 +89,5 @@ directory. Keep their worker PID files and logs under the run root.
 `run.py` accepts `--run-root`, `--reference` and `--qualification`; it aggregates
 and publishes the floor, waits for 4096-world GPU memory, and runs the staged
 comparisons with reproducible arguments in their Ubuntu log files.
+
+See the [Stage 0 result and E1 launch](01_floor_and_e1_launch.md).
