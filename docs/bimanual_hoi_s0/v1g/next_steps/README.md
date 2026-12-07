@@ -106,3 +106,4 @@ comparisons with reproducible arguments in their Ubuntu log files.
 - [E2b at 2,000 updates](12_e2b_02000.md)
 - [E2b at 3,000 updates](13_e2b_03000.md)
 - [E2b at 4,000 updates](14_e2b_04000.md)
+- [E2b first 6,000-update gate and rollback](15_e2b_first_gate.md)
