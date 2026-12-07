@@ -18,7 +18,9 @@ from .adaptive_reset import enable_full_reference
 from .config import make_physical_env
 from .online_dynamics import OnlineDynamics
 from .online_engine import OnlineCubeEngine
-from .online_observation import V1G_ACTOR_ARCHITECTURE, V1G_ACTOR_LR, load_v1g_actor, v1g_actor_metadata
+from .online_observation import (
+    V1G_ACTOR_ARCHITECTURE, V1G_ACTOR_LR, load_v1g_actor, module_digest, v1g_actor_metadata,
+)
 from .online_physical_checkpoint import restore_physical_checkpoint
 from .online_replay import OnlineReplay
 from .online_training import (
@@ -183,6 +185,30 @@ def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
     ))
 
 
+def _repair_boundary(engine):
+    return dict(iteration=engine.iteration, wm_updates=engine.wm_updates,
+                actor_updates=engine.policy_updates, critic_updates=engine.critic_updates,
+                physical_transitions=engine.sim_steps, solver_substeps=int(engine.solver_substeps),
+                module_digests={name: module_digest(engine.modules()[name].state_dict())
+                                for name in ("actor", "critic", "wm")})
+
+
+def _write_repair_proof(output, before, engine):
+    after = _repair_boundary(engine)
+    stable = all(before["module_digests"][name] == after["module_digests"][name]
+                 for name in ("actor", "critic"))
+    stable &= all(before[key] == after[key] for key in ("actor_updates", "critic_updates"))
+    trained = after["wm_updates"] > before["wm_updates"] and (
+        after["module_digests"]["wm"] != before["module_digests"]["wm"])
+    root = output / "repair_proofs"
+    root.mkdir(exist_ok=True)
+    write_json(root / f"{before['iteration']:05d}_{after['iteration']:05d}.json",
+               dict(status="VERIFIED" if stable and trained else "FAIL",
+                    before=before, after=after, actor_and_critic_unchanged=stable, world_model_changed=trained))
+    if not stable or not trained:
+        raise RuntimeError("WM-only repair did not preserve the policy and update the world model")
+
+
 def train(args):
     args.output.mkdir(parents=True, exist_ok=True)
     ledger = args.output / "training_metrics.jsonl"
@@ -277,10 +303,13 @@ def train(args):
             reference=str(args.reference), qualification=str(args.qualification),
         )
 
+    repair_boundary = _repair_boundary(engine) if args.study_wm_only else None
     run_iterations(
         args, engine, asset, reference, starts, identity, prefill, totals, watchdog, hold, sampler, milestones,
         evaluate=evaluate, after_checkpoint=campaign.prune if campaign is not None else None,
     )
+    if repair_boundary is not None:
+        _write_repair_proof(args.output, repair_boundary, engine)
     if campaign is not None and engine.iteration == cfg.max_iterations:
         campaign.finish(asset, model, reference, starts)
 

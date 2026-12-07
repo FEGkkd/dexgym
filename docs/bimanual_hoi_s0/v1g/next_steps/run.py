@@ -162,6 +162,8 @@ class Runner:
             shutil.copy2(path, target / f"{path.parent.name}.json")
         for path in sorted((output / "attempts").glob("*/repair.json")):
             shutil.copy2(path, target / f"{path.parent.name}_repair.json")
+        for path in sorted((output / "repair_proofs").glob("*.json")):
+            shutil.copy2(path, target / f"repair_proof_{path.name}")
         self.publication(target, f"docs(bimanual-hoi): archive {output.name} stage evidence")
         return result
 
