@@ -7,9 +7,8 @@ import statistics
 
 import numpy as np
 
-from .evaluate import write_json
 from .online_observation import load_v1g_actor
-from .online_training import get_rng, hash_file, restore_rng
+from .online_training import get_rng, hash_file, restore_rng, write_json
 from .v1g_evaluate import FULL_HORIZON, _attempt
 from .v1g_contract import ACTION_SCALES, REWARD_CONFIG, TERMINATION_CONFIG
 
@@ -120,6 +119,8 @@ def assessment(model, floors, args, engine, asset, reference, starts, checkpoint
         old = read(receipt)
         if old["checkpoint_sha256"] != checkpoint_sha:
             raise ValueError("A study receipt already exists for a different checkpoint")
+        if not (root / "task_config.json").exists():
+            write_json(root / "task_config.json", asdict(engine.task.physical.config))
         return old.get("guard_stop", False)
     actor, metadata = load_v1g_actor(checkpoint.with_suffix(".actor.pt"))
     ensemble = (engine.cfg.max_iterations <= 6000 and step % 1000 == 0
@@ -154,9 +155,9 @@ def assessment(model, floors, args, engine, asset, reference, starts, checkpoint
         training = training_windows(args.output, REPORT_POINTS, engine.cfg.horizon)
         record["gate"] = criteria(prefill, training, trial_sets, floors)
         write_json(args.output / "study_gate.json", dict(**record["gate"], prefill=prefill, training=training))
-    write_json(receipt, record)
     write_json(root / "training_metrics.json", row)
     write_json(root / "task_config.json", asdict(engine.task.physical.config))
+    write_json(receipt, record)
     if record.get("guard_stop"):
         write_json(args.output / "study_guard_stop.json", record)
     trusted = str(checkpoint) if record["native_guard_pass"] else record["rollback_checkpoint"]
