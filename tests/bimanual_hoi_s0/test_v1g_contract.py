@@ -13,7 +13,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (
     reset_progress, reward, reward_config_from_dict, termination_from_dict,
 )
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import (
-    ACTION_SCALES, EXPLORATION_ACTION_NOISE, HISTORICAL_ACTION_SCALES, REWARD_CONFIG, TERMINATION_CONFIG,
+    ACTION_SCALES, EXPLORATION_ACTION_NOISE, HISTORICAL_ACTION_SCALES, HISTORICAL_TERMINATION_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
     action_scales_for_saved_contract, exploration_std,
 )
 
@@ -139,7 +139,7 @@ def test_penetration_reward_curve_is_shared_and_differentiable():
     torch.testing.assert_close(depths.grad[[0, 2, 4, 6]], depths.new_tensor((0., -30., -60., 0.)))
 
 
-def test_strict_hard_stop_and_consecutive_penetration_are_shared():
+def test_historical_hard_stop_and_consecutive_penetration_are_shared():
     state, goal, contacts = _fixture(4)
     starts = torch.tensor([10, 200, 400, 600])
     actual = imagined = reset_progress(starts, graded_penetration=True)
@@ -150,19 +150,53 @@ def test_strict_hard_stop_and_consecutive_penetration_are_shared():
     ):
         values = state.finger_q.new_tensor(depth)
         measured = replace(contacts, object_penetration=values)
-        real = advance(actual, state, goal, measured, 100, config=TERMINATION_CONFIG)
-        modeled = advance(imagined, state, goal, None, 100, config=TERMINATION_CONFIG,
+        real = advance(actual, state, goal, measured, 100, config=HISTORICAL_TERMINATION_CONFIG)
+        modeled = advance(imagined, state, goal, None, 100, config=HISTORICAL_TERMINATION_CONFIG,
                           modeled_object_penetration=values)
         assert real.failure.tolist() == modeled.failure.tolist() == failures
         assert real.progress.hand_object_penetration_steps.tolist() == counts
         torch.testing.assert_close(real.progress.hand_object_penetration_steps,
                                    modeled.progress.hand_object_penetration_steps)
-        torch.testing.assert_close(contact_termination_mask(measured, TERMINATION_CONFIG, progress=real.progress),
+        torch.testing.assert_close(contact_termination_mask(measured, HISTORICAL_TERMINATION_CONFIG, progress=real.progress),
                                    real.failure)
         # Reset every terminated lane just as the live collector does.
         actual = reset_progress(starts, real.progress, real.done)
         imagined = reset_progress(starts, modeled.progress, modeled.done)
         assert not actual.hand_object_penetration_steps[real.done].any()
+
+
+def test_penetration_is_observed_without_ending_real_or_imagined_episode():
+    state, goal, contacts = _fixture(4)
+    starts = torch.tensor([10, 20, 30, 40])
+    progress = reset_progress(starts, graded_penetration=True)
+    depth = state.finger_q.new_tensor([.004, .006, .030, 0.])
+    measured = replace(contacts, object_penetration=depth, self_penetration=depth.roll(1),
+                       cross_penetration=depth.roll(2))
+    for tick in range(1, 5):
+        real = advance(progress, state, goal, measured, 100, config=TERMINATION_CONFIG)
+        imagined = advance(progress, state, goal, None, 100, config=TERMINATION_CONFIG,
+                           modeled_object_penetration=depth)
+        assert not real.done.any() and not imagined.done.any()
+        assert not contact_termination_mask(measured, TERMINATION_CONFIG, progress=real.progress).any()
+        torch.testing.assert_close(real.progress.cursor, starts + tick)
+        assert real.progress.hand_object_penetration_steps.tolist() == [tick, tick, tick, 0]
+        progress = real.progress
+
+    bad = replace(measured, overflow=torch.tensor([True, False, False, False]),
+                  solver_failure=torch.tensor([False, True, False, False]))
+    failed = advance(progress, state, goal, bad, 100, config=TERMINATION_CONFIG,
+                     dropped=torch.tensor([False, False, True, False]),
+                     command_infeasible=torch.tensor([False, False, False, True]))
+    assert failed.failure.all()
+    assert failed.numerical_failure.tolist() == [True, True, False, False]
+    invalid = advance(progress, state, goal, None, 100, config=TERMINATION_CONFIG,
+                      modeled_object_penetration=torch.full_like(depth, float("nan")))
+    assert invalid.numerical_failure.all() and invalid.failure.all()
+    timeout = advance(progress, state, goal, measured, 5, config=TERMINATION_CONFIG)
+    assert timeout.truncated.all() and not timeout.failure.any()
+    tail = reset_progress(torch.full_like(starts, 48), graded_penetration=True)
+    end = advance(tail, state, goal, measured, 100, num_states=50, config=TERMINATION_CONFIG)
+    assert end.reference_end.all() and not end.failure.any()
 
 
 @pytest.mark.parametrize("error", ["position", "rotation"])

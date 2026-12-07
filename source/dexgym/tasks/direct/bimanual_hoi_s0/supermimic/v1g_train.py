@@ -166,7 +166,8 @@ def train(args):
 
     device = torch.device("cuda:0")
     cfg = replace(config(args.smoke, args.seed, iterations=args.iterations),
-                  actor_lr=V1G_ACTOR_LR, action_noise=EXPLORATION_ACTION_NOISE)
+                  actor_lr=V1G_ACTOR_LR, action_noise=EXPLORATION_ACTION_NOISE,
+                  failure_head=TERMINATION_CONFIG.terminate_on_penetration)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     asset, model, reference, starts = open_scene(args.reference, args.qualification)
     campaign = None

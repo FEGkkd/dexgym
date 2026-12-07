@@ -20,7 +20,7 @@ from .evaluate import write_json
 from .online_observation import V1GActor, load_v1g_actor
 from .remote_online import open_scene
 from .v1g_contract import (
-    ACTION_SCALES, CAMPAIGN_REWARDS, R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
+    ACTION_SCALES, CAMPAIGN_REWARDS, HISTORICAL_TERMINATION_CONFIG, R018_REWARD_CONFIG, REWARD_CONFIG, TERMINATION_CONFIG,
     action_scales_for_saved_contract,
 )
 
@@ -72,12 +72,15 @@ def _make_env(model, reference, starts, device, controls, *, reward_config, acti
 def _bind_actor(metadata, asset, reference, qualification):
     physical = metadata["physical_identity"]
     action_config = action_scales_for_saved_contract(physical.get("action"))
+    saved_termination = physical.get("termination")
+    if saved_termination not in (asdict(HISTORICAL_TERMINATION_CONFIG), asdict(TERMINATION_CONFIG)):
+        raise ValueError("Unregistered V1-G Actor training termination contract")
     expected = dict(
         asset_id=asset.asset_id, scene_sha256=_sha(asset.scene_path), reference_sha256=reference.sha256,
         asset_manifest_sha256=_sha(asset.manifest_path), qualification_sha256=_sha(qualification),
         collision_geom_count=165, reference_control_intervals=FULL_HORIZON,
         training_gravity=1., physical_horizon=FULL_HORIZON, control_substeps=SUBSTEPS,
-        action=asdict(action_config), termination=asdict(TERMINATION_CONFIG),
+        action=asdict(action_config), termination=saved_termination,
     )
     if asset.collision_geom_count != 165 or reference.control_intervals != FULL_HORIZON:
         raise ValueError("V1-G requires the pinned 165-part scene and 1,232-control reference")
@@ -214,7 +217,7 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
         graded_penetration=penetration["pass"],
         tracking_precision=report["tracking_gate_pass"],
     )
-    return dict(gates=checks, graded_penetration=penetration, nonfinite_trace_values=nonfinite,
+    return dict(gates=checks, evaluation_termination=asdict(TERMINATION_CONFIG), graded_penetration=penetration, nonfinite_trace_values=nonfinite,
                 measured_smoothness=_smoothness(trace, reference)) | {"pass": all(checks.values())}
 
 
@@ -322,6 +325,7 @@ def evaluate(args):
         task_version=metadata["task_version"], task_fingerprint=metadata["task_fingerprint"],
         actor_architecture=metadata["actor_architecture"], iteration=metadata["iteration"],
         training_smoke_actor=metadata["training_smoke"],
+        evaluation_termination=asdict(TERMINATION_CONFIG),
         physical_identity=physical, wrist_residual_weight=reward_config.wrist_residual_weight, gravity_g=1.,
         initial_native_geometry_depth_mm=1000. * nominal_depth,
         controls_per_trial=controls, tracking_thresholds=TARGETS, nominal_trials_per_backend=repeats,

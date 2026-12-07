@@ -192,6 +192,7 @@ class TerminationConfig:
     position_m: float = 0.10
     rotation_rad: float = pi / 2
     persistence_steps: int = 10
+    terminate_on_penetration: ClassVar[bool] = True
     abnormal_collision_m: float = 0.025
     hand_object_penetration_m: ClassVar[float | None] = None
 
@@ -224,7 +225,16 @@ class GradedPenetrationTerminationConfig(TerminationConfig):
             raise ValueError("Graded penetration limits must be finite, positive and increasing")
 
 
+@dataclass(frozen=True)
+class MonitoredPenetrationConfig(GradedPenetrationTerminationConfig):
+    """Grade penetration for reward and diagnostics while continuing the episode."""
+
+    terminate_on_penetration: bool = False
+
+
 def termination_from_dict(fields: dict) -> TerminationConfig:
+    if "terminate_on_penetration" in fields:
+        return MonitoredPenetrationConfig(**fields)
     if "penetration_persistence_steps" in fields:
         return GradedPenetrationTerminationConfig(**fields)
     config = HandObjectTerminationConfig if "hand_object_penetration_m" in fields else TerminationConfig
@@ -233,6 +243,8 @@ def termination_from_dict(fields: dict) -> TerminationConfig:
 
 def _graded_penetration_failure(depth: Tensor, config: GradedPenetrationTerminationConfig,
                                 progress: TaskProgress | None) -> Tensor:
+    if not config.terminate_on_penetration:
+        return torch.zeros_like(depth, dtype=torch.bool)
     immediate = depth > config.immediate_m
     if not isinstance(progress, GradedPenetrationProgress):
         return immediate
@@ -251,6 +263,8 @@ def hand_object_penetration_failure(contacts: ContactSummary, config: Terminatio
 
 def contact_termination_mask(contacts: ContactSummary, config: TerminationConfig, *,
                              progress: TaskProgress | None = None) -> Tensor:
+    if not config.terminate_on_penetration:
+        return torch.zeros_like(contacts.overflow)
     abnormal_depth = torch.maximum(torch.maximum(contacts.self_penetration, contacts.cross_penetration),
                                    contacts.object_penetration)
     return ((abnormal_depth > config.abnormal_collision_m)

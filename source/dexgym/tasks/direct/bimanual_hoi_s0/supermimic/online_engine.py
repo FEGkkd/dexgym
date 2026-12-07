@@ -291,9 +291,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             outcome = task.evaluate_transition(x1, memory, decoded, state=state, goal=goal, previous=previous)
             terminated = outcome.transition.terminated | ~alive
             truncated = outcome.transition.truncated & ~terminated
-            failure = self.fail_head(self.fail_head.features(x, command)).sigmoid()
-            failure = failure.clamp(max=cfg.failure_clip) * use_failure
-            discount = (~terminated).to(x.dtype) * (1. - failure)
+            discount = (~terminated).to(x.dtype)
+            if cfg.failure_head:
+                failure = self.fail_head(self.fail_head.features(x, command)).sigmoid()
+                discount = discount * (1. - failure.clamp(max=cfg.failure_clip) * use_failure)
             features.append(obs)
             actions.append(action)
             rewards.append(torch.where(alive, outcome.scores.total, 0.))

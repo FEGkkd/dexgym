@@ -6,7 +6,7 @@ from math import radians
 
 from torch import Tensor
 
-from ..mdp import ActionScales, GradedPenetrationTerminationConfig, ReferenceFallbackActionScales, V1GRewardConfig
+from ..mdp import ActionScales, GradedPenetrationTerminationConfig, MonitoredPenetrationConfig, ReferenceFallbackActionScales, V1GRewardConfig
 
 
 TASK_VERSION = "Task-V1-G"
@@ -28,7 +28,8 @@ for count in range(1, len(CAMPAIGN_CHANGES) + 1):
     for names in combinations(sorted(CAMPAIGN_CHANGES), count):
         changes = {key: value for name in names for key, value in CAMPAIGN_CHANGES[name].items()}
         CAMPAIGN_REWARDS["+".join(names)] = replace(REWARD_CONFIG, **changes)
-TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
+HISTORICAL_TERMINATION_CONFIG = GradedPenetrationTerminationConfig()
+TERMINATION_CONFIG = MonitoredPenetrationConfig()
 
 EXPLORATION_ACTION_NOISE = .1
 _LEGACY_SCALES = ActionScales()

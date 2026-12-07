@@ -176,7 +176,8 @@ def physical_case(env, frame, horizon, actor=None, *, ablation=None, initial_obj
                                    rotation_error_deg=finite_scalar(float(step.error[1][0]) * 180 / np.pi),
                                    position_failure_steps=int(step.transition.progress.position_failure_steps[0]),
                                    rotation_failure_steps=int(step.transition.progress.rotation_failure_steps[0]),
-                                   abnormal_penetration=bool(metrics["penetration_m"].max() > env.config.termination.abnormal_collision_m))
+                                   abnormal_penetration=bool(env.config.termination.terminate_on_penetration and
+                                                             metrics["penetration_m"].max() > env.config.termination.abnormal_collision_m))
                     if env.config.termination.hand_object_penetration_m is not None:
                         failure["hand_object_penetration"] = bool(
                             hand_object_penetration_failure(step.contacts, env.config.termination)[0])

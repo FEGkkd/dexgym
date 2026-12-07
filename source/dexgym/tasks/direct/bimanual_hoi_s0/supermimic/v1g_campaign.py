@@ -61,7 +61,7 @@ def choose_trial(current, rows, score, used):
                          for trial in rows)
     priorities = []
     if max(peak(trial) for trial in rows) > 5.:
-        priorities.append(("penetration", "Peak hand-object penetration crossed the immediate termination band"))
+        priorities.append(("penetration", "Peak hand-object penetration crossed the immediate quality band"))
     if score[2] < 150:
         priorities.extend([
             ("relative_position", "Early loss of support makes hand-object relative geometry the first tracking target"),
@@ -91,7 +91,7 @@ def regression(before, after):
     if after[1] < before[1] or after[2] < before[2]:
         return "Precision passes or worst-backend episode length decreased"
     if before[6] >= -5. and after[6] < -5.:
-        return "Peak hand-object penetration crossed the 5 mm termination band"
+        return "Peak hand-object penetration crossed the 5 mm quality band"
     if after[2] == before[2] and (after[5] < before[5] - .1 or after[6] < before[6] - .5):
         return "Tracking or penetration regressed at matched episode length"
     return None

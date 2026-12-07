@@ -249,7 +249,7 @@ def train(env, output, updates, config=PPOConfig(), *, resume=None, milestones=(
                                    right_finger_residual_rms_rad=finger_residual[:, 20:].square().mean(-1),
                                    failed_position=terminal.failure & (terminal.progress.position_failure_steps >= limits.persistence_steps),
                                    failed_rotation=terminal.failure & (terminal.progress.rotation_failure_steps >= limits.persistence_steps),
-                                   failed_collision=terminal.failure & abnormal_depth,
+                                   failed_collision=terminal.failure & abnormal_depth & limits.terminate_on_penetration,
                                    wrist_action_rms=step.action.bounded_action[:, 40:].square().mean(-1).sqrt(),
                                    issued_wrist_displacement_m=wrist_displacement.amax(-1),
                                    issued_wrist_rotation_rad=wrist_rotation.amax(-1),
