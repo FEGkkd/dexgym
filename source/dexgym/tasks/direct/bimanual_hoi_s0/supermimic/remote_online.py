@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from ..assets import load_object_asset
+from ..assets import load_remote_control_asset
 from ..cube1_reward_ab import shared_starts
 from ..physics.contract import Layout
 from ..reference.loader import OBJECT_ASSET_ID, V1G_REFERENCE_SHA256S, Reference
@@ -15,9 +15,8 @@ QUALIFICATION_PATH = DATA_DIRECTORY / "rsi_qualification_solver_compatible.json"
 
 
 def open_scene(reference_path, qualification_path):
-    asset = load_object_asset(OBJECT_ASSET_ID)
-    if asset.collision_geom_count != 165:
-        raise ValueError("Expected the original 165-part Remote Controller collision asset")
+    # DEXGYM_REMOTE_COLLISION selects the original 165 convex parts (default) or the single hard shell.
+    asset = load_remote_control_asset(OBJECT_ASSET_ID)
     model = asset.load_model()
     names = layout_joint_names(Layout(model, asset))
     reference = Reference.load(reference_path, model_joint_names=names)

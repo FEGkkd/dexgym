@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import mujoco
@@ -10,6 +11,9 @@ import mujoco
 
 REMOTE_CONTROL_ASSET_ID = "remote_control-a40d7079b9ab"
 REMOTE_CONTROL_SCENE_SHA256 = "a80c4a4d1bd92133a0c665c60124476bad9f14d5d184e63c9ff933cbf52bdece"
+REMOTE_CONTROL_SHELL_ASSET_ID = "remote_control_shell-6875cdd985b6"
+REMOTE_COLLISION_VARIANTS = {"convex165": REMOTE_CONTROL_ASSET_ID, "shell": REMOTE_CONTROL_SHELL_ASSET_ID}
+REMOTE_COLLISION_ENV = "DEXGYM_REMOTE_COLLISION"
 ASSETS = Path(__file__).resolve().parent
 
 
@@ -26,6 +30,13 @@ class ObjectAsset:
     visual_geom_name: str = "cube1_visual"
     primary_collision_geom_name: str = "cube1_collision"
     collision_geom_count: int = 1
+    # The asset id the motion reference was authored with. A collision-only variant keeps the
+    # reference's object frame, inertia and visual mesh, so it may track the same reference.
+    reference_asset_id: str | None = None
+
+    @property
+    def tracks_reference_asset_id(self):
+        return self.asset_id if self.reference_asset_id is None else self.reference_asset_id
 
     @property
     def metadata(self):
@@ -79,4 +90,30 @@ def load_object_asset(asset_id="cube1"):
             manifest_path=root / "asset_manifest.json",
             collision_geom_count=165,
         )
+    if asset_id == REMOTE_CONTROL_SHELL_ASSET_ID:
+        root = ASSETS / "remote_control"
+        return ObjectAsset(
+            asset_id,
+            root / "nominal_asset.json",
+            scene_path=root / "bimanual_remote_control_shell.xml",
+            manifest_path=root / "asset_manifest_shell.json",
+            collision_geom_count=1,
+            reference_asset_id=REMOTE_CONTROL_ASSET_ID,
+        )
     raise ValueError(f"Unknown bimanual HOI object asset: {asset_id}")
+
+
+def remote_collision_variant():
+    """The Remote Controller collision model selected for this process (inherited by evaluation subprocesses)."""
+    variant = os.environ.get(REMOTE_COLLISION_ENV, "convex165")
+    if variant not in REMOTE_COLLISION_VARIANTS:
+        raise ValueError(f"{REMOTE_COLLISION_ENV} must be one of {sorted(REMOTE_COLLISION_VARIANTS)}")
+    return variant
+
+
+def load_remote_control_asset(reference_asset_id=REMOTE_CONTROL_ASSET_ID):
+    """Load the selected collision variant of the Remote Controller that a reference was authored with."""
+    asset = load_object_asset(REMOTE_COLLISION_VARIANTS[remote_collision_variant()])
+    if asset.tracks_reference_asset_id != reference_asset_id:
+        raise ValueError("The selected collision variant does not belong to the reference object")
+    return asset

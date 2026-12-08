@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .assets import load_object_asset
+from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .mdp import (
     ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
     advance, commit_history, decode_action, next_goal_index, object_errors, observation, reset_history,
@@ -65,7 +65,9 @@ class TrackingEnv:
         self.config = config
         self.device = torch.device(config.device)
         self.num_envs = config.num_envs
-        asset = load_object_asset(ASSET_ID if reference is None else reference.object_asset_id)
+        asset_id = ASSET_ID if reference is None else reference.object_asset_id
+        asset = (load_remote_control_asset(asset_id) if asset_id == REMOTE_CONTROL_ASSET_ID
+                 else load_object_asset(asset_id))
         if model is None:
             model = asset.load_model()
         self.model = model
@@ -75,7 +77,7 @@ class TrackingEnv:
         layout = self.batch.layout
         joint_names = tuple(model.joint(int(joint)).name for joint in layout.joint_ids)
         self.reference = Reference.load(reference_path, model_joint_names=joint_names) if reference is None else reference
-        if (self.reference.object_asset_id != asset.asset_id or self.reference.joint_names != joint_names
+        if (self.reference.object_asset_id != asset.tracks_reference_asset_id or self.reference.joint_names != joint_names
                 or len(layout.object_geom_ids) != asset.collision_geom_count):
             raise ValueError("Reference and scene must agree on the object asset and named joint order")
         self.num_states = self.reference.num_states

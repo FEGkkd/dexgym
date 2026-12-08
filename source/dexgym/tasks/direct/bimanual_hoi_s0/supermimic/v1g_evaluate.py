@@ -35,6 +35,13 @@ CONSTRAINTS_PER_WORLD = 1536
 GRAVITY = (0., 0., -9.81)
 
 
+def _selected_collider_count():
+    # Key name kept for report compatibility; it checks the selected collision variant.
+    from ..assets import load_remote_control_asset
+
+    return load_remote_control_asset().collision_geom_count
+
+
 def _sha(path):
     with path.open("rb") as stream:
         return file_digest(stream, "sha256").hexdigest()
@@ -79,12 +86,12 @@ def _bind_actor(metadata, asset, reference, qualification):
     expected = dict(
         asset_id=asset.asset_id, scene_sha256=_sha(asset.scene_path), reference_sha256=reference.sha256,
         asset_manifest_sha256=_sha(asset.manifest_path), qualification_sha256=_sha(qualification),
-        collision_geom_count=165, reference_control_intervals=FULL_HORIZON,
+        collision_geom_count=asset.collision_geom_count, reference_control_intervals=FULL_HORIZON,
         training_gravity=1., physical_horizon=FULL_HORIZON, control_substeps=SUBSTEPS,
         action=asdict(action_config), termination=saved_termination,
     )
-    if asset.collision_geom_count != 165 or reference.control_intervals != FULL_HORIZON:
-        raise ValueError("V1-G requires the pinned 165-part scene and 1,232-control reference")
+    if asset.collision_geom_count not in (165, 1) or reference.control_intervals != FULL_HORIZON:
+        raise ValueError("V1-G requires a pinned Remote Controller scene and the 1,232-control reference")
     differing = [key for key, value in expected.items() if physical.get(key) != value]
     if differing:
         raise ValueError(f"Actor does not match the V1-G physical evaluation contract: {differing}")
@@ -206,7 +213,7 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
             float(trace["gravity_g"]) == 1.
             and np.allclose(trace["gravity_vector_m_s2"], GRAVITY, rtol=0., atol=1e-6)
         ),
-        compiled_object_has_165_colliders=len(layout.object_geom_ids) == 165,
+        compiled_object_has_165_colliders=len(layout.object_geom_ids) == _selected_collider_count(),
         continuous_clock=(
             report["clock_discontinuities"] == 0 and report["measured_clock_max_error_s"] is not None
             and report["measured_clock_max_error_s"] <= .01

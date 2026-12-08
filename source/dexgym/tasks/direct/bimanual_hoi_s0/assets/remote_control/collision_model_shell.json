@@ -1,0 +1,35 @@
+{
+ "version": "shell-1",
+ "design": "One convex hard shell of the outer envelope; 14 buttons pressed to the fitted top plane and kept visual-only. Penetration and contact are measured against this shell only.",
+ "source_mesh_sha256": "668ba13e5746b1f4585bc7ac45adc162dd9f355cf318bf68d07ead959f08a74d",
+ "replaces": {
+  "collision_model": "collision_model.json",
+  "mesh_parts": 165
+ },
+ "top_plane_m": {
+  "a": 0.005909987983024835,
+  "b_x": -0.00216788223495071,
+  "c_y": -0.002669179140093876,
+  "fit_residual_std_m": 6.123006456573607e-05
+ },
+ "lid_clearance_m": 0.0001,
+ "pressed_vertices": 11137,
+ "full_hull_vertices": 3694,
+ "shell_vertices": 108,
+ "shell_faces": 212,
+ "max_deviation_from_full_hull_m": 0.0002964100363342927,
+ "shell_volume_cm3": 93.46813314516345,
+ "shell_extents_m": [
+  0.057325491681694984,
+  0.136310413479805,
+  0.013119483073853659
+ ],
+ "visual_surface_outside_shell_m": {
+  "non_button_p99": 0.0002205658125147305,
+  "non_button_max": 0.00042734064281260757,
+  "button_max": 0.0016318992722146163,
+  "button_surface_fraction": 0.063025
+ },
+ "mass_and_inertia": "unchanged: explicit <inertial> of body cube1",
+ "scene_sha256": "6875cdd985b6010d1bfe23093c52c4ea176206f0469fcdd27ac678ae63b2bdb4"
+}
