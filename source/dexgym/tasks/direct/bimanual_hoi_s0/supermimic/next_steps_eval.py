@@ -26,7 +26,7 @@ def validate_floor(path, reference, asset):
         raise ValueError("A complete paired zero-residual floor is required")
     for backend, row in floor["backends"].items():
         if (row["reference_sha256"] != reference.sha256 or row["asset_id"] != asset.asset_id
-                or row["collision_parts"] != 165 or row["gravity_g"] != 1
+                or row["collision_parts"] != asset.collision_geom_count or row["gravity_g"] != 1
                 or not 0 < floor["baselines"][backend] <= FULL_HORIZON):
             raise ValueError(f"The {backend} floor belongs to a different scene or reference")
     if (TERMINATION_CONFIG.terminate_on_penetration or REWARD_CONFIG.penetration_persistent_penalty

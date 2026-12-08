@@ -11,7 +11,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import torch
 
-from ..assets import load_object_asset
+from ..assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from ..physics.contract import Layout, xyzw_to_wxyz
 from ..physics.native import NativePhysics
 from ..sim_batch import ObjectSurface
@@ -39,7 +39,10 @@ def read_reference(path, library):
             reference = loaded
         return asset, model, reference
     with np.load(path, allow_pickle=False) as archive:
-        asset = load_object_asset(str(archive["object_asset_id"]))
+        asset_id = str(archive["object_asset_id"])
+        # A Remote Controller reference is audited on the selected collision model (DEXGYM_REMOTE_COLLISION).
+        asset = (load_remote_control_asset(asset_id) if asset_id == REMOTE_CONTROL_ASSET_ID
+                 else load_object_asset(asset_id))
         model = asset.load_model()
         layout = Layout(model, asset)
         order = layout_joint_names(layout)
@@ -59,7 +62,7 @@ def read_reference(path, library):
             _rotation_checks(value,name)
         human = _read(archive,"hand_points_human",(n,2,21,3),"f") if "hand_points_human" in archive else None
         ref = Reference(path=path, sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
-                        object_asset_id=asset.asset_id, reference_stage=str(archive["reference_stage"])
+                        object_asset_id=asset.tracks_reference_asset_id, reference_stage=str(archive["reference_stage"])
                         if "reference_stage" in archive else "canonical-audit-input",
                         joint_names=order, source_joint_names=names, hand_order=("left","right"),
                         hand_point_names=tuple(_read(archive,"hand_point_names",(21,),"U")),
@@ -215,7 +218,7 @@ def run(args):
                          robot_hand_object_peak_mm=float(depth[i]*1000)))
     np.savez_compressed(args.output/"infeasible_mask.npz",infeasible_mask=mask,
                         human_near_regions=near_human if near_human is not None else contact,
-                        reference_sha256=np.asarray(reference.sha256))
+                        reference_sha256=np.asarray(reference.sha256),asset_id=np.asarray(asset.asset_id))
     report=dict(asset=asset.asset_id,reference_sha256=reference.sha256,controls=n-1,
                 evidence_rule="signed 2 mm proximity; human landmark proximity is a proxy, not measured force",
                 rapid_thresholds=dict(m_s=FAST_LINEAR,rad_s=FAST_ANGULAR),

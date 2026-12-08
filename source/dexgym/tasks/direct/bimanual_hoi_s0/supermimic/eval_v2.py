@@ -169,10 +169,11 @@ def run(args):
     asset, model, reference, starts = open_scene(args.reference,args.qualification)
     if args.zero_only:
         # The zero-residual floor does not use the Actor, so it may be measured on another collision model
-        # of the same reference object; the Actor only supplies the reward/action contract and WM weights.
+        # (and RSI qualification) of the same reference object; the Actor only supplies the reward/action contract and WM weights.
         identity = dict(identity, physical_identity=dict(
             identity["physical_identity"], asset_id=asset.asset_id, scene_sha256=hash_file(asset.scene_path),
-            asset_manifest_sha256=hash_file(asset.manifest_path), collision_geom_count=asset.collision_geom_count))
+            asset_manifest_sha256=hash_file(asset.manifest_path), collision_geom_count=asset.collision_geom_count,
+            qualification_sha256=hash_file(args.qualification)))
     physical, reward, action = _bind_actor(identity,asset,reference,args.qualification)
     payload = torch.load(args.checkpoint, map_location="cpu", weights_only=True, mmap=True)
     if (payload["engine"]["iteration"] != identity["iteration"]

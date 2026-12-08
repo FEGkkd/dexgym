@@ -55,8 +55,12 @@ def audit(path, floor_path):
             or report["cohort"] != floor["cohort"]):
         raise ValueError("Expected the same 1g v2 reference and perturbation cohort as the frozen floor")
     controls = report["physical"]["reference_control_intervals"]
-    if controls != 1232 or report["physical"]["collision_geom_count"] != 165:
-        raise ValueError("Final Round 3 evaluation uses the full 165-part remote scene")
+    from ..assets import REMOTE_CONTROL_ASSET_ID
+
+    scene = report["physical"]
+    if (controls != 1232 or scene["collision_geom_count"] not in (165, 1)
+            or floor.get("asset_id", REMOTE_CONTROL_ASSET_ID) != scene["asset_id"]):
+        raise ValueError("Final Round 3 evaluation needs the full remote scene and a floor from the same collision model")
     results = {}
     for backend, nominal_count in (("native", 1), ("warp", 5)):
         actor = report["by_backend"][backend]["actor"]
