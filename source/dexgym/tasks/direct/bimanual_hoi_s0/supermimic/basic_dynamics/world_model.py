@@ -9,6 +9,7 @@ from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm, mlp
 
 from ..codec import COMMAND_DIM, HYBRID_DELTA_DIM, STATE_DIM, STATE_SLICES, matrix_to_quat
 from ..contact_geometry import CONTACT_DYNAMICS_DIM, current_contact_geometry
+from .contact_head import CONTACT_FIELDS, CONTACT_HEAD, CONTACT_REGIONS, contact_targets, positive_weight, step_losses
 from .delta_codec import GROUP_NAMES, GROUP_WIDTHS, GROUPS, DeltaCodec
 
 
@@ -35,7 +36,7 @@ class BasicWorldModel(nn.Module):
     """Same SiLU/LayerNorm MLP and analytic wrists across the three Delta codecs."""
 
     def __init__(self, features, *, variant="d0", hidden=(2048, 2048, 2048), d1_velocity="semi_implicit",
-                 input_std_floor=.01, mlp_bf16=False):
+                 input_std_floor=.01, mlp_bf16=False, contact_head=False):
         super().__init__()
         if not hidden or not all(isinstance(width, int) and width > 0 for width in hidden):
             raise ValueError("World-model hidden layers must have positive widths")
@@ -50,6 +51,12 @@ class BasicWorldModel(nn.Module):
         self.net = mlp(features.feature_dim, list(hidden), HYBRID_DELTA_DIM, act=nn.SiLU, layer_norm=True)
         nn.init.zeros_(self.net[-1].weight)
         nn.init.zeros_(self.net[-1].bias)
+        # Optional auxiliary head on the last hidden layer: 12 region contact logits, then
+        # 12 log1p peak normal forces. It is created after the trunk so that a model without
+        # it keeps the historical parameter order and state-dict keys.
+        self.contact_head = nn.Linear(self.hidden[-1], 2 * CONTACT_REGIONS) if contact_head else None
+        if contact_head:
+            self.register_buffer("contact_pos_weight", torch.ones(CONTACT_REGIONS))
         self.register_buffer("input_mean", torch.zeros(features.feature_dim))
         self.register_buffer("input_std", torch.ones(features.feature_dim))
         self.register_buffer("delta_mean", torch.zeros(HYBRID_DELTA_DIM))
@@ -77,6 +84,10 @@ class BasicWorldModel(nn.Module):
                     error_coordinates="world, isotropic per object error group",
                     dtype="float32",
                     **({"mlp_dtype": "bfloat16"} if self.mlp_bf16 else {}),
+                    **({"contact_head": dict(CONTACT_HEAD.to_dict(), regions=CONTACT_REGIONS,
+                                             input="last hidden layer", outputs="logits, log1p peak normal N",
+                                             contact_pos_weight=self.contact_pos_weight.tolist())}
+                       if self.contact_head is not None else {}),
                     parameter_count=sum(parameter.numel() for parameter in self.parameters()))
 
     def target_delta(self, start, following):
@@ -85,18 +96,37 @@ class BasicWorldModel(nn.Module):
     def decode_delta(self, start, physical_delta, issued, aux):
         return self.codec.integrate(start, physical_delta, issued, aux)
 
-    def forward(self, x, issued, aux, sim):
+    def _mlp(self, normalized, contact):
+        if not contact:
+            return self.net(normalized), None
+        hidden = self.net[:-1](normalized)
+        return self.net[-1](hidden), self.contact_head(hidden)
+
+    def _predict(self, x, issued, aux, sim, *, contact):
         with torch.autocast(device_type=x.device.type, enabled=False):
             x, issued, aux, sim = x.float(), issued.float(), aux.float(), sim.float()
             features = self.features(x, issued, aux, sim)
             normalized = (features - self.input_mean) / self.input_std
             if self.mlp_bf16 and x.is_cuda:
                 with torch.autocast("cuda", dtype=torch.bfloat16, cache_enabled=False):
-                    prediction = self.net(normalized)
+                    prediction, head = self._mlp(normalized, contact)
             else:
-                prediction = self.net(normalized)
+                prediction, head = self._mlp(normalized, contact)
             delta = prediction.float() * self.delta_std + self.delta_mean
-            return self.decode_delta(x, delta, issued, aux)
+            state = self.decode_delta(x, delta, issued, aux)
+            if not contact:
+                return state
+            logits, log_force = head.float().split(CONTACT_REGIONS, dim=-1)
+            return state, logits, log_force
+
+    def forward(self, x, issued, aux, sim):
+        return self._predict(x, issued, aux, sim, contact=False)
+
+    def forward_with_contact(self, x, issued, aux, sim):
+        """Next state plus the auxiliary contact logits and log1p peak forces of this interval."""
+        if self.contact_head is None:
+            raise RuntimeError("This world model has no contact head")
+        return self._predict(x, issued, aux, sim, contact=True)
 
 
 def build_model(mujoco_model, variant="d0", feature_mode=None, control_error=True, hidden=(2048, 2048, 2048),
@@ -118,7 +148,7 @@ def build_model(mujoco_model, variant="d0", feature_mode=None, control_error=Tru
                            input_std_floor=input_std_floor)
 
 
-def _normalization_data(batch, context_dim=SIM_CONTEXT_DIM):
+def _normalization_rows(batch, context_dim=SIM_CONTEXT_DIM):
     x, target, u, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
     batch_shape = x.shape[:-1]
     if (x.ndim not in (2, 3) or x.shape[-1] != STATE_DIM or target.shape != x.shape
@@ -132,6 +162,14 @@ def _normalization_data(batch, context_dim=SIM_CONTEXT_DIM):
         valid = valid & batch["full_step"].bool()
     for field in (x, target, u, aux, sim):
         valid = valid & torch.isfinite(field).all(-1)
+    return valid
+
+
+def _normalization_data(batch, context_dim=SIM_CONTEXT_DIM):
+    valid = _normalization_rows(batch, context_dim)
+    x, target, u, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
+    if x.ndim == 3 and sim.ndim == 2:
+        sim = sim.unsqueeze(1).expand(*x.shape[:-1], sim.shape[-1])
     return tuple(field[valid].float() for field in (x, target, u, aux, sim))
 
 
@@ -145,11 +183,21 @@ def fit_normalizers(model, train_batches):
     target = RunningNorm(HYBRID_DELTA_DIM).to(device)
     physical = RunningNorm(HYBRID_DELTA_DIM).to(device)
     physical_rows = 0
+    contact_head = getattr(model, "contact_head", None) is not None
+    contact_positive = torch.zeros(CONTACT_REGIONS, dtype=torch.float64, device=device)
+    contact_rows = 0
     context_dim = getattr(model.features, "context_dim", SIM_CONTEXT_DIM)
     for batch in train_batches:
         if batch.get("split", "train") != "train":
             raise ValueError("Only the train split can fit the world-model normalizers")
         x, x1, u, aux, sim = (field.to(device) for field in _normalization_data(batch, context_dim))
+        if contact_head:
+            if any(name not in batch for name in CONTACT_FIELDS):
+                raise ValueError("A contact-head world model needs contact labels in its prefill")
+            rows = _normalization_rows(batch, context_dim)
+            labels, _ = contact_targets({name: batch[name][rows].to(device) for name in CONTACT_FIELDS})
+            contact_positive += labels.sum(0, dtype=torch.float64)
+            contact_rows += len(labels)
         if not len(x):
             continue
         physical_rows += len(x)
@@ -183,7 +231,12 @@ def fit_normalizers(model, train_batches):
     model.delta_std.copy_(delta_std)
     model.error_scale.copy_(error_std)
     model.normalization_count.fill_(count)
-    return dict(split="train", fitted_transitions=count, input_std_min=float(input_std.min()),
+    contact_report = {}
+    if contact_head:
+        rate = (contact_positive / max(contact_rows, 1)).float()
+        model.contact_pos_weight.copy_(positive_weight(rate))
+        contact_report = dict(contact_positive_rate=rate.tolist(), contact_pos_weight=model.contact_pos_weight.tolist())
+    return dict(**contact_report, split="train", fitted_transitions=count, input_std_min=float(input_std.min()),
                 input_std_max=float(input_std.max()), input_mean=features.mean.tolist(), input_std=input_std.tolist(),
                 output_delta_mean=dict(zip(GROUP_NAMES, [value.tolist() for value in target.mean.split(GROUP_WIDTHS)],
                                            strict=True)),
@@ -201,8 +254,13 @@ def _keypoints(geometry, state):
 
 
 def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_rollout=False,
-                 batched_keypoints=False):
-    """Train on true initial state and executed commands, recursively feeding only predictions."""
+                 batched_keypoints=False, return_contact=False):
+    """Train on true initial state and executed commands, recursively feeding only predictions.
+
+    A world model with a contact head is also supervised, at every rollout step, on the
+    measured per-region contact of that interval when the batch carries contact labels.
+    With ``return_contact`` the open-loop contact logits and log1p forces are returned last.
+    """
     source, measured, issued, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
     x, memory = source[:, 0], aux[:, 0]
     mask = batch["mask"].bool() & torch.isfinite(measured).all(-1) & torch.isfinite(issued).all(-1)
@@ -228,11 +286,28 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
     trajectory = [] if (return_rollout or batch_points) else None
     if keypoint_weight and geometry is None:
         geometry = model.features.geometry
+    supervise_contact = (getattr(model, "contact_head", None) is not None
+                         and all(name in batch for name in CONTACT_FIELDS))
+    if return_contact and not supervise_contact:
+        raise ValueError("Contact predictions need a contact-head world model and labelled windows")
+    if supervise_contact:
+        contact_truth, force_truth = contact_targets(batch)
+        contact_sum, force_sum = x.new_zeros(()), x.new_zeros(())
+        contact_outputs = []
     for tick in range(issued.shape[1]):
         valid = mask[:, tick]
         hold = torch.cat((x[:, :40], memory), -1)
         u = torch.where(valid[:, None], issued[:, tick], hold)
-        x = model(x, u, memory, sim[:, tick] if step_context else sim)
+        context = sim[:, tick] if step_context else sim
+        if supervise_contact:
+            x, logits, log_force = model.forward_with_contact(x, u, memory, context)
+            bce, force = step_losses(logits, log_force, contact_truth[:, tick], force_truth[:, tick], valid,
+                                     model.contact_pos_weight)
+            contact_sum, force_sum = contact_sum + bce, force_sum + force
+            if return_contact:
+                contact_outputs.append((logits, log_force))
+        else:
+            x = model(x, u, memory, context)
         if trajectory is not None:
             trajectory.append(x)
         memory = u[..., -WRIST_CONTEXT_DIM:]
@@ -254,8 +329,19 @@ def rollout_loss(model, batch, *, geometry=None, keypoint_weight=0., return_roll
     loss = state + keypoint_weight * point
     metrics = {f"state_loss/{name}": value.detach()
                for name, value in zip(GROUP_NAMES, grouped.unbind(), strict=True)}
+    if supervise_contact:
+        contact_loss = contact_sum / counts.clamp_min(1)
+        force_loss = force_sum / counts.clamp_min(1)
+        loss = loss + CONTACT_HEAD.contact_weight * contact_loss + CONTACT_HEAD.force_weight * force_loss
+        metrics.update(contact_loss=contact_loss.detach(), contact_force_loss=force_loss.detach(),
+                       contact_positive_rate=(torch.where(mask[..., None], contact_truth, 0.).sum()
+                                              / (counts * CONTACT_REGIONS).clamp_min(1)).detach())
     stats = dict(wm_loss=loss.detach(), state_loss=state.detach(), keypoint_loss=point.detach(),
                  valid_steps=counts.detach(), **metrics)
+    result = (loss, stats)
     if return_rollout:
-        return loss, stats, predictions, mask
-    return loss, stats
+        result += (predictions, mask)
+    if return_contact:
+        logits, log_force = (torch.stack(values, dim=1) for values in zip(*contact_outputs, strict=True))
+        result += ((logits, log_force),)
+    return result

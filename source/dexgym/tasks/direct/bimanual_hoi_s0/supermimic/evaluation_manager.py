@@ -30,7 +30,7 @@ from .codec import COMMAND_DIM, DELTA_SLICES, STATE_DIM, STATE_SLICES, StateCode
 from .config import R0_REWARD, make_physical_env
 from .contact_repair import identity, open_scene
 from .evaluate import evaluate_actor, write_json
-from .online_dynamics import OnlineDynamics, prediction_metrics
+from .online_dynamics import OnlineDynamics, has_contact_head, prediction_metrics
 from .online_observation import OnlineActor
 from .physical_snapshot import capture_snapshot, restore_snapshot
 from .replay import PhysicalReplayEnv
@@ -624,7 +624,7 @@ def main():
         report["full_episode_video"] = _render_job(args.library, args.output, iteration)
         write_json(args.output / "evaluation.json", report)
     else:
-        wm = OnlineDynamics(model, device).eval()
+        wm = OnlineDynamics(model, device, contact_head=has_contact_head(state["modules"]["wm"])).eval()
         wm.load_state_dict(state["modules"]["wm"])
         fail_head = FailureHead(COMMAND_DIM, STATE_DIM).to(device).eval()
         fail_head.load_state_dict(state["modules"]["fail_head"])

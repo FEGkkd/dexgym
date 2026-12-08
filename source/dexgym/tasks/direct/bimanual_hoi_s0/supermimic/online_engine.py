@@ -211,6 +211,9 @@ class OnlineCubeEngine(SuperMimicEngine):
             self.obs = observations["policy"]
             applied = ({"support_wrench": self.task.physical.applied_training_wrench}
                        if getattr(self.buffer, "assisted", False) else {})
+            if getattr(self.buffer, "contact_labels", False):
+                applied.update(contact_fraction=fields["contact_fraction"],
+                               peak_normal_force=fields["peak_normal_force"])
             self.buffer.add(dict(
                 x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
                 done=done, terminated=terminated, truncated=truncated, valid=valid,

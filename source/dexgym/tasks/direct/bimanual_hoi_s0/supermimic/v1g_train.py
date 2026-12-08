@@ -110,8 +110,26 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
             from ..round3_assistance import CONFIG
 
             identity["round3"]["assistance"] = CONFIG.copy()
+    if args.contact_labels:
+        # Replay archives with per-region contact labels, and a D0 trained with the contact head,
+        # cannot resume as (or from) runs without them.
+        from .basic_dynamics.contact_head import CONTACT_HEAD
+
+        identity["contact"] = dict(labels=True, head=CONTACT_HEAD.to_dict() if args.contact_head else None)
     identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
     return identity
+
+
+def _contact_options(args):
+    """Resolve --contact-head/--contact-labels; a resume keeps what the run was started with."""
+    if args.resume and (args.contact_head is None or args.contact_labels is None):
+        saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"].get("contact", {})
+        if args.contact_head is None:
+            args.contact_head = saved.get("head") is not None
+        if args.contact_labels is None:
+            args.contact_labels = bool(saved.get("labels"))
+    args.contact_head = bool(args.contact_head)
+    args.contact_labels = bool(args.contact_labels) or args.contact_head
 
 
 def _run_settings(args, ledger):
@@ -303,9 +321,10 @@ def train(args):
     if assisted:
         physical.assistance_scale = torch.ones((), device=device)
     sampler = enable_full_reference(physical, adaptive=True)
+    _contact_options(args)
     wm = OnlineDynamics(
         model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
-        batched_keypoints=performance["batched_wm_keypoints"], assisted=assisted,
+        batched_keypoints=performance["batched_wm_keypoints"], assisted=assisted, contact_head=args.contact_head,
     )
     gravity_ramp = None
     if args.study_gravity_ramp:
@@ -314,7 +333,8 @@ def train(args):
         gravity_ramp = GravityRamp(cfg.warmup_steps, round(1 / cfg.utd))
         wm.study_gravity_ramp = True
     replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71,
-                          graded_penetration=True, gravity_ramp=gravity_ramp, assisted=assisted)
+                          graded_penetration=True, gravity_ramp=gravity_ramp, assisted=assisted,
+                          contact_labels=args.contact_labels)
     engine = OnlineCubeEngine(
         physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
         study_variant=args.study_variant,
@@ -396,6 +416,10 @@ def main():
                         help="Remote Controller collision model: one hard shell with visual-only buttons (default "
                              "for fresh runs) or the original 165 convex parts. A resume keeps the saved model.")
 
+    parser.add_argument("--contact-head", action=argparse.BooleanOptionalAction, default=None,
+                        help="Train D0 with the auxiliary per-region contact head (implies --contact-labels)")
+    parser.add_argument("--contact-labels", action=argparse.BooleanOptionalAction, default=None,
+                        help="Store per-region contact fraction and peak normal force in the replay")
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")
     parser.add_argument("--campaign", action="store_true", help="Run the 60,000-update V1-G reward campaign")

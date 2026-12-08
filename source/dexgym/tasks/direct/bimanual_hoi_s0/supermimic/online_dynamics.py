@@ -3,6 +3,7 @@
 import torch
 from torch.nn import functional as F
 
+from .basic_dynamics.contact_head import CONTACT_FIELDS, horizon_metrics as contact_horizon_metrics
 from .basic_dynamics.delta_codec import GROUP_NAMES, GROUP_WIDTHS
 from .basic_dynamics.state_features import StateFeatures, object_rotation
 from .basic_dynamics.world_model import BasicWorldModel, _keypoints, fit_normalizers, rollout_loss
@@ -29,16 +30,23 @@ class AssistedStateFeatures(StateFeatures):
 class OnlineDynamics(BasicWorldModel):
     """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
 
-    def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False, assisted=False):
+    def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False, assisted=False,
+                 contact_head=False):
         if geometry is None:
             geometry = HandObjectGeometry(mujoco_model)
         feature_type = AssistedStateFeatures if assisted else StateFeatures
         features = feature_type(geometry, mode="object", control_error=True)
-        super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16)
+        super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16,
+                         contact_head=contact_head)
         if features.feature_dim != (376 if assisted else 370) or HYBRID_DELTA_DIM != 92:
             raise RuntimeError("V1-F requires the 370-input, 92-delta D0 contract")
         self.batched_keypoints = batched_keypoints
         self.to(device)
+
+
+def has_contact_head(state_dict):
+    """Whether saved D0 weights include the auxiliary contact head."""
+    return "contact_head.weight" in state_dict
 
 
 def _with_context(batch, sim_context):
@@ -64,6 +72,8 @@ def d0_losses(wm, fail_head, batch, sim_context, *, keypoint_weight=.05, failure
     completion/termination rules.
     """
     batch = _with_context(batch, sim_context)
+    if getattr(wm, "contact_head", None) is not None and any(name not in batch for name in CONTACT_FIELDS):
+        raise ValueError("The contact-head world model needs replay windows with contact labels")
     wm_loss, stats = rollout_loss(
         wm, batch, keypoint_weight=keypoint_weight, batched_keypoints=getattr(wm, "batched_keypoints", False),
     )
@@ -131,7 +141,9 @@ def prediction_metrics(wm, batch, sim_context, *, horizons=(1, 2, 4, 8, 16)):
     batch = _with_context(batch, sim_context)
     if any(not 0 < horizon <= batch["u"].shape[1] for horizon in horizons):
         raise ValueError("Requested horizon is outside the measured replay window")
-    _, _, predicted, mask = rollout_loss(wm, batch, return_rollout=True)
+    contact = getattr(wm, "contact_head", None) is not None and all(name in batch for name in CONTACT_FIELDS)
+    _, _, predicted, mask, *head = rollout_loss(wm, batch, return_rollout=True, return_contact=contact)
+    contact_rows = contact_horizon_metrics(*head[0], batch, mask, horizons) if contact else {}
     result = {}
     for horizon in horizons:
         index = horizon - 1
@@ -150,5 +162,7 @@ def prediction_metrics(wm, batch, sim_context, *, horizons=(1, 2, 4, 8, 16)):
             values["hand_keypoint_mm"] = points.norm(dim=-1).flatten() * 1000.
             row.update({name: {"rmse": float(error.square().mean().sqrt()), "p95": float(error.quantile(.95))}
                         for name, error in values.items()})
+            if contact:
+                row["contact"] = contact_rows[f"h{horizon}"]
         result[f"h{horizon}"] = row
     return result

@@ -14,7 +14,7 @@ import torch
 from ..ppo_evaluate import initialize_case, physical_case
 from .adaptive_reset import enable_full_reference
 from .next_steps_eval import wrist_statistics
-from .online_dynamics import OnlineDynamics
+from .online_dynamics import OnlineDynamics, has_contact_head
 from .online_training import hash_file, version, write_json
 from .remote_online import open_scene
 from .task_adapter import CubeTask
@@ -104,7 +104,8 @@ def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horiz
         raise ValueError("The exact fixed evaluation distribution contains a geometry-rejected initial frame")
     env.starts = torch.as_tensor(compared, dtype=torch.long, device=env.device)
     task = CubeTask(env)
-    wm = OnlineDynamics(model, env.device, geometry=env.hand_object_geometry, assisted=assisted).eval()
+    wm = OnlineDynamics(model, env.device, geometry=env.hand_object_geometry, assisted=assisted,
+                        contact_head=has_contact_head(wm_weights)).eval()
     wm.load_state_dict(wm_weights)
     result = {}
     for label in labels:

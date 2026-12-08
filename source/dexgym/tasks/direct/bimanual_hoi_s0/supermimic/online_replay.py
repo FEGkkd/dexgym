@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import torch
 
+from .basic_dynamics.contact_head import CONTACT_FIELDS, CONTACT_REGIONS
 from .basic_dynamics.world_model import WRIST_CONTEXT_DIM
 from .codec import COMMAND_DIM, STATE_DIM
 from .task_adapter import GRADED_MEMORY_DIM, HISTORY_KEYS, MEMORY_DIM, MEMORY_WIDTHS, PROGRESS_KEYS
@@ -34,6 +35,14 @@ _DYNAMICS_FIELDS = ("x", "x1", "u", "aux")
 _WINDOW_FIELDS = (*_DYNAMICS_FIELDS, "reward", "done", "terminated", "truncated", "safety_failure",
                   "episode_id", "reference_cursor", "next_reference_cursor")
 _FORMAT_VERSION = 2
+# Optional per-interval labels of the 12 hand regions (fraction of substeps in contact, peak
+# normal force in N). Half precision is exact for the 0.1-step fractions' sign and ample for forces.
+_CONTACT_LABEL_FIELDS = {name: (CONTACT_REGIONS, torch.float16) for name in CONTACT_FIELDS}
+
+
+def contact_labels_of(identity):
+    """Whether a run identity stores per-region contact labels in its replay."""
+    return isinstance(identity, dict) and bool(identity.get("contact", {}).get("labels"))
 
 
 class _ArchiveAlias(NamedTuple):
@@ -164,7 +173,8 @@ class OnlineReplay:
     positions in the sampled window.
     """
 
-    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None, assisted=False):
+    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None,
+                 assisted=False, contact_labels=False):
         if capacity < 1 or num_envs < 1:
             raise ValueError("Replay capacity and environment count must be positive")
         self.capacity = capacity
@@ -176,6 +186,9 @@ class OnlineReplay:
         self.assisted = assisted
         if assisted:
             self._fields = self._fields | {"support_wrench": (6, torch.float32)}
+        self.contact_labels = contact_labels
+        if contact_labels:
+            self._fields = self._fields | _CONTACT_LABEL_FIELDS
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")
@@ -255,7 +268,10 @@ class OnlineReplay:
                 raise ValueError(f"Replay field {name} has invalid shape {tuple(value.shape)}")
             if value.device.type != self.device.type or (self.device.index is not None and value.device != self.device):
                 raise ValueError(f"Replay field {name} must be on the simulator device {self.device}")
-            if value.dtype != dtype and name not in ("reference_cursor", "next_reference_cursor"):
+            if name in _CONTACT_LABEL_FIELDS:
+                if not value.is_floating_point():
+                    raise ValueError(f"Replay field {name} must contain floating-point contact labels")
+            elif value.dtype != dtype and name not in ("reference_cursor", "next_reference_cursor"):
                 raise ValueError(f"Replay field {name} must have dtype {dtype}")
             if name in ("reference_cursor", "next_reference_cursor") and value.dtype not in (torch.int32, torch.int64):
                 raise ValueError(f"Replay field {name} must contain integer cursor indices")
@@ -343,7 +359,8 @@ class OnlineReplay:
         indices = self._indices(chronological)
         mask = self._clip_window(indices, available)
         result = {"env": anchors.remainder(self.num_envs), "mask": mask}
-        fields = (*_WINDOW_FIELDS, "support_wrench") if self.assisted else _WINDOW_FIELDS
+        fields = (*_WINDOW_FIELDS, *(("support_wrench",) if self.assisted else ()),
+                  *(CONTACT_FIELDS if self.contact_labels else ()))
         for name in fields:
             value = self._take(name, indices)
             width, dtype = self._fields[name]
@@ -381,6 +398,8 @@ class OnlineReplay:
             batch = {name: self._take(name, indices) for name in (*_DYNAMICS_FIELDS, "safety_failure")}
             if self.assisted:
                 batch["support_wrench"] = self._take("support_wrench", indices)
+            if self.contact_labels:
+                batch.update({name: self._take(name, indices) for name in CONTACT_FIELDS})
             batch["mask"] = self._take("valid", indices)
             batch["env"] = indices.remainder(self.num_envs)
             yield self._transfer(batch)
@@ -400,6 +419,8 @@ class OnlineReplay:
                        sampled_imagination_starts=self.sampled_imagination_starts, storage=storage, aliases=aliases)
         if self.graded_penetration:
             payload["graded_penetration"] = True
+        if self.contact_labels:
+            payload["contact_labels"] = True
         try:
             torch.save(payload, temporary)
             temporary.replace(path)
@@ -474,8 +495,11 @@ class OnlineReplay:
         assisted = isinstance(identity, dict) and bool(identity.get("round3", {}).get("assistance"))
         if assisted != ("support_wrench" in payload["storage"]):
             raise ValueError("Replay training support does not match its checkpoint identity")
+        contact = contact_labels_of(identity)
+        if contact != payload.get("contact_labels", False) or contact != ("contact_fraction" in payload["storage"]):
+            raise ValueError("Replay contact labels do not match their checkpoint identity")
         replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded,
-                     gravity_ramp=gravity_ramp, assisted=assisted)
+                     gravity_ramp=gravity_ramp, assisted=assisted, contact_labels=contact)
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
             value = payload[count]
             if not isinstance(value, int) or value < 0:
