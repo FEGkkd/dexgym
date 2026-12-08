@@ -48,3 +48,9 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference
 bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference.feasibility_audit \
   --cube1-library --reference /home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library --output "$run/audit_cube1"
 ```
+
+## Step 3 — Local reference counterfactual precheck
+
+**Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.
+
+[Native tail errors for starts 0, 40 and 80](evidence/e4_data_gate.json).
