@@ -27,7 +27,7 @@ from .online_training import (
     append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, pointers, repair_log,
     restore_rng, run_iterations, start_fresh, version, write_json,
 )
-from ..assets.object_assets import REMOTE_COLLISION_ENV
+from ..assets.object_assets import REMOTE_COLLISION_ENV, remote_collision_variant_of
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
 from .v1g_contract import (
     ACTION_SCALES, ASSISTED_VARIANTS, E3D_ACTION_SCALES, EXPLORATION_ACTION_NOISE, R018_REWARD_CONFIG,
@@ -243,6 +243,9 @@ def train(args):
     if args.study_variant != "e1":
         cfg = replace(cfg, horizon=8, actor_bootstrap_weight=.3)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
+    if args.remote_collision is None and args.resume:
+        saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
+        args.remote_collision = remote_collision_variant_of(saved["asset_id"])
     if args.remote_collision is not None:
         # Evaluation subprocesses inherit the choice through the environment.
         os.environ[REMOTE_COLLISION_ENV] = args.remote_collision
@@ -371,8 +374,8 @@ def main():
     parser.add_argument("--async-evaluation", action=argparse.BooleanOptionalAction, default=None,
                         help="Run formal milestone evaluations in a subprocess while training continues")
     parser.add_argument("--remote-collision", choices=("convex165", "shell"), default=None,
-                        help="Remote Controller collision model: the 165 convex parts (default) or one hard shell "
-                             "with visual-only buttons. Recorded in the run identity through the asset id.")
+                        help="Remote Controller collision model: one hard shell with visual-only buttons (default "
+                             "for fresh runs) or the original 165 convex parts. A resume keeps the saved model.")
 
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")

@@ -53,6 +53,11 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
         raise ValueError("Round 3 fixed floor belongs to another protocol or reference")
     if floor["window_controls"] != 200 or set(floor["by_backend"]) != {"native", "warp"}:
         raise ValueError("Round 3 requires both paired backend floors")
+    from ..assets import REMOTE_CONTROL_ASSET_ID, load_remote_control_asset
+
+    # Floors measured before the hard-shell variant carry no asset id and belong to the 165-part scene.
+    if floor.get("asset_id", REMOTE_CONTROL_ASSET_ID) != load_remote_control_asset().asset_id:
+        raise ValueError("The zero-residual floor was measured on another Remote Controller collision model")
 
     def launch(args, engine, asset, reference, starts, checkpoint, row):
         """Start the milestone measurement; the returned handle is completed by ``finish``."""

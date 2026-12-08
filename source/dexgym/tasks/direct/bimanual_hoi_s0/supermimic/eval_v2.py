@@ -91,7 +91,8 @@ def summarize_residuals(windows):
     )
 
 
-def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horizon, cohort, *, assisted=False):
+def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horizon, cohort, *, assisted=False,
+                     labels=("zero", "actor")):
     model, reference, starts = scene
     device = "cpu" if name == "native" else args.warp_device
     actor.to(device)
@@ -106,7 +107,7 @@ def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horiz
     wm = OnlineDynamics(model, env.device, geometry=env.hand_object_geometry, assisted=assisted).eval()
     wm.load_state_dict(wm_weights)
     result = {}
-    for label in ("zero", "actor"):
+    for label in labels:
         policy = (lambda o: actor.simulation_action(o["policy"])) if label == "actor" else (
             lambda o: o["policy"].new_zeros((1, 52)))
         folder = args.output / name / label
@@ -166,6 +167,12 @@ def run(args):
     args.output.mkdir(parents=True, exist_ok=True)
     actor, identity = load_v1g_actor(args.actor)
     asset, model, reference, starts = open_scene(args.reference,args.qualification)
+    if args.zero_only:
+        # The zero-residual floor does not use the Actor, so it may be measured on another collision model
+        # of the same reference object; the Actor only supplies the reward/action contract and WM weights.
+        identity = dict(identity, physical_identity=dict(
+            identity["physical_identity"], asset_id=asset.asset_id, scene_sha256=hash_file(asset.scene_path),
+            asset_manifest_sha256=hash_file(asset.manifest_path), collision_geom_count=asset.collision_geom_count))
     physical, reward, action = _bind_actor(identity,asset,reference,args.qualification)
     payload = torch.load(args.checkpoint, map_location="cpu", weights_only=True, mmap=True)
     if (payload["engine"]["iteration"] != identity["iteration"]
@@ -194,7 +201,8 @@ def run(args):
                 imagination_rule="undiscounted same-start H-step returns, zero after termination")
     for name in (("native","warp") if args.backend=="both" else (args.backend,)):
         results[name] = evaluate_backend(args,name,scene,actor,reward,action,payload["engine"]["modules"]["wm"],horizon,cohort,
-                                         assisted=bool(payload["identity"].get("round3", {}).get("assistance")))
+                                         assisted=bool(payload["identity"].get("round3", {}).get("assistance")),
+                                         labels=("zero",) if args.zero_only else ("zero", "actor"))
         write_json(args.output/"eval_v2.json",dict(meta,by_backend=results,elapsed_s=perf_counter()-before,status="MEASURED"))
     return results
 
@@ -206,6 +214,8 @@ def main():
     parser.add_argument("--backend",choices=("native","warp","both"),default="both")
     parser.add_argument("--warp-device",default="cuda:0")
     parser.add_argument("--smoke-windows",type=int,choices=range(1,27))
+    parser.add_argument("--zero-only",action="store_true",
+                        help="Measure only the zero-residual floor on the selected collision model")
     run(parser.parse_args())
 
 

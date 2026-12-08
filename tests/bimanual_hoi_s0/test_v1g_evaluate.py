@@ -7,6 +7,7 @@ import pytest
 
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import v1g_evaluate
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_evaluate import (
+    _selected_collider_count,
     FULL_HORIZON, SUBSTEPS, _TrialAudit, _penetration_audit, _score_trial,
 )
 
@@ -97,7 +98,7 @@ def test_complete_trace_requires_all_solver_substeps_and_no_hidden_reset():
     report = dict(complete=True, observed_control_intervals=n, clock_discontinuities=0,
                   measured_clock_max_error_s=.0027, physics_steps_from_clock=12321, mid_episode_resets=0,
                   unexpected_drops=0, numerical_failure=False, tracking_gate_pass=True)
-    layout = SimpleNamespace(object_geom_ids=set(range(165)))
+    layout = SimpleNamespace(object_geom_ids=set(range(_selected_collider_count())))
     audit = SimpleNamespace(reset_calls=1, completed_resets=1, solver_substeps=n * SUBSTEPS)
     pose = trace["actual_object_pose"][0]
     assert _score_trial(trace, report, reference, layout, audit, n, pose, native=False)["pass"]

@@ -15,7 +15,7 @@ QUALIFICATION_PATH = DATA_DIRECTORY / "rsi_qualification_solver_compatible.json"
 
 
 def open_scene(reference_path, qualification_path):
-    # DEXGYM_REMOTE_COLLISION selects the original 165 convex parts (default) or the single hard shell.
+    # DEXGYM_REMOTE_COLLISION selects the single hard shell (default) or the original 165 convex parts.
     asset = load_remote_control_asset(OBJECT_ASSET_ID)
     model = asset.load_model()
     names = layout_joint_names(Layout(model, asset))

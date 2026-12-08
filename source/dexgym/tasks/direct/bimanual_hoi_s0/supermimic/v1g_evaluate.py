@@ -94,7 +94,9 @@ def _bind_actor(metadata, asset, reference, qualification):
         raise ValueError("V1-G requires a pinned Remote Controller scene and the 1,232-control reference")
     differing = [key for key, value in expected.items() if physical.get(key) != value]
     if differing:
-        raise ValueError(f"Actor does not match the V1-G physical evaluation contract: {differing}")
+        hint = (" (set DEXGYM_REMOTE_COLLISION=convex165 or shell to match the Actor's training scene)"
+                if "asset_id" in differing else "")
+        raise ValueError(f"Actor does not match the V1-G physical evaluation contract: {differing}{hint}")
     return expected, _actor_reward(metadata["reward_config"]), action_config
 
 

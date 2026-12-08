@@ -115,3 +115,27 @@ def test_actual_constraints_classify_each_digit_once(asset_and_model):
     assert active.shape == (2, 6)
     assert np.all(active.any(axis=1))
     np.testing.assert_array_equal(active, object_contact_regions(contacts * 2))
+
+
+def test_hard_shell_variant_is_the_default_and_keeps_the_object(asset_and_model, monkeypatch):
+    from dexgym.tasks.direct.bimanual_hoi_s0.assets import (
+        REMOTE_CONTROL_SHELL_ASSET_ID, load_remote_control_asset)
+
+    original, original_model = asset_and_model
+    monkeypatch.delenv("DEXGYM_REMOTE_COLLISION", raising=False)
+    shell = load_remote_control_asset()
+    assert shell.asset_id == REMOTE_CONTROL_SHELL_ASSET_ID
+    assert shell.tracks_reference_asset_id == REMOTE_CONTROL_ASSET_ID
+    model = shell.load_model()
+    layout = Layout(model, object_asset=shell)
+    assert [model.geom(geom).name for geom in layout.object_geom_ids] == ["cube1_collision"]
+    geom = next(iter(layout.object_geom_ids))
+    assert model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH
+    assert np.allclose(model.geom_friction[geom], [.6, .005, .0001])
+    body, before = layout.object_body_id, Layout(original_model, object_asset=original).object_body_id
+    assert model.body_mass[body] == original_model.body_mass[before]
+    assert np.array_equal(model.body_inertia[body], original_model.body_inertia[before])
+    assert np.array_equal(model.body_ipos[body], original_model.body_ipos[before])
+    assert model.nq == original_model.nq and model.nu == original_model.nu
+    monkeypatch.setenv("DEXGYM_REMOTE_COLLISION", "convex165")
+    assert load_remote_control_asset().asset_id == REMOTE_CONTROL_ASSET_ID

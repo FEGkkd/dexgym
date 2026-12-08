@@ -103,9 +103,17 @@ def load_object_asset(asset_id="cube1"):
     raise ValueError(f"Unknown bimanual HOI object asset: {asset_id}")
 
 
+def remote_collision_variant_of(asset_id):
+    """The variant name of a saved Remote Controller asset id."""
+    for name, variant_id in REMOTE_COLLISION_VARIANTS.items():
+        if variant_id == asset_id:
+            return name
+    raise ValueError(f"Unknown Remote Controller asset id: {asset_id}")
+
+
 def remote_collision_variant():
     """The Remote Controller collision model selected for this process (inherited by evaluation subprocesses)."""
-    variant = os.environ.get(REMOTE_COLLISION_ENV, "convex165")
+    variant = os.environ.get(REMOTE_COLLISION_ENV, "shell")
     if variant not in REMOTE_COLLISION_VARIANTS:
         raise ValueError(f"{REMOTE_COLLISION_ENV} must be one of {sorted(REMOTE_COLLISION_VARIANTS)}")
     return variant
