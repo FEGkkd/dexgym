@@ -108,3 +108,14 @@ E3c uses a bounded object PD wrench exclusively in training on the audited frame
 ## Step 5 — Full-task acceptance tooling
 
 The long-run entry requires a 6,000-update pilot with both paired backend gates passed on the selected reference. It schedules evaluation every 3,000 updates and a dedicated 10,000-update gravity-course decision on the initial 1g run. The final checker uses each real trace for completion, solver health, physical penetration and action saturation. On the [2,000-update negative control](evidence/long_gate_negative_control_02000.json), it rejected both backends with zero complete qualified traces. The launch test also rejected a request without a qualified pilot, before creating a training manifest.
+
+## User-requested pause on 2026-12-08
+
+Training and the pilot supervisor are stopped. E3b saved its exact learner, Actor and Replay at update **599**. All three hashes matched the checkpoint pointer. The verified package, training logs and raw replay remain under the Ubuntu run root. The pending restart command was rejected by automatic review after the pause request, and no restart was executed.
+
+E3b performed 2,995 WM, 99 Actor and 1,980 Critic updates. Its last 100 WM-only updates had a median of 0.468 s per update. The 99 joint updates had a median of 0.594 s per update, excluding checkpoint and evaluation overhead. Its first formal paired assessment at update 1,000 remains pending.
+
+- [Pause verification and artifact hashes](evidence/user_pause.json)
+- [E3a final paired result](evidence/e3a_06000.json)
+- [E3a measured physical and optimization cost](evidence/e3a_training_accounting.json)
+- [E4 pose-only counterfactual and measured failure](evidence/e4_pose_only_probe.json)

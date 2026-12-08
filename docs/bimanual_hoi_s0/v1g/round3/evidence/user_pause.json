@@ -1,0 +1,39 @@
+{
+  "status": "PAUSED",
+  "task": "Task-V1-I-E3B",
+  "iteration": 599,
+  "time_local": "2026-12-08T14:54:20.786685+08:00",
+  "run_root": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49",
+  "checkpoint_package": {
+    "actor": {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3B/recovery_00599.actor.pt",
+      "sha256": "0420085dc5988ad10676e21fa8bd49a75756c67d8606495212d1eeccb96b11d6",
+      "size_bytes": 5747043
+    },
+    "replay": {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3B/recovery_00599.replay.pt.zst",
+      "sha256": "d5b1ca194c7d84a8409be06c5d48790cc5a7aa230389be20afa916553b177e99",
+      "size_bytes": 4296297168
+    },
+    "learner": {
+      "path": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3B/recovery_00599.pt",
+      "sha256": "0184235f0bac7d6849164c600b071901d32e805484772b31c770e84cfd0953f4",
+      "size_bytes": 313113761
+    }
+  },
+  "supervisor_stopped": true,
+  "automatic_resume_enabled": false,
+  "formal_paired_evaluations": 0,
+  "training": {
+    "attempt_intervals": 4907008,
+    "prefill_intervals": 262144,
+    "wm_updates": 2995,
+    "actor_updates": 99,
+    "critic_updates": 1980,
+    "wm_only_recent_median_s": 0.4683470589807257,
+    "joint_median_s": 0.5936054789926857,
+    "latest_joint_sample_count": 99,
+    "elapsed_training_s": 294.0310727012111
+  },
+  "blocked_restart": "An in-flight restart command was rejected after the user requested pause. The trainer saved its checkpoint and exited."
+}
