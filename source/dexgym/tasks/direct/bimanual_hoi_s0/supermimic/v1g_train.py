@@ -282,6 +282,10 @@ def train(args):
                   failure_head=TERMINATION_CONFIG.terminate_on_penetration)
     if args.study_variant != "e1":
         cfg = replace(cfg, horizon=8, actor_bootstrap_weight=.3)
+    if args.wm_updates is not None:
+        cfg = replace(cfg, wm_batches=args.wm_updates)
+    if args.wm_batch is not None:
+        cfg = replace(cfg, wm_batch=args.wm_batch)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     if args.remote_collision is None and args.resume and args.object == "remote":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
@@ -441,6 +445,8 @@ def main():
     from .cube1_online import add_reference_arguments
     add_reference_arguments(parser)
 
+    parser.add_argument("--wm-updates", type=int, help="World-model updates per iteration (default 5)")
+    parser.add_argument("--wm-batch", type=int, help="World-model batch size in sequences (default 1024)")
     parser.add_argument("--external-evaluation", action="store_true",
                         help="Write milestone checkpoints but leave their evaluation to a separate process")
 
