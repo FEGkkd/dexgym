@@ -55,9 +55,12 @@ class PilotSeries:
         output = self.root / variant
         guard = output / "round3_guard_stop.json"
         complete = output / "evaluations" / "06000" / "round3.json"
-        if not existing:
-            self.smoke(variant)
-            self.update(variant, output)
+        if not existing and not complete.exists() and not guard.exists():
+            if (output / "latest_checkpoint.json").is_file():
+                self.update(variant, output, "--resume", "latest")
+            else:
+                self.smoke(variant)
+                self.update(variant, output)
         elif not guard.exists() and not complete.exists():
             raise RuntimeError(f"{variant} did not reach a formal gate")
         while guard.is_file():

@@ -38,6 +38,15 @@ def classify(candidate, baseline, walls, history):
     return dict(gates=gates, windows_at_least_floor=matched, walls_crossed=sum(crossed), wall_windows=len(crossed))
 
 
+def recovery_rank(record):
+    return (record.get("status") == "PASS", *record.get("paired_rank", (0, 0, 0.)), -record["iteration"])
+
+
+def full_package(path):
+    path = Path(path)
+    return all(path.with_suffix(suffix).is_file() for suffix in (".pt", ".actor.pt", ".replay.pt.zst"))
+
+
 def make_assessment(floor_path, reference_path, qualification_path, reference_sha256, *, long_run=False):
     floor = read(floor_path)
     if floor["protocol"] != "round3-eval-v2" or floor["reference_sha256"] != reference_sha256:
@@ -67,7 +76,7 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
             raise ValueError("Perturbations differ from the zero-residual cohort")
         prior = [read(path) for path in sorted((args.output / "evaluations").glob("*/round3.json"))
                  if int(path.parent.name) < step]
-        trusted = [item for item in prior if item["guard_pass"]]
+        trusted = [item for item in prior if item["guard_pass"] and full_package(item["checkpoint"])]
         trial = report["by_backend"]["native"]["actor"]["nominal"][0]
         passed = not trial["numerical"] and trial["survived"] >= baseline["native"]["zero_frame_median"]
         restart_gravity = (long_run and step == 10000 and not args.study_gravity_ramp and trial["survived"] < 300)
@@ -75,7 +84,7 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
                  len(prior) >= 2 and not passed and all(not item["guard_pass"] for item in prior[-2:]))
         record = dict(iteration=step, checkpoint=str(checkpoint), checkpoint_sha256=sha,
                       nominal_native_survived=trial["survived"], guard_pass=passed, guard_stop=guard,
-                      rollback_checkpoint=trusted[-1]["checkpoint"] if trusted else None,
+                      rollback_checkpoint=max(trusted, key=recovery_rank)["checkpoint"] if trusted else None,
                       fixed_return={name: data["actor"]["fixed_distribution_return"]
                                     for name, data in report["by_backend"].items()},
                       median_survival={name: data["actor"]["median_survival"]
@@ -98,11 +107,24 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
             }
             record["status"] = "PASS" if all(all(data["gates"].values())
                                              for data in record["criteria"].values()) else "FAIL"
+        backend_results = report["by_backend"]
+        window_counts = [
+            sum(candidate["survived"] >= zero["survived"] for candidate, zero in
+                zip(data["actor"]["windows"], baseline[name]["windows"], strict=True))
+            for name, data in backend_results.items()
+        ]
+        record["paired_rank"] = [
+            min(window_counts),
+            min(record["median_survival"][name] - baseline[name]["median_survival"] for name in baseline),
+            min(record["fixed_return"][name] / baseline[name]["fixed_distribution_return"] for name in baseline),
+        ]
+        best = max((*trusted, record) if passed else trusted, key=recovery_rank, default=None)
+        record["retained_best_checkpoint"] = best["checkpoint"] if best else None
         write_json(receipt, record)
         if guard and not long_run:
             write_json(args.output / "round3_guard_stop.json", record)
-        retained = checkpoint if passed else record["rollback_checkpoint"]
-        if retained is not None and Path(retained).with_suffix(".replay.pt.zst").is_file():
+        retained = record["retained_best_checkpoint"]
+        if full_package(checkpoint) and (retained is None or full_package(retained)):
             removed = retain_trusted_checkpoints(args.output, checkpoint, retained)
             if removed:
                 write_json(output / "retention.json", dict(latest=str(checkpoint), trusted=str(retained), removed=removed))

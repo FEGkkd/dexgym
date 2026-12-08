@@ -1,0 +1,119 @@
+{
+  "iteration": 6000,
+  "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_06000.pt",
+  "checkpoint_sha256": "0933c3987b22ce0a7fcf7a3c7a60337e04211ea40b8a8c9861e2df6983cb956d",
+  "nominal_native_survived": 154,
+  "guard_pass": true,
+  "guard_stop": false,
+  "rollback_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_04000.pt",
+  "fixed_return": {
+    "native": 0.10193923189089849,
+    "warp": 0.08446515982827314
+  },
+  "median_survival": {
+    "native": 105,
+    "warp": 131
+  },
+  "criteria": {
+    "native": {
+      "gates": {
+        "windows": false,
+        "wall_windows": false,
+        "cohort": false,
+        "fixed_return": false,
+        "residuals": false,
+        "imagination_gap": false,
+        "penetration": false
+      },
+      "windows_at_least_floor": 3,
+      "walls_crossed": 1,
+      "wall_windows": 24
+    },
+    "warp": {
+      "gates": {
+        "windows": false,
+        "wall_windows": false,
+        "cohort": false,
+        "fixed_return": false,
+        "residuals": false,
+        "imagination_gap": false,
+        "penetration": false
+      },
+      "windows_at_least_floor": 3,
+      "walls_crossed": 2,
+      "wall_windows": 24
+    }
+  },
+  "status": "FAIL",
+  "elapsed_s": 248.77416476700455,
+  "detail": {
+    "native": {
+      "actor_nominal": [
+        154,
+        154
+      ],
+      "zero_nominal_same_run": [
+        139,
+        139
+      ],
+      "at_least_floor": 3,
+      "imagination_abs_gap": 0.1083832519272199,
+      "penetration_p95_mm": 11.296257330104709,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.9998970758576203,
+          "wrist_translation": 1.0000001064596844,
+          "wrist_rotation": 0.9999997980956917
+        },
+        "saturation_fraction": {
+          "fingers": 0.006362612612612613,
+          "wrist_translation": 0.12462462462462462,
+          "wrist_rotation": 0.047672672672672674
+        }
+      }
+    },
+    "warp": {
+      "actor_nominal": [
+        139,
+        143,
+        166,
+        50,
+        65
+      ],
+      "zero_nominal_same_run": [
+        139,
+        59,
+        58,
+        53,
+        138
+      ],
+      "at_least_floor": 3,
+      "imagination_abs_gap": 0.10125971248803231,
+      "penetration_p95_mm": 10.99238428287208,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.9999334818628075,
+          "wrist_translation": 1.0000002353277238,
+          "wrist_rotation": 0.9999999232392753
+        },
+        "saturation_fraction": {
+          "fingers": 0.007104795737122558,
+          "wrist_translation": 0.15763765541740674,
+          "wrist_rotation": 0.06616341030195382
+        }
+      }
+    }
+  },
+  "training_counts": {
+    "counts": {
+      "valid_physical_intervals": 49152000,
+      "attempted_physical_intervals": 49152000,
+      "physical_solver_substeps": 491520000,
+      "imagined_candidates": 45056000,
+      "imagined_active_intervals": 42747451
+    },
+    "world_model_updates": 30000,
+    "actor_updates": 5500,
+    "critic_updates": 110000
+  }
+}

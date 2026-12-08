@@ -1,0 +1,411 @@
+{
+  "variant": "E3A",
+  "iteration": 6000,
+  "actual_attempted_physical_intervals": 49152000,
+  "actual_valid_physical_intervals": 49152000,
+  "actual_solver_substeps": 491520000,
+  "prefill_physical_intervals": 262144,
+  "prefill_solver_substeps": 2621440,
+  "reworked_updates": 0,
+  "model_updates": 30000,
+  "actor_updates": 5500,
+  "critic_updates": 110000,
+  "reworked_model_updates": 0,
+  "reworked_actor_updates": 0,
+  "reworked_critic_updates": 0,
+  "candidate_imagination_intervals": 45056000,
+  "active_imagination_intervals": 42747451,
+  "training_seconds": 4106.9992519587395,
+  "iteration_s_median": 0.6888159145019017,
+  "iteration_s_p95": 0.7778232196520548,
+  "physical_failures": {
+    "numerical_failure": 0,
+    "solver_overflow": 0,
+    "partial_interval": 0,
+    "command_infeasible": 269492,
+    "task_failure": 650134
+  },
+  "peak_gpu_bytes": 22250455040,
+  "elapsed_evaluation_seconds": 1813.057716389012,
+  "evaluations": {
+    "1000": {
+      "guard": {
+        "iteration": 1000,
+        "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_01000.pt",
+        "checkpoint_sha256": "6351f4ae206f560678a10aef26fdd14263e05e1375fac9f6c5387cc8ae35fda3",
+        "nominal_native_survived": 131,
+        "guard_pass": false,
+        "guard_stop": false,
+        "rollback_checkpoint": null,
+        "fixed_return": {
+          "native": 0.23881154846113464,
+          "warp": 0.2406385841105993
+        },
+        "median_survival": {
+          "native": 158,
+          "warp": 157
+        }
+      },
+      "elapsed_s": 280.9831575580174,
+      "backends": {
+        "native": {
+          "h8_signed_gap": 0.05277791776909278,
+          "h8_abs_gap": 0.076740188524127,
+          "peak_depth_p95_mm": 5.762090673670176,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.7585925950227577,
+              "wrist_translation": 0.49615414966316906,
+              "wrist_rotation": 0.3767007013764374
+            },
+            "saturation_fraction": {
+              "fingers": 0.0,
+              "wrist_translation": 0.0009099181073703367,
+              "wrist_rotation": 0.0
+            }
+          },
+          "registered_window_count": 26
+        },
+        "warp": {
+          "h8_signed_gap": 0.05192712235909242,
+          "h8_abs_gap": 0.07791896680226693,
+          "peak_depth_p95_mm": 6.7600043490528865,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.8007979824676437,
+              "wrist_translation": 0.5249855665656168,
+              "wrist_rotation": 0.37738401869392263
+            },
+            "saturation_fraction": {
+              "fingers": 0.0,
+              "wrist_translation": 0.00022301516503122213,
+              "wrist_rotation": 0.0
+            }
+          },
+          "registered_window_count": 26
+        }
+      }
+    },
+    "2000": {
+      "guard": {
+        "iteration": 2000,
+        "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_02000.pt",
+        "checkpoint_sha256": "ed6ce02991576ef34471abfc4f137cdbdc172b9c977c6d52d2b969ccc605a4ee",
+        "nominal_native_survived": 163,
+        "guard_pass": true,
+        "guard_stop": false,
+        "rollback_checkpoint": null,
+        "fixed_return": {
+          "native": 0.21019242741740668,
+          "warp": 0.20041438326239586
+        },
+        "median_survival": {
+          "native": 163.0,
+          "warp": 173
+        }
+      },
+      "elapsed_s": 398.71132825902896,
+      "backends": {
+        "native": {
+          "h8_signed_gap": 0.05018310134227459,
+          "h8_abs_gap": 0.0656925866810175,
+          "peak_depth_p95_mm": 10.426873574033372,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9987062094735567,
+              "wrist_translation": 0.8677218611055002,
+              "wrist_rotation": 0.5049940353526131
+            },
+            "saturation_fraction": {
+              "fingers": 0.0013495575221238937,
+              "wrist_translation": 0.011504424778761062,
+              "wrist_rotation": 0.00022123893805309734
+            }
+          },
+          "registered_window_count": 26
+        },
+        "warp": {
+          "h8_signed_gap": 0.052396147726820066,
+          "h8_abs_gap": 0.06283682799683167,
+          "peak_depth_p95_mm": 10.542651172727346,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9988734475121902,
+              "wrist_translation": 0.8540821878076835,
+              "wrist_rotation": 0.5183235919203912
+            },
+            "saturation_fraction": {
+              "fingers": 0.0016227657572906867,
+              "wrist_translation": 0.013875823142050799,
+              "wrist_rotation": 0.0007055503292568204
+            }
+          },
+          "registered_window_count": 26
+        }
+      }
+    },
+    "3000": {
+      "guard": {
+        "iteration": 3000,
+        "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_03000.pt",
+        "checkpoint_sha256": "8102538d5884fdc840035f0c29c485e1d9efaf7f4116edef481dc6398709516b",
+        "nominal_native_survived": 218,
+        "guard_pass": true,
+        "guard_stop": false,
+        "rollback_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_02000.pt",
+        "fixed_return": {
+          "native": 0.1994248894573404,
+          "warp": 0.19574744693361798
+        },
+        "median_survival": {
+          "native": 135,
+          "warp": 139
+        }
+      },
+      "elapsed_s": 314.7025046609924,
+      "backends": {
+        "native": {
+          "h8_signed_gap": 0.06311267886597377,
+          "h8_abs_gap": 0.06843771341328438,
+          "peak_depth_p95_mm": 10.093133337795734,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9985051224321343,
+              "wrist_translation": 0.9194005505764749,
+              "wrist_rotation": 0.6407947096321254
+            },
+            "saturation_fraction": {
+              "fingers": 0.001845716990061524,
+              "wrist_translation": 0.0338381448177946,
+              "wrist_rotation": 0.005679129200189304
+            }
+          },
+          "registered_window_count": 26
+        },
+        "warp": {
+          "h8_signed_gap": 0.06107570890050668,
+          "h8_abs_gap": 0.06379560123269375,
+          "peak_depth_p95_mm": 10.240151127800344,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9987458596413992,
+              "wrist_translation": 0.9556511700771306,
+              "wrist_rotation": 0.7097441680141785
+            },
+            "saturation_fraction": {
+              "fingers": 0.002075426944971537,
+              "wrist_translation": 0.03747628083491461,
+              "wrist_rotation": 0.005455407969639468
+            }
+          },
+          "registered_window_count": 26
+        }
+      }
+    },
+    "4000": {
+      "guard": {
+        "iteration": 4000,
+        "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_04000.pt",
+        "checkpoint_sha256": "d19740d3e8b40f8c61444b9eb43f203b297d9ebb456045965ed823b6b9f0dfb6",
+        "nominal_native_survived": 199,
+        "guard_pass": true,
+        "guard_stop": false,
+        "rollback_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_03000.pt",
+        "fixed_return": {
+          "native": 0.16697457901846904,
+          "warp": 0.18027512249751731
+        },
+        "median_survival": {
+          "native": 173,
+          "warp": 167
+        }
+      },
+      "elapsed_s": 307.6027879199828,
+      "backends": {
+        "native": {
+          "h8_signed_gap": 0.09441143460571766,
+          "h8_abs_gap": 0.09649024918102302,
+          "peak_depth_p95_mm": 11.22224610298872,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9982198829157535,
+              "wrist_translation": 1.000000020966705,
+              "wrist_rotation": 0.9142508807776879
+            },
+            "saturation_fraction": {
+              "fingers": 0.001866549088771311,
+              "wrist_translation": 0.07760141093474426,
+              "wrist_rotation": 0.0291005291005291
+            }
+          },
+          "registered_window_count": 26
+        },
+        "warp": {
+          "h8_signed_gap": 0.09496956762786095,
+          "h8_abs_gap": 0.09775059254696736,
+          "peak_depth_p95_mm": 10.298413084819913,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9987709412683162,
+              "wrist_translation": 0.9999999625611024,
+              "wrist_rotation": 0.899706937784823
+            },
+            "saturation_fraction": {
+              "fingers": 0.002100951374207188,
+              "wrist_translation": 0.07108879492600423,
+              "wrist_rotation": 0.026955602536997886
+            }
+          },
+          "registered_window_count": 26
+        }
+      }
+    },
+    "5000": {
+      "guard": {
+        "iteration": 5000,
+        "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_05000.pt",
+        "checkpoint_sha256": "b15dbf98dbe4e640b3a536f94d750ea8b8ed15496ed65c26a82ef10680974209",
+        "nominal_native_survived": 101,
+        "guard_pass": false,
+        "guard_stop": false,
+        "rollback_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_04000.pt",
+        "fixed_return": {
+          "native": 0.23186408382482251,
+          "warp": 0.19092273618452824
+        },
+        "median_survival": {
+          "native": 115,
+          "warp": 111
+        }
+      },
+      "elapsed_s": 262.2837732239859,
+      "backends": {
+        "native": {
+          "h8_signed_gap": 0.08457766788510176,
+          "h8_abs_gap": 0.09038340902099243,
+          "peak_depth_p95_mm": 9.410636546090245,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9923682190934382,
+              "wrist_translation": 0.9999999399626562,
+              "wrist_rotation": 0.9191766564060034
+            },
+            "saturation_fraction": {
+              "fingers": 0.0009692513368983958,
+              "wrist_translation": 0.06929590017825311,
+              "wrist_rotation": 0.03253119429590018
+            }
+          },
+          "registered_window_count": 26
+        },
+        "warp": {
+          "h8_signed_gap": 0.0801052527072338,
+          "h8_abs_gap": 0.08441422664775299,
+          "peak_depth_p95_mm": 9.08534461632371,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9941215906732832,
+              "wrist_translation": 1.00000004220552,
+              "wrist_rotation": 0.9782870036979346
+            },
+            "saturation_fraction": {
+              "fingers": 0.0012595837897042717,
+              "wrist_translation": 0.09802847754654984,
+              "wrist_rotation": 0.04463307776560788
+            }
+          },
+          "registered_window_count": 26
+        }
+      }
+    },
+    "6000": {
+      "guard": {
+        "iteration": 6000,
+        "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_06000.pt",
+        "checkpoint_sha256": "0933c3987b22ce0a7fcf7a3c7a60337e04211ea40b8a8c9861e2df6983cb956d",
+        "nominal_native_survived": 154,
+        "guard_pass": true,
+        "guard_stop": false,
+        "rollback_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_04000.pt",
+        "fixed_return": {
+          "native": 0.10193923189089849,
+          "warp": 0.08446515982827314
+        },
+        "median_survival": {
+          "native": 105,
+          "warp": 131
+        },
+        "criteria": {
+          "native": {
+            "gates": {
+              "windows": false,
+              "wall_windows": false,
+              "cohort": false,
+              "fixed_return": false,
+              "residuals": false,
+              "imagination_gap": false,
+              "penetration": false
+            },
+            "windows_at_least_floor": 3,
+            "walls_crossed": 1,
+            "wall_windows": 24
+          },
+          "warp": {
+            "gates": {
+              "windows": false,
+              "wall_windows": false,
+              "cohort": false,
+              "fixed_return": false,
+              "residuals": false,
+              "imagination_gap": false,
+              "penetration": false
+            },
+            "windows_at_least_floor": 3,
+            "walls_crossed": 2,
+            "wall_windows": 24
+          }
+        },
+        "status": "FAIL"
+      },
+      "elapsed_s": 248.77416476700455,
+      "backends": {
+        "native": {
+          "h8_signed_gap": 0.09728465214944802,
+          "h8_abs_gap": 0.1083832519272199,
+          "peak_depth_p95_mm": 11.296257330104709,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9998970758576203,
+              "wrist_translation": 1.0000001064596844,
+              "wrist_rotation": 0.9999997980956917
+            },
+            "saturation_fraction": {
+              "fingers": 0.006362612612612613,
+              "wrist_translation": 0.12462462462462462,
+              "wrist_rotation": 0.047672672672672674
+            }
+          },
+          "registered_window_count": 26
+        },
+        "warp": {
+          "h8_signed_gap": 0.08603164704086688,
+          "h8_abs_gap": 0.10125971248803231,
+          "peak_depth_p95_mm": 10.99238428287208,
+          "requested_action_statistics": {
+            "p95_fraction_of_limit": {
+              "fingers": 0.9999334818628075,
+              "wrist_translation": 1.0000002353277238,
+              "wrist_rotation": 0.9999999232392753
+            },
+            "saturation_fraction": {
+              "fingers": 0.007104795737122558,
+              "wrist_translation": 0.15763765541740674,
+              "wrist_rotation": 0.06616341030195382
+            }
+          },
+          "registered_window_count": 26
+        }
+      }
+    }
+  }
+}

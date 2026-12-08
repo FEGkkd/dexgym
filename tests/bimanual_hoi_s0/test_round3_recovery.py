@@ -29,3 +29,13 @@ def test_round3_first_failed_milestones_do_not_promote_a_random_actor(tmp_path):
     write_json(tmp_path / "round3_guard_stop.json", dict(iteration=3000, rollback_checkpoint=None))
     assert prepare(tmp_path) is None
     assert not (tmp_path / "attempts").exists()
+
+
+def test_round3_recovery_ranking_favors_repeated_physical_outcomes_over_recency():
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.round3_assessment import recovery_rank
+
+    strong = dict(iteration=2000, paired_rank=(18, 31, .94))
+    weaker = dict(iteration=3000, paired_rank=(8, 40, .80))
+    qualified = dict(iteration=1000, paired_rank=(20, 30, 1.05), status="PASS")
+    assert recovery_rank(strong) > recovery_rank(weaker)
+    assert recovery_rank(qualified) > recovery_rank(strong)
