@@ -89,6 +89,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["round3"] = dict(audit_mask_sha256=hash_file(args.round3_mask),
                                  evaluation_floor_sha256=hash_file(args.round3_floor),
                                  rotation_degrees=150, rotation_persistence=20, recovery_tail=20)
+        if args.round3_long:
+            identity["round3"]["mode"] = "long"
+            identity["round3"]["qualified_pilot_sha256"] = hash_file(args.round3_qualified_pilot)
         if args.study_variant != "e3a":
             identity["round3"]["guidance"] = dict(weight=.1, distance_scale_m=.005, angular_velocity_weight=.2)
         if args.study_variant in ASSISTED_VARIANTS:
@@ -262,8 +265,12 @@ def train(args):
         physical.orientation_relaxation = load_orientation_schedule(args.round3_mask, reference, device)
         if args.study_variant != "e3a":
             physical.contact_schedule = load_contact_schedule(args.round3_mask, reference, device)
-        study = make_round3_assessment(args.round3_floor, args.reference, args.qualification, reference.sha256)
-        milestones = sorted(set(range(1000, cfg.max_iterations + 1, 1000)) | {cfg.max_iterations})
+        study = make_round3_assessment(args.round3_floor, args.reference, args.qualification, reference.sha256,
+                                       long_run=args.round3_long)
+        milestones = set(range(args.evaluation_interval, cfg.max_iterations + 1, args.evaluation_interval))
+        if args.round3_long and not args.study_gravity_ramp:
+            milestones.add(10000)
+        milestones = sorted(milestones | {cfg.max_iterations})
     assisted = args.study_variant in ASSISTED_VARIANTS
     if assisted:
         physical.assistance_scale = torch.ones((), device=device)
@@ -362,6 +369,8 @@ def main():
     parser.add_argument("--study-variant", choices=STUDY_VARIANTS, default="e1")
     parser.add_argument("--round3-mask", type=Path)
     parser.add_argument("--round3-floor", type=Path)
+    parser.add_argument("--round3-long", action="store_true")
+    parser.add_argument("--round3-qualified-pilot", type=Path)
     parser.add_argument("--study-gravity-ramp", action="store_true", help="Enable the registered 0-to-1g ramp")
     parser.add_argument("--study-wm-only", action="store_true", help="Freeze policy optimizers during a study rollback")
     parser.add_argument("--smoke", action="store_true")
@@ -376,13 +385,30 @@ def main():
     if args.study_wm_only and ((args.study_floor is None and args.round3_floor is None)
                                or not args.resume or not args.stop_after or args.smoke):
         parser.error("--study-wm-only requires the paired floor, a checkpoint, and a bounded recovery")
-    if args.study_gravity_ramp and args.study_floor is None:
+    if args.study_gravity_ramp and args.study_floor is None and not args.round3_long:
         parser.error("The study gravity ramp requires --study-floor")
     if args.study_variant in ROUND3_VARIANTS:
-        if (args.round3_mask is None or args.round3_floor is None or args.evaluation_interval != 1000
+        required_interval = 3000 if args.round3_long else 1000
+        if (args.round3_mask is None or args.round3_floor is None or args.evaluation_interval != required_interval
                 or args.study_floor is not None or args.campaign or args.wrist_r018):
-            parser.error("Round 3 requires the Round 3 mask and paired floor, with evaluation every 1000 updates")
-    elif args.round3_mask is not None or args.round3_floor is not None:
+            parser.error(f"Round 3 requires the mask and paired floor, with evaluation every {required_interval} updates")
+        if args.round3_long and (not 30000 <= args.iterations <= 50000 or args.smoke or args.study_wm_only):
+            parser.error("A Round 3 long run requires a 30,000 to 50,000 update budget")
+        if args.round3_long:
+            if args.round3_qualified_pilot is None:
+                parser.error("Select a qualified 6000-update pilot before starting the Round 3 long run")
+            pilot = json.loads(args.round3_qualified_pilot.read_text(encoding="utf-8"))
+            measured = json.loads(args.round3_qualified_pilot.with_name("eval_v2.json").read_text(encoding="utf-8"))
+            if (pilot["status"] != "PASS" or pilot["iteration"] != 6000
+                    or args.round3_qualified_pilot.parents[2].name != args.study_variant.upper()
+                    or measured["reference_sha256"] != hash_file(args.reference)
+                    or set(pilot["criteria"]) != {"native", "warp"}
+                    or not all(all(row["gates"].values()) for row in pilot["criteria"].values())):
+                parser.error("Pilot must pass all paired gates on the selected variant and reference")
+        elif args.round3_qualified_pilot is not None:
+            parser.error("A qualified pilot receipt is used only for Round 3 long runs")
+    elif (args.round3_mask is not None or args.round3_floor is not None
+          or args.round3_long or args.round3_qualified_pilot is not None):
         parser.error("Round 3 inputs require a Round 3 study variant")
     elif args.study_variant != "e1" and args.study_floor is None:
         parser.error("A V1-H variant requires --study-floor")

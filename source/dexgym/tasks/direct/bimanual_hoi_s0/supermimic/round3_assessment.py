@@ -38,7 +38,7 @@ def classify(candidate, baseline, walls, history):
     return dict(gates=gates, windows_at_least_floor=matched, walls_crossed=sum(crossed), wall_windows=len(crossed))
 
 
-def make_assessment(floor_path, reference_path, qualification_path, reference_sha256):
+def make_assessment(floor_path, reference_path, qualification_path, reference_sha256, *, long_run=False):
     floor = read(floor_path)
     if floor["protocol"] != "round3-eval-v2" or floor["reference_sha256"] != reference_sha256:
         raise ValueError("Round 3 fixed floor belongs to another protocol or reference")
@@ -70,7 +70,9 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
         trusted = [item for item in prior if item["guard_pass"]]
         trial = report["by_backend"]["native"]["actor"]["nominal"][0]
         passed = not trial["numerical"] and trial["survived"] >= baseline["native"]["zero_frame_median"]
-        guard = len(prior) >= 2 and not passed and all(not item["guard_pass"] for item in prior[-2:])
+        restart_gravity = (long_run and step == 10000 and not args.study_gravity_ramp and trial["survived"] < 300)
+        guard = (restart_gravity if long_run else
+                 len(prior) >= 2 and not passed and all(not item["guard_pass"] for item in prior[-2:]))
         record = dict(iteration=step, checkpoint=str(checkpoint), checkpoint_sha256=sha,
                       nominal_native_survived=trial["survived"], guard_pass=passed, guard_stop=guard,
                       rollback_checkpoint=trusted[-1]["checkpoint"] if trusted else None,
@@ -78,7 +80,14 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
                                     for name, data in report["by_backend"].items()},
                       median_survival={name: data["actor"]["median_survival"]
                                        for name, data in report["by_backend"].items()})
-        if step == 6000:
+        if long_run:
+            from .round3_final import audit
+            final = audit(output / "eval_v2.json", floor_path)
+            write_json(output / "long_acceptance.json", final)
+            record.update(status=final["status"], restart_gravity=restart_gravity)
+            if restart_gravity:
+                write_json(args.output / "round3_gravity_restart.json", record)
+        elif step == 6000:
             from ..reference.feasibility_audit import REMOTE_WALLS
 
             history = {item["iteration"]: item["fixed_return"] for item in (*prior, record)}
@@ -90,7 +99,7 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
             record["status"] = "PASS" if all(all(data["gates"].values())
                                              for data in record["criteria"].values()) else "FAIL"
         write_json(receipt, record)
-        if guard:
+        if guard and not long_run:
             write_json(args.output / "round3_guard_stop.json", record)
         retained = checkpoint if passed else record["rollback_checkpoint"]
         if retained is not None and Path(retained).with_suffix(".replay.pt.zst").is_file():
