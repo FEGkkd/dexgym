@@ -171,6 +171,12 @@ def run(args):
     if (payload["engine"]["iteration"] != identity["iteration"]
             or payload["identity"]["task_fingerprint"] != identity["task_fingerprint"]):
         raise ValueError("Actor and world-model checkpoint do not identify the same study run")
+    training_actor = payload["engine"]["modules"]["actor"]
+    measured_actor = actor.state_dict()
+    if training_actor.keys() != measured_actor.keys() or any(
+        not torch.equal(training_actor[key], value) for key, value in measured_actor.items()
+    ):
+        raise ValueError("Actor weights or normalizer differ from the selected training checkpoint")
     horizon = payload["identity"]["learner"]["horizon"]
     probe = _make_env(model,reference,starts,"cpu",FULL_HORIZON,reward_config=reward,action_config=action)
     cohort = _cohort(SimpleNamespace(model=model,reference=reference,batch=probe.batch))
