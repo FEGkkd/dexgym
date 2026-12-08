@@ -1,4 +1,4 @@
-"""Differentiable query of the compiled object visual surface in body metres."""
+"""Differentiable query of the object's contact surface (``sim_batch.surface_geom_id``) in body metres."""
 
 import numpy as np
 import torch

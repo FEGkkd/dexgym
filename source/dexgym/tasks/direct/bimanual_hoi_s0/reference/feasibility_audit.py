@@ -124,7 +124,8 @@ def human_geometry(model, layout, reference):
     axes = Rotation.from_quat(obj[:,3:]).as_matrix()
     local = np.einsum("tij,tski->tskj",axes,reference.hand_points_human - obj[:,None,None,:3])
     with torch.inference_mode():
-        surface = ObjectSurface(model,layout,"cpu")
+        # The human touched the real object, buttons included: audit against the visual mesh.
+        surface = ObjectSurface(model,layout,"cpu",source="visual")
         distance = surface.signed_distances_local(torch.from_numpy(local)).numpy()
     close = np.abs(distance) <= NEAR
     regions = np.concatenate((close[:,:,1:].reshape(len(close),2,5,4).any(-1),close[:,:,:1]),axis=-1)

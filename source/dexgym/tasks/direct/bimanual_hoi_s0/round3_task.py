@@ -96,7 +96,7 @@ def load_contact_schedule(path, reference, device):
 def guidance(geometry, state, cursor, contact_schedule):
     mask, human = contact_schedule
     selected = human[cursor]
-    # Signed visual distances are used symmetrically around the surface.
+    # Signed contact-surface distances (the hard shell on the shell scene) are used symmetrically.
     points = torch.cat((state.hand_points[..., 4::4, :], state.hand_points[..., :1, :]), dim=-2)
     distance = geometry.landmark_distances(points, state.object_pose)
     attraction = (torch.exp(-distance.abs() / .005) * selected).sum((-2, -1))

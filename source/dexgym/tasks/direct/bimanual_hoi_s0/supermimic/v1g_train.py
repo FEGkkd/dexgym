@@ -14,6 +14,7 @@ import numpy as np
 import torch
 
 from ..physics import SUBSTEPS
+from ..sim_batch import surface_identity
 from .adaptive_reset import enable_full_reference
 from .config import make_physical_env
 from .online_dynamics import OnlineDynamics
@@ -80,6 +81,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         fresh_initialization={"world_model": True, "actor": True, "critic": True,
                               "historical_replay": False, "teacher": None},
     )
+    surface = surface_identity(physical.model, physical.batch.layout)
+    if surface is not None:
+        # Runs measured on the old visual surface of a single-mesh collider cannot resume on this one.
+        identity["physical"]["object_surface"] = surface
     active_options = {name: enabled for name, enabled in performance.items() if enabled}
     if active_options:
         identity["performance"] = active_options

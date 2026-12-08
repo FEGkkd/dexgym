@@ -82,14 +82,44 @@ def _reset_columns(target: wp.array2d(dtype=float), columns: wp.array(dtype=wp.i
         target[world, wp.int32(columns[col])] = values[world, col]
 
 
-class ObjectSurface:
-    """Signed point-to-triangle distance against the registered visual mesh."""
+SURFACE_SOURCES = ("contact", "visual")
 
-    def __init__(self, model, layout, device, stream=None):
+
+def surface_geom_id(model, layout, source="contact"):
+    """The object geom whose surface the hand-object distances measure.
+
+    ``contact`` follows the compiled collision model: a scene whose object collides through one
+    mesh (the Remote Controller hard shell) is measured on that mesh, so features, contact guidance
+    and penetration all see the surface the solver uses. Box colliders (Cube1, whose visual mesh is
+    the same box) and multi-part compounds (the 165 convex parts decomposed from the visual mesh)
+    keep the registered visual mesh, as before. ``visual`` always uses the visual mesh, for audits
+    of the human demonstration against the real object.
+    """
+    if source not in SURFACE_SOURCES:
+        raise ValueError(f"Unknown object surface source {source!r}")
+    if source == "contact" and len(layout.object_geom_ids) == 1:
+        (geom,) = layout.object_geom_ids
+        if model.geom_type[geom] == mujoco.mjtGeom.mjGEOM_MESH:
+            return int(geom)
+    return int(layout.object_visual_geom_id)
+
+
+def surface_identity(model, layout):
+    """Name the measured surface for run identities; ``None`` for the historical visual surface."""
+    geom = surface_geom_id(model, layout)
+    return None if geom == layout.object_visual_geom_id else f"collision:{model.geom(geom).name}"
+
+
+class ObjectSurface:
+    """Signed point-to-triangle distance against the object's contact surface (see ``surface_geom_id``)."""
+
+    def __init__(self, model, layout, device, stream=None, *, source="contact"):
         self.device = torch.device(device)
         self.stream = stream
         wp.init()
-        geom = layout.object_visual_geom_id
+        geom = surface_geom_id(model, layout, source)
+        self.geom_id = geom
+        self.source = "visual" if geom == layout.object_visual_geom_id else "collision"
         mesh = int(model.geom_dataid[geom])
         vstart, fstart = model.mesh_vertadr[mesh], model.mesh_faceadr[mesh]
         vertices = model.mesh_vert[vstart:vstart + model.mesh_vertnum[mesh]]
