@@ -49,6 +49,22 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference
   --cube1-library --reference /home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library --output "$run/audit_cube1"
 ```
 
+## Step 2 — E3 pilot
+
+E3a began from scratch with seed 49 and 4096 Warp worlds. Only the training orientation limit uses the audit-derived cursor schedule. Position and drop rules stay fixed. Both v2 evaluation backends use the same unmodified 1g termination and R0 reward used to measure E2b. Training uses the current fused contact reducer; the archived E2b used the original reducer with the same collision scene and solver. The E3 variants keep the reducer fixed across their comparisons.
+
+The E3a integration passed 35 regressions, a real 16-world optimization smoke, and a paired 1-window Native/Warp evaluation of the smoke checkpoint. Its run manifest, logs and recursive checkpoint files are under the Ubuntu run root in `E3A`.
+
+E3b's contact reward has been prepared for the next ordered variant if E3a misses the gate. The 0.1 contact term averages only the human-supported fingertip and palm regions on strict audited frames. The angular-velocity subweight rises to 0.20 while the remaining object subweights are proportionally normalized to 0.80 in those frames. It uses the same surface-distance differentiable geometry in physical reward and imagination. The [Native reward parity probe](evidence/e3b_reward_parity.json) compares the values at measured physics states.
+
+At [1,000 updates](evidence/e3a_01000.json), E3a beat or tied the frozen survival floor in 11/26 Native and 14/26 Warp windows. The perturbed cohort medians gained 9 and 18 controls respectively. Fixed return was 0.239/0.241 versus 0.345/0.338 for the zero floor. Native nominal survival was 131 (one guard miss). The same-run Warp zero repeats had noticeable spread, so their individual values are retained alongside the frozen floor. A missing dependency overlay in the original evaluation launch was corrected; exact checkpoint restore replayed the pending evaluation with zero lost training updates.
+
+The ordered pilot launcher waits for E3a and starts a later variant only after a valid rejection of its predecessor. The checkpoint guard verifies the full prior package and its paired receipt, archives rejected lineage and permits a 500-update WM-only recovery once per trusted anchor. E3d needs measured saturation above 10% in the completed E3c fixed-window assessment.
+
+E3c uses a bounded object PD wrench exclusively in training on the audited frames. Its gain falls linearly to zero by update 4,000. Replay stores each executed wrench before normalization and D0 uses those six physical values as context. The evaluation arm uses no assistance. In the [Warp physical probe](evidence/e3c_wrench_parity.json), the pulse changed the physical response above same-state repeat noise, cleared at the end of the control interval, and stayed zero outside the mask or with zero gain. The [16-world integration smoke](evidence/e3c_cuda_smoke.json) completed 10 WM, 1 Actor and 20 Critic updates after replacing CUDA Graph-incompatible landmark indexing with device-local slicing. These are integration results; E3c has no 6,000-update policy result yet.
+
+At [2,000 updates](evidence/e3a_02000.json), the nominal Native run reached 163 controls and passed the guard. Fixed-window return fell to 0.210 Native and 0.200 Warp. P95 penetration rose to 10.43 and 10.54 mm. The cohort medians rose to 163 and 173 controls but 5 Warp nominal trials ranged from 53 to 209 controls. This is still below the joint acceptance criteria.
+
 ## Step 3 — Local reference counterfactual precheck
 
 **Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.

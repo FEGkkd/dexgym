@@ -1,0 +1,88 @@
+{
+  "iteration": 2000,
+  "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_02000.pt",
+  "checkpoint_sha256": "ed6ce02991576ef34471abfc4f137cdbdc172b9c977c6d52d2b969ccc605a4ee",
+  "nominal_native_survived": 163,
+  "guard_pass": true,
+  "guard_stop": false,
+  "rollback_checkpoint": null,
+  "fixed_return": {
+    "native": 0.21019242741740668,
+    "warp": 0.20041438326239586
+  },
+  "median_survival": {
+    "native": 163.0,
+    "warp": 173
+  },
+  "elapsed_s": 398.71132825902896,
+  "detail": {
+    "native": {
+      "actor_nominal": [
+        163,
+        163
+      ],
+      "zero_nominal_same_run": [
+        139,
+        139
+      ],
+      "at_least_floor": 12,
+      "imagination_abs_gap": 0.0656925866810175,
+      "penetration_p95_mm": 10.426873574033372,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.9987062094735567,
+          "wrist_translation": 0.8677218611055002,
+          "wrist_rotation": 0.5049940353526131
+        },
+        "saturation_fraction": {
+          "fingers": 0.0013495575221238937,
+          "wrist_translation": 0.011504424778761062,
+          "wrist_rotation": 0.00022123893805309734
+        }
+      }
+    },
+    "warp": {
+      "actor_nominal": [
+        53,
+        61,
+        175,
+        209,
+        78
+      ],
+      "zero_nominal_same_run": [
+        131,
+        146,
+        139,
+        139,
+        139
+      ],
+      "at_least_floor": 10,
+      "imagination_abs_gap": 0.06283682799683167,
+      "penetration_p95_mm": 10.542651172727346,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.9988734475121902,
+          "wrist_translation": 0.8540821878076835,
+          "wrist_rotation": 0.5183235919203912
+        },
+        "saturation_fraction": {
+          "fingers": 0.0016227657572906867,
+          "wrist_translation": 0.013875823142050799,
+          "wrist_rotation": 0.0007055503292568204
+        }
+      }
+    }
+  },
+  "training_counts": {
+    "counts": {
+      "valid_physical_intervals": 16384000,
+      "attempted_physical_intervals": 16384000,
+      "physical_solver_substeps": 163840000,
+      "imagined_candidates": 12288000,
+      "imagined_active_intervals": 11482751
+    },
+    "world_model_updates": 10000,
+    "actor_updates": 1500,
+    "critic_updates": 30000
+  }
+}
