@@ -39,6 +39,8 @@ _PERFORMANCE_OPTIONS = {
     "fused_contacts": True,
     "wm_mlp_bf16": False,
     "batched_wm_keypoints": False,
+    "compiled_world_model": True,
+    "async_evaluation": True,
 }
 
 
@@ -293,6 +295,9 @@ def train(args):
     )
     if gravity_ramp is not None:
         engine.task_version += "-G1500"
+    if performance["compiled_world_model"]:
+        engine.use_compiled_world_model()
+    args.async_evaluation = performance["async_evaluation"]
     identity = run_identity(args, engine, asset, reference, sampler, run_id, performance)
     if gravity_ramp is not None and not args.resume:
         engine.set_study_gravity(0)
@@ -357,6 +362,10 @@ def main():
                         help="Use experimental BF16 for D0 MLP only")
     parser.add_argument("--batched-wm-keypoints", action=argparse.BooleanOptionalAction, default=None,
                         help="Use experimental batched rollout keypoint supervision")
+    parser.add_argument("--compiled-world-model", action=argparse.BooleanOptionalAction, default=None,
+                        help="Fuse the FP32 WM rollout loss with torch.compile")
+    parser.add_argument("--async-evaluation", action=argparse.BooleanOptionalAction, default=None,
+                        help="Run formal milestone evaluations in a subprocess while training continues")
 
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")

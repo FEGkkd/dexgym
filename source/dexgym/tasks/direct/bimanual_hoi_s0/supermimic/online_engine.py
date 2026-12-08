@@ -158,6 +158,25 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_gradient_graph = WorldModelGradientGraph(self, names=self.wm_update_names) if graph else None
         self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
+        self.compiled_world_model = False
+
+    def use_compiled_world_model(self):
+        """Fuse the FP32 WM rollout loss with TorchInductor.
+
+        The loss terms, precision and optimizer path are unchanged; the many small per-step
+        geometry, codec and keypoint kernels are fused. Inductor's backward cannot be recorded
+        inside the explicit WM gradient graph (it touches the legacy stream), so the compiled
+        loss replaces that one graph. The actor and critic graphs are kept: compiling the
+        actor imagination measured no gain.
+        """
+        if self.compiled_world_model:
+            return
+        import torch._dynamo
+
+        torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 32)
+        self.world_model_losses = torch.compile(self.world_model_losses, dynamic=False)
+        self.wm_gradient_graph = None
+        self.compiled_world_model = True
 
     @torch.no_grad()
     def collect(self, steps):

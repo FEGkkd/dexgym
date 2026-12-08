@@ -482,6 +482,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     next_telemetry = 0.
     prior_probe = (output / "warmup_probe.json").exists()
     frozen_for_study = getattr(args, "study_wm_only", False)
+    asynchronous = bool(getattr(args, "async_evaluation", False)) and hasattr(evaluate, "launch")
+    pending = None
     if frozen_for_study:
         engine.freeze_policy_normalizers = True
     for step in range(engine.iteration + 1, max_iteration + 1):
@@ -555,14 +557,31 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         formal = not args.smoke and step in milestones
         milestone = formal or step == cfg.wm_only_iters
         repair_exhausted = hold is not None and step - hold["iteration"] >= WATCHDOG_REPAIR_LIMIT
-        if milestone or stopping or repair_exhausted or step == max_iteration or monotonic() >= next_recovery:
+        if pending is not None and evaluate.done(pending):
+            # The measured guard applies as soon as the background evaluation completes.
+            finished, pending = pending, None
+            if evaluate.finish(finished) is True:
+                return
+        required = milestone or stopping or repair_exhausted or step == max_iteration
+        if required or (pending is None and monotonic() >= next_recovery):
+            if pending is not None:
+                # Save no later package while an earlier milestone is still being measured.
+                finished, pending = pending, None
+                if evaluate.finish(finished) is True:
+                    return
             checkpoint = save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold,
                                          milestone=milestone, evaluation_pending=formal)
             print(json.dumps(dict(event="checkpoint", iteration=step, path=str(checkpoint))), flush=True)
             next_recovery = monotonic() + args.recovery_seconds
-            if formal and evaluate(args, engine, asset, reference, starts, checkpoint, row) is True:
+            if formal and asynchronous:
+                pending = evaluate.launch(args, engine, asset, reference, starts, checkpoint, row)
+                if stopping or step == max_iteration:
+                    finished, pending = pending, None
+                    if evaluate.finish(finished) is True:
+                        return
+            elif formal and evaluate(args, engine, asset, reference, starts, checkpoint, row) is True:
                 return
-            if after_checkpoint is not None:
+            if after_checkpoint is not None and pending is None:
                 after_checkpoint()
         if step == 1 or step % 25 == 0 or step == max_iteration:
             print(json.dumps({"event": "progress", **row}), flush=True)

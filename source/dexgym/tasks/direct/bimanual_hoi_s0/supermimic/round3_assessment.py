@@ -54,22 +54,45 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
     if floor["window_controls"] != 200 or set(floor["by_backend"]) != {"native", "warp"}:
         raise ValueError("Round 3 requires both paired backend floors")
 
-    def evaluate(args, engine, asset, reference, starts, checkpoint, row):
+    def launch(args, engine, asset, reference, starts, checkpoint, row):
+        """Start the milestone measurement; the returned handle is completed by ``finish``."""
         step = engine.iteration
         output = args.output / "evaluations" / f"{step:05d}"
         output.mkdir(parents=True, exist_ok=True)
         receipt = output / "round3.json"
         sha = hash_file(checkpoint)
+        handle = dict(args=args, step=step, output=output, receipt=receipt, sha=sha, checkpoint=checkpoint,
+                      process=None)
         if receipt.is_file():
             record = read(receipt)
             if record["checkpoint_sha256"] != sha:
                 raise ValueError("Previously measured milestone identifies a different checkpoint")
-            return record["guard_stop"]
+            handle["record"] = record
+            return handle
         cmd = ["bash", "scripts/supermimic/host.sh", "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.eval_v2",
                "--actor", str(checkpoint.with_suffix(".actor.pt")), "--checkpoint", str(checkpoint),
                "--reference", str(reference_path), "--qualification", str(qualification_path), "--output", str(output)]
-        with (output / "evaluation.log").open("w", encoding="utf-8") as log:
-            subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, check=True)
+        log = (output / "evaluation.log").open("w", encoding="utf-8")
+        handle["log"] = log
+        handle["process"] = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT)
+        return handle
+
+    def done(handle):
+        return handle["process"] is None or handle["process"].poll() is not None
+
+    def finish(handle):
+        """Wait for the measurement, then apply the unchanged guard and retention rules."""
+        if "record" in handle:
+            return handle["record"]["guard_stop"]
+        process = handle["process"]
+        code = process.wait()
+        handle["log"].close()
+        if code:
+            raise subprocess.CalledProcessError(code, process.args)
+        args, step, output, receipt = handle["args"], handle["step"], handle["output"], handle["receipt"]
+        sha, checkpoint = handle["sha"], handle["checkpoint"]
+        if hash_file(checkpoint) != sha:
+            raise ValueError("The milestone checkpoint changed during its evaluation")
         report = read(output / "eval_v2.json")
         baseline = floor["by_backend"]
         if report["cohort"] != floor["cohort"]:
@@ -131,4 +154,10 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
         print(json.dumps(dict(event="round3_evaluation", **record)), flush=True)
         return guard
 
+    def evaluate(args, engine, asset, reference, starts, checkpoint, row):
+        return finish(launch(args, engine, asset, reference, starts, checkpoint, row))
+
+    evaluate.launch = launch
+    evaluate.done = done
+    evaluate.finish = finish
     return evaluate
