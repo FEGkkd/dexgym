@@ -130,13 +130,13 @@ def _run_settings(args, ledger):
 def _extend_cube1_budget(args, engine, identity):
     """Resume a Cube1 run with a larger iteration budget; everything else must match the saved run."""
     saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
+    revisable = ("max_iterations", "wm_batches", "wm_batch")
     preceding = dict(identity, evaluation_interval=saved["evaluation_interval"],
-                     learner=dict(identity["learner"], max_iterations=saved["learner"]["max_iterations"]))
+                     learner=dict(identity["learner"], **{key: saved["learner"][key] for key in revisable}))
     preceding["task_fingerprint"] = v1g_actor_metadata(preceding, 0)["task_fingerprint"]
     if json.loads(json.dumps(preceding, default=json_metadata)) != saved:
-        raise ValueError("A Cube1 budget extension may change only the iteration budget and evaluation interval")
-    if identity["learner"]["max_iterations"] <= saved["learner"]["max_iterations"]:
-        raise ValueError("A Cube1 budget extension must raise the iteration budget")
+        raise ValueError("A Cube1 continuation may change only the iteration budget, evaluation interval and "
+                         "world-model updates and batch size")
     payload, replay = load_checkpoint(args.output, args.resume, preceding, engine.device, exact_run=True)
     if payload["engine"]["config"] != preceding["learner"]:
         raise ValueError("The saved learner differs from its run manifest")
@@ -146,6 +146,10 @@ def _extend_cube1_budget(args, engine, identity):
                     old_max_iterations=saved["learner"]["max_iterations"],
                     new_max_iterations=identity["learner"]["max_iterations"],
                     old_evaluation_interval=saved["evaluation_interval"],
+                    old_world_model=dict(updates_per_iteration=saved["learner"]["wm_batches"],
+                                         batch=saved["learner"]["wm_batch"]),
+                    new_world_model=dict(updates_per_iteration=identity["learner"]["wm_batches"],
+                                         batch=identity["learner"]["wm_batch"]),
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     previous_task_fingerprint=saved["task_fingerprint"],
@@ -156,7 +160,7 @@ def _extend_cube1_budget(args, engine, identity):
 def _resume_checkpoint(args, engine, identity):
     if args.object == "cube1":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
-        if saved["learner"]["max_iterations"] != identity["learner"]["max_iterations"]:
+        if any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch")):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
