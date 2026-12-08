@@ -3,6 +3,7 @@
 import json
 import sys
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -276,7 +277,9 @@ def test_contact_head_eager_graph_and_compiled_parity_on_fresh_warp_transitions(
 
     torch.manual_seed(49)
     device = torch.device("cuda:0")
-    cfg = config(smoke=True, seed=49)
+    # V1-G trains without the failure head (its termination does not stop on penetration), so the
+    # compiled WM loss has a single output, as in training.
+    cfg = replace(config(smoke=True, seed=49), failure_head=False)
     _, model, reference, starts = open_scene(SimpleNamespace(library=LIBRARY))
 
     def new_engine(label):
@@ -292,7 +295,8 @@ def test_contact_head_eager_graph_and_compiled_parity_on_fresh_warp_transitions(
     assert (buffer._storage["contact_fraction"][:buffer.size].float() > 0).any()
     fit_prefill_normalizers(eager_engine.wm, eager_engine.fail_head, buffer, eager_engine.task.simulator_context,
                             expected_steps=cfg.warmup_steps)
-    names = ("wm", "fail_head")
+    names = eager_engine.wm_update_names
+    assert names == ("wm",)
     initial = {name: deepcopy(eager_engine.modules()[name].state_dict()) for name in names}
 
     def matched(label):
@@ -303,7 +307,7 @@ def test_contact_head_eager_graph_and_compiled_parity_on_fresh_warp_transitions(
 
     graph_engine, compiled_engine = matched("graph"), matched("compiled")
     compiled_engine.use_compiled_world_model()
-    graph = WorldModelGradientGraph(graph_engine)
+    graph = WorldModelGradientGraph(graph_engine, names=names)
     for _ in range(2):
         batch = buffer.sample(cfg.wm_batch, cfg.wm_window)
         eager_losses, eager_stats = eager_engine.world_model_losses(batch)
