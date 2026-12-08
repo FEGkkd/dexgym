@@ -69,6 +69,10 @@ At [2,000 updates](evidence/e3a_02000.json), the nominal Native run reached 163 
 
 At [3,000 updates](evidence/e3a_03000.json), Native nominal survival rose to 218 controls, but the Native/Warp cohort medians fell to 135/139. The fixed-window return fell to 0.199/0.196. Penetration P95 was 10.09/10.24 mm, with 12 of 26 windows meeting the survival floor on each backend. The Native nominal guard passed; full qualification still requires the registered 6,000-update comparison.
 
+At [4,000 updates](evidence/e3a_04000.json), the Native/Warp cohort medians were 173/167 controls with only 8/26 and 11/26 windows meeting the frozen floor. The normalized P95 requested wrist translation reached the configured limit and 7.76% / 7.11% of wrist translation requests saturated. The physical penetration P95 was 11.22/10.30 mm.
+
+The E3c small-batch checkpoint also [restored the exact assisted replay](evidence/e3c_smoke_resume.json) with no rerun updates.
+
 ## Step 3 — Local reference counterfactual precheck
 
 **Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.
