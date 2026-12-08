@@ -29,3 +29,22 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimi
   --reference "$run/inputs/reference.npz" --qualification "$run/inputs/rsi_qualification.json" \
   --output "$run/eval"
 ```
+
+## Step 1 — Reference feasibility
+
+The 165-part remote audit evaluated all 1233 states and 27 strictly open-loop zero-residual starts at each gravity. Nine of the eleven historical intervals had contact proximity with nearby sustained orientation error in 0g. The intervals at 163 and 795 remain unresolved. Neither the paired gravity comparisons nor the landmark distances establish a camera pose error or a loss of contact in retargeting. The training mask covers 166 evidence-backed frames; the two unresolved intervals are excluded. The independent 641-state Cube1 clip ran in 20.14 s.
+
+Frames 108-132 have 8-10 robot hand regions within 2 mm and a maximum kinematic overlap of about 1.71 mm. The native 1g start-0 zero replay recorded loaded contact at 25/25 controls on the left and 22/25 on the right. Peak regional normal forces were 0.607 and 0.447 N. For the starts at 0, 40 and 80, the 1g sustained orientation errors began at 131, 130 and 130. Surface proximity and measured normal load alone do not establish sufficient torque or identify an observation error.
+
+- [Wall summary and runtime](evidence/wall_audit_summary.json)
+- [Frames 108-132 plot](evidence/frames_108_132.png)
+- [Per-reference-state audit mask](evidence/infeasible_mask.npz)
+
+The complete per-frame report and raw 1g/0g rollouts remain under the Ubuntu run root.
+
+```bash
+bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference.feasibility_audit \
+  --reference "$run/inputs/reference.npz" --output "$run/audit_with_sweeps"
+bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference.feasibility_audit \
+  --cube1-library --reference /home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library --output "$run/audit_cube1"
+```
