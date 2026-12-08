@@ -1,0 +1,88 @@
+{
+  "iteration": 5000,
+  "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_05000.pt",
+  "checkpoint_sha256": "b15dbf98dbe4e640b3a536f94d750ea8b8ed15496ed65c26a82ef10680974209",
+  "nominal_native_survived": 101,
+  "guard_pass": false,
+  "guard_stop": false,
+  "rollback_checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_04000.pt",
+  "fixed_return": {
+    "native": 0.23186408382482251,
+    "warp": 0.19092273618452824
+  },
+  "median_survival": {
+    "native": 115,
+    "warp": 111
+  },
+  "elapsed_s": 262.2837732239859,
+  "detail": {
+    "native": {
+      "actor_nominal": [
+        101,
+        101
+      ],
+      "zero_nominal_same_run": [
+        139,
+        139
+      ],
+      "at_least_floor": 12,
+      "imagination_abs_gap": 0.09038340902099243,
+      "penetration_p95_mm": 9.410636546090245,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.9923682190934382,
+          "wrist_translation": 0.9999999399626562,
+          "wrist_rotation": 0.9191766564060034
+        },
+        "saturation_fraction": {
+          "fingers": 0.0009692513368983958,
+          "wrist_translation": 0.06929590017825311,
+          "wrist_rotation": 0.03253119429590018
+        }
+      }
+    },
+    "warp": {
+      "actor_nominal": [
+        106,
+        110,
+        99,
+        82,
+        84
+      ],
+      "zero_nominal_same_run": [
+        139,
+        131,
+        64,
+        139,
+        139
+      ],
+      "at_least_floor": 14,
+      "imagination_abs_gap": 0.08441422664775299,
+      "penetration_p95_mm": 9.08534461632371,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.9941215906732832,
+          "wrist_translation": 1.00000004220552,
+          "wrist_rotation": 0.9782870036979346
+        },
+        "saturation_fraction": {
+          "fingers": 0.0012595837897042717,
+          "wrist_translation": 0.09802847754654984,
+          "wrist_rotation": 0.04463307776560788
+        }
+      }
+    }
+  },
+  "training_counts": {
+    "counts": {
+      "valid_physical_intervals": 40960000,
+      "attempted_physical_intervals": 40960000,
+      "physical_solver_substeps": 409600000,
+      "imagined_candidates": 36864000,
+      "imagined_active_intervals": 34932204
+    },
+    "world_model_updates": 25000,
+    "actor_updates": 4500,
+    "critic_updates": 90000
+  }
+}
