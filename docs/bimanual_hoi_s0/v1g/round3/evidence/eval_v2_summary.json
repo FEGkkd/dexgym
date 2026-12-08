@@ -1,0 +1,62 @@
+{
+  "status": "PASS",
+  "checks": {
+    "zero_139": true,
+    "native_bitwise": true,
+    "full_cohorts": true,
+    "warp_nominal_repeats": true,
+    "latency_under_1200_s": true
+  },
+  "elapsed_s": 284.0305138180265,
+  "reference_sha256": "719b0a42b622a62b3b51672f5a71d7e495a1f7761c341aa1ffd24bdea70b1d18",
+  "checkpoint_sha256": {
+    "actor": "9ec4e647382498815f87d2fedbb88a508ab9ec5ce3bfb100991b01f04c99b9f7",
+    "checkpoint": "94a4364a13b5c27b5a960666002e2e91cfddfa600ec05b5aac9b672f3a6dafb2"
+  },
+  "by_backend": {
+    "native": {
+      "zero": {
+        "median_survival": 149,
+        "zero_frame_median": 139.0,
+        "zero_frame_std": 0.0,
+        "native_nominal_bitwise": true,
+        "fixed_distribution_return": 0.34519257802229664,
+        "horizon_gap": -0.10261147899123338,
+        "horizon_abs_gap": 0.11454258658565007,
+        "window_penetration_p95_mm": 1.359722577035427
+      },
+      "actor": {
+        "median_survival": 127,
+        "zero_frame_median": 181.0,
+        "zero_frame_std": 0.0,
+        "native_nominal_bitwise": true,
+        "fixed_distribution_return": 0.17044006847704832,
+        "horizon_gap": 0.10198997347973861,
+        "horizon_abs_gap": 0.10716991742643026,
+        "window_penetration_p95_mm": 10.605832980945706
+      }
+    },
+    "warp": {
+      "zero": {
+        "median_survival": 139,
+        "zero_frame_median": 139,
+        "zero_frame_std": 0.0,
+        "native_nominal_bitwise": null,
+        "fixed_distribution_return": 0.3384484888842473,
+        "horizon_gap": -0.10402700849450551,
+        "horizon_abs_gap": 0.11562013597442554,
+        "window_penetration_p95_mm": 1.691677235066891
+      },
+      "actor": {
+        "median_survival": 139,
+        "zero_frame_median": 168,
+        "zero_frame_std": 39.96198193283211,
+        "native_nominal_bitwise": null,
+        "fixed_distribution_return": 0.16865914995567158,
+        "horizon_gap": 0.09148693743806618,
+        "horizon_abs_gap": 0.09730527406701675,
+        "window_penetration_p95_mm": 10.696667432785034
+      }
+    }
+  }
+}
