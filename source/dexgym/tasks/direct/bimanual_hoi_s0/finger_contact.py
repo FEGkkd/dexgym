@@ -2,8 +2,8 @@
 
 A finger counts as touching when its closest landmark (joint anchors and fingertip site) is within
 ``threshold_m`` of the object surface, softened by a sigmoid so imagination can differentiate it.
-On the v3 reference, touching fingers (robot gap <= 2 mm) give a median landmark distance of 5 mm
-(p90 11 mm) and non-touching fingers 20 mm (p10 9 mm), hence the 8 mm default threshold.
+Landmarks sit inside the finger, so a touching finger reads roughly its own radius. At 10 mm the count
+recovers 81% of reference touches (robot gap <= 2 mm) at 93% precision, and 79% of solver contacts.
 """
 
 from dataclasses import asdict, dataclass
@@ -15,7 +15,7 @@ import torch
 class FingerContactConfig:
     weight: float = .1
     min_fingers: float = 2.
-    threshold_m: float = .008
+    threshold_m: float = .010
     softness_m: float = .002
 
     def to_dict(self):

@@ -355,7 +355,8 @@ def train(args):
 
         physical.finger_contact = FingerContactBonus(
             physical.hand_object_geometry, reference, device,
-            FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min))
+            FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min,
+                                threshold_m=args.finger_contact_threshold_mm / 1000))
     assisted = args.study_variant in ASSISTED_VARIANTS
     if assisted:
         physical.assistance_scale = torch.ones((), device=device)
@@ -467,6 +468,9 @@ def main():
     parser.add_argument("--finger-contact-weight", type=float,
                         help="Add a bonus of this weight for at least --finger-contact-min fingers per hand on the object")
     parser.add_argument("--finger-contact-min", type=float, default=2.)
+    parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
+                        help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
+                             "precision on both the reference and solver contacts)")
     parser.add_argument("--external-evaluation", action="store_true",
                         help="Write milestone checkpoints but leave their evaluation to a separate process")
 
