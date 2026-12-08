@@ -11,12 +11,19 @@ from .round3_assessment import read
 
 
 def quality(folder, row, controls):
-    object_metrics = (row["tracking"] or {}).get("object", {})
     with np.load(folder / row["trace"], allow_pickle=False) as trace:
         frame_index = trace["frame_index"]
         finished = row["complete"] and row["survived"] == controls and np.array_equal(
             frame_index, np.arange(controls + 1)
         )
+        position = trace["position_mm"][1:]
+        rotation = trace["rotation_deg"][1:]
+        object_metrics = {}
+        if len(position) == len(rotation) == controls and np.isfinite(position).all() and np.isfinite(rotation).all():
+            object_metrics = dict(position_rmse_mm=float(np.sqrt(np.mean(position**2))),
+                                  rotation_rmse_deg=float(np.sqrt(np.mean(rotation**2))),
+                                  position_p95_mm=float(np.percentile(position, 95)),
+                                  rotation_p95_deg=float(np.percentile(rotation, 95)))
         depth = trace.get("penetration_m", np.empty((0, 3)))[:, 0]
         bounded = trace.get("bounded_action", np.empty((0, 52)))
         finger_saturation = float((abs(bounded[:, :40]) >= .999).mean()) if len(bounded) else 1.
