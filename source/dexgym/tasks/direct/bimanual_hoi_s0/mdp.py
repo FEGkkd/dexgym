@@ -749,6 +749,7 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
             horizon: int | Tensor, *, dropped: Tensor | None = None, raw_action: Tensor | None = None,
             command_infeasible: Tensor | None = None,
             modeled_object_penetration: Tensor | None = None,
+            orientation_relaxation: Tensor | None = None,
             num_states: int = REFERENCE_STATES,
             config: TerminationConfig = TerminationConfig()) -> Transition:
     """Finalize one solved control interval, then advance the reference cursor."""
@@ -757,7 +758,12 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
     steps = progress.steps + moving.to(progress.steps.dtype)
     p, r, _, _ = object_errors(state, goal)
     p_run = torch.where(p > config.position_m, progress.position_failure_steps + 1, 0)
-    r_run = torch.where(r > config.rotation_rad, progress.rotation_failure_steps + 1, 0)
+    rotation_limit, rotation_steps = config.rotation_rad, config.persistence_steps
+    if orientation_relaxation is not None:
+        from .round3_task import orientation_limits
+
+        rotation_limit, rotation_steps = orientation_limits(orientation_relaxation, cursor, rotation_limit, rotation_steps)
+    r_run = torch.where(r > rotation_limit, progress.rotation_failure_steps + 1, 0)
     numerical = ~_finite_state(state)
     if contacts is not None:
         numerical |= ~_finite_contacts(contacts) | contacts.solver_failure | contacts.overflow
@@ -780,7 +786,7 @@ def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, co
         updated = GradedPenetrationProgress(*counters, penetration_run)
     else:
         updated = TaskProgress(*counters)
-    failure = numerical | (p_run >= config.persistence_steps) | (r_run >= config.persistence_steps)
+    failure = numerical | (p_run >= config.persistence_steps) | (r_run >= rotation_steps)
     if contacts is not None:
         failure |= contact_termination_mask(contacts, config, progress=updated)
     elif isinstance(config, GradedPenetrationTerminationConfig) and config.terminate_on_penetration:

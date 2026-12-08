@@ -84,6 +84,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.study_floor is not None:
         identity["zero_residual_floor_sha256"] = hash_file(args.study_floor)
         identity["study_variant"] = engine.study_variant
+    if args.round3_mask is not None:
+        identity["round3"] = dict(audit_mask_sha256=hash_file(args.round3_mask),
+                                 evaluation_floor_sha256=hash_file(args.round3_floor),
+                                 rotation_degrees=150, rotation_persistence=20, recovery_tail=20)
     identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
     return identity
 
@@ -244,6 +248,13 @@ def train(args):
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
         fused_remote_contacts=performance["fused_contacts"],
     )
+    if args.study_variant == "e3a":
+        from ..round3_task import load_orientation_schedule
+        from .round3_assessment import make_assessment as make_round3_assessment
+
+        physical.orientation_relaxation = load_orientation_schedule(args.round3_mask, reference, device)
+        study = make_round3_assessment(args.round3_floor, args.reference, args.qualification, reference.sha256)
+        milestones = sorted(set(range(1000, cfg.max_iterations + 1, 1000)) | {cfg.max_iterations})
     sampler = enable_full_reference(physical, adaptive=True)
     wm = OnlineDynamics(
         model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
@@ -337,6 +348,8 @@ def main():
     parser.add_argument("--evaluation-interval", type=int)
     parser.add_argument("--study-floor", type=Path, help="Use the registered paired zero-residual study protocol")
     parser.add_argument("--study-variant", choices=STUDY_VARIANTS, default="e1")
+    parser.add_argument("--round3-mask", type=Path)
+    parser.add_argument("--round3-floor", type=Path)
     parser.add_argument("--study-gravity-ramp", action="store_true", help="Enable the registered 0-to-1g ramp")
     parser.add_argument("--study-wm-only", action="store_true", help="Freeze policy optimizers during a study rollback")
     parser.add_argument("--smoke", action="store_true")
@@ -352,7 +365,13 @@ def main():
         parser.error("--study-wm-only requires the paired floor, a checkpoint, and a bounded recovery")
     if args.study_gravity_ramp and args.study_floor is None:
         parser.error("The study gravity ramp requires --study-floor")
-    if args.study_variant != "e1" and args.study_floor is None:
+    if args.study_variant == "e3a":
+        if (args.round3_mask is None or args.round3_floor is None or args.evaluation_interval != 1000
+                or args.study_floor is not None or args.campaign or args.wrist_r018):
+            parser.error("E3a requires the Round 3 mask and paired floor, with evaluation every 1000 updates")
+    elif args.round3_mask is not None or args.round3_floor is not None:
+        parser.error("Round 3 inputs require --study-variant e3a")
+    elif args.study_variant != "e1" and args.study_floor is None:
         parser.error("A V1-H variant requires --study-floor")
     if args.study_floor is not None and (args.campaign or args.wrist_r018 or args.evaluation_interval != 1000):
         parser.error("--study-floor requires the unchanged reward and 1000-update nominal evaluations")

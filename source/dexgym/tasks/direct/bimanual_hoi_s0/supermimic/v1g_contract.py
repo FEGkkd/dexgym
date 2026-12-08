@@ -10,8 +10,9 @@ from ..mdp import ActionScales, GradedPenetrationTerminationConfig, MonitoredPen
 
 
 TASK_VERSION = "Task-V1-G"
-STUDY_VARIANTS = ("e1", "e2a", "e2b", "e2c")
-STUDY_TASKS = {name: f"Task-V1-H-{name.upper()}" for name in STUDY_VARIANTS[1:]}
+STUDY_VARIANTS = ("e1", "e2a", "e2b", "e2c", "e3a")
+STUDY_TASKS = {name: f"Task-V1-H-{name.upper()}" for name in ("e2a", "e2b", "e2c")}
+STUDY_TASKS["e3a"] = "Task-V1-I-E3A"
 HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
 ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
 HISTORICAL_REWARD_CONFIG = V1GRewardConfig()
@@ -60,7 +61,7 @@ EXPLORATION_CONTRACT = {
 
 
 def study_exploration(variant):
-    if variant in ("e2b", "e2c"):
+    if variant in ("e2b", "e2c", "e3a"):
         return dict(EXPLORATION_CONTRACT, finger_std_rad=.06, wrist_translation_std_m_per_axis=.005,
                     wrist_rotation_std_rad_per_axis=radians(3.))
     return EXPLORATION_CONTRACT

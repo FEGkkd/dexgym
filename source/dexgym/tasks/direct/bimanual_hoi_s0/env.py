@@ -79,6 +79,7 @@ class TrackingEnv:
                 or len(layout.object_geom_ids) != asset.collision_geom_count):
             raise ValueError("Reference and scene must agree on the object asset and named joint order")
         self.num_states = self.reference.num_states
+        self.orientation_relaxation = None
         self.qualified = self._qualified_frames(qualified_frames)
         self.rng = torch.Generator(device=self.device).manual_seed(config.seed)
         self.lower = torch.tensor(layout.lower, dtype=torch.float32, device=self.device)
@@ -202,7 +203,8 @@ class TrackingEnv:
             scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
                             termination_config=self.config.termination)
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
-                                 command_infeasible=rejected, num_states=self.num_states, config=self.config.termination)
+                                 command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
+                                 num_states=self.num_states, config=self.config.termination)
             error = object_errors(solved, goal)
             self.progress = transition.progress
             self.history = commit_history(history, decoded)

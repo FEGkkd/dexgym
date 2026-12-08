@@ -8,6 +8,7 @@ import statistics
 from time import perf_counter
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 import torch
 
 from ..ppo_evaluate import initialize_case, physical_case
@@ -67,6 +68,29 @@ def rollout(env, reference, policy, start, horizon, path, pose=None):
     return row, trace
 
 
+def requested_residual_fractions(trace, reference, action):
+    index = trace["frame_index"][1:]
+    fingers = abs(trace["requested_finger_q"].reshape(-1, 40) - reference.q_ref[index]) / action.finger_rad
+    wrist = trace["requested_wrist_pose"].reshape(-1, 2, 7)
+    goal = reference.wrist_pose_ref[index]
+    translation = np.linalg.norm(wrist[..., :3] - goal[..., :3], axis=-1) / action.translation_m
+    current = Rotation.from_quat(wrist[..., 3:].reshape(-1, 4))
+    target = Rotation.from_quat(goal[..., 3:].reshape(-1, 4))
+    rotation = (current * target.inv()).magnitude().reshape(-1, 2) / action.rotation_rad
+    return dict(fingers=fingers, wrist_translation=translation, wrist_rotation=rotation)
+
+
+def summarize_residuals(windows):
+    if not windows:
+        return None
+    components = {key: np.concatenate([window[key] for window in windows]) for key in windows[0]}
+    return dict(
+        p95_fraction_of_limit={key: float(np.percentile(value, 95, axis=0).max())
+                               for key, value in components.items()},
+        saturation_fraction={key: float((value >= .999).mean()) for key, value in components.items()},
+    )
+
+
 def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horizon, cohort):
     model, reference, starts = scene
     device = "cpu" if name == "native" else args.warp_device
@@ -89,10 +113,13 @@ def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horiz
         folder.mkdir(parents=True, exist_ok=True)
         windows, imagine, repeat, perturb = [], [], [], []
         window_depths = []
+        window_residuals = []
         for start in window_frames:
             start = int(start)
             predicted = imagined_rewards(env, task, wm, policy, start, horizon)
             row, trace = rollout(env, reference, policy, start, WINDOW, folder / f"window_{start:04d}.npz")
+            if row["survived"]:
+                window_residuals.append(requested_residual_fractions(trace, reference, action))
             real = trace.get("reward", [])[:horizon]
             count = min(len(predicted), len(real))
             if len(trace.get("penetration_m", [])):
@@ -128,7 +155,7 @@ def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horiz
                              horizon_gap=statistics.fmean(x["signed_gap_per_control"] for x in imagine),
                              horizon_abs_gap=statistics.fmean(abs(x["signed_gap_per_control"]) for x in imagine),
                              window_penetration_p95_mm=float(np.percentile(window_depths,95)) if window_depths else None,
-                             imagination=imagine)
+                             window_action=summarize_residuals(window_residuals), imagination=imagine)
         print(json.dumps(dict(backend=name, policy=label, median=cohort_median, first=counts)), flush=True)
     return result
 

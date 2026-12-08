@@ -449,3 +449,19 @@ def test_curriculum_needs_qualification_evidence():
     assert promote(NORMAL_GRAVITY_STAGES, 0, completed=8, evaluated=10, **observed) == 1
     assert promote(NORMAL_GRAVITY_STAGES, 0, completed=7, evaluated=10, **observed) == 0
     assert promote(NORMAL_GRAVITY_STAGES, 0, completed=0, evaluated=0, **observed) == 0
+
+
+def test_round3_only_relaxes_orientation_inside_the_audited_schedule():
+    state, goal, _ = _fixture(5)
+    pose = state.object_pose.clone()
+    pose[:, 3:] = exp_so3(pose.new_tensor([[0, 0, np.deg2rad(value)] for value in (120, 120, 160, 160, 0)]))
+    pose[4, 0] = 0.2
+    state = replace(state, object_pose=pose)
+    progress = reset_progress(torch.tensor([4, 5, 5, 5, 5]))
+    progress = replace(progress, rotation_failure_steps=torch.tensor([9, 9, 18, 19, 0]),
+                       position_failure_steps=torch.tensor([0, 0, 0, 0, 9]))
+    active = torch.zeros(30, dtype=torch.bool)
+    active[6:27] = True
+    result = advance(progress, state, goal, None, 29, num_states=30, orientation_relaxation=active)
+    assert result.failure.tolist() == [True, False, False, True, True]
+    assert result.progress.rotation_failure_steps.tolist() == [10, 0, 19, 20, 0]

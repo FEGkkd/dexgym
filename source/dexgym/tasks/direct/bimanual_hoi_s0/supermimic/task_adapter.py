@@ -297,6 +297,7 @@ class CubeTask:
         outcome = advance(unpack_progress(memory), state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
                           modeled_object_penetration=modeled_penetration,
+                          orientation_relaxation=self.physical.orientation_relaxation,
                           num_states=self.physical.num_states, config=cfg.termination)
         return EvaluatedStep(scores, outcome, commit_history(history, decoded))
 
