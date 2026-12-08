@@ -127,7 +127,37 @@ def _run_settings(args, ledger):
     return uuid4().hex, E3D_ACTION_SCALES if args.study_variant == "e3d" else ACTION_SCALES
 
 
+def _extend_cube1_budget(args, engine, identity):
+    """Resume a Cube1 run with a larger iteration budget; everything else must match the saved run."""
+    saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
+    preceding = dict(identity, evaluation_interval=saved["evaluation_interval"],
+                     learner=dict(identity["learner"], max_iterations=saved["learner"]["max_iterations"]))
+    preceding["task_fingerprint"] = v1g_actor_metadata(preceding, 0)["task_fingerprint"]
+    if json.loads(json.dumps(preceding, default=json_metadata)) != saved:
+        raise ValueError("A Cube1 budget extension may change only the iteration budget and evaluation interval")
+    if identity["learner"]["max_iterations"] <= saved["learner"]["max_iterations"]:
+        raise ValueError("A Cube1 budget extension must raise the iteration budget")
+    payload, replay = load_checkpoint(args.output, args.resume, preceding, engine.device, exact_run=True)
+    if payload["engine"]["config"] != preceding["learner"]:
+        raise ValueError("The saved learner differs from its run manifest")
+    # Change identity metadata only. Modules, optimizers, replay and the simulator restore as saved.
+    payload["engine"]["config"] = identity["learner"]
+    revision = dict(kind="cube1_budget_extension", boundary_iteration=payload["engine"]["iteration"],
+                    old_max_iterations=saved["learner"]["max_iterations"],
+                    new_max_iterations=identity["learner"]["max_iterations"],
+                    old_evaluation_interval=saved["evaluation_interval"],
+                    new_evaluation_interval=identity["evaluation_interval"],
+                    external_evaluation=bool(args.external_evaluation),
+                    previous_task_fingerprint=saved["task_fingerprint"],
+                    active_task_fingerprint=identity["task_fingerprint"])
+    return payload, replay, revision
+
+
 def _resume_checkpoint(args, engine, identity):
+    if args.object == "cube1":
+        saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
+        if saved["learner"]["max_iterations"] != identity["learner"]["max_iterations"]:
+            return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
     if use_revision:
@@ -179,12 +209,13 @@ def _resume_checkpoint(args, engine, identity):
 def _record_revision(output, engine, identity, milestones, revision):
     path = output / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8"))
-    write_json(output / "wrist_reward_revision.json", revision)
+    write_json(output / ("cube1_budget_extension.json" if revision.get("kind") == "cube1_budget_extension"
+                         else "wrist_reward_revision.json"), revision)
     write_json(path, manifest | dict(
         identity=identity, config=asdict(engine.task.physical.config),
         runtime=version(), planned_formal_evaluations=milestones, reward_revision=revision,
     ))
-    print(json.dumps(dict(event="wrist_reward_revision", **revision)), flush=True)
+    print(json.dumps(dict(event=revision.get("kind", "wrist_reward_revision"), **revision)), flush=True)
 
 
 def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
@@ -337,6 +368,10 @@ def train(args):
 
     evaluate = (partial(campaign.milestone, model, identity, watchdog) if campaign is not None
                 else study if study is not None else partial(_evaluate, model))
+    if args.external_evaluation:
+        # Milestone checkpoints are still written; cube1_eval_watch measures them in its own process.
+        def evaluate(*_args, **_kwargs):
+            return None
 
     if args.resume:
         payload, replay, revision = _resume_checkpoint(args, engine, identity)
@@ -405,6 +440,9 @@ def main():
                         help="cube1: track one v3-library Cube1 clip (needs --qualification from cube1_online)")
     from .cube1_online import add_reference_arguments
     add_reference_arguments(parser)
+
+    parser.add_argument("--external-evaluation", action="store_true",
+                        help="Write milestone checkpoints but leave their evaluation to a separate process")
 
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")

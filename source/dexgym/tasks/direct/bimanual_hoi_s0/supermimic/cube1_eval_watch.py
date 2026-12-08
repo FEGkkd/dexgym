@@ -1,0 +1,66 @@
+"""Evaluate Cube1 milestone actors in a separate CPU process while training continues on the GPU."""
+
+import argparse
+import json
+from pathlib import Path
+import time
+
+import torch
+
+from .cube1_online import add_reference_arguments, open_cube1_scene
+from .evaluate import write_json
+from .online_observation import load_v1g_actor
+from .online_training import hash_file
+from .v1g_contract import REWARD_CONFIG, action_scales_for_saved_contract
+from .v1g_evaluate import evaluate_native_actor
+
+
+def evaluate_one(run, iteration, scene):
+    asset, model, reference, starts = scene
+    actor_path = run / f"checkpoint_{iteration:05d}.actor.pt"
+    target = run / "evaluations" / f"{iteration:05d}"
+    if (target / "completed.json").exists():
+        return
+    actor, metadata = load_v1g_actor(actor_path)
+    action = action_scales_for_saved_contract(metadata["physical_identity"]["action"])
+    started = time.perf_counter()
+    full = evaluate_native_actor(asset, model, reference, starts, actor, target,
+                                 limit=reference.control_intervals, reward_config=REWARD_CONFIG,
+                                 action_config=action)
+    write_json(target / "completed.json", dict(
+        iteration=iteration, checkpoint=actor_path.name, checkpoint_sha256=hash_file(actor_path),
+        evaluated_by="cube1_eval_watch", seconds=time.perf_counter() - started, full=full))
+    print(json.dumps(dict(iteration=iteration, held=full["observed_control_intervals"],
+                          complete=full["complete"])), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    add_reference_arguments(parser)
+    parser.add_argument("--qualification", type=Path, required=True)
+    parser.add_argument("--run", type=Path, required=True)
+    parser.add_argument("--iterations", type=int, nargs="+", required=True)
+    parser.add_argument("--pid", type=int, help="Stop waiting once this training process has exited")
+    args = parser.parse_args()
+    torch.set_num_threads(1)
+    scene = open_cube1_scene(args.library, args.clip, args.window, args.qualification)
+    pending = sorted(args.iterations)
+    while pending:
+        iteration = pending[0]
+        actor = args.run / f"checkpoint_{iteration:05d}.actor.pt"
+        if actor.exists() and time.time() - actor.stat().st_mtime > 20:
+            evaluate_one(args.run, iteration, scene)
+            pending.pop(0)
+            continue
+        if args.pid is not None:
+            try:
+                Path(f"/proc/{args.pid}").stat()
+            except FileNotFoundError:
+                if not actor.exists():
+                    print(json.dumps(dict(event="training_exited", missing=pending)), flush=True)
+                    return
+        time.sleep(30)
+
+
+if __name__ == "__main__":
+    main()
