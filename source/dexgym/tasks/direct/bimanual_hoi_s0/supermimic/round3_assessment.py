@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 import subprocess
-import sys
 
 from .next_steps_eval import retain_trusted_checkpoints
 from .online_training import hash_file, write_json
@@ -57,7 +56,7 @@ def make_assessment(floor_path, reference_path, qualification_path, reference_sh
             if record["checkpoint_sha256"] != sha:
                 raise ValueError("Previously measured milestone identifies a different checkpoint")
             return record["guard_stop"]
-        cmd = [sys.executable, "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.eval_v2",
+        cmd = ["bash", "scripts/supermimic/host.sh", "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.eval_v2",
                "--actor", str(checkpoint.with_suffix(".actor.pt")), "--checkpoint", str(checkpoint),
                "--reference", str(reference_path), "--qualification", str(qualification_path), "--output", str(output)]
         with (output / "evaluation.log").open("w", encoding="utf-8") as log:
