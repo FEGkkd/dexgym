@@ -1,0 +1,82 @@
+{
+  "iteration": 1000,
+  "checkpoint": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/E3A/checkpoint_01000.pt",
+  "checkpoint_sha256": "6351f4ae206f560678a10aef26fdd14263e05e1375fac9f6c5387cc8ae35fda3",
+  "nominal_native_survived": 131,
+  "guard_pass": false,
+  "guard_stop": false,
+  "rollback_checkpoint": null,
+  "fixed_return": {
+    "native": 0.23881154846113464,
+    "warp": 0.2406385841105993
+  },
+  "median_survival": {
+    "native": 158,
+    "warp": 157
+  },
+  "elapsed_s": 280.9831575580174,
+  "detail": {
+    "native": {
+      "actor_nominal": [
+        131,
+        131
+      ],
+      "zero_nominal_same_run": [
+        139,
+        139
+      ],
+      "at_least_floor": 11,
+      "imagination_abs_gap": 0.076740188524127,
+      "penetration_p95_mm": 5.762090673670176,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.7585925950227577,
+          "wrist_translation": 0.49615414966316906,
+          "wrist_rotation": 0.3767007013764374
+        },
+        "saturation_fraction": {
+          "fingers": 0.0,
+          "wrist_translation": 0.0009099181073703367,
+          "wrist_rotation": 0.0
+        }
+      }
+    },
+    "warp": {
+      "actor_nominal": [
+        164,
+        164,
+        139,
+        156,
+        157
+      ],
+      "zero_nominal_same_run": [
+        139,
+        63,
+        143,
+        139,
+        147
+      ],
+      "at_least_floor": 14,
+      "imagination_abs_gap": 0.07791896680226693,
+      "penetration_p95_mm": 6.7600043490528865,
+      "residuals": {
+        "p95_fraction_of_limit": {
+          "fingers": 0.8007979824676437,
+          "wrist_translation": 0.5249855665656168,
+          "wrist_rotation": 0.37738401869392263
+        },
+        "saturation_fraction": {
+          "fingers": 0.0,
+          "wrist_translation": 0.00022301516503122213,
+          "wrist_rotation": 0.0
+        }
+      }
+    }
+  },
+  "recovery": {
+    "reason": "evaluation subprocess omitted host Python runtime overlays on first invocation",
+    "checkpoint_iteration": 1000,
+    "discarded_training_updates": 0,
+    "original_log": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/v1g_round3_seed49/logs/E3A_01000_missing_runtime.log"
+  }
+}
