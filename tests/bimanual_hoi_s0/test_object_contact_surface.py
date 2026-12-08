@@ -10,13 +10,15 @@ import mujoco
 import numpy as np
 import pytest
 import torch
-from scipy.spatial import ConvexHull
-from scipy.spatial.transform import Rotation
-
 from dexgym.tasks.direct.bimanual_hoi_s0.assets import (
-    REMOTE_CONTROL_ASSET_ID, REMOTE_CONTROL_SHELL_ASSET_ID, load_object_asset)
+    REMOTE_CONTROL_ASSET_ID,
+    REMOTE_CONTROL_SHELL_ASSET_ID,
+    load_object_asset,
+)
 from dexgym.tasks.direct.bimanual_hoi_s0.physics import Layout
 from dexgym.tasks.direct.bimanual_hoi_s0.sim_batch import ObjectSurface, surface_geom_id, surface_identity
+from scipy.spatial import ConvexHull
+from scipy.spatial.transform import Rotation
 
 
 def _scene(asset_id):
