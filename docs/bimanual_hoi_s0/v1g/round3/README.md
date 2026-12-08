@@ -73,6 +73,8 @@ At [4,000 updates](evidence/e3a_04000.json), the Native/Warp cohort medians were
 
 The E3c small-batch checkpoint also [restored the exact assisted replay](evidence/e3c_smoke_resume.json) with no rerun updates.
 
+An [offline E3b reward check](evidence/e3b_rescore_e3a_04000.json) rescored the aligned real E3a and zero-residual traces from 4,000 updates. The mean E3a contact bonus within the audited mask was about 0.010-0.011 per executed control. The angular reweighting reduced the E3a scores by 0.0017/0.0039 there, and raised the matching zero-residual scores by about 0.012. The frozen-R0 comparison remains the training gate. Offline rescoring does not establish a policy improvement.
+
 ## Step 3 — Local reference counterfactual precheck
 
 **Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.
