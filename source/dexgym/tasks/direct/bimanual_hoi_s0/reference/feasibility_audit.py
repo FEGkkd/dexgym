@@ -23,6 +23,8 @@ from .rsi import layout_joint_names
 
 REMOTE_WALLS = ((129,129),(163,163),(316,343),(528,553),(574,592),(622,692),
                 (729,729),(795,795),(855,868),(988,992),(1080,1080))
+# The hard shell's own 1g zero-residual sweep adds two failure onsets the 165-part scene did not have.
+SHELL_EXTRA_WALLS = ((224,224),(477,477))
 NEAR = .002
 FAST_ANGULAR = 2.
 FAST_LINEAR = .2
@@ -200,6 +202,8 @@ def run(args):
     fast = (w > FAST_ANGULAR) | (v > FAST_LINEAR)
     if n == 1233 and asset.asset_id.startswith("remote_control"):
         intervals = REMOTE_WALLS
+        if asset.reference_asset_id is not None:
+            intervals = tuple(sorted(REMOTE_WALLS + SHELL_EXTRA_WALLS))
     else:
         events = {row["onset_frame"] for row in sweeps["1g"] if row["onset_frame"] is not None}
         intervals = [(index,index) for index in sorted(events)]

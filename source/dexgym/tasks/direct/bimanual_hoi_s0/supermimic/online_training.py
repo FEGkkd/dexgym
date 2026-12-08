@@ -491,6 +491,9 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         engine.iteration = step
         if getattr(engine.buffer, "gravity_ramp", None) is not None:
             engine.set_study_gravity(step)
+        relaxation = getattr(engine.task.physical, "orientation_relaxation", None)
+        if hasattr(relaxation, "set_iteration"):
+            relaxation.set_iteration(step)
         if getattr(engine.buffer, "assisted", False):
             from ..round3_assistance import scale
 
@@ -544,6 +547,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                    replay=engine.buffer.counts())
         if getattr(engine.buffer, "gravity_ramp", None) is not None:
             row["training_gravity_g"] = engine.study_gravity_scale
+        if hasattr(relaxation, "limits"):
+            row["orientation_relaxation_degrees"], row["orientation_relaxation_persistence"] = relaxation.limits()
         totals["last"] = row
         append_log(ledger, row)
         if step == cfg.wm_only_iters and not prior_probe:

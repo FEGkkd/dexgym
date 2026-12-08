@@ -54,3 +54,32 @@ def test_shell_geometry_is_bound_to_reference_and_asset(tmp_path, monkeypatch):
         collision_geometry.apply(Ref(**vars(reference)), shell)
     original = load_object_asset(REMOTE_CONTROL_ASSET_ID)
     assert collision_geometry.apply(reference, original) is reference
+
+
+def test_orientation_curriculum_returns_to_the_normal_rule():
+    import math
+
+    import torch
+
+    from dexgym.tasks.direct.bimanual_hoi_s0.round3_task import (
+        OrientationCurriculum, OrientationRelaxation, orientation_limits)
+
+    curriculum = OrientationCurriculum(anneal_start=500, anneal_end=4000)
+    assert curriculum.at(0) == (120., 15) and curriculum.at(500) == (120., 15)
+    assert curriculum.at(2250) == (105., 12) or curriculum.at(2250) == (105., 13)
+    assert curriculum.at(4000) == (90., 10) and curriculum.at(6000) == (90., 10)
+    active = torch.tensor([False, True, True])
+    relaxation = OrientationRelaxation(active, curriculum)
+    cursor = torch.tensor([0, 1, 2])
+    limit, steps = orientation_limits(relaxation, cursor, math.pi / 2, 10)
+    assert torch.allclose(limit, torch.tensor([math.pi / 2, math.radians(120.), math.radians(120.)]))
+    assert steps.tolist() == [10, 15, 15]
+    radians = relaxation.radians
+    relaxation.set_iteration(5000)
+    assert relaxation.radians is radians  # updated in place for captured graphs
+    limit, steps = orientation_limits(relaxation, cursor, math.pi / 2, 10)
+    assert torch.allclose(limit, torch.full((3,), math.pi / 2)) and steps.tolist() == [10, 10, 10]
+    legacy, legacy_steps = orientation_limits(active, cursor, math.pi / 2, 10)
+    assert torch.allclose(legacy[1], torch.tensor(math.radians(150.))) and legacy_steps.tolist() == [10, 20, 20]
+    with pytest.raises(ValueError):
+        OrientationCurriculum(start_degrees=80.)

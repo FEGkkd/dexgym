@@ -92,6 +92,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["round3"] = dict(audit_mask_sha256=hash_file(args.round3_mask),
                                  evaluation_floor_sha256=hash_file(args.round3_floor),
                                  rotation_degrees=150, rotation_persistence=20, recovery_tail=20)
+        curriculum = engine.task.physical.orientation_relaxation.curriculum
+        if curriculum is not None:
+            del identity["round3"]["rotation_degrees"], identity["round3"]["rotation_persistence"]
+            identity["round3"]["orientation_curriculum"] = asdict(curriculum)
         if args.round3_long:
             identity["round3"]["mode"] = "long"
             identity["round3"]["qualified_pilot_sha256"] = hash_file(args.round3_qualified_pilot)
@@ -271,7 +275,17 @@ def train(args):
         from ..round3_task import load_contact_schedule, load_orientation_schedule
         from .round3_assessment import make_assessment as make_round3_assessment
 
-        physical.orientation_relaxation = load_orientation_schedule(args.round3_mask, reference, device)
+        if args.orientation_curriculum is None:
+            # Fresh runs anneal the relaxation; a resume keeps the rule it was started with.
+            args.orientation_curriculum = (not args.resume) or "orientation_curriculum" in json.loads(
+                (args.output / "manifest.json").read_text(encoding="utf-8"))["identity"].get("round3", {})
+        curriculum = None
+        if args.orientation_curriculum:
+            from ..round3_task import OrientationCurriculum
+
+            curriculum = OrientationCurriculum(anneal_start=cfg.wm_only_iters,
+                                               anneal_end=max(cfg.wm_only_iters + 1, round(cfg.max_iterations * 2 / 3)))
+        physical.orientation_relaxation = load_orientation_schedule(args.round3_mask, reference, device, curriculum)
         if args.study_variant != "e3a":
             physical.contact_schedule = load_contact_schedule(args.round3_mask, reference, device)
         study = make_round3_assessment(args.round3_floor, args.reference, args.qualification, reference.sha256,
@@ -389,6 +403,9 @@ def main():
     parser.add_argument("--round3-mask", type=Path)
     parser.add_argument("--round3-floor", type=Path)
     parser.add_argument("--round3-long", action="store_true")
+    parser.add_argument("--orientation-curriculum", action=argparse.BooleanOptionalAction, default=None,
+                        help="Anneal the audited-frame orientation stop from 120 deg/15 controls to the normal "
+                             "90 deg/10 by two thirds of training (default for fresh runs; a resume keeps its rule)")
     parser.add_argument("--round3-qualified-pilot", type=Path)
     parser.add_argument("--study-gravity-ramp", action="store_true", help="Enable the registered 0-to-1g ramp")
     parser.add_argument("--study-wm-only", action="store_true", help="Freeze policy optimizers during a study rollback")
