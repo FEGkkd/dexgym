@@ -10,11 +10,14 @@ from ..mdp import ActionScales, GradedPenetrationTerminationConfig, MonitoredPen
 
 
 TASK_VERSION = "Task-V1-G"
-STUDY_VARIANTS = ("e1", "e2a", "e2b", "e2c", "e3a", "e3b")
+STUDY_VARIANTS = ("e1", "e2a", "e2b", "e2c", "e3a", "e3b", "e3c", "e3d")
 STUDY_TASKS = {name: f"Task-V1-H-{name.upper()}" for name in ("e2a", "e2b", "e2c")}
-STUDY_TASKS.update(e3a="Task-V1-I-E3A", e3b="Task-V1-I-E3B")
+ROUND3_VARIANTS = ("e3a", "e3b", "e3c", "e3d")
+ASSISTED_VARIANTS = ("e3c", "e3d")
+STUDY_TASKS.update({name: f"Task-V1-I-{name.upper()}" for name in ROUND3_VARIANTS})
 HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
 ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
+E3D_ACTION_SCALES = replace(ACTION_SCALES, finger_rad=.4, translation_m=.04, rotation_rad=radians(25.))
 HISTORICAL_REWARD_CONFIG = V1GRewardConfig()
 REWARD_CONFIG = replace(HISTORICAL_REWARD_CONFIG, penetration_persistent_penalty=0., penetration_immediate_penalty=0.)
 R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
@@ -61,7 +64,7 @@ EXPLORATION_CONTRACT = {
 
 
 def study_exploration(variant):
-    if variant in ("e2b", "e2c", "e3a", "e3b"):
+    if variant in ("e2b", "e2c", "e3a", "e3b", "e3c", "e3d"):
         return dict(EXPLORATION_CONTRACT, finger_std_rad=.06, wrist_translation_std_m_per_axis=.005,
                     wrist_rotation_std_rad_per_axis=radians(3.))
     return EXPLORATION_CONTRACT
@@ -69,7 +72,7 @@ def study_exploration(variant):
 
 def action_scales_for_saved_contract(saved):
     """Bind a checkpoint to the exact V1-G action range used to train it."""
-    for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES):
+    for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES, E3D_ACTION_SCALES):
         if saved == asdict(scales):
             return scales
     raise ValueError("Checkpoint uses an unregistered V1-G action contract")

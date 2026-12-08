@@ -489,6 +489,10 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         engine.iteration = step
         if getattr(engine.buffer, "gravity_ramp", None) is not None:
             engine.set_study_gravity(step)
+        if getattr(engine.buffer, "assisted", False):
+            from ..round3_assistance import scale
+
+            engine.task.physical.assistance_scale.fill_(scale(step))
         collected = metrics(engine.collect(round(1 / cfg.utd)))
         t_collect = perf_counter()
         wm_metrics = metrics(average([engine.fit_world_model() for _ in range(cfg.wm_batches)]))

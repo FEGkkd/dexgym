@@ -91,7 +91,7 @@ def summarize_residuals(windows):
     )
 
 
-def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horizon, cohort):
+def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horizon, cohort, *, assisted=False):
     model, reference, starts = scene
     device = "cpu" if name == "native" else args.warp_device
     actor.to(device)
@@ -103,7 +103,7 @@ def evaluate_backend(args, name, scene, actor, reward, action, wm_weights, horiz
         raise ValueError("The exact fixed evaluation distribution contains a geometry-rejected initial frame")
     env.starts = torch.as_tensor(compared, dtype=torch.long, device=env.device)
     task = CubeTask(env)
-    wm = OnlineDynamics(model, env.device, geometry=env.hand_object_geometry).eval()
+    wm = OnlineDynamics(model, env.device, geometry=env.hand_object_geometry, assisted=assisted).eval()
     wm.load_state_dict(wm_weights)
     result = {}
     for label in ("zero", "actor"):
@@ -187,7 +187,8 @@ def run(args):
                 survival_rule="median of thirteen cases: median of nominal repeats plus 12 distinct perturbations",
                 imagination_rule="undiscounted same-start H-step returns, zero after termination")
     for name in (("native","warp") if args.backend=="both" else (args.backend,)):
-        results[name] = evaluate_backend(args,name,scene,actor,reward,action,payload["engine"]["modules"]["wm"],horizon,cohort)
+        results[name] = evaluate_backend(args,name,scene,actor,reward,action,payload["engine"]["modules"]["wm"],horizon,cohort,
+                                         assisted=bool(payload["identity"].get("round3", {}).get("assistance")))
         write_json(args.output/"eval_v2.json",dict(meta,by_backend=results,elapsed_s=perf_counter()-before,status="MEASURED"))
     return results
 

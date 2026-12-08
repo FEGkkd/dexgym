@@ -118,15 +118,15 @@ def build_model(mujoco_model, variant="d0", feature_mode=None, control_error=Tru
                            input_std_floor=input_std_floor)
 
 
-def _normalization_data(batch):
+def _normalization_data(batch, context_dim=SIM_CONTEXT_DIM):
     x, target, u, aux, sim = (batch[name] for name in ("x", "x1", "u", "aux", "sim"))
     batch_shape = x.shape[:-1]
     if (x.ndim not in (2, 3) or x.shape[-1] != STATE_DIM or target.shape != x.shape
             or u.shape != (*batch_shape, COMMAND_DIM) or aux.shape != (*batch_shape, WRIST_CONTEXT_DIM)
-            or sim.shape != (len(x), SIM_CONTEXT_DIM)):
+            or sim.shape not in ((len(x), context_dim), (*batch_shape, context_dim))):
         raise ValueError("Normalization requires measured B×134 or B×T×134 state pairs and associated issued commands")
-    if x.ndim == 3:
-        sim = sim.unsqueeze(1).expand(*batch_shape, SIM_CONTEXT_DIM)
+    if x.ndim == 3 and sim.ndim == 2:
+        sim = sim.unsqueeze(1).expand(*batch_shape, context_dim)
     valid = batch.get("mask", torch.ones_like(x[..., 0], dtype=torch.bool)).bool()
     if "full_step" in batch:
         valid = valid & batch["full_step"].bool()
@@ -145,10 +145,11 @@ def fit_normalizers(model, train_batches):
     target = RunningNorm(HYBRID_DELTA_DIM).to(device)
     physical = RunningNorm(HYBRID_DELTA_DIM).to(device)
     physical_rows = 0
+    context_dim = getattr(model.features, "context_dim", SIM_CONTEXT_DIM)
     for batch in train_batches:
         if batch.get("split", "train") != "train":
             raise ValueError("Only the train split can fit the world-model normalizers")
-        x, x1, u, aux, sim = (field.to(device) for field in _normalization_data(batch))
+        x, x1, u, aux, sim = (field.to(device) for field in _normalization_data(batch, context_dim))
         if not len(x):
             continue
         physical_rows += len(x)

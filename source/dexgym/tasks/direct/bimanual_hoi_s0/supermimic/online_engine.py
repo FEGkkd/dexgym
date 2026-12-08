@@ -190,12 +190,15 @@ class OnlineCubeEngine(SuperMimicEngine):
             done = terminated | truncated
             finite_terminal = torch.isfinite(info["terminal_observation"]).all(-1)
             self.obs = observations["policy"]
+            applied = ({"support_wrench": self.task.physical.applied_training_wrench}
+                       if getattr(self.buffer, "assisted", False) else {})
             self.buffer.add(dict(
                 x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
                 done=done, terminated=terminated, truncated=truncated, valid=valid,
                 safety_failure=cap["safety_failure"], episode_id=fields["episode_id"],
                 reference_cursor=fields["reference_cursor"], next_reference_cursor=fields["next_reference_cursor"],
                 imagination_valid=valid & ~fields["command_infeasible"] & ~cap["safety_failure"],
+                **applied,
             ))
             terminal = info["terminal_observation"]
             real_critic_rows.append((
@@ -299,7 +302,12 @@ class OnlineCubeEngine(SuperMimicEngine):
             action = self.actor.simulation_action(obs)
             decoded = task.decode(action, memory, goal=goal)
             command = task.commands.encode(decoded.issued)
-            predicted = self.wm(x, command, aux, sim)
+            command_context = sim
+            if getattr(self.buffer, "assisted", False):
+                cursor = (memory["cursor"] + 1).clamp_max(task.physical.num_states - 1)
+                wrench = task.physical.assisted_wrench(state, goal, cursor)
+                command_context = torch.cat((sim, torch.where(decoded.command_infeasible[:, None], 0., wrench)), dim=-1)
+            predicted = self.wm(x, command, aux, command_context)
             x1 = torch.where(alive[:, None], predicted, x)
             previous, state = state, task.codec.decode(x1)
             outcome = task.evaluate_transition(x1, memory, decoded, state=state, goal=goal, previous=previous)

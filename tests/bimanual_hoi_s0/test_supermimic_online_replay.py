@@ -203,3 +203,25 @@ def test_cuda_replay_staging_does_not_reuse_a_row_before_copy():
     valid_stamps = window["x"][..., 0][window["mask"]].cpu()
     assert set(valid_stamps.tolist()) == {50., 51., 60., 61., 70., 71., 80., 81.}
     assert replay.counts()["valid_transitions"] == 8
+
+
+def test_round3_replay_preserves_measured_training_wrench(tmp_path):
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_dynamics import _with_context
+
+    identity = {"round3": {"assistance": {"fade_updates": 4000}}}
+    replay = OnlineReplay(6, 2, "cpu", seed=49, assisted=True)
+    for tick in range(4):
+        row = _row(tick, 2)
+        row["support_wrench"] = torch.arange(12, dtype=torch.float32).reshape(2, 6) + tick * 100
+        replay.add(row)
+    path = tmp_path / "actual_support.pt"
+    replay.save(path, identity=identity)
+    restored = OnlineReplay.load(path, device="cpu", identity=identity)
+    batch = replay.sample(12, 3)
+    other = restored.sample(12, 3)
+    assert torch.equal(batch["support_wrench"], other["support_wrench"])
+    context = _with_context(batch, torch.ones(2, 10))["sim"]
+    valid = batch["mask"]
+    values = batch["reference_cursor"][valid].float() * 100
+    torch.testing.assert_close(context[..., 10][valid],
+                               values + batch["env"][:, None].expand_as(valid)[valid] * 6)

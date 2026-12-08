@@ -58,7 +58,10 @@ _ARCHIVE_ALIASES = (
     _ArchiveAlias("previous_previous_action", "m", _SECOND_ACTION, "m", _PREVIOUS_ACTION, -1),
 )
 _MEMORY_BASE_COLUMNS = (slice(0, _PREVIOUS_FINGER.start), slice(_PREVIOUS_FINGER.stop, _SECOND_ACTION.start))
-_ARCHIVE_BASE_FIELDS = tuple(name for name in _FIELDS if name not in {"x1", "aux", "m"})
+
+
+def _archive_base_fields(records):
+    return (name for name in records if name not in {"x1", "aux", "m"})
 
 
 def _row_shape(width, *batch):
@@ -88,7 +91,7 @@ def _archive_blocks(size, num_envs, steps_added, offset):
 def _pack_archive(records, steps_added, *, owns_storage):
     """Encode only bit-identical neighbours, with literal FP32 bit patterns for every exception."""
     size, num_envs = records["valid"].shape
-    base = {key: records[key] if owns_storage else records[key].clone() for key in _ARCHIVE_BASE_FIELDS}
+    base = {key: records[key] if owns_storage else records[key].clone() for key in _archive_base_fields(records)}
     memory_parts = [_bit_values(records, "m", columns) for columns in _archived_memory_columns(records["m"])]
     base["m"] = torch.cat(memory_parts, dim=-1).view(torch.float32)
     aliases = {}
@@ -115,7 +118,7 @@ def _checked_archive_tensor(tensor, name, shape, dtype):
 
 def _unpack_archive(base, aliases, records, steps_added):
     size, num_envs = records["valid"].shape
-    for name in _ARCHIVE_BASE_FIELDS:
+    for name in _archive_base_fields(records):
         destination = records[name]
         source = _checked_archive_tensor(base[name], name, destination.shape, destination.dtype)
         destination.copy_(source)
@@ -161,7 +164,7 @@ class OnlineReplay:
     positions in the sampled window.
     """
 
-    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None):
+    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None, assisted=False):
         if capacity < 1 or num_envs < 1:
             raise ValueError("Replay capacity and environment count must be positive")
         self.capacity = capacity
@@ -170,6 +173,9 @@ class OnlineReplay:
         self.graded_penetration = graded_penetration
         self.gravity_ramp = gravity_ramp
         self._fields = (_FIELDS | {"m": (GRADED_MEMORY_DIM, torch.float32)} if graded_penetration else _FIELDS)
+        self.assisted = assisted
+        if assisted:
+            self._fields = self._fields | {"support_wrench": (6, torch.float32)}
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")
@@ -337,9 +343,10 @@ class OnlineReplay:
         indices = self._indices(chronological)
         mask = self._clip_window(indices, available)
         result = {"env": anchors.remainder(self.num_envs), "mask": mask}
-        for name in _WINDOW_FIELDS:
+        fields = (*_WINDOW_FIELDS, "support_wrench") if self.assisted else _WINDOW_FIELDS
+        for name in fields:
             value = self._take(name, indices)
-            width, dtype = _FIELDS[name]
+            width, dtype = self._fields[name]
             missing = -1 if dtype in (torch.int32, torch.int64) else 0
             result[name] = torch.where(mask.unsqueeze(-1) if width else mask, value, value.new_full((), missing))
         if self.gravity_ramp is not None:
@@ -372,6 +379,8 @@ class OnlineReplay:
             stop = min(start + batch_size, self.size * self.num_envs)
             indices = torch.arange(start, stop)
             batch = {name: self._take(name, indices) for name in (*_DYNAMICS_FIELDS, "safety_failure")}
+            if self.assisted:
+                batch["support_wrench"] = self._take("support_wrench", indices)
             batch["mask"] = self._take("valid", indices)
             batch["env"] = indices.remainder(self.num_envs)
             yield self._transfer(batch)
@@ -462,8 +471,11 @@ class OnlineReplay:
         if "gravity_curriculum" in identity:
             from .study_gravity import GravityRamp
             gravity_ramp = GravityRamp(**identity["gravity_curriculum"])
+        assisted = isinstance(identity, dict) and bool(identity.get("round3", {}).get("assistance"))
+        if assisted != ("support_wrench" in payload["storage"]):
+            raise ValueError("Replay training support does not match its checkpoint identity")
         replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded,
-                     gravity_ramp=gravity_ramp)
+                     gravity_ramp=gravity_ramp, assisted=assisted)
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
             value = payload[count]
             if not isinstance(value, int) or value < 0:

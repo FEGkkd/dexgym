@@ -4,21 +4,38 @@ import torch
 from torch.nn import functional as F
 
 from .basic_dynamics.delta_codec import GROUP_NAMES, GROUP_WIDTHS
-from .basic_dynamics.state_features import StateFeatures
+from .basic_dynamics.state_features import StateFeatures, object_rotation
 from .basic_dynamics.world_model import BasicWorldModel, _keypoints, fit_normalizers, rollout_loss
 from .codec import HYBRID_DELTA_DIM
 from .geometry import HandObjectGeometry
 
 
+class AssistedStateFeatures(StateFeatures):
+    """D0 state and control features plus the executed external training wrench."""
+
+    feature_dim = 376
+    context_dim = 16
+
+    def forward(self, x, issued, previous_wrist, sim):
+        ordinary = super().forward(x, issued, previous_wrist, sim[..., :10])
+        extra = sim[..., 10:]
+        if extra.shape[-1] == 0:
+            extra = ordinary.new_zeros((*ordinary.shape[:-1], 6))
+        extra = extra.expand(*ordinary.shape[:-1], 6).unflatten(-1, (2, 3))
+        local = torch.einsum("...ij,...wi->...wj", object_rotation(x), extra)
+        return torch.cat((ordinary, local.flatten(-2)), dim=-1)
+
+
 class OnlineDynamics(BasicWorldModel):
     """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
 
-    def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False):
+    def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False, assisted=False):
         if geometry is None:
             geometry = HandObjectGeometry(mujoco_model)
-        features = StateFeatures(geometry, mode="object", control_error=True)
+        feature_type = AssistedStateFeatures if assisted else StateFeatures
+        features = feature_type(geometry, mode="object", control_error=True)
         super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16)
-        if features.feature_dim != 370 or HYBRID_DELTA_DIM != 92:
+        if features.feature_dim != (376 if assisted else 370) or HYBRID_DELTA_DIM != 92:
             raise RuntimeError("V1-F requires the 370-input, 92-delta D0 contract")
         self.batched_keypoints = batched_keypoints
         self.to(device)
@@ -29,7 +46,13 @@ def _with_context(batch, sim_context):
         return batch
     from .study_gravity import sampled_context
 
-    return dict(batch, sim=sampled_context(batch, sim_context))
+    sim = sampled_context(batch, sim_context)
+    applied = batch.get("support_wrench")
+    if applied is not None:
+        if sim.ndim < applied.ndim:
+            sim = sim[:, None].expand(*applied.shape[:-1], sim.shape[-1])
+        sim = torch.cat((sim, applied), dim=-1)
+    return dict(batch, sim=sim)
 
 
 def d0_losses(wm, fail_head, batch, sim_context, *, keypoint_weight=.05, failure_positive_weight=1.):

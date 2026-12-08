@@ -29,7 +29,8 @@ from .online_training import (
 )
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
 from .v1g_contract import (
-    ACTION_SCALES, EXPLORATION_ACTION_NOISE, R018_REWARD_CONFIG, REWARD_CONFIG, STUDY_VARIANTS, TASK_VERSION,
+    ACTION_SCALES, ASSISTED_VARIANTS, E3D_ACTION_SCALES, EXPLORATION_ACTION_NOISE, R018_REWARD_CONFIG,
+    REWARD_CONFIG, ROUND3_VARIANTS, STUDY_VARIANTS, TASK_VERSION,
     TERMINATION_CONFIG, action_scales_for_saved_contract, study_exploration,
 )
 
@@ -88,8 +89,12 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["round3"] = dict(audit_mask_sha256=hash_file(args.round3_mask),
                                  evaluation_floor_sha256=hash_file(args.round3_floor),
                                  rotation_degrees=150, rotation_persistence=20, recovery_tail=20)
-        if args.study_variant == "e3b":
+        if args.study_variant != "e3a":
             identity["round3"]["guidance"] = dict(weight=.1, distance_scale_m=.005, angular_velocity_weight=.2)
+        if args.study_variant in ASSISTED_VARIANTS:
+            from ..round3_assistance import CONFIG
+
+            identity["round3"]["assistance"] = CONFIG.copy()
     identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
     return identity
 
@@ -105,7 +110,7 @@ def _run_settings(args, ledger):
         return identity["run_id"], action_scales_for_saved_contract(identity["physical"]["action"])
     if any(path.exists() for path in (manifest, pointers(args.output), ledger)):
         raise FileExistsError("Choose a fresh V1-G output directory or resume the original run")
-    return uuid4().hex, ACTION_SCALES
+    return uuid4().hex, E3D_ACTION_SCALES if args.study_variant == "e3d" else ACTION_SCALES
 
 
 def _resume_checkpoint(args, engine, identity):
@@ -250,19 +255,22 @@ def train(args):
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
         fused_remote_contacts=performance["fused_contacts"],
     )
-    if args.study_variant in ("e3a", "e3b"):
+    if args.study_variant in ROUND3_VARIANTS:
         from ..round3_task import load_contact_schedule, load_orientation_schedule
         from .round3_assessment import make_assessment as make_round3_assessment
 
         physical.orientation_relaxation = load_orientation_schedule(args.round3_mask, reference, device)
-        if args.study_variant == "e3b":
+        if args.study_variant != "e3a":
             physical.contact_schedule = load_contact_schedule(args.round3_mask, reference, device)
         study = make_round3_assessment(args.round3_floor, args.reference, args.qualification, reference.sha256)
         milestones = sorted(set(range(1000, cfg.max_iterations + 1, 1000)) | {cfg.max_iterations})
+    assisted = args.study_variant in ASSISTED_VARIANTS
+    if assisted:
+        physical.assistance_scale = torch.ones((), device=device)
     sampler = enable_full_reference(physical, adaptive=True)
     wm = OnlineDynamics(
         model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
-        batched_keypoints=performance["batched_wm_keypoints"],
+        batched_keypoints=performance["batched_wm_keypoints"], assisted=assisted,
     )
     gravity_ramp = None
     if args.study_gravity_ramp:
@@ -271,7 +279,7 @@ def train(args):
         gravity_ramp = GravityRamp(cfg.warmup_steps, round(1 / cfg.utd))
         wm.study_gravity_ramp = True
     replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71,
-                          graded_penetration=True, gravity_ramp=gravity_ramp)
+                          graded_penetration=True, gravity_ramp=gravity_ramp, assisted=assisted)
     engine = OnlineCubeEngine(
         physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
         study_variant=args.study_variant,
@@ -365,11 +373,12 @@ def main():
         parser.error("--campaign requires 60,000 updates, 3,000-update evaluation, and exact latest recovery")
     if args.wrist_r018 and (not args.resume or args.smoke or args.iterations != 10000):
         parser.error("--wrist-r018 requires an exact 10,000-iteration continuation with --resume")
-    if args.study_wm_only and (args.study_floor is None or not args.resume or not args.stop_after or args.smoke):
+    if args.study_wm_only and ((args.study_floor is None and args.round3_floor is None)
+                               or not args.resume or not args.stop_after or args.smoke):
         parser.error("--study-wm-only requires the paired floor, a checkpoint, and a bounded recovery")
     if args.study_gravity_ramp and args.study_floor is None:
         parser.error("The study gravity ramp requires --study-floor")
-    if args.study_variant in ("e3a", "e3b"):
+    if args.study_variant in ROUND3_VARIANTS:
         if (args.round3_mask is None or args.round3_floor is None or args.evaluation_interval != 1000
                 or args.study_floor is not None or args.campaign or args.wrist_r018):
             parser.error("Round 3 requires the Round 3 mask and paired floor, with evaluation every 1000 updates")

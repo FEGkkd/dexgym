@@ -34,7 +34,7 @@ def guidance(geometry, state, cursor, contact_schedule):
     mask, human = contact_schedule
     selected = human[cursor]
     # Signed visual distances are used symmetrically around the surface.
-    points = state.hand_points[..., (4, 8, 12, 16, 20, 0), :]
+    points = torch.cat((state.hand_points[..., 4::4, :], state.hand_points[..., :1, :]), dim=-2)
     distance = geometry.landmark_distances(points, state.object_pose)
     attraction = (torch.exp(-distance.abs() / .005) * selected).sum((-2, -1))
     attraction = .1 * attraction / selected.sum((-2, -1)).clamp_min(1)

@@ -2,6 +2,8 @@
 
 V1-G uses one reference-conditioned Actor for every control interval and every training world. A fresh run initializes its Actor, Critic, D0 world model, observation statistics and physical Replay. Reference-state initialization and adaptive reset sampling use the same physical control and the same Actor throughout the episode. Exact resume restores the state of that V1-G run.
 
+[Round 3 fixed evaluation, feasibility audit and pilot reports](round3/README.md).
+
 ## Policy and control
 
 | Setting | Value |

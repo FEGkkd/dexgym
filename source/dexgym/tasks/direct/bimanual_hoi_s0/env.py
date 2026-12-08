@@ -81,6 +81,8 @@ class TrackingEnv:
         self.num_states = self.reference.num_states
         self.orientation_relaxation = None
         self.contact_schedule = None
+        self.assistance_scale = None
+        self.applied_training_wrench = None
         self.qualified = self._qualified_frames(qualified_frames)
         self.rng = torch.Generator(device=self.device).manual_seed(config.seed)
         self.lower = torch.tensor(layout.lower, dtype=torch.float32, device=self.device)
@@ -183,6 +185,16 @@ class TrackingEnv:
 
         return guidance(self.hand_object_geometry, state, cursor, self.contact_schedule)
 
+    def assisted_wrench(self, state, goal, cursor):
+        from .round3_assistance import wrench
+
+        body = self.batch.layout.object_body_id
+        mass = float(self.model.body_mass[body])
+        # An isotropic effective inertia keeps the controller in world coordinates.
+        inertia = float(self.model.body_inertia[body].mean())
+        phase = self.contact_schedule[0][cursor]
+        return wrench(state, goal, phase, self.assistance_scale, mass, inertia)
+
     def step(self, actions, *, auto_reset=True):
         if self.progress is None:
             raise RuntimeError("Reset the simulator before stepping")
@@ -203,7 +215,17 @@ class TrackingEnv:
                            torch.where(rejected[:, None, None], hold.wrist_pose, decoded.issued.wrist_pose))
             decoded = replace(decoded, issued=safe, issued_wrist_twist=torch.where(
                 rejected[:, None, None], 0., decoded.issued_wrist_twist))
-            contacts = self.batch.step(decoded.issued)
+            if self.assistance_scale is None:
+                contacts = self.batch.step(decoded.issued)
+            else:
+                applied = self.assisted_wrench(self._state, goal, next_goal_index(progress, self.num_states))
+                self.applied_training_wrench = torch.where(rejected[:, None], 0., applied)
+                applied_slot = self.batch.training_object_wrench
+                applied_slot.copy_(self.applied_training_wrench)
+                try:
+                    contacts = self.batch.step(decoded.issued)
+                finally:
+                    applied_slot.zero_()
             solved = self.batch.state()
             distance = torch.linalg.vector_norm(solved.object_pose[:, None, :3] - solved.wrist_pose[..., :3], dim=-1)
             downward = goal.object_pose[:, 2] - solved.object_pose[:, 2]

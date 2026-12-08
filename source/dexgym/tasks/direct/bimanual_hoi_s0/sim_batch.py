@@ -218,6 +218,7 @@ class WarpBatch:
             self.qpos = wp.to_torch(self.data.qpos)
             self.qvel = wp.to_torch(self.data.qvel)
             self.ctrl = wp.to_torch(self.data.ctrl)
+            self.training_object_wrench = wp.to_torch(self.data.xfrc_applied)[:, self.layout.object_body_id]
             self.xpos = wp.to_torch(self.data.xpos)
             self.anchors = wp.to_torch(self.data.xanchor)
             self.sites = wp.to_torch(self.data.site_xpos)
