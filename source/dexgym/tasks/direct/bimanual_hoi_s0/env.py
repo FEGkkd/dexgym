@@ -84,6 +84,8 @@ class TrackingEnv:
         self.orientation_relaxation = None
         self.contact_schedule = None
         self.finger_contact = None
+        # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
+        self.reset_object_noise = None
         self.assistance_scale = None
         self.applied_training_wrench = None
         self.qualified = self._qualified_frames(qualified_frames)
@@ -150,8 +152,11 @@ class TrackingEnv:
         if self.reset_sampler is not None:
             self.reset_sampler.clear_contact(mask)
         d = self.ref
-        self.batch.reset(mask, *(d[key][frames] for key in (
-            "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")))
+        fields = [d[key][frames] for key in (
+            "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")]
+        if self.reset_object_noise is not None:
+            fields[4] = self._perturbed_object_pose(fields[4])
+        self.batch.reset(mask, *fields)
         self._state = self.batch.state()
         if self.progress is None:
             self.progress = reset_progress(
@@ -162,6 +167,25 @@ class TrackingEnv:
             self.progress = reset_progress(frames, self.progress, mask)
             self.history = reset_history(self._state, self.history, mask)
         return self._observation()
+
+    def _perturbed_object_pose(self, pose):
+        """Uniform-magnitude random translation and rotation of the reset object pose (XYZW)."""
+        position_m, rotation_rad, probability = self.reset_object_noise
+        n = pose.shape[0]
+        uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
+        normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
+        selected = (uniform(n) < probability)[:, None]
+        direction = torch.nn.functional.normalize(normal(n, 3), dim=-1)
+        axis = torch.nn.functional.normalize(normal(n, 3), dim=-1)
+        angle = uniform(n, 1) * rotation_rad
+        dq = torch.cat((axis * torch.sin(angle / 2), torch.cos(angle / 2)), dim=-1)
+        q = pose[:, 3:]
+        x1, y1, z1, w1 = dq.unbind(-1)
+        x2, y2, z2, w2 = q.unbind(-1)
+        rotated = torch.stack((w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+                               w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2), dim=-1)
+        moved = torch.cat((pose[:, :3] + direction * uniform(n, 1) * position_m, rotated), dim=-1)
+        return torch.where(selected, moved, pose)
 
     def reset(self, frames=None, mask=None):
         if mask is not None and self.progress is None:
