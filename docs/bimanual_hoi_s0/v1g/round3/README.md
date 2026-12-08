@@ -65,6 +65,8 @@ E3c uses a bounded object PD wrench exclusively in training on the audited frame
 
 At [2,000 updates](evidence/e3a_02000.json), the nominal Native run reached 163 controls and passed the guard. Fixed-window return fell to 0.210 Native and 0.200 Warp. P95 penetration rose to 10.43 and 10.54 mm. The cohort medians rose to 163 and 173 controls but 5 Warp nominal trials ranged from 53 to 209 controls. This is still below the joint acceptance criteria.
 
+At [3,000 updates](evidence/e3a_03000.json), Native nominal survival rose to 218 controls, but the Native/Warp cohort medians fell to 135/139. The fixed-window return fell to 0.199/0.196. Penetration P95 was 10.09/10.24 mm, with 12 of 26 windows meeting the survival floor on each backend. The Native nominal guard passed; full qualification still requires the registered 6,000-update comparison.
+
 ## Step 3 — Local reference counterfactual precheck
 
 **Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.
