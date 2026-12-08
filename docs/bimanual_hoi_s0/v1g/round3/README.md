@@ -55,6 +55,8 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference
 
 [Native tail errors for starts 0, 40 and 80](evidence/e4_data_gate.json).
 
+A [pose-only SLERP counterfactual](evidence/e4_pose_only_probe.json) kept the actual solved trajectory byte-identical for all three starts. It reached 6.40 mm of geometry overlap and left starts 0, 40 and 80 in sustained orientation failure before frame 200. The original object target moves 91.87 degrees between the ends of the window. The probe script and raw replay arrays remain in the Ubuntu run root.
+
 ## Step 2 — E3 pilot
 
 E3a began from scratch with seed 49 and 4096 Warp worlds. Only the training orientation limit uses the audit-derived cursor schedule. Position and drop rules stay fixed. Both v2 evaluation backends use the same unmodified 1g termination and R0 reward used to measure E2b. Training uses the current fused contact reducer; the archived E2b used the original reducer with the same collision scene and solver. The E3 variants keep the reducer fixed across their comparisons.
