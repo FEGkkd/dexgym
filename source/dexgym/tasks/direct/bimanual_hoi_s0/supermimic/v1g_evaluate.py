@@ -203,7 +203,7 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
         exact_control_count_and_end=(
             report["complete"] and observed == controls
             and np.array_equal(trace["frame_index"], np.arange(controls + 1))
-            and (controls != FULL_HORIZON or bool(trace["reference_end"][-1]))
+            and (controls != min(FULL_HORIZON, reference.control_intervals) or bool(trace["reference_end"][-1]))
         ),
         exact_solver_substeps=audit.solver_substeps == controls * SUBSTEPS,
         initialized_at_frame_zero=bool(
@@ -215,7 +215,8 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
             float(trace["gravity_g"]) == 1.
             and np.allclose(trace["gravity_vector_m_s2"], GRAVITY, rtol=0., atol=1e-6)
         ),
-        compiled_object_has_165_colliders=len(layout.object_geom_ids) == _selected_collider_count(),
+        compiled_object_has_165_colliders=len(layout.object_geom_ids) == (
+            1 if reference.object_asset_id == "cube1" else _selected_collider_count()),
         continuous_clock=(
             report["clock_discontinuities"] == 0 and report["measured_clock_max_error_s"] is not None
             and report["measured_clock_max_error_s"] <= .01

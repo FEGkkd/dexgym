@@ -24,6 +24,20 @@ CAMERA_TO_WORLD = np.array(((1., 0., 0.), (0., 0., 1.), (0., -1., 0.)))
 # Exact palm body offsets in the source portable_scene/wuji2_bimanual_test3.xml.
 MOUNT_TO_WRIST_M = np.array(((.00300066, 0., -.0285015), (.00300045, 0., -.0284983)))
 MOUNT_TO_WRIST_WXYZ = np.array(((1., 0., 0., -8.16918e-6), (1., 0., 0., 8.16918e-6)))
+# Reprocessed v3 library (reference_trajectory_library_v3_20261208): pinned robot and human archive SHA-256s.
+V3_SCHEMA = "v3_20261208"
+V3_CLIPS = {
+    "1085186d/000165_000543": ("56285df39733d006f8f34e892d4b45c121eb3d7470b44ea0e73efae35abf152e",
+                               "15018d50842f826f8f99f0ffc84db717e76245fc39ff219837c299671f39aad2", 641),
+    "3456ebf3/000159_000553": ("0730ec7b9f294c98c68fbe8c3d35514fb2f11f6166a06b2dafd31864a3399f8b",
+                               "77e6d2980c90e72e3fd2cca84237e43e4248a0ed63769470c5c205f5acaaa448", 666),
+    "3456ebf3/000577_002017": ("6b022bd2390f1570b268c0bbdee900bda1197185091df6b48cb74d80190624f7",
+                               "52073bddd65ee3ac8b79f855a48864b134d6a1f2609d0fb52a3f61823618e3cd", 2417),
+    "3456ebf3/002030_002401": ("5e1e3f79ced9c13276116222106eb5f85a80144193f9800a23ca387b0096f8b0",
+                               "92b5b0ac766dc7a10c35df63e1ddc166105910bb42ac29ef209f10769bc6e4d3", 624),
+    "3456ebf3/002408_002971": ("b5d1d886578b7c7f8f59eaed4eb30dc91a4ca97432e9076249b80cf03f399354",
+                               "990ff3512fdbad0a112455c1aee5d1f55cd77b39ee985837d691c1e263a200c8", 941),
+}
 POINT_NAMES = ("wrist", *(f"{digit}_{part}" for digit in ("thumb", "index", "middle", "ring", "pinky")
                           for part in ("base", "middle", "distal", "tip")))
 
@@ -62,16 +76,32 @@ def _fk(layout, q, wrists, objects):
     return np.stack(points), np.stack(depths)
 
 
-def load_cube1_reference(library_root, model):
+def load_cube1_reference(library_root, model, clip_id=None, window=None):
+    """Load the original library clip, or a pinned v3 clip when ``clip_id`` is given.
+
+    ``window`` = (first, last) keeps source frames first..last inclusive of one clip as the whole reference.
+    """
     root = Path(library_root).resolve()
     manifest_bytes = (root / "manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)
-    matches = [entry for entry in manifest["clips"] if entry["id"] == CLIP_ID]
+    v3 = manifest.get("schema_version") == V3_SCHEMA
+    clip_id = CLIP_ID if clip_id is None else clip_id
+    if v3:
+        if clip_id not in V3_CLIPS:
+            raise ValueError(f"Clip {clip_id} is not pinned in the v3 library")
+        robot_sha, human_sha, frames = V3_CLIPS[clip_id]
+    elif clip_id != CLIP_ID:
+        raise ValueError("The original library only provides the verified Cube1 clip")
+    else:
+        robot_sha, human_sha, frames = ROBOT_SHA, HUMAN_SHA, 641
+    matches = [entry for entry in manifest["clips"] if entry["id"] == clip_id]
     if len(matches) != 1 or manifest["fps"] != 50 or manifest["time_step_ns"] != 20_000_000:
         raise ValueError("Expected one selected clip in the 50 Hz library")
     clip = matches[0]
     block = manifest["object_asset"]
-    if (clip["frames"] != 641 or clip["robot_sha256"] != ROBOT_SHA or clip["human_sha256"] != HUMAN_SHA
+    if v3:  # The v3 manifest names the block; its size and mass live in the shared asset folder.
+        block = json.loads((root / "assets" / block / "asset.json").read_text())
+    if (clip["frames"] != frames or clip["robot_sha256"] != robot_sha or clip["human_sha256"] != human_sha
             or block["asset_id"] != LIBRARY_ASSET
             or not np.array_equal(block["dimensions_m"], np.asarray(BOX_HALF_SIZE) * 2)):
         raise ValueError("Selected library entry no longer identifies the verified clip and block")
@@ -86,7 +116,7 @@ def load_cube1_reference(library_root, model):
     frame_ids = np.arange(n)
     timestamps = frame_ids * CONTROL_DT
     path = (root / clip["robot_npz"]).resolve()
-    with _archive(root, clip["robot_npz"], ROBOT_SHA) as robot, _archive(root, clip["human_npz"], HUMAN_SHA) as human:
+    with _archive(root, clip["robot_npz"], robot_sha) as robot, _archive(root, clip["human_npz"], human_sha) as human:
         clock = _read(robot, "timestamps_ns", (n,), "i")
         nearest = _read(robot, "source_frame_ids", (n,), "i")
         if not (np.array_equal(clock, clip["first_time_ns"] + frame_ids * 20_000_000)
@@ -109,7 +139,23 @@ def load_cube1_reference(library_root, model):
         tips = _read(robot, "robot_tip_positions_w", (n, 2, 5, 3), "f")
         human_points = _read(robot, "human_keypoints_w", (n, 2, 21, 3), "f")
         human_box = _read(human, "object_pose", (n, 4, 4), "f")
-        human_quality_count = int(_read(human, "quality_verified", (n,), "b").sum())
+        human_quality = _read(human, "quality_verified", (n,), "b")
+
+    clip_frames = n
+    if window is not None:
+        first, last = (int(value) for value in window)
+        if not 0 <= first < last < n:
+            raise ValueError(f"Window {window} leaves the {n}-frame clip")
+        keep = slice(first, last + 1)
+        q, mount, box_pose, tips, human_points, human_box, nearest, human_quality = (
+            array[keep] for array in (q, mount, box_pose, tips, human_points, human_box, nearest, human_quality))
+        n = last - first + 1
+        frame_ids = np.arange(n)
+        timestamps = frame_ids * CONTROL_DT
+    human_quality_count = int(human_quality.sum())
+    reference_sha = robot_sha if window is None else sha256(
+        f"{robot_sha}:{window[0]}:{window[1]}".encode()).hexdigest()
+    recording = clip_id if window is None else f"{clip_id}@{window[0]}-{window[1]}"
 
     basis = Rotation.from_quat(mount[..., 3:].reshape(-1, 4), scalar_first=True)
     offset = Rotation.from_quat(np.tile(MOUNT_TO_WRIST_WXYZ, (n, 1)), scalar_first=True)
@@ -130,7 +176,7 @@ def load_cube1_reference(library_root, model):
         raise ValueError(f"Cube1 wrist conversion disagrees with source fingertip FK: {tip_error:.6f} m")
 
     reference = Reference(
-        path=path, sha256=ROBOT_SHA, object_asset_id="cube1", reference_stage="toporetarget_library_50hz",
+        path=path, sha256=reference_sha, object_asset_id="cube1", reference_stage="toporetarget_library_50hz",
         joint_names=joint_names, source_joint_names=names, hand_order=("left", "right"),
         hand_point_names=POINT_NAMES, q_ref=_immutable(q), qd_ref=_immutable(np.gradient(q, timestamps, axis=0)),
         wrist_pose_ref=_immutable(wrist), wrist_twist_ref=_immutable(world_twist(wrist, timestamps)),
@@ -139,11 +185,13 @@ def load_cube1_reference(library_root, model):
         contact_valid=None, native_geometry_peak_depth_m=_immutable(depth), timestamps=_immutable(timestamps),
         frame_ids=_immutable(frame_ids), actual_mesh_peak_depth_m=None, object_to_hand_peak_depth_m=None,
         geometry_valid_mask=_immutable((depth <= .002).all(axis=-1)), archived_twist_max_error=None,
-        archived_qd_max_error=None, fps=50., recording=CLIP_ID,
+        archived_qd_max_error=None, fps=50., recording=recording,
     )
     return reference, dict(
-        clip=CLIP_ID, library_manifest_sha256=sha256(manifest_bytes).hexdigest(), robot_sha256=ROBOT_SHA,
-        human_sha256=HUMAN_SHA, frame_count=n, duration_s=reference.duration_s,
+        clip=clip_id, library_schema=manifest.get("schema_version", "original"),
+        library_manifest_sha256=sha256(manifest_bytes).hexdigest(), robot_sha256=robot_sha,
+        human_sha256=human_sha, clip_frame_count=clip_frames, window=None if window is None else list(window),
+        reference_sha256=reference_sha, frame_count=n, duration_s=reference.duration_s,
         source_frame_range=[int(nearest[0]), int(nearest[-1])], human_quality_verified_frames=human_quality_count,
         source_mount_to_dexgym_wrist_m=MOUNT_TO_WRIST_M.tolist(),
         source_mount_to_dexgym_wrist_wxyz=MOUNT_TO_WRIST_WXYZ.tolist(),

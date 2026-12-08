@@ -35,6 +35,15 @@ def make_physical_env(model, reference, starts, *, num_envs=512, device="cuda:0"
         if fused_remote_contacts and env.device.type == "cuda":
             with env.batch.stream():
                 env.batch._contacts = WarpContactReduction(env.batch)
+    elif reference.object_asset_id == "cube1" and reference.sha256 != ROBOT_SHA:
+        # A v3-library Cube1 clip under the V1-G contract; one box collider needs fewer constraint rows.
+        config = EnvConfig(num_envs=num_envs, device=device, seed=seed, horizon=horizon,
+                           gravity=R0_GRAVITY, contacts_per_world=128, constraints_per_world=512,
+                           reward=reward_config, action=action_config, termination=termination_config)
+        env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
+        if fused_remote_contacts and env.device.type == "cuda":
+            with env.batch.stream():
+                env.batch._contacts = WarpContactReduction(env.batch)
     elif reference.recording == CLIP_ID and reference.sha256 == ROBOT_SHA:
         env = make_env(model, reference, starts, num_envs, R0_GRAVITY, device, reward_config=reward_config)
     else:

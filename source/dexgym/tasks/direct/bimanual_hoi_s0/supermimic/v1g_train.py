@@ -67,8 +67,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         reset=asdict(sampler.config),
         collection_exploration=study_exploration(engine.study_variant),
         physical=dict(
-            asset_id=asset.asset_id, scene_sha256=hash_file(asset.scene_path),
-            asset_manifest_sha256=hash_file(asset.manifest_path), collision_geom_count=asset.collision_geom_count,
+            asset_id=asset.asset_id, scene_sha256=hash_file(asset.scene_path or asset.metadata_path),
+            asset_manifest_sha256=hash_file(asset.manifest_path or asset.metadata_path),
+            collision_geom_count=asset.collision_geom_count,
             reference_sha256=reference.sha256, qualification_sha256=hash_file(args.qualification),
             reference_control_intervals=reference.control_intervals, num_envs=physical.num_envs,
             training_gravity=physical.config.gravity, physical_horizon=physical.config.horizon,
@@ -83,6 +84,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     active_options = {name: enabled for name, enabled in performance.items() if enabled}
     if active_options:
         identity["performance"] = active_options
+    if args.object == "cube1":
+        identity["cube1_reference"] = dict(library=str(args.library), clip=args.clip, window=args.window,
+                                           recording=reference.recording)
     if engine.buffer.gravity_ramp is not None:
         identity["gravity_curriculum"] = asdict(engine.buffer.gravity_ramp)
     if args.study_floor is not None:
@@ -194,6 +198,7 @@ def _evaluate(model, args, engine, asset, reference, starts, checkpoint, row):
     try:
         actor, metadata = load_v1g_actor(checkpoint.with_suffix(".actor.pt"))
         full = evaluate_native_actor(asset, model, reference, starts, actor, target,
+                                     limit=min(reference.control_intervals, 1232),
                                      reward_config=engine.task.reward_config,
                                      action_config=engine.task.physical.config.action)
     finally:
@@ -247,13 +252,18 @@ def train(args):
     if args.study_variant != "e1":
         cfg = replace(cfg, horizon=8, actor_bootstrap_weight=.3)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
-    if args.remote_collision is None and args.resume:
+    if args.remote_collision is None and args.resume and args.object == "remote":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
         args.remote_collision = remote_collision_variant_of(saved["asset_id"])
     if args.remote_collision is not None:
         # Evaluation subprocesses inherit the choice through the environment.
         os.environ[REMOTE_COLLISION_ENV] = args.remote_collision
-    asset, model, reference, starts = open_scene(args.reference, args.qualification)
+    if args.object == "cube1":
+        from .cube1_online import open_cube1_scene
+
+        asset, model, reference, starts = open_cube1_scene(args.library, args.clip, args.window, args.qualification)
+    else:
+        asset, model, reference, starts = open_scene(args.reference, args.qualification)
     study = None
     if args.study_floor is not None:
         from .next_steps_eval import make_assessment, milestones as study_milestones
@@ -391,6 +401,11 @@ def main():
                         help="Remote Controller collision model: one hard shell with visual-only buttons (default "
                              "for fresh runs) or the original 165 convex parts. A resume keeps the saved model.")
 
+    parser.add_argument("--object", choices=("remote", "cube1"), default="remote",
+                        help="cube1: track one v3-library Cube1 clip (needs --qualification from cube1_online)")
+    from .cube1_online import add_reference_arguments
+    add_reference_arguments(parser)
+
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")
     parser.add_argument("--campaign", action="store_true", help="Run the 60,000-update V1-G reward campaign")
@@ -450,6 +465,9 @@ def main():
         parser.error("A V1-H variant requires --study-floor")
     if args.study_floor is not None and (args.campaign or args.wrist_r018 or args.evaluation_interval != 1000):
         parser.error("--study-floor requires the unchanged reward and 1000-update nominal evaluations")
+    if args.object == "cube1" and (args.study_variant != "e1" or args.campaign or args.wrist_r018
+                                   or args.study_floor is not None or args.qualification == QUALIFICATION_PATH):
+        parser.error("Cube1 uses the plain V1-G e1 learner and its own RSI qualification file")
     if args.iterations < 1 or (args.evaluation_interval is not None and args.evaluation_interval < 1):
         parser.error("Iteration counts and evaluation intervals must be positive")
     if args.stop_after is not None and args.stop_after < 1:
