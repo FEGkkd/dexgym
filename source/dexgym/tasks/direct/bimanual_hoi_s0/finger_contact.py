@@ -1,0 +1,45 @@
+"""Differentiable "at least N fingers per hand on the object" bonus for Cube1 tracking.
+
+A finger counts as touching when its closest landmark (joint anchors and fingertip site) is within
+``threshold_m`` of the object surface, softened by a sigmoid so imagination can differentiate it.
+On the v3 reference, touching fingers (robot gap <= 2 mm) give a median landmark distance of 5 mm
+(p90 11 mm) and non-touching fingers 20 mm (p10 9 mm), hence the 8 mm default threshold.
+"""
+
+from dataclasses import asdict, dataclass
+
+import torch
+
+
+@dataclass(frozen=True)
+class FingerContactConfig:
+    weight: float = .1
+    min_fingers: float = 2.
+    threshold_m: float = .008
+    softness_m: float = .002
+
+    def to_dict(self):
+        return asdict(self)
+
+
+def soft_finger_count(geometry, hand_points, object_pose, config):
+    distance = geometry.landmark_distances(hand_points, object_pose)  # (..., 2, 21)
+    nearest = distance[..., 1:].unflatten(-1, (5, 4)).amin(-1)
+    return torch.sigmoid((config.threshold_m - nearest) / config.softness_m).sum(-1)  # (..., 2)
+
+
+class FingerContactBonus:
+    def __init__(self, geometry, reference, device, config=FingerContactConfig()):
+        self.geometry, self.config = geometry, config
+        points = torch.as_tensor(reference.hand_points_ref, dtype=torch.float32, device=device)
+        pose = torch.as_tensor(reference.object_pose_ref, dtype=torch.float32, device=device)
+        with torch.no_grad():
+            reference_count = soft_finger_count(geometry, points, pose, config)
+        # Never ask for more fingers than the reference itself places on the block.
+        self.target = reference_count.clamp_max(config.min_fingers).clamp_min(.5)
+
+    def __call__(self, state, cursor):
+        count = soft_finger_count(self.geometry, state.hand_points, state.object_pose, self.config)
+        satisfied = (count / self.target[cursor]).clamp_max(1.).mean(-1)
+        phase = torch.zeros_like(satisfied, dtype=torch.bool)
+        return phase, self.config.weight * satisfied

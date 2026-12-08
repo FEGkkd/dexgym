@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import subprocess
+import sys
 from pathlib import Path
 import time
 
@@ -13,6 +15,23 @@ from .online_observation import load_v1g_actor
 from .online_training import hash_file
 from .v1g_contract import REWARD_CONFIG, action_scales_for_saved_contract
 from .v1g_evaluate import evaluate_native_actor
+
+
+def robustness(args, iteration):
+    """Run the 59-case multi-start/perturbation suite on the same milestone actor."""
+    target = args.run / "evaluations" / f"{iteration:05d}" / "robustness"
+    if (target / "robustness.json").exists():
+        return
+    command = ["bash", str(Path(__file__).resolve().parents[6] / "scripts/supermimic/host.sh"), "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_robustness",
+               "--library", str(args.library), "--clip", args.clip, "--qualification", str(args.qualification),
+               "--actor", str(args.run / f"checkpoint_{iteration:05d}.actor.pt"), "--output", str(target),
+               "--workers", str(args.robustness_workers)]
+    if args.window:
+        command += ["--window", *map(str, args.window)]
+    result = subprocess.run(command, capture_output=True, text=True)
+    summary = [line for line in result.stdout.splitlines() if line.startswith(("multi_start", "perturb"))]
+    print(json.dumps(dict(iteration=iteration, robustness=summary, returncode=result.returncode,
+                          error=result.stderr[-1500:] if result.returncode else None)), flush=True)
 
 
 def evaluate_one(run, iteration, scene):
@@ -40,6 +59,8 @@ def main():
     parser.add_argument("--qualification", type=Path, required=True)
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--iterations", type=int, nargs="+", required=True)
+    parser.add_argument("--robustness", action="store_true", help="Also run the multi-start/perturbation suite")
+    parser.add_argument("--robustness-workers", type=int, default=8)
     parser.add_argument("--pid", type=int, help="Stop waiting once this training process has exited")
     args = parser.parse_args()
     torch.set_num_threads(1)
@@ -50,6 +71,8 @@ def main():
         actor = args.run / f"checkpoint_{iteration:05d}.actor.pt"
         if actor.exists() and time.time() - actor.stat().st_mtime > 20:
             evaluate_one(args.run, iteration, scene)
+            if args.robustness:
+                robustness(args, iteration)
             pending.pop(0)
             continue
         if args.pid is not None:

@@ -84,6 +84,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     active_options = {name: enabled for name, enabled in performance.items() if enabled}
     if active_options:
         identity["performance"] = active_options
+    if args.finger_contact_weight is not None:
+        identity["finger_contact"] = engine.task.physical.finger_contact.config.to_dict()
     if args.object == "cube1":
         identity["cube1_reference"] = dict(library=str(args.library), clip=args.clip, window=args.window,
                                            recording=reference.recording)
@@ -131,12 +133,15 @@ def _extend_cube1_budget(args, engine, identity):
     """Resume a Cube1 run with a larger iteration budget; everything else must match the saved run."""
     saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
     revisable = ("max_iterations", "wm_batches", "wm_batch")
-    preceding = dict(identity, evaluation_interval=saved["evaluation_interval"],
+    preceding = {key: value for key, value in identity.items() if key != "finger_contact"}
+    if "finger_contact" in saved:
+        preceding["finger_contact"] = saved["finger_contact"]
+    preceding = dict(preceding, evaluation_interval=saved["evaluation_interval"],
                      learner=dict(identity["learner"], **{key: saved["learner"][key] for key in revisable}))
     preceding["task_fingerprint"] = v1g_actor_metadata(preceding, 0)["task_fingerprint"]
     if json.loads(json.dumps(preceding, default=json_metadata)) != saved:
-        raise ValueError("A Cube1 continuation may change only the iteration budget, evaluation interval and "
-                         "world-model updates and batch size")
+        raise ValueError("A Cube1 continuation may change only the iteration budget, evaluation interval, "
+                         "world-model updates and batch size, and the finger-contact bonus")
     payload, replay = load_checkpoint(args.output, args.resume, preceding, engine.device, exact_run=True)
     if payload["engine"]["config"] != preceding["learner"]:
         raise ValueError("The saved learner differs from its run manifest")
@@ -152,6 +157,7 @@ def _extend_cube1_budget(args, engine, identity):
                                          batch=identity["learner"]["wm_batch"]),
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
+                    old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
                     previous_task_fingerprint=saved["task_fingerprint"],
                     active_task_fingerprint=identity["task_fingerprint"])
     return payload, replay, revision
@@ -160,7 +166,8 @@ def _extend_cube1_budget(args, engine, identity):
 def _resume_checkpoint(args, engine, identity):
     if args.object == "cube1":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
-        if any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch")):
+        if (any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch"))
+                or saved.get("finger_contact") != identity.get("finger_contact")):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
@@ -343,6 +350,12 @@ def train(args):
         if args.round3_long and not args.study_gravity_ramp:
             milestones.add(10000)
         milestones = sorted(milestones | {cfg.max_iterations})
+    if args.finger_contact_weight is not None:
+        from ..finger_contact import FingerContactBonus, FingerContactConfig
+
+        physical.finger_contact = FingerContactBonus(
+            physical.hand_object_geometry, reference, device,
+            FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min))
     assisted = args.study_variant in ASSISTED_VARIANTS
     if assisted:
         physical.assistance_scale = torch.ones((), device=device)
@@ -451,6 +464,9 @@ def main():
 
     parser.add_argument("--wm-updates", type=int, help="World-model updates per iteration (default 5)")
     parser.add_argument("--wm-batch", type=int, help="World-model batch size in sequences (default 1024)")
+    parser.add_argument("--finger-contact-weight", type=float,
+                        help="Add a bonus of this weight for at least --finger-contact-min fingers per hand on the object")
+    parser.add_argument("--finger-contact-min", type=float, default=2.)
     parser.add_argument("--external-evaluation", action="store_true",
                         help="Write milestone checkpoints but leave their evaluation to a separate process")
 

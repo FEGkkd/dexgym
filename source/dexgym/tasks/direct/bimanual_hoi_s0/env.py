@@ -83,6 +83,7 @@ class TrackingEnv:
         self.num_states = self.reference.num_states
         self.orientation_relaxation = None
         self.contact_schedule = None
+        self.finger_contact = None
         self.assistance_scale = None
         self.applied_training_wrench = None
         self.qualified = self._qualified_frames(qualified_frames)
@@ -181,6 +182,8 @@ class TrackingEnv:
                            self.history, self.batch.gravity())
 
     def contact_guidance(self, state, cursor):
+        if self.finger_contact is not None:
+            return self.finger_contact(state, cursor)
         if self.contact_schedule is None:
             return None
         from .round3_task import guidance
