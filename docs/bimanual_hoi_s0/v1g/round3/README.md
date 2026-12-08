@@ -77,6 +77,8 @@ An [offline E3b reward check](evidence/e3b_rescore_e3a_04000.json) rescored the 
 
 At [5,000 updates](evidence/e3a_05000.json), Native nominal survival fell to 101 from 199, and the paired cohort medians fell to 115/111 controls. Fixed-window return moved up to 0.232/0.191 and remained below the zero floors. The interim protection record marked one consecutive miss and retained the 4,000-update recovery package.
 
+The [same-issued-command diagnosis](evidence/e3a_04000_wm_same_command.json) used the 4,000-update model on the same 26 Native replay starts. Reconstructed actuator commands matched the logs exactly. At H8 the World Model had 24.51 mm position and 38.01 degrees rotation P95 error. The mean object-track score bias was +0.082 while the hand-track score bias was +0.009. The discrepancy therefore persists with the control decoder held fixed and is larger on the object side. The fixed-input probe establishes score optimism, with policy exploitation still a separate causal question.
+
 ## Step 3 — Local reference counterfactual precheck
 
 **Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.
