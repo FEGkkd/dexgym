@@ -664,7 +664,8 @@ def graded_penetration_cost(depth: Tensor, limits: GradedPenetrationTerminationC
 def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None, decoded: DecodedAction,
            history: ActionHistory, config: RewardConfig = RewardConfig(), *,
            termination_config: TerminationConfig | None = None,
-           modeled_object_penetration: Tensor | None = None) -> RewardBreakdown:
+           modeled_object_penetration: Tensor | None = None,
+           contact_guidance: tuple[Tensor, Tensor] | None = None) -> RewardBreakdown:
     p, r, v, w = object_errors(state, goal)
     errors = (p / config.position_m, r / config.rotation_rad,
               v / config.linear_velocity_m_s, w / config.angular_velocity_rad_s)
@@ -673,6 +674,14 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
     else:
         object_score = sum(weight * torch.exp(-error)
                            for weight, error in zip(config.object_term_weights, errors, strict=True))
+    contact_bonus = 0.
+    if contact_guidance is not None:
+        phase, contact_bonus = contact_guidance
+        if config.object_term_weights is None or config.object_term_weights[-1] != .1:
+            raise ValueError("Round 3 contact guidance requires the weighted R0 object reward")
+        spin = torch.exp(-errors[-1])
+        base = object_score - .1 * spin
+        object_score = torch.where(phase, (8. / 9.) * base + .2 * spin, object_score)
     q_error = (state.finger_q - goal.finger_q).reshape(-1, 2, 20).abs().mean(dim=-1)
     key_error = _norm(_local_points(state.wrist_pose, state.hand_points)
                       - _local_points(goal.wrist_pose, goal.hand_points)).mean(dim=-1)
@@ -708,7 +717,7 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
             raise ValueError("V1-G reward requires measured or modeled hand-object depth per world")
         regularizers["hand_object_penetration"] = graded_penetration_cost(depth, termination_config, config)
     regularization = sum(regularizers.values())
-    total = config.object_weight * object_score + config.hand_weight * hand_score - regularization
+    total = config.object_weight * object_score + config.hand_weight * hand_score - regularization + contact_bonus
     finite = (_finite_state(state) & torch.isfinite(total)
               & torch.isfinite(decoded.raw_action).all(dim=-1) & ~decoded.command_infeasible)
     if penalizes_penetration:

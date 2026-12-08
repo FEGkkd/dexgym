@@ -88,6 +88,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["round3"] = dict(audit_mask_sha256=hash_file(args.round3_mask),
                                  evaluation_floor_sha256=hash_file(args.round3_floor),
                                  rotation_degrees=150, rotation_persistence=20, recovery_tail=20)
+        if args.study_variant == "e3b":
+            identity["round3"]["guidance"] = dict(weight=.1, distance_scale_m=.005, angular_velocity_weight=.2)
     identity["task_fingerprint"] = v1g_actor_metadata(identity, 0)["task_fingerprint"]
     return identity
 
@@ -248,11 +250,13 @@ def train(args):
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
         fused_remote_contacts=performance["fused_contacts"],
     )
-    if args.study_variant == "e3a":
-        from ..round3_task import load_orientation_schedule
+    if args.study_variant in ("e3a", "e3b"):
+        from ..round3_task import load_contact_schedule, load_orientation_schedule
         from .round3_assessment import make_assessment as make_round3_assessment
 
         physical.orientation_relaxation = load_orientation_schedule(args.round3_mask, reference, device)
+        if args.study_variant == "e3b":
+            physical.contact_schedule = load_contact_schedule(args.round3_mask, reference, device)
         study = make_round3_assessment(args.round3_floor, args.reference, args.qualification, reference.sha256)
         milestones = sorted(set(range(1000, cfg.max_iterations + 1, 1000)) | {cfg.max_iterations})
     sampler = enable_full_reference(physical, adaptive=True)
@@ -365,12 +369,12 @@ def main():
         parser.error("--study-wm-only requires the paired floor, a checkpoint, and a bounded recovery")
     if args.study_gravity_ramp and args.study_floor is None:
         parser.error("The study gravity ramp requires --study-floor")
-    if args.study_variant == "e3a":
+    if args.study_variant in ("e3a", "e3b"):
         if (args.round3_mask is None or args.round3_floor is None or args.evaluation_interval != 1000
                 or args.study_floor is not None or args.campaign or args.wrist_r018):
-            parser.error("E3a requires the Round 3 mask and paired floor, with evaluation every 1000 updates")
+            parser.error("Round 3 requires the Round 3 mask and paired floor, with evaluation every 1000 updates")
     elif args.round3_mask is not None or args.round3_floor is not None:
-        parser.error("Round 3 inputs require --study-variant e3a")
+        parser.error("Round 3 inputs require a Round 3 study variant")
     elif args.study_variant != "e1" and args.study_floor is None:
         parser.error("A V1-H variant requires --study-floor")
     if args.study_floor is not None and (args.campaign or args.wrist_r018 or args.evaluation_interval != 1000):

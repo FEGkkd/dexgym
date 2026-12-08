@@ -80,6 +80,7 @@ class TrackingEnv:
             raise ValueError("Reference and scene must agree on the object asset and named joint order")
         self.num_states = self.reference.num_states
         self.orientation_relaxation = None
+        self.contact_schedule = None
         self.qualified = self._qualified_frames(qualified_frames)
         self.rng = torch.Generator(device=self.device).manual_seed(config.seed)
         self.lower = torch.tensor(layout.lower, dtype=torch.float32, device=self.device)
@@ -175,6 +176,13 @@ class TrackingEnv:
         return observation(self._state, self._goal(next_goal_index(self.progress, self.num_states)),
                            self.history, self.batch.gravity())
 
+    def contact_guidance(self, state, cursor):
+        if self.contact_schedule is None:
+            return None
+        from .round3_task import guidance
+
+        return guidance(self.hand_object_geometry, state, cursor, self.contact_schedule)
+
     def step(self, actions, *, auto_reset=True):
         if self.progress is None:
             raise RuntimeError("Reset the simulator before stepping")
@@ -201,7 +209,8 @@ class TrackingEnv:
             downward = goal.object_pose[:, 2] - solved.object_pose[:, 2]
             dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
             scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
-                            termination_config=self.config.termination)
+                            termination_config=self.config.termination,
+                            contact_guidance=self.contact_guidance(solved, next_goal_index(progress, self.num_states)))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=self.num_states, config=self.config.termination)

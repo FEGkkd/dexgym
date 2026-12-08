@@ -465,3 +465,25 @@ def test_round3_only_relaxes_orientation_inside_the_audited_schedule():
     result = advance(progress, state, goal, None, 29, num_states=30, orientation_relaxation=active)
     assert result.failure.tolist() == [True, False, False, True, True]
     assert result.progress.rotation_failure_steps.tolist() == [10, 0, 19, 20, 0]
+
+
+def test_round3_contact_guidance_changes_only_audited_reward_rows():
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import REWARD_CONFIG
+
+    state, goal, contacts = _fixture(3)
+    twist = state.object_twist.clone()
+    twist[:, 5] = REWARD_CONFIG.angular_velocity_rad_s
+    state = replace(state, object_twist=twist)
+    history = reset_history(state)
+    config = REWARD_CONFIG
+    action = _decode(state, goal, history=history)
+    baseline = reward(state, goal, contacts, action, history, config)
+    phase = torch.tensor([False, True, True])
+    bonus = twist.new_tensor([0., .05, 0.], requires_grad=True)
+    guided = reward(state, goal, contacts, action, history, config, contact_guidance=(phase, bonus))
+    expected = twist.new_tensor([config.object_weight * (.8 + .2 * exp(-1.) - (.9 + .1 * exp(-1.)))])
+    torch.testing.assert_close(guided.total - baseline.total, torch.cat((expected * 0., expected + .05, expected)))
+    torch.testing.assert_close(guided.hand_tracking, baseline.hand_tracking)
+    torch.testing.assert_close(guided.regularization, baseline.regularization)
+    guided.total.sum().backward()
+    torch.testing.assert_close(bonus.grad, torch.ones_like(bonus))

@@ -145,11 +145,14 @@ class HandObjectGeometry(nn.Module):
             return self.mesh_distance(points)
         return box_signed_distance(points, self.box_center, self.box_half_size)
 
-    def distances(self, points, object_pose):
+    def landmark_distances(self, points, object_pose):
         inverse = quat_to_matrix(object_pose[..., 3:]).transpose(-2, -1)
         local = _apply(inverse[..., None, None, :, :], points - object_pose[..., None, None, :3])
         # Warp's point-query radius is 1 m. Preserve its out-of-range fallback.
-        distance = self.signed_distance_local(local).clamp_max(1.0)
+        return self.signed_distance_local(local).clamp_max(1.0)
+
+    def distances(self, points, object_pose):
+        distance = self.landmark_distances(points, object_pose)
         digits = distance[..., 1:].unflatten(-1, (5, 4))
         nearest = digits.gather(-1, digits.abs().argmin(-1, keepdim=True)).squeeze(-1)
         return torch.cat((nearest, distance[..., :1]), dim=-1)

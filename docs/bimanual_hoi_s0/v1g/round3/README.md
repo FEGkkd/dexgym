@@ -54,3 +54,11 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.reference
 **Blocked on source evidence and the unchanged tail.** The audit finds real loaded contacts in frames 108-132 and supports no conclusion of pose-estimation error or lost retarget contact. A pose-only edit in those frames would leave the same initial object state and the same zero-residual control sequence for all three starts. In open-loop replay, the pose target has no object actuation. On all three real trajectories, the unchanged frames 133-142 already contain a full 10-control run over 90 degrees. These runs therefore survive any edit limited to the object target at frames 108-132. No reference or RSI was replaced and no E4 policy verdict is inferred from this precheck.
 
 [Native tail errors for starts 0, 40 and 80](evidence/e4_data_gate.json).
+
+## Step 2 — E3 pilot
+
+E3a began from scratch with seed 49 and 4096 Warp worlds. Only the training orientation limit uses the audit-derived cursor schedule. Position and drop rules stay fixed. Both v2 evaluation backends use the same unmodified 1g termination and R0 reward used to measure E2b. Training uses the current fused contact reducer; the archived E2b used the original reducer with the same collision scene and solver. The E3 variants keep the reducer fixed across their comparisons.
+
+The E3a integration passed 35 regressions, a real 16-world optimization smoke, and a paired 1-window Native/Warp evaluation of the smoke checkpoint. Its run manifest, logs and recursive checkpoint files are under the Ubuntu run root in `E3A`.
+
+E3b's contact reward has been prepared for the next ordered variant if E3a misses the gate. The 0.1 contact term averages only the human-supported fingertip and palm regions on strict audited frames. The angular-velocity subweight rises to 0.20 while the remaining object subweights are proportionally normalized to 0.80 in those frames. It uses the same surface-distance differentiable geometry in physical reward and imagination. The [Native reward parity probe](evidence/e3b_reward_parity.json) compares the values at measured physics states.
