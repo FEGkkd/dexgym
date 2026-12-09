@@ -87,6 +87,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.rotation_recovery is not None:
+        identity["rotation_recovery"] = dict(zip(("weight", "sigma_deg"), args.rotation_recovery))
     if args.finger_contact_weight is not None:
         identity["finger_contact"] = engine.task.physical.finger_contact.config.to_dict()
     if args.object == "cube1":
@@ -136,7 +138,7 @@ def _extend_cube1_budget(args, engine, identity):
     """Resume a Cube1 run with a larger iteration budget; everything else must match the saved run."""
     saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
     revisable = ("max_iterations", "wm_batches", "wm_batch")
-    training_only = ("finger_contact", "reset_object_noise")
+    training_only = ("finger_contact", "reset_object_noise", "rotation_recovery")
     preceding = {key: value for key, value in identity.items() if key not in training_only}
     preceding.update({key: saved[key] for key in training_only if key in saved})
     preceding = dict(preceding, evaluation_interval=saved["evaluation_interval"],
@@ -161,6 +163,8 @@ def _extend_cube1_budget(args, engine, identity):
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
+                    old_rotation_recovery=saved.get("rotation_recovery"),
+                    new_rotation_recovery=identity.get("rotation_recovery"),
                     old_reset_object_noise=saved.get("reset_object_noise"),
                     new_reset_object_noise=identity.get("reset_object_noise"),
                     previous_task_fingerprint=saved["task_fingerprint"],
@@ -173,7 +177,8 @@ def _resume_checkpoint(args, engine, identity):
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
         if (any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch"))
                 or saved.get("finger_contact") != identity.get("finger_contact")
-                or saved.get("reset_object_noise") != identity.get("reset_object_noise")):
+                or saved.get("reset_object_noise") != identity.get("reset_object_noise")
+                or saved.get("rotation_recovery") != identity.get("rotation_recovery")):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
@@ -363,6 +368,9 @@ def train(args):
             physical.hand_object_geometry, reference, device,
             FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min,
                                 threshold_m=args.finger_contact_threshold_mm / 1000))
+    if args.rotation_recovery is not None:
+        weight, sigma_deg = args.rotation_recovery
+        physical.rotation_recovery = (weight, float(np.radians(sigma_deg)))
     if args.reset_object_noise is not None:
         position_mm, rotation_deg, probability = args.reset_object_noise
         physical.reset_object_noise = (position_mm / 1000, np.radians(rotation_deg), probability)
@@ -480,6 +488,8 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--rotation-recovery", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_DEG"),
+                        help="Cube1 training-only wide-kernel object rotation bonus (reward only)")
     parser.add_argument("--reset-object-noise", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),
                         help="Training resets move the object up to MM and turn it up to DEG with probability PROB")
     parser.add_argument("--external-evaluation", action="store_true",

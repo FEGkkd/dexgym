@@ -86,6 +86,8 @@ class TrackingEnv:
         self.finger_contact = None
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
         self.reset_object_noise = None
+        # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
+        self.rotation_recovery = None
         self.assistance_scale = None
         self.applied_training_wrench = None
         self.qualified = self._qualified_frames(qualified_frames)
@@ -206,6 +208,20 @@ class TrackingEnv:
                            self.history, self.batch.gravity())
 
     def contact_guidance(self, state, cursor):
+        guidance = self._contact_guidance(state, cursor)
+        if self.rotation_recovery is None:
+            return guidance
+        from .mdp import orientation_error
+
+        weight, sigma = self.rotation_recovery
+        target = self.ref["object_pose_ref"][cursor][..., 3:]
+        error = torch.linalg.vector_norm(orientation_error(state.object_pose[..., 3:], target), dim=-1)
+        bonus = weight * torch.exp(-error / sigma)
+        if guidance is None:
+            return torch.zeros_like(bonus, dtype=torch.bool), bonus
+        return guidance[0], guidance[1] + bonus
+
+    def _contact_guidance(self, state, cursor):
         if self.finger_contact is not None:
             return self.finger_contact(state, cursor)
         if self.contact_schedule is None:
