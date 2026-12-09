@@ -1,9 +1,12 @@
 """Float32 physical replay with a CPU ring and pinned CUDA transfer batches."""
 
+from __future__ import annotations
+
 from collections import deque
 from itertools import accumulate, pairwise
 from pathlib import Path
-from typing import NamedTuple
+from time import perf_counter_ns
+from typing import TYPE_CHECKING, NamedTuple
 from uuid import uuid4
 
 import torch
@@ -11,6 +14,9 @@ import torch
 from .basic_dynamics.world_model import WRIST_CONTEXT_DIM
 from .codec import COMMAND_DIM, STATE_DIM
 from .task_adapter import GRADED_MEMORY_DIM, HISTORY_KEYS, MEMORY_DIM, MEMORY_WIDTHS, PROGRESS_KEYS
+
+if TYPE_CHECKING:
+    from .wm_breakdown import WorldModelBreakdown
 
 
 _FIELDS = {
@@ -332,15 +338,23 @@ class OnlineReplay:
         accepted.append(ids[torch.randint(len(ids), (remaining,), generator=self.generator)])
         return torch.cat(accepted)
 
-    def sample(self, batch, window):
-        """Sample fixed-width WM windows with prefix masks and same-environment commands."""
+    def sample(self, batch, window, *, timing: WorldModelBreakdown | None = None):
+        """Sample fixed-width WM windows with prefix masks and same-environment commands.
+
+        The optional recorder measures indexing, gathering, and transfer as separate stages.
+        """
         if window < 1:
             raise ValueError("Replay window must be positive")
+        if timing is not None:
+            started_ns = perf_counter_ns()
         anchors = self._starts(batch)
         timeline = anchors[:, None] + torch.arange(window) * self.num_envs
         available = timeline < self.size * self.num_envs
         chronological = torch.where(available, timeline, anchors[:, None])
         indices = self._indices(chronological)
+        if timing is not None:
+            timing.mark_cpu_index(started_ns)
+            started_ns = perf_counter_ns()
         mask = self._clip_window(indices, available)
         result = {"env": anchors.remainder(self.num_envs), "mask": mask}
         fields = (*_WINDOW_FIELDS, "support_wrench") if self.assisted else _WINDOW_FIELDS
@@ -354,7 +368,11 @@ class OnlineReplay:
                 chronological, first_control=self.steps_added - self.size, num_envs=self.num_envs)
         self.sampled_wm_sequences += batch
         self.sampled_wm_positions += int(mask.sum())
-        return self._transfer(result)
+        if timing is None:
+            return self._transfer(result)
+        timing.mark_cpu_gather_mask(started_ns)
+        with timing.measure_pin_h2d(self.device):
+            return self._transfer(result)
 
     def sample_starts(self, batch):
         """Sample valid current states with memory and one real pre-reset target for calibration."""

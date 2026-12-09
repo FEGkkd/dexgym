@@ -3,6 +3,7 @@
 import argparse
 from collections import deque
 from dataclasses import asdict
+from functools import partial
 from hashlib import sha256
 import json
 import os
@@ -12,7 +13,7 @@ import shutil
 import signal
 import subprocess
 from tempfile import TemporaryDirectory
-from time import monotonic, perf_counter
+from time import monotonic, perf_counter, time
 
 import numpy as np
 import torch
@@ -31,6 +32,7 @@ from .online_physical_checkpoint import capture_physical_checkpoint, restore_phy
 from .online_replay import OnlineReplay
 from .online_task_version import apply_reward_revision, prepare_reward_revision
 from .train import LIBRARY, module_hash
+from .wm_breakdown import WorldModelBreakdown
 
 FORMAL_ITERATIONS = tuple(range(5000, 50001, 1500))
 WARMUP_ITERATION = 500
@@ -497,6 +499,9 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     prior_probe = (output / "warmup_probe.json").exists()
     frozen_for_study = getattr(args, "study_wm_only", False)
     asynchronous = bool(getattr(args, "async_evaluation", False)) and hasattr(evaluate, "launch")
+    wm_breakdown = WorldModelBreakdown() if os.environ.get("DEXGYM_WM_BREAKDOWN") == "1" else None
+    fit_world_model = (engine.fit_world_model if wm_breakdown is None else
+                       partial(engine.fit_world_model, timing=wm_breakdown))
     pending = None
     if frozen_for_study:
         engine.freeze_policy_normalizers = True
@@ -514,8 +519,12 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
             engine.task.physical.assistance_scale.fill_(scale(step))
         collected = metrics(engine.collect(round(1 / cfg.utd)))
         t_collect = perf_counter()
-        wm_metrics = metrics(average([engine.fit_world_model() for _ in range(cfg.wm_batches)]))
+        if wm_breakdown is not None:
+            wm_breakdown.reset()
+        wm_metrics = metrics(average([fit_world_model() for _ in range(cfg.wm_batches)]))
         t_wm = perf_counter()
+        if wm_breakdown is not None:
+            wm_breakdown_wall_unix_s = time()
         if step > cfg.wm_only_iters and not args.smoke and not frozen_for_study and (hold or watch_state(watchdog)):
             from .evaluation_manager import matched_watchdog
 
@@ -559,6 +568,9 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                             utilization_percent_sampled=latest_gpu),
                    wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
                    replay=engine.buffer.counts())
+        if wm_breakdown is not None:
+            row["wm_breakdown"] = wm_breakdown.metrics(t_wm - t_collect)
+            row["wm_breakdown_wall_unix_s"] = wm_breakdown_wall_unix_s
         if getattr(engine.buffer, "gravity_ramp", None) is not None:
             row["training_gravity_g"] = engine.study_gravity_scale
         if hasattr(relaxation, "limits"):

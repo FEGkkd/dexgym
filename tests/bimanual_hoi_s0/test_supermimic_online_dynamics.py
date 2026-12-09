@@ -1,6 +1,7 @@
 """Scratch D0 normalization, physical labels, and CUDA Graph update parity."""
 
 from copy import deepcopy
+from time import perf_counter
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_dynamics import (
 )
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_replay import OnlineReplay
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.task_adapter import MEMORY_DIM
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.wm_breakdown import WorldModelBreakdown
 
 
 class _Features(nn.Module):
@@ -42,6 +44,33 @@ def _prefill_tick(tick, num_envs=2):
                 truncated=torch.zeros_like(valid), safety_failure=failure, imagination_valid=valid,
                 episode_id=torch.arange(num_envs), reference_cursor=torch.full((num_envs,), tick),
                 next_reference_cursor=torch.full((num_envs,), tick + 1))
+
+
+def test_replay_breakdown_keeps_every_window_and_sampler_state():
+    ordinary, timed = (OnlineReplay(8, 3, "cpu", seed=19) for _ in range(2))
+    for step in range(12):
+        row = _prefill_tick(step, num_envs=3)
+        if step % 3 == 1:
+            row["valid"][1] = False
+        ordinary.add(row)
+        timed.add(row)
+
+    timing = WorldModelBreakdown()
+    started = perf_counter()
+    for _ in range(10):
+        expected = ordinary.sample(24, 8)
+        actual = timed.sample(24, 8, timing=timing)
+        assert expected.keys() == actual.keys()
+        assert all(torch.equal(expected[key], actual[key]) for key in expected)
+        assert ordinary.counts() == timed.counts()
+        assert torch.equal(ordinary.generator.get_state(), timed.generator.get_state())
+        with timing.measure_update(timed.device):
+            pass
+
+    measured = timing.metrics(perf_counter() - started)
+    assert measured["updates"] == 10
+    assert 0 < measured["coverage_fraction"] <= 1
+    assert "cuda_event_seconds" not in measured
 
 
 def test_prefill_normalization_and_losses_use_current_valid_records_and_separate_gradients():
