@@ -88,6 +88,8 @@ class TrackingEnv:
         self.reset_object_noise = None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
+        # Optional training-only (qualified start frames, probability) reset focus.
+        self.reset_focus = None
         self.assistance_scale = None
         self.applied_training_wrench = None
         self.qualified = self._qualified_frames(qualified_frames)
@@ -151,6 +153,12 @@ class TrackingEnv:
             frames = (self.reset_sampler.sample(mask) if self.reset_sampler is not None else
                       self.starts[torch.randint(len(self.starts), (self.num_envs,),
                                                 generator=self.rng, device=self.device)])
+        if self.reset_focus is not None:
+            # Training-only: redirect a fraction of resets to qualified starts inside one phase window.
+            focus, probability = self.reset_focus
+            pick = focus[torch.randint(len(focus), (self.num_envs,), generator=self.rng, device=self.device)]
+            chosen = torch.rand(self.num_envs, generator=self.rng, device=self.device) < probability
+            frames = torch.where(chosen, pick, frames)
         if self.reset_sampler is not None:
             self.reset_sampler.clear_contact(mask)
         d = self.ref

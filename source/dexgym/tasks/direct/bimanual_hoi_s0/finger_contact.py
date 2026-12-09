@@ -37,9 +37,19 @@ class FingerContactBonus:
             reference_count = soft_finger_count(geometry, points, pose, config)
         # Never ask for more fingers than the reference itself places on the block.
         self.target = reference_count.clamp_max(config.min_fingers).clamp_min(.5)
+        # Optional extra per-frame, per-hand weight (frames x 2), e.g. left-hand support during a regrasp.
+        self.boost = None
+
+    def set_boost(self, first, last, hand, weight):
+        boost = torch.zeros_like(self.target)
+        boost[first:last + 1, hand] = weight
+        self.boost = boost
 
     def __call__(self, state, cursor):
         count = soft_finger_count(self.geometry, state.hand_points, state.object_pose, self.config)
-        satisfied = (count / self.target[cursor]).clamp_max(1.).mean(-1)
-        phase = torch.zeros_like(satisfied, dtype=torch.bool)
-        return phase, self.config.weight * satisfied
+        per_hand = (count / self.target[cursor]).clamp_max(1.)
+        bonus = self.config.weight * per_hand.mean(-1)
+        if self.boost is not None:
+            bonus = bonus + (self.boost[cursor] * per_hand).sum(-1)
+        phase = torch.zeros_like(bonus, dtype=torch.bool)
+        return phase, bonus

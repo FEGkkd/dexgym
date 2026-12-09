@@ -88,6 +88,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.reset_focus is not None:
+        identity["reset_focus"] = dict(zip(("first_frame", "last_frame", "probability"), args.reset_focus))
+    if args.contact_boost is not None:
+        identity["contact_boost"] = dict(zip(("first_frame", "last_frame", "hand", "weight"), args.contact_boost))
     if args.smoothness_scale is not None:
         identity["smoothness_scale"] = args.smoothness_scale
     if args.actor_lr_scale is not None:
@@ -143,7 +147,8 @@ def _run_settings(args, ledger):
 
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
-                       "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale")
+                       "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
+                       "reset_focus", "contact_boost")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -188,6 +193,8 @@ def _extend_cube1_budget(args, engine, identity):
                     old_action=saved["physical"]["action"], new_action=identity["physical"]["action"],
                     old_library=saved.get("cube1_reference", {}).get("library"),
                     new_library=identity.get("cube1_reference", {}).get("library"),
+                    old_reset_focus=saved.get("reset_focus"), new_reset_focus=identity.get("reset_focus"),
+                    old_contact_boost=saved.get("contact_boost"), new_contact_boost=identity.get("contact_boost"),
                     old_smoothness_scale=saved.get("smoothness_scale"), new_smoothness_scale=identity.get("smoothness_scale"),
                     old_actor_lr_scale=saved.get("actor_lr_scale"), new_actor_lr_scale=identity.get("actor_lr_scale"),
                     old_training_rotation_termination_deg=saved.get("training_rotation_termination_deg"),
@@ -421,6 +428,17 @@ def train(args):
         physical.base_termination = physical.config.termination
         physical.config = replace(physical.config, termination=replace(
             physical.base_termination, rotation_rad=float(np.radians(args.training_rotation_termination_deg))))
+    if args.contact_boost is not None:
+        if physical.finger_contact is None:
+            raise ValueError("--contact-boost extends the finger-contact bonus")
+        first, last, hand, weight = args.contact_boost
+        physical.finger_contact.set_boost(int(first), int(last), int(hand), weight)
+    if args.reset_focus is not None:
+        first, last, probability = args.reset_focus
+        focus = physical.starts[(physical.starts >= first) & (physical.starts <= last)]
+        if not len(focus):
+            raise ValueError("The reset focus window holds no qualified start")
+        physical.reset_focus = (focus, probability)
     if args.rotation_recovery is not None:
         weight, sigma_deg = args.rotation_recovery
         physical.rotation_recovery = (weight, float(np.radians(sigma_deg)))
@@ -552,6 +570,10 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--reset-focus", type=float, nargs=3, metavar=("FIRST", "LAST", "PROB"),
+                        help="Cube1 training-only: send PROB of resets to qualified starts in frames FIRST..LAST")
+    parser.add_argument("--contact-boost", type=float, nargs=4, metavar=("FIRST", "LAST", "HAND", "WEIGHT"),
+                        help="Cube1 training-only extra finger-contact weight for one hand (0 left, 1 right) in a window")
     parser.add_argument("--action-ema-alpha", type=float,
                         help="Cube1 action filter: filtered = a*new + (1-a)*previous, applied in training and deployment")
     parser.add_argument("--smoothness-scale", type=float,
