@@ -87,6 +87,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.actor_lr_scale is not None:
+        identity["actor_lr_scale"] = args.actor_lr_scale
     if args.training_rotation_termination_deg is not None:
         identity["training_rotation_termination_deg"] = args.training_rotation_termination_deg
     if args.rotation_recovery is not None:
@@ -136,11 +138,16 @@ def _run_settings(args, ledger):
     return uuid4().hex, E3D_ACTION_SCALES if args.study_variant == "e3d" else ACTION_SCALES
 
 
+# Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
+CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
+                       "training_rotation_termination_deg", "actor_lr_scale")
+
+
 def _extend_cube1_budget(args, engine, identity):
     """Resume a Cube1 run with a larger iteration budget; everything else must match the saved run."""
     saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
     revisable = ("max_iterations", "wm_batches", "wm_batch")
-    training_only = ("finger_contact", "reset_object_noise", "rotation_recovery", "training_rotation_termination_deg")
+    training_only = CUBE1_TRAINING_ONLY
     preceding = {key: value for key, value in identity.items() if key not in training_only}
     preceding.update({key: saved[key] for key in training_only if key in saved})
     preceding = dict(preceding, evaluation_interval=saved["evaluation_interval"],
@@ -165,6 +172,7 @@ def _extend_cube1_budget(args, engine, identity):
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
+                    old_actor_lr_scale=saved.get("actor_lr_scale"), new_actor_lr_scale=identity.get("actor_lr_scale"),
                     old_training_rotation_termination_deg=saved.get("training_rotation_termination_deg"),
                     new_training_rotation_termination_deg=identity.get("training_rotation_termination_deg"),
                     old_rotation_recovery=saved.get("rotation_recovery"),
@@ -180,10 +188,7 @@ def _resume_checkpoint(args, engine, identity):
     if args.object == "cube1":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
         if (any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch"))
-                or saved.get("finger_contact") != identity.get("finger_contact")
-                or saved.get("reset_object_noise") != identity.get("reset_object_noise")
-                or saved.get("rotation_recovery") != identity.get("rotation_recovery")
-                or saved.get("training_rotation_termination_deg") != identity.get("training_rotation_termination_deg")):
+                or any(saved.get(key) != identity.get(key) for key in CUBE1_TRAINING_ONLY)):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
@@ -428,7 +433,16 @@ def train(args):
         if gravity_ramp is not None:
             engine.set_study_gravity(payload["engine"]["iteration"])
         restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
+        if args.object == "cube1":
+            # A scaled actor step size is reapplied after loading; the stored base rate stays registered.
+            for group in payload["engine"]["optimizers"]["actor"]["param_groups"]:
+                group["lr"] = V1G_ACTOR_LR
         engine.load_state_dict(payload["engine"])
+        if args.actor_lr_scale is not None:
+            # run_iterations never rewrites learning rates, so this holds until the next resume.
+            for optimizer in engine.optimizers_for("actor"):
+                for group in optimizer.param_groups:
+                    group["lr"] = V1G_ACTOR_LR * args.actor_lr_scale
         if not torch.equal(restored_observation, engine.obs):
             raise RuntimeError("Restored learner and simulator observations differ")
         restore_rng(payload["rng"])
@@ -498,6 +512,8 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--actor-lr-scale", type=float,
+                        help="Cube1 training-only multiplier on the registered actor learning rate")
     parser.add_argument("--training-rotation-termination-deg", type=float,
                         help="Cube1 training-only sustained rotation termination limit (evaluation keeps 90 deg)")
     parser.add_argument("--rotation-recovery", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_DEG"),
