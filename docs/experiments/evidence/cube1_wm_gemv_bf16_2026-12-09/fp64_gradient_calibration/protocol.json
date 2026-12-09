@@ -1,0 +1,13 @@
+{
+  "reference": "original_d0_fp64_same_weights_same_replay",
+  "fp32_comparison": "tf32_disabled_compiled_forward_backward",
+  "max_overall_noise_ratio": 3.0,
+  "max_individual_gradient_relative_l2_alternative": 0.0001,
+  "criterion": "overall_ratio_or_individual_limit",
+  "unchanged_maxima": {
+    "geometry": 0.000001,
+    "losses": 0.000001,
+    "parameters_after_10": 0.00001
+  },
+  "formal_training_acceptance": "retain_registered_speed_memory_and_2000_update_physical_comparison"
+}

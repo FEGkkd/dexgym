@@ -1,0 +1,131 @@
+{
+  "protocol": {
+    "reference": "original_d0_fp64_same_weights_same_replay",
+    "fp32_comparison": "tf32_disabled_compiled_forward_backward",
+    "max_overall_noise_ratio": 3.0,
+    "max_individual_gradient_relative_l2_alternative": 0.0001,
+    "criterion": "overall_ratio_or_individual_limit",
+    "unchanged_maxima": {
+      "geometry": 1e-06,
+      "losses": 1e-06,
+      "parameters_after_10": 1e-05
+    },
+    "formal_training_acceptance": "retain_registered_speed_memory_and_2000_update_physical_comparison"
+  },
+  "batch_sha256": "8ef2773d127afebe2295765ebd7551edd6e1a7441988fe5ac2ef4bbfbc1819c7",
+  "weight_state_sha256": "56ed2ec7cb8c2831ea5697897c61244506bd0c79b2459720c4357c69dce36813",
+  "fp64_loss": 0.03259656097716622,
+  "valid_replay_positions": 16234,
+  "modes": {
+    "legacy_fp32": {
+      "gradient": {
+        "relative_l2": 2.660789541145956e-05,
+        "max_individual": 4.6449640767285845e-05,
+        "per_tensor": {
+          "net.0.weight": 4.511613128286677e-05,
+          "net.0.bias": 4.281618617519341e-05,
+          "net.1.weight": 4.6449640767285845e-05,
+          "net.1.bias": 3.865484971756268e-05,
+          "net.3.weight": 3.873721539245817e-05,
+          "net.3.bias": 3.263217306897769e-05,
+          "net.4.weight": 2.7269465186575383e-05,
+          "net.4.bias": 2.5491451297821068e-05,
+          "net.6.weight": 3.294083074433428e-05,
+          "net.6.bias": 2.4122278036982378e-05,
+          "net.7.weight": 2.409414422917683e-05,
+          "net.7.bias": 2.343052781554051e-05,
+          "net.9.weight": 2.482656162123742e-05,
+          "net.9.bias": 2.1416646634565378e-05
+        }
+      },
+      "h8": {
+        "relative_l2": 1.5956463587854202e-05,
+        "max_individual": 1.5956463587854202e-05,
+        "per_tensor": {
+          "h8": 1.5956463587854202e-05
+        }
+      },
+      "loss": 0.03259656950831413,
+      "loss_relative_error": 2.617192629333057e-07
+    },
+    "rewrite_fp32": {
+      "gradient": {
+        "relative_l2": 2.270019191233264e-05,
+        "max_individual": 5.188940224585489e-05,
+        "per_tensor": {
+          "net.0.weight": 4.9463851224573735e-05,
+          "net.0.bias": 4.651223273450967e-05,
+          "net.1.weight": 5.188940224585489e-05,
+          "net.1.bias": 4.167447026536479e-05,
+          "net.3.weight": 4.210949528065921e-05,
+          "net.3.bias": 3.444996029544904e-05,
+          "net.4.weight": 2.8435432239104434e-05,
+          "net.4.bias": 2.6208626304369254e-05,
+          "net.6.weight": 3.436496650667088e-05,
+          "net.6.bias": 2.4848797254444232e-05,
+          "net.7.weight": 2.318002565016931e-05,
+          "net.7.bias": 2.3331024907607295e-05,
+          "net.9.weight": 1.9360344696414093e-05,
+          "net.9.bias": 1.473086520194905e-05
+        }
+      },
+      "h8": {
+        "relative_l2": 1.605572907328854e-05,
+        "max_individual": 1.605572907328854e-05,
+        "per_tensor": {
+          "h8": 1.605572907328854e-05
+        }
+      },
+      "loss": 0.03259655833244324,
+      "loss_relative_error": 8.113503090506584e-08
+    }
+  },
+  "overall_noise_ratio": 0.853137445156826,
+  "parameter_norm_against_fp64": {
+    "net.0.weight": 0.05012472149588573,
+    "net.0.bias": 0.003654763438729374,
+    "net.1.weight": 0.0047565679594554645,
+    "net.1.bias": 0.005408727056248859,
+    "net.3.weight": 0.026927178664745543,
+    "net.3.bias": 0.002138686893339712,
+    "net.4.weight": 0.00448770877660999,
+    "net.4.bias": 0.0045112628881746305,
+    "net.6.weight": 0.035564508251503944,
+    "net.6.bias": 0.002867788918948478,
+    "net.7.weight": 0.006061661147372519,
+    "net.7.bias": 0.008075874518357075,
+    "net.9.weight": 0.21406626557435796,
+    "net.9.bias": 0.03130720509450928
+  },
+  "original_vs_rewrite_fp32": {
+    "relative_l2": 2.0536581083722607e-05,
+    "max_individual": 4.413623674335277e-05,
+    "per_tensor": {
+      "net.0.weight": 4.413623674335277e-05,
+      "net.0.bias": 3.324860538172122e-05,
+      "net.1.weight": 3.633010257451025e-05,
+      "net.1.bias": 2.9645462585323103e-05,
+      "net.3.weight": 4.1875959302665165e-05,
+      "net.3.bias": 3.270254275863221e-05,
+      "net.4.weight": 2.6235693187013116e-05,
+      "net.4.bias": 2.411716054152912e-05,
+      "net.6.weight": 3.6060774746958025e-05,
+      "net.6.bias": 2.5126689164714286e-05,
+      "net.7.weight": 1.936159483437306e-05,
+      "net.7.bias": 2.201905745632611e-05,
+      "net.9.weight": 1.7262162676960724e-05,
+      "net.9.bias": 1.0820122256741155e-05
+    }
+  },
+  "gradient_gate": {
+    "noise_ratio": true,
+    "individual_relative_l2": true
+  },
+  "other_gates": {
+    "geometry": true,
+    "losses": true,
+    "parameters_after_10": true,
+    "no_added_graph_breaks": true
+  },
+  "accepted": true
+}
