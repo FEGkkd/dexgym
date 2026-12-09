@@ -1,0 +1,91 @@
+{
+  "source_trace_sha256": "523a655b7187215fea5878e97d3f61f7d0b079c501de1562d5ac5fb44db4d5f0",
+  "iterations": {
+    "from": 22000,
+    "captured_update_iteration": 22012,
+    "to": 22014
+  },
+  "profiled_updates": 1,
+  "kernel_count": 3938,
+  "total_named_kernel_ms": 31.67094699999997,
+  "families": {
+    "gemm_named": {
+      "count": 219,
+      "sum_ms": 16.515712999999995,
+      "share": 0.5214783441745525
+    },
+    "gemv_named": {
+      "count": 1074,
+      "sum_ms": 10.829095999999998,
+      "share": 0.3419252351374276
+    },
+    "other": {
+      "count": 2645,
+      "sum_ms": 4.326137999999979,
+      "share": 0.13659642068801994
+    }
+  },
+  "top_kernels": [
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4>(cutlass_80_tensorop_s1688gemm_64x64_16x6_nt_align4::Params)",
+      "sum_ms": 5.773882000000003,
+      "family": "gemm_named"
+    },
+    {
+      "name": "void gemmk1_kernel<int, float, 256, 5, true, false, false, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float, 0>(cublasGemmk1Params<float, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float, biasType<cublasGemvTensorStridedBatched<float>::value_type, float>::type>)",
+      "sum_ms": 3.2136540000000045,
+      "family": "gemv_named"
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_256x128_16x3_nn_align4>(cutlass_80_tensorop_s1688gemm_256x128_16x3_nn_align4::Params)",
+      "sum_ms": 3.0893040000000003,
+      "family": "gemm_named"
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_16x5_nt_align4>(cutlass_80_tensorop_s1688gemm_128x128_16x5_nt_align4::Params)",
+      "sum_ms": 3.0692610000000005,
+      "family": "gemm_named"
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_16x5_tn_align4>(cutlass_80_tensorop_s1688gemm_128x128_16x5_tn_align4::Params)",
+      "sum_ms": 3.0381709999999993,
+      "family": "gemm_named"
+    },
+    {
+      "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, float, float, float, float, false, true, true, false, 5, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float>)",
+      "sum_ms": 2.643814000000002,
+      "family": "gemv_named"
+    },
+    {
+      "name": "void gemmSN_NN_kernel<float, 128, 2, 4, 8, 3, 4, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float> >(cublasGemmSmallNParams<cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float>)",
+      "sum_ms": 2.542648999999999,
+      "family": "gemv_named"
+    },
+    {
+      "name": "void gemmSN_TN_kernel<float, 128, 16, 2, 4, 4, 4, false, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float> >(cublasGemmSmallNParams<cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float>)",
+      "sum_ms": 1.8739759999999988,
+      "family": "gemv_named"
+    },
+    {
+      "name": "std::enable_if<!(false), void>::type internal::gemvx::kernel<int, int, float, float, float, float, false, true, false, false, 5, false, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float> >(cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float const>, cublasGemvTensorStridedBatched<float>, float>)",
+      "sum_ms": 0.555003,
+      "family": "gemv_named"
+    },
+    {
+      "name": "triton_red_fused_native_layer_norm_native_layer_norm_backward_silu_silu_backward_77",
+      "sum_ms": 0.49356199999999995,
+      "family": "other"
+    },
+    {
+      "name": "memcpy32_post",
+      "sum_ms": 0.3680600000000002,
+      "family": "other"
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_s1688gemm_128x128_32x3_tn_align1>(cutlass_80_tensorop_s1688gemm_128x128_32x3_tn_align1::Params)",
+      "sum_ms": 0.358229,
+      "family": "gemm_named"
+    }
+  ],
+  "total_matmul_family_share": 0.8634035793119801
+}
