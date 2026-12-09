@@ -26,6 +26,21 @@ MOUNT_TO_WRIST_M = np.array(((.00300066, 0., -.0285015), (.00300045, 0., -.02849
 MOUNT_TO_WRIST_WXYZ = np.array(((1., 0., 0., -8.16918e-6), (1., 0., 0., 8.16918e-6)))
 # Reprocessed v3 library (reference_trajectory_library_v3_20261208): pinned robot and human archive SHA-256s.
 V3_SCHEMA = "v3_20261208"
+# Cube trajectory database (2026-12-09): in-hand trimmed v3 segments, 5-20 s chunks.
+# Built by scripts/data/build_cube_trajectory_db.py, which also writes these pins.
+DB_SCHEMA = "cube_db_20261209"
+DB_PINS = Path(__file__).with_name("cube_db_20261209_pins.json")
+
+
+def _pinned_clips(schema):
+    if schema == V3_SCHEMA:
+        return V3_CLIPS
+    if schema == DB_SCHEMA:
+        pins = json.loads(DB_PINS.read_text())
+        if pins["schema_version"] != DB_SCHEMA:
+            raise ValueError("The cube database pin file belongs to another schema")
+        return {clip: tuple(values) for clip, values in pins["clips"].items()}
+    return None
 V3_CLIPS = {
     "1085186d/000165_000543": ("56285df39733d006f8f34e892d4b45c121eb3d7470b44ea0e73efae35abf152e",
                                "15018d50842f826f8f99f0ffc84db717e76245fc39ff219837c299671f39aad2", 641),
@@ -84,12 +99,13 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
     root = Path(library_root).resolve()
     manifest_bytes = (root / "manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)
-    v3 = manifest.get("schema_version") == V3_SCHEMA
+    pinned = _pinned_clips(manifest.get("schema_version"))
+    v3 = pinned is not None
     clip_id = CLIP_ID if clip_id is None else clip_id
     if v3:
-        if clip_id not in V3_CLIPS:
-            raise ValueError(f"Clip {clip_id} is not pinned in the v3 library")
-        robot_sha, human_sha, frames = V3_CLIPS[clip_id]
+        if clip_id not in pinned:
+            raise ValueError(f"Clip {clip_id} is not pinned in the {manifest['schema_version']} library")
+        robot_sha, human_sha, frames = pinned[clip_id]
     elif clip_id != CLIP_ID:
         raise ValueError("The original library only provides the verified Cube1 clip")
     else:
