@@ -39,6 +39,16 @@ for run in map(Path, sys.argv[1:]):
         if trace is not None:
             regions = np.asarray(trace["contact_fraction"]).reshape(-1, 2, 6) > 0
             contact = f" fingers/hand {regions[:, :, :5].sum(-1).mean(0).round(2).tolist()} palm {regions[:, :, 5].mean(0).round(2).tolist()}"
+            # Jitter: frame-0 trace second differences, as a multiple of the reference's (1 = as smooth as the human).
+            evaluation = folder / "evaluation.json"
+            if evaluation.exists():
+                smooth = json.loads(evaluation.read_text())["full"]["measured_smoothness"]
+                ratio = (smooth["actual_object"]["angular_acceleration_rad_s2"]["rms"]
+                         / smooth["reference_object"]["angular_acceleration_rad_s2"]["rms"])
+                issued = np.asarray(trace["issued_finger_q"])
+                contact += (f" | jitter: finger cmd d2 {np.abs(np.diff(issued, 2, axis=0)).mean() * 1e3:.1f} mrad,"
+                            f" action rate rms {smooth['bounded_actor_action_rate_per_s']['rms']:.1f}/s,"
+                            f" obj ang-acc x{ratio:.1f} ref")
         print(f"{run.name}@{folder.name}: total {sum(complete.values())}/59 {list(complete.values())} held {held:.3f} "
               f"rot_p50 {rot:.1f} pos_p50 {pos:.1f} | fails {dict(collections.Counter(t for _, t in fails))} "
               f"by frame {dict(sorted(hist.items()))}{contact}")

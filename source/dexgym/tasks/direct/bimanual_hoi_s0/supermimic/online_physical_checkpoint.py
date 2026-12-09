@@ -15,6 +15,8 @@ def _identity(env):
     config = asdict(env.config)
     if getattr(env, "base_termination", None) is not None:
         config["termination"] = asdict(env.base_termination)
+    if getattr(env, "base_reward", None) is not None:
+        config["reward"] = asdict(env.base_reward)
     return {"config": config, "reference_sha256": env.reference.sha256,
             "object_asset_id": env.reference.object_asset_id, "num_states": env.num_states}
 

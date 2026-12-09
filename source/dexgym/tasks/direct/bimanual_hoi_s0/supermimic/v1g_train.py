@@ -63,7 +63,7 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     identity = dict(
         campaign="remote_controller_v1g_from_scratch_online", run_id=run_id, task_version=engine.task_version,
         actor_observation_dim=engine.actor.observation_dim, actor_architecture=V1G_ACTOR_ARCHITECTURE,
-        reward=asdict(physical.config.reward),
+        reward=asdict(getattr(physical, "base_reward", physical.config.reward)),
         reset=asdict(sampler.config),
         collection_exploration=study_exploration(engine.study_variant),
         physical=dict(
@@ -87,6 +87,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.smoothness_scale is not None:
+        identity["smoothness_scale"] = args.smoothness_scale
     if args.actor_lr_scale is not None:
         identity["actor_lr_scale"] = args.actor_lr_scale
     if args.training_rotation_termination_deg is not None:
@@ -140,7 +142,7 @@ def _run_settings(args, ledger):
 
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
-                       "training_rotation_termination_deg", "actor_lr_scale")
+                       "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -172,6 +174,7 @@ def _extend_cube1_budget(args, engine, identity):
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
+                    old_smoothness_scale=saved.get("smoothness_scale"), new_smoothness_scale=identity.get("smoothness_scale"),
                     old_actor_lr_scale=saved.get("actor_lr_scale"), new_actor_lr_scale=identity.get("actor_lr_scale"),
                     old_training_rotation_termination_deg=saved.get("training_rotation_termination_deg"),
                     new_training_rotation_termination_deg=identity.get("training_rotation_termination_deg"),
@@ -378,6 +381,12 @@ def train(args):
             physical.hand_object_geometry, reference, device,
             FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min,
                                 threshold_m=args.finger_contact_threshold_mm / 1000))
+    if args.smoothness_scale is not None:
+        # Training-only: scale the action-rate and action-acceleration costs (physical and imagined reward).
+        physical.base_reward = physical.config.reward
+        physical.config = replace(physical.config, reward=replace(
+            physical.base_reward, action_rate_weight=physical.base_reward.action_rate_weight * args.smoothness_scale,
+            action_acceleration_weight=physical.base_reward.action_acceleration_weight * args.smoothness_scale))
     if args.training_rotation_termination_deg is not None:
         # Training-only: tighter sustained-rotation termination; evaluation keeps the registered limit.
         physical.base_termination = physical.config.termination
@@ -512,6 +521,8 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--smoothness-scale", type=float,
+                        help="Cube1 training-only multiplier on the action-rate and action-acceleration costs")
     parser.add_argument("--actor-lr-scale", type=float,
                         help="Cube1 training-only multiplier on the registered actor learning rate")
     parser.add_argument("--training-rotation-termination-deg", type=float,
