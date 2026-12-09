@@ -1,0 +1,59 @@
+{
+  "arms": {
+    "fp32": {
+      "h1_loss": 0.01501131895929575,
+      "h8_loss": 0.03259655833244324,
+      "h8_rmse": {
+        "object_position_mm": 1.3553659664466977,
+        "object_rotation_deg": 2.3190189107315216,
+        "finger_rad": 0.0035385661758482456,
+        "wrist_position_mm": 0.0009702847592052422,
+        "wrist_rotation_deg": 6.710867378805216e-06
+      },
+      "valid_h8": 2008
+    },
+    "bf16": {
+      "h1_loss": 0.015015440993010998,
+      "h8_loss": 0.03266064077615738,
+      "h8_rmse": {
+        "object_position_mm": 1.3582538813352585,
+        "object_rotation_deg": 2.321291656177843,
+        "finger_rad": 0.003544287057593465,
+        "wrist_position_mm": 0.0009702847592052422,
+        "wrist_rotation_deg": 6.710867378805216e-06
+      },
+      "valid_h8": 2008
+    }
+  },
+  "h1_loss_relative_change": 0.0002745950390119145,
+  "h8_rmse_relative_changes": {
+    "object_position_mm": 0.0021307270213755543,
+    "object_rotation_deg": 0.0009800461030327202,
+    "finger_rad": 0.0016167231191735031,
+    "wrist_position_mm": 0.0,
+    "wrist_rotation_deg": 0.0
+  },
+  "gradient_cosine": 0.993583564023894,
+  "parameter_gradient_cosine": {
+    "net.0.weight": 0.9970659127280139,
+    "net.0.bias": 0.9947959950121926,
+    "net.1.weight": 0.9956813834285335,
+    "net.1.bias": 0.9953739651348663,
+    "net.3.weight": 0.9971693233398459,
+    "net.3.bias": 0.995602948812132,
+    "net.4.weight": 0.9968014440127791,
+    "net.4.bias": 0.9960621420894112,
+    "net.6.weight": 0.9935324690153552,
+    "net.6.bias": 0.9919949971215817,
+    "net.7.weight": 0.9882490709212818,
+    "net.7.bias": 0.9922396909380796,
+    "net.9.weight": 0.993844718733445,
+    "net.9.bias": 0.9941812612178625
+  },
+  "gates": {
+    "one_step_loss": true,
+    "h8_physical_errors": true,
+    "gradient_cosine": false
+  },
+  "accepted": false
+}
