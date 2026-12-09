@@ -371,15 +371,17 @@ def train(args):
     reward_config = (campaign.checkpoint_reward() if campaign is not None and args.resume
                      else R018_REWARD_CONFIG if args.wrist_r018 else REWARD_CONFIG)
     base_action = None
+    filters = ("action_ema_alpha", "wrist_ema_alpha")
     if args.action_ema_alpha is not None:
         from ..mdp import FilteredActionScales
 
-        fields = {k: v for k, v in asdict(action_config).items() if k != "action_ema_alpha"}
+        fields = {k: v for k, v in asdict(action_config).items() if k not in filters}
         base_action = action_scales_for_saved_contract(fields)
-        action_config = FilteredActionScales(**fields, action_ema_alpha=args.action_ema_alpha)
+        action_config = FilteredActionScales(**fields, action_ema_alpha=args.action_ema_alpha,
+                                             wrist_ema_alpha=args.wrist_ema_alpha)
     elif "action_ema_alpha" in asdict(action_config):
         base_action = action_scales_for_saved_contract(
-            {k: v for k, v in asdict(action_config).items() if k != "action_ema_alpha"})
+            {k: v for k, v in asdict(action_config).items() if k not in filters})
     physical = make_physical_env(
         model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
@@ -576,6 +578,8 @@ def main():
                         help="Cube1 training-only extra finger-contact weight for one hand (0 left, 1 right) in a window")
     parser.add_argument("--action-ema-alpha", type=float,
                         help="Cube1 action filter: filtered = a*new + (1-a)*previous, applied in training and deployment")
+    parser.add_argument("--wrist-ema-alpha", type=float,
+                        help="Separate filter weight for the 12 wrist dimensions (requires --action-ema-alpha)")
     parser.add_argument("--smoothness-scale", type=float,
                         help="Cube1 training-only multiplier on the action-rate and action-acceleration costs")
     parser.add_argument("--actor-lr-scale", type=float,

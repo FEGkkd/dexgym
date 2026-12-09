@@ -89,15 +89,18 @@ class FilteredActionScales(ReferenceFallbackActionScales):
     """
 
     action_ema_alpha: float = 1.0
+    # Optional separate weight for the 12 wrist dimensions; None uses action_ema_alpha.
+    wrist_ema_alpha: float | None = None
 
     def __post_init__(self):
         super().__post_init__()
-        if not isfinite(self.action_ema_alpha) or not 0 < self.action_ema_alpha <= 1:
-            raise ValueError("The action smoothing weight must lie in (0, 1]")
+        for alpha in (self.action_ema_alpha, self.wrist_ema_alpha):
+            if alpha is not None and (not isfinite(alpha) or not 0 < alpha <= 1):
+                raise ValueError("The action smoothing weight must lie in (0, 1]")
 
 
 def action_scales_from_dict(fields: dict) -> ActionScales:
-    if "action_ema_alpha" in fields:
+    if "action_ema_alpha" in fields or "wrist_ema_alpha" in fields:
         return FilteredActionScales(**fields)
     config = ReferenceFallbackActionScales if "reference_fallback" in fields else ActionScales
     return config(**fields)
@@ -506,7 +509,12 @@ def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower
     finite_raw = torch.nan_to_num(raw, nan=0.0, posinf=0.0, neginf=0.0)
     bounded = finite_raw.clamp(-1.0, 1.0)
     alpha = getattr(scales, "action_ema_alpha", 1.0)
-    if alpha < 1.0:
+    wrist_alpha = getattr(scales, "wrist_ema_alpha", None)
+    if wrist_alpha is not None and wrist_alpha != alpha:
+        previous = history.previous_action  # Python-float weights keep this capturable in CUDA graphs.
+        bounded = torch.cat((alpha * bounded[:, :40] + (1.0 - alpha) * previous[:, :40],
+                             wrist_alpha * bounded[:, 40:] + (1.0 - wrist_alpha) * previous[:, 40:]), dim=-1)
+    elif alpha < 1.0:
         bounded = alpha * bounded + (1.0 - alpha) * history.previous_action
     translation = _cap(bounded[:, 40:46].reshape(-1, 2, 3), 1.0)
     rotation = _cap(bounded[:, 46:52].reshape(-1, 2, 3), 1.0)

@@ -75,8 +75,10 @@ def action_scales_for_saved_contract(saved):
     if isinstance(saved, dict) and "action_ema_alpha" in saved:
         from ..mdp import FilteredActionScales
 
-        base = action_scales_for_saved_contract({k: v for k, v in saved.items() if k != "action_ema_alpha"})
-        return FilteredActionScales(**asdict(base), action_ema_alpha=saved["action_ema_alpha"])
+        filters = ("action_ema_alpha", "wrist_ema_alpha")
+        base = action_scales_for_saved_contract({k: v for k, v in saved.items() if k not in filters})
+        return FilteredActionScales(**asdict(base), action_ema_alpha=saved["action_ema_alpha"],
+                                    wrist_ema_alpha=saved.get("wrist_ema_alpha"))
     for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES, E3D_ACTION_SCALES):
         if saved == asdict(scales):
             return scales
