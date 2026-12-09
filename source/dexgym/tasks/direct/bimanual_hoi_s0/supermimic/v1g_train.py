@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 from ..physics import SUBSTEPS
-from .adaptive_reset import enable_full_reference
+from .adaptive_reset import AdaptiveResetConfig, enable_full_reference
 from .config import make_physical_env
 from .online_dynamics import OnlineDynamics
 from .online_engine import OnlineCubeEngine
@@ -88,6 +88,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.object_smoothness is not None:
+        identity["object_smoothness"] = dict(zip(("weight", "sigma_angular_rad_s", "sigma_linear_m_s"),
+                                                 args.object_smoothness))
     if args.reset_focus is not None:
         identity["reset_focus"] = dict(zip(("first_frame", "last_frame", "probability"), args.reset_focus))
     if args.contact_boost is not None:
@@ -148,7 +151,7 @@ def _run_settings(args, ledger):
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
-                       "reset_focus", "contact_boost")
+                       "reset_focus", "contact_boost", "object_smoothness")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -165,6 +168,8 @@ def _extend_cube1_budget(args, engine, identity):
             preceding.pop("performance")
     # The action filter is a deployment-facing contract revision recorded in the new identity and actor metadata.
     preceding["physical"] = dict(identity["physical"], action=saved["physical"]["action"])
+    # The reset mixture changes which starts are drawn, not the simulator or the observations.
+    preceding["reset"] = saved["reset"]
     if "cube1_reference" in saved:
         # The library folder may move; the clip itself is pinned by reference_sha256 and the scene hashes.
         preceding["cube1_reference"] = dict(identity["cube1_reference"], library=saved["cube1_reference"]["library"])
@@ -193,6 +198,7 @@ def _extend_cube1_budget(args, engine, identity):
                     old_action=saved["physical"]["action"], new_action=identity["physical"]["action"],
                     old_library=saved.get("cube1_reference", {}).get("library"),
                     new_library=identity.get("cube1_reference", {}).get("library"),
+                    old_reset=saved["reset"], new_reset=identity["reset"],
                     old_reset_focus=saved.get("reset_focus"), new_reset_focus=identity.get("reset_focus"),
                     old_contact_boost=saved.get("contact_boost"), new_contact_boost=identity.get("contact_boost"),
                     old_smoothness_scale=saved.get("smoothness_scale"), new_smoothness_scale=identity.get("smoothness_scale"),
@@ -215,7 +221,8 @@ def _resume_checkpoint(args, engine, identity):
                 or any(saved.get(key) != identity.get(key) for key in CUBE1_TRAINING_ONLY)
                 or saved.get("cube1_reference") != identity.get("cube1_reference")
                 or saved["physical"]["action"] != identity["physical"]["action"]
-                or saved.get("performance") != identity.get("performance")):
+                or saved.get("performance") != identity.get("performance")
+                or saved["reset"] != identity["reset"]):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
@@ -430,6 +437,8 @@ def train(args):
         physical.base_termination = physical.config.termination
         physical.config = replace(physical.config, termination=replace(
             physical.base_termination, rotation_rad=float(np.radians(args.training_rotation_termination_deg))))
+    if args.object_smoothness is not None:
+        physical.object_smoothness = tuple(args.object_smoothness)
     if args.contact_boost is not None:
         if physical.finger_contact is None:
             raise ValueError("--contact-boost extends the finger-contact bonus")
@@ -450,7 +459,13 @@ def train(args):
     assisted = args.study_variant in ASSISTED_VARIANTS
     if assisted:
         physical.assistance_scale = torch.ones((), device=device)
-    sampler = enable_full_reference(physical, adaptive=True)
+    reset_config = AdaptiveResetConfig()
+    if args.adaptive_reset_fraction is not None:
+        # Cube1: more failure-adaptive starts, fewer uniform ones; the first-frame share is unchanged.
+        adaptive = args.adaptive_reset_fraction
+        reset_config = replace(reset_config, adaptive_rsi_fraction=adaptive,
+                               uniform_rsi_fraction=1. - reset_config.first_frame_fraction - adaptive)
+    sampler = enable_full_reference(physical, adaptive=True, config=reset_config)
     wm = OnlineDynamics(
         model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
         batched_keypoints=performance["batched_wm_keypoints"], assisted=assisted,
@@ -490,6 +505,9 @@ def train(args):
         engine.buffer = replay
         if gravity_ramp is not None:
             engine.set_study_gravity(payload["engine"]["iteration"])
+        if args.object == "cube1":
+            # A revised reset mixture keeps the accumulated phase statistics and sampler RNG.
+            payload["physical"]["reset"]["config"] = asdict(engine.env.physical_env.reset_sampler.config)
         restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
         if args.object == "cube1":
             # A scaled actor step size is reapplied after loading; the stored base rate stays registered.
@@ -572,6 +590,10 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--adaptive-reset-fraction", type=float,
+                        help="Cube1 training-only share of failure-adaptive reset starts (default .25)")
+    parser.add_argument("--object-smoothness", type=float, nargs=3, metavar=("WEIGHT", "SIGMA_RAD_S", "SIGMA_M_S"),
+                        help="Cube1 training-only reward for matching the reference object acceleration per control")
     parser.add_argument("--reset-focus", type=float, nargs=3, metavar=("FIRST", "LAST", "PROB"),
                         help="Cube1 training-only: send PROB of resets to qualified starts in frames FIRST..LAST")
     parser.add_argument("--contact-boost", type=float, nargs=4, metavar=("FIRST", "LAST", "HAND", "WEIGHT"),

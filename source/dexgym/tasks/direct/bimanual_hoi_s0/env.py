@@ -88,6 +88,8 @@ class TrackingEnv:
         self.reset_object_noise = None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
+        # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
+        self.object_smoothness = None
         # Optional training-only (qualified start frames, probability) reset focus.
         self.reset_focus = None
         self.assistance_scale = None
@@ -215,16 +217,27 @@ class TrackingEnv:
         return observation(self._state, self._goal(next_goal_index(self.progress, self.num_states)),
                            self.history, self.batch.gravity())
 
-    def contact_guidance(self, state, cursor):
+    def contact_guidance(self, state, cursor, previous=None):
         guidance = self._contact_guidance(state, cursor)
-        if self.rotation_recovery is None:
-            return guidance
-        from .mdp import orientation_error
+        bonus = None
+        if self.rotation_recovery is not None:
+            from .mdp import orientation_error
 
-        weight, sigma = self.rotation_recovery
-        target = self.ref["object_pose_ref"][cursor][..., 3:]
-        error = torch.linalg.vector_norm(orientation_error(state.object_pose[..., 3:], target), dim=-1)
-        bonus = weight * torch.exp(-error / sigma)
+            weight, sigma = self.rotation_recovery
+            target = self.ref["object_pose_ref"][cursor][..., 3:]
+            error = torch.linalg.vector_norm(orientation_error(state.object_pose[..., 3:], target), dim=-1)
+            bonus = weight * torch.exp(-error / sigma)
+        if self.object_smoothness is not None and previous is not None:
+            # Object acceleration tracking: the per-control change of the object twist should match the reference's.
+            weight, sigma_angular, sigma_linear = self.object_smoothness
+            twist = self.ref["object_twist_ref"]
+            reference_change = twist[cursor] - twist[(cursor - 1).clamp_min(0)]
+            change = state.object_twist - previous.object_twist - reference_change
+            smooth = .5 * weight * (torch.exp(-torch.linalg.vector_norm(change[..., 3:], dim=-1) / sigma_angular)
+                                    + torch.exp(-torch.linalg.vector_norm(change[..., :3], dim=-1) / sigma_linear))
+            bonus = smooth if bonus is None else bonus + smooth
+        if bonus is None:
+            return guidance
         if guidance is None:
             return torch.zeros_like(bonus, dtype=torch.bool), bonus
         return guidance[0], guidance[1] + bonus
@@ -255,6 +268,7 @@ class TrackingEnv:
             raise ValueError("Expected one device-local 52D action per environment")
         with self.batch.stream():
             progress, history = self.progress, self.history
+            prior_state = self._state
             goal = self._goal(next_goal_index(progress, self.num_states))
             decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action,
                                     progress=progress)
@@ -285,7 +299,8 @@ class TrackingEnv:
             dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
             scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
                             termination_config=self.config.termination,
-                            contact_guidance=self.contact_guidance(solved, next_goal_index(progress, self.num_states)))
+                            contact_guidance=self.contact_guidance(solved, next_goal_index(progress, self.num_states),
+                                                                  previous=prior_state))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=self.num_states, config=self.config.termination)
