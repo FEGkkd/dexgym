@@ -152,6 +152,9 @@ def _extend_cube1_budget(args, engine, identity):
     training_only = CUBE1_TRAINING_ONLY
     preceding = {key: value for key, value in identity.items() if key not in training_only}
     preceding.update({key: saved[key] for key in training_only if key in saved})
+    if "cube1_reference" in saved:
+        # The library folder may move; the clip itself is pinned by reference_sha256 and the scene hashes.
+        preceding["cube1_reference"] = dict(identity["cube1_reference"], library=saved["cube1_reference"]["library"])
     preceding = dict(preceding, evaluation_interval=saved["evaluation_interval"],
                      learner=dict(identity["learner"], **{key: saved["learner"][key] for key in revisable}))
     preceding["task_fingerprint"] = v1g_actor_metadata(preceding, 0)["task_fingerprint"]
@@ -174,6 +177,8 @@ def _extend_cube1_budget(args, engine, identity):
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
+                    old_library=saved.get("cube1_reference", {}).get("library"),
+                    new_library=identity.get("cube1_reference", {}).get("library"),
                     old_smoothness_scale=saved.get("smoothness_scale"), new_smoothness_scale=identity.get("smoothness_scale"),
                     old_actor_lr_scale=saved.get("actor_lr_scale"), new_actor_lr_scale=identity.get("actor_lr_scale"),
                     old_training_rotation_termination_deg=saved.get("training_rotation_termination_deg"),
@@ -191,7 +196,8 @@ def _resume_checkpoint(args, engine, identity):
     if args.object == "cube1":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
         if (any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch"))
-                or any(saved.get(key) != identity.get(key) for key in CUBE1_TRAINING_ONLY)):
+                or any(saved.get(key) != identity.get(key) for key in CUBE1_TRAINING_ONLY)
+                or saved.get("cube1_reference") != identity.get("cube1_reference")):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()

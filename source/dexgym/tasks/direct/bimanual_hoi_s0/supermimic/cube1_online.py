@@ -14,7 +14,8 @@ from ..reference.cube1 import load_cube1_reference
 from ..reference.rsi import qualify_rsi
 
 
-DEFAULT_LIBRARY = Path("/home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library_v3_20261208")
+DEFAULT_LIBRARY = Path("/home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajectory_library_v3_20261209")
+# The 2026-12-09 rebuild replaced the 2026-12-08 folder; the pinned clips are byte-identical (SHA-256 checked).
 DEFAULT_CLIP = "3456ebf3/002030_002401"
 
 
