@@ -337,6 +337,9 @@ def train(args):
     ledger = args.output / "training_metrics.jsonl"
     run_id, action_config = _run_settings(args, ledger)
     performance = _performance_options(args)
+    # The WM update backend can change across exact resumes with the same learner and replay.
+    performance_metadata = ({"performance": dict(performance, wm_cuda_graph=args.wm_cuda_graph)}
+                            if args.object == "cube1" else {})
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -486,6 +489,8 @@ def train(args):
         engine.task_version += "-G1500"
     if performance["compiled_world_model"]:
         engine.use_compiled_world_model()
+    if args.wm_cuda_graph:
+        engine.use_world_model_update_graph()
     args.async_evaluation = performance["async_evaluation"]
     identity = run_identity(args, engine, asset, reference, sampler, run_id, performance)
     if gravity_ramp is not None and not args.resume:
@@ -524,6 +529,11 @@ def train(args):
         restore_rng(payload["rng"])
         if revision is not None:
             _record_revision(args.output, engine, identity, milestones, revision)
+        if performance_metadata:
+            manifest_path = args.output / "manifest.json"
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("performance") != performance_metadata["performance"]:
+                write_json(manifest_path, manifest | performance_metadata)
         prefill, totals = payload["prefill"], payload["totals"]
         watchdog.extend(payload["watchdog"])
         hold = payload.get("watchdog_hold")
@@ -531,7 +541,7 @@ def train(args):
         append_log(args.output / "resume_events.jsonl", dict(
             iteration=engine.iteration, version=version(), origin=str(args.resume), counts=totals,
             reused_training_cost=reworked, task_version=engine.task_version,
-            task_fingerprint=identity["task_fingerprint"],
+            task_fingerprint=identity["task_fingerprint"], **performance_metadata,
         ))
         if payload["evaluation_pending"] and not args.smoke:
             checkpoint = args.output / f"checkpoint_{engine.iteration:05d}.pt"
@@ -540,7 +550,7 @@ def train(args):
     else:
         prefill, totals = start_fresh(
             args.output, engine, identity, milestones,
-            reference=str(args.reference), qualification=str(args.qualification),
+            reference=str(args.reference), qualification=str(args.qualification), **performance_metadata,
         )
 
     repair_boundary = _repair_boundary(engine) if args.study_wm_only else None
@@ -569,6 +579,8 @@ def main():
                         help="Use experimental batched rollout keypoint supervision")
     parser.add_argument("--compiled-world-model", action=argparse.BooleanOptionalAction, default=None,
                         help="Fuse the FP32 WM rollout loss with torch.compile")
+    parser.add_argument("--wm-cuda-graph", action=argparse.BooleanOptionalAction, default=False,
+                        help="Capture the Cube1 world-model update in a CUDA graph (opt-in per launch)")
     parser.add_argument("--tf32-matmul", action=argparse.BooleanOptionalAction, default=None,
                         help="Allow TF32 tensor-core FP32 matrix multiplies (numerics only, same learning updates)")
     parser.add_argument("--async-evaluation", action=argparse.BooleanOptionalAction, default=None,
@@ -677,6 +689,8 @@ def main():
     if args.object == "cube1" and (args.study_variant != "e1" or args.campaign or args.wrist_r018
                                    or args.study_floor is not None or args.qualification == QUALIFICATION_PATH):
         parser.error("Cube1 uses the plain V1-G e1 learner and its own RSI qualification file")
+    if args.wm_cuda_graph and args.object != "cube1":
+        parser.error("--wm-cuda-graph requires --object cube1")
     if args.iterations < 1 or (args.evaluation_interval is not None and args.evaluation_interval < 1):
         parser.error("Iteration counts and evaluation intervals must be positive")
     if args.stop_after is not None and args.stop_after < 1:

@@ -159,6 +159,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
+        self._wm_update_graph = None
 
     def use_compiled_world_model(self):
         """Fuse the FP32 WM rollout loss with TorchInductor.
@@ -177,6 +178,29 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.world_model_losses = torch.compile(self.world_model_losses, dynamic=False)
         self.wm_gradient_graph = None
         self.compiled_world_model = True
+
+    def _single_world_model_loss(self, batch):
+        (loss,), stats = self.world_model_losses(batch)
+        return loss, stats
+
+    def use_world_model_update_graph(self):
+        """Capture the compiled Cube1 WM loss, gradient clipping and fused Adam step."""
+        if self._wm_update_graph is not None:
+            return
+        if (self.device.type != "cuda" or not self.compiled_world_model
+                or not self.v1g or self.task.physical.reference.object_asset_id != "cube1"
+                or self.wm_update_names != ("wm",)):
+            raise ValueError("The WM update graph requires the CUDA Cube1 learner with a single compiled WM loss")
+        (optimizer,) = self.optimizers_for("wm")
+        if not isinstance(optimizer, torch.optim.Adam) or any(
+                not group.get("fused") for group in optimizer.param_groups):
+            raise ValueError("The WM update graph requires the existing fused Adam optimizer")
+        for group in optimizer.param_groups:
+            group["capturable"] = True
+        from .wm_update_graph import WorldModelUpdateGraph
+
+        self._wm_update_graph = WorldModelUpdateGraph(self._single_world_model_loss, optimizer,
+                                                     tuple(self.wm.parameters()))
 
     @torch.no_grad()
     def collect(self, steps):
@@ -294,8 +318,20 @@ class OnlineCubeEngine(SuperMimicEngine):
         )
         return losses, stats, gradients
 
+    @staticmethod
+    def _world_model_graph_inputs(batch):
+        # Pass only fields consumed by D0. Replay still samples and counts
+        # the same complete window, advancing the same RNG as the baseline.
+        fields = ("x", "x1", "u", "aux", "mask", "full_step", "env", "sim", "gravity_z", "support_wrench")
+        return {name: batch[name] for name in fields if name in batch}
+
     def fit_world_model(self):
         batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window)
+        if self._wm_update_graph is not None:
+            stats, norm = self._wm_update_graph(self._world_model_graph_inputs(batch))
+            self.last_gradients["wm"] = norm
+            self.wm_updates += 1
+            return stats
         if self.wm_gradient_graph is None:
             losses, stats, gradients = self._world_model_gradient(batch)
         else:
@@ -612,13 +648,20 @@ class OnlineCubeEngine(SuperMimicEngine):
                 critic_state = migrate_actor_state(source)
             modules = dict(modules) | {"critic": critic_state}
             optimizers = dict(optimizers) | {"critic": migrate_actor_optimizer(optimizers["critic"])}
-        for graph in (self.wm_gradient_graph, self.actor_gradient_graph, self.critic_gradient_graph):
+        for graph in (self.wm_gradient_graph, self.actor_gradient_graph, self.critic_gradient_graph,
+                      self._wm_update_graph):
             if graph is not None:
                 graph.reset()
         for name, module in self.modules().items():
             module.load_state_dict(modules[name])
         for name, optimizer in self.optimizers.items():
             optimizer.load_state_dict(optimizers[name])
+        # Fused Adam keeps its step and moments on CUDA in either mode. The
+        # saved capturable bit is an execution detail of the source run.
+        if self.v1g and self.task.physical.reference.object_asset_id == "cube1":
+            for group in self.optimizers["wm"].param_groups:
+                if group.get("fused"):
+                    group["capturable"] = self._wm_update_graph is not None
         for name, optimizer in self.muon_optimizers.items():
             optimizer.load_state_dict(state["muon_optimizers"][name])
         if calibrated is not None:
