@@ -1,0 +1,38 @@
+{
+  "scope_count": 5,
+  "cpu_thread_intervals": {
+    "aten::copy_": {
+      "calls": 16975,
+      "mean_ms": 60.604117382812504
+    },
+    "aten::index_select": {
+      "calls": 1000,
+      "mean_ms": 85.8857712890625
+    },
+    "aten::_pin_memory": {
+      "calls": 700,
+      "mean_ms": 36.7912240234375
+    },
+    "CompiledFunction": {
+      "calls": 50,
+      "mean_ms": 252.917090234375
+    },
+    "cudaEventSynchronize": {
+      "calls": 10,
+      "mean_ms": 0.0111181640625
+    },
+    "cudaMemcpyAsync": {
+      "calls": 14655,
+      "mean_ms": 13.4967615234375
+    },
+    "cudaLaunchKernel": {
+      "calls": 28755,
+      "mean_ms": 16.258321484375
+    },
+    "cudaStreamSynchronize": {
+      "calls": 5,
+      "mean_ms": 0.00576796875
+    }
+  },
+  "index_select_and_pin_union_mean_ms": 122.6769953125
+}
