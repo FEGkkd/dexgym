@@ -325,8 +325,15 @@ class OnlineCubeEngine(SuperMimicEngine):
         fields = ("x", "x1", "u", "aux", "mask", "full_step", "env", "sim", "gravity_z", "support_wrench")
         return {name: batch[name] for name in fields if name in batch}
 
-    def fit_world_model(self):
-        batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window)
+    def fit_world_model(self, *, timing=None):
+        if timing is None:
+            batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window)
+            return self._fit_world_model_batch(batch)
+        batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window, timing=timing)
+        with timing.measure_update(self.device):
+            return self._fit_world_model_batch(batch)
+
+    def _fit_world_model_batch(self, batch):
         if self._wm_update_graph is not None:
             stats, norm = self._wm_update_graph(self._world_model_graph_inputs(batch))
             self.last_gradients["wm"] = norm
