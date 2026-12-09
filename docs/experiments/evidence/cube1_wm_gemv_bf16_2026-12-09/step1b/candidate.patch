@@ -1,0 +1,189 @@
+From 078d48113932f9e30717900472f92c03fdffc305 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Thu, 10 Dec 2026 00:17:19 +0800
+Subject: [PATCH] perf(cube1): fuse small FK and feature matrix products
+
+---
+ .../basic_dynamics/state_features.py          |  3 ++-
+ .../supermimic/cube1_eval_watch.py            |  6 +++++
+ .../bimanual_hoi_s0/supermimic/geometry.py    | 18 +++++++-------
+ .../supermimic/small_matmul.py                | 24 +++++++++++++++++++
+ .../bimanual_hoi_s0/supermimic/v1g_train.py   |  7 ++++++
+ 5 files changed, 49 insertions(+), 9 deletions(-)
+ create mode 100644 source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/small_matmul.py
+
+diff --git a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/basic_dynamics/state_features.py b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/basic_dynamics/state_features.py
+index 4dc5ef5..ddfdb10 100644
+--- a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/basic_dynamics/state_features.py
++++ b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/basic_dynamics/state_features.py
+@@ -7,6 +7,7 @@ from torch import nn
+ 
+ from ...physics.wrist_control import CONTROL_DT
+ from ..codec import COMMAND_DIM, STATE_DIM, STATE_SLICES, matrix_to_quat
++from ..small_matmul import small_matmul
+ 
+ 
+ WRIST_CONTEXT_DIM = 24
+@@ -27,7 +28,7 @@ def object_rotation(x):
+ 
+ 
+ def _apply(rotation, vectors):
+-    return (rotation @ vectors.unsqueeze(-1)).squeeze(-1)
++    return small_matmul(rotation, vectors.unsqueeze(-1)).squeeze(-1)
+ 
+ 
+ def _relative_vector(rotation, vectors):
+diff --git a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/cube1_eval_watch.py b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/cube1_eval_watch.py
+index 6aaf31f..c7a690c 100644
+--- a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/cube1_eval_watch.py
++++ b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/cube1_eval_watch.py
+@@ -13,6 +13,7 @@ from .cube1_online import add_reference_arguments, open_cube1_scene
+ from .evaluate import write_json
+ from .online_observation import load_v1g_actor
+ from .online_training import hash_file
++from .small_matmul import configure_small_matmul
+ from .v1g_contract import REWARD_CONFIG, action_scales_for_saved_contract
+ from .v1g_evaluate import evaluate_native_actor
+ 
+@@ -70,6 +71,11 @@ def main():
+         iteration = pending[0]
+         actor = args.run / f"checkpoint_{iteration:05d}.actor.pt"
+         if actor.exists() and time.time() - actor.stat().st_mtime > 20:
++            manifest = args.run / "manifest.json"
++            if manifest.is_file():
++                config = json.loads(manifest.read_text(encoding="utf-8"))
++                performance = config.get("performance", config.get("identity", {}).get("performance", {}))
++                configure_small_matmul(performance.get("wm_small_matmul", False))
+             evaluate_one(args.run, iteration, scene)
+             if args.robustness:
+                 robustness(args, iteration)
+diff --git a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/geometry.py b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/geometry.py
+index 2c294c1..44d0784 100644
+--- a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/geometry.py
++++ b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/geometry.py
+@@ -18,6 +18,7 @@ from ..mdp import exp_so3
+ from ..physics.contract import Layout
+ from ..sim_batch import hand_landmarks
+ from .codec import quat_to_matrix
++from .small_matmul import small_matmul
+ 
+ 
+ def _ancestor_transform(model, ancestor, body):
+@@ -50,8 +51,8 @@ def _visual_box(model, layout):
+     return center, half_size
+ 
+ 
+-def _apply(matrix, vector):
+-    return (matrix @ vector.unsqueeze(-1)).squeeze(-1)
++def _apply(matrix, vector, multiply=torch.matmul):
++    return multiply(matrix, vector.unsqueeze(-1)).squeeze(-1)
+ 
+ 
+ def box_signed_distance(points, center, half_size):
+@@ -99,6 +100,7 @@ class HandObjectGeometry(nn.Module):
+             self.register_buffer(name, torch.tensor(value, dtype=torch.get_default_dtype()))
+ 
+     def _kinematics(self, finger_q, wrist_pose, *, landmarks=True, frames=False):
++        multiply = small_matmul if self.mesh_distance is None else torch.matmul
+         wrist_position = wrist_pose[..., :3]
+         wrist_rotation = quat_to_matrix(wrist_pose[..., 3:])
+         position = wrist_position.unsqueeze(-2)
+@@ -107,12 +109,12 @@ class HandObjectGeometry(nn.Module):
+         local = quat_to_matrix(exp_so3(self.hinge_axis * angles.unsqueeze(-1)))
+         joint_anchors, link_positions, link_rotations = [], [], []
+         for i in range(4):
+-            pre_position = position + _apply(rotation, self.body_position[..., i, :])
+-            pre_rotation = rotation @ self.body_rotation[..., i, :, :]
++            pre_position = position + _apply(rotation, self.body_position[..., i, :], multiply)
++            pre_rotation = multiply(rotation, self.body_rotation[..., i, :, :])
+             anchor = self.hinge_anchor[..., i, :]
+-            world_anchor = pre_position + _apply(pre_rotation, anchor)
+-            rotation = pre_rotation @ local[..., i, :, :]
+-            position = world_anchor - _apply(rotation, anchor)
++            world_anchor = pre_position + _apply(pre_rotation, anchor, multiply)
++            rotation = multiply(pre_rotation, local[..., i, :, :])
++            position = world_anchor - _apply(rotation, anchor, multiply)
+             if landmarks:
+                 joint_anchors.append(world_anchor)
+             if frames:
+@@ -121,7 +123,7 @@ class HandObjectGeometry(nn.Module):
+ 
+         points, body_frames = None, None
+         if landmarks:
+-            tips = position + _apply(rotation, self.tip_position)
++            tips = position + _apply(rotation, self.tip_position, multiply)
+             anchors = torch.stack((joint_anchors[0], joint_anchors[2], joint_anchors[3]), dim=-2)
+             points = hand_landmarks(wrist_position, anchors, tips)
+         if frames:
+diff --git a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/small_matmul.py b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/small_matmul.py
+new file mode 100644
+index 0000000..b5270fd
+--- /dev/null
++++ b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/small_matmul.py
+@@ -0,0 +1,24 @@
++"""Opt-in elementwise lowering for the profiled three-component contractions."""
++
++import os
++
++_ENVIRONMENT = "DEXGYM_WM_SMALL_MATMUL"
++_enabled = os.environ.get(_ENVIRONMENT) == "1"
++
++
++def configure_small_matmul(enabled):
++    """Select the path before the learner, compiler, or evaluator is built."""
++    global _enabled
++    _enabled = bool(enabled)
++    # Native evaluation can spawn Python worker processes.
++    os.environ[_ENVIRONMENT] = "1" if _enabled else "0"
++
++
++def small_matmul(left, right):
++    if not _enabled:
++        return left @ right
++    return (
++        left[..., :, 0:1] * right[..., 0:1, :]
++        + left[..., :, 1:2] * right[..., 1:2, :]
++        + left[..., :, 2:3] * right[..., 2:3, :]
++    )
+diff --git a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/v1g_train.py b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/v1g_train.py
+index 91083f1..def6505 100644
+--- a/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/v1g_train.py
++++ b/source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/v1g_train.py
+@@ -23,6 +23,7 @@ from .online_observation import (
+ )
+ from .online_physical_checkpoint import restore_physical_checkpoint
+ from .online_replay import OnlineReplay
++from .small_matmul import configure_small_matmul
+ from .online_training import (
+     append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, pointers, repair_log,
+     restore_rng, run_iterations, start_fresh, version, write_json,
+@@ -39,6 +40,7 @@ from .v1g_contract import (
+ _PERFORMANCE_OPTIONS = {
+     "fused_contacts": True,
+     "wm_mlp_bf16": False,
++    "wm_small_matmul": False,
+     "batched_wm_keypoints": False,
+     "compiled_world_model": True,
+     "async_evaluation": True,
+@@ -337,6 +339,9 @@ def train(args):
+     ledger = args.output / "training_metrics.jsonl"
+     run_id, action_config = _run_settings(args, ledger)
+     performance = _performance_options(args)
++    if performance["wm_small_matmul"] and args.object != "cube1":
++        raise ValueError("The small-matrix WM path is qualified only for Cube1")
++    configure_small_matmul(performance["wm_small_matmul"])
+     # The WM update backend can change across exact resumes with the same learner and replay.
+     performance_metadata = ({"performance": dict(performance, wm_cuda_graph=args.wm_cuda_graph)}
+                             if args.object == "cube1" else {})
+@@ -573,6 +578,8 @@ def main():
+     parser.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
+     parser.add_argument("--fused-contacts", action=argparse.BooleanOptionalAction, default=None,
+                         help="Use the Warp reduction for active contact rows")
++    parser.add_argument("--wm-small-matmul", action=argparse.BooleanOptionalAction, default=None,
++                        help="Use the opt-in Cube1 elementwise 3-component matrix update")
+     parser.add_argument("--wm-mlp-bf16", action=argparse.BooleanOptionalAction, default=None,
+                         help="Use experimental BF16 for D0 MLP only")
+     parser.add_argument("--batched-wm-keypoints", action=argparse.BooleanOptionalAction, default=None,
+-- 
+2.43.0
+

@@ -1,0 +1,34 @@
+Fsss                                                                     [100%]
+=================================== FAILURES ===================================
+____________ test_remote_contact_depth_and_witness_derivative[cpu] _____________
+
+device = 'cpu'
+
+    @pytest.mark.parametrize("device", ["cpu", "cuda"])
+    def test_remote_contact_depth_and_witness_derivative(device):
+        if device == "cuda" and not torch.cuda.is_available():
+            pytest.skip("CUDA unavailable")
+        model = load_object_asset(OBJECT_ASSET_ID).load_model()
+        layout = Layout(model)
+        # Only the compiled hand FK is used by CompoundDepth.
+        hand = HandObjectGeometry(model, mesh_distance=torch.nn.Identity())
+        depth = CompoundDepth(model, hand).to(device)
+        qpos = np.load(Path(__file__).parent / "fixtures" / "remote_wrist_depth_qpos.npy", allow_pickle=False)
+        tensor = lambda a: torch.as_tensor(a, dtype=torch.float32, device=device)
+        q = tensor(qpos[:, layout.finger_qpos]).requires_grad_()
+        wrist = tensor(wxyz_to_xyzw(qpos[:, layout.wrist_qpos])).requires_grad_()
+        obj = tensor(wxyz_to_xyzw(qpos[:, layout.object_qpos])).requires_grad_()
+        result = depth(q, wrist, obj)
+        # Independent full-forward solver readings at substeps 3, 10, and the integrated endpoint.
+        expected = [7.05395, 6.14231, 4.87578] if device == "cpu" else [4.658256, 4.8368025, 4.875791]
+>       torch.testing.assert_close(1000 * result[:, 0], tensor(expected), atol=0.02, rtol=0)
+E       AssertionError: Tensor-likes are not close!
+E
+E       Mismatched elements: 2 / 3 (66.7%)
+E       Greatest absolute difference: 2.3956918716430664 at index (0,) (up to 0.02 allowed)
+E       Greatest relative difference: 0.33962416648864746 at index (0,) (up to 0 allowed)
+
+tests/bimanual_hoi_s0/test_remote_compound_depth.py:34: AssertionError
+=========================== short test summary info ============================
+FAILED tests/bimanual_hoi_s0/test_remote_compound_depth.py::test_remote_contact_depth_and_witness_derivative[cpu]
+1 failed, 3 skipped in 0.70s
