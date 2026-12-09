@@ -11,7 +11,11 @@ _WRAPPER_FIELDS = ("_episode", "_auto_reset", "behavior_id")
 
 
 def _identity(env):
-    return {"config": asdict(env.config), "reference_sha256": env.reference.sha256,
+    # A training-only termination override (Cube1) does not change the simulator lanes being restored.
+    config = asdict(env.config)
+    if getattr(env, "base_termination", None) is not None:
+        config["termination"] = asdict(env.base_termination)
+    return {"config": config, "reference_sha256": env.reference.sha256,
             "object_asset_id": env.reference.object_asset_id, "num_states": env.num_states}
 
 
