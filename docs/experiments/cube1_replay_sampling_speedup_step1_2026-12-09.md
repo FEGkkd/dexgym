@@ -50,3 +50,19 @@ CUDA 事件时长另外报告。事件同步可能压缩原来可重叠的工作
 
 - [首轮 ABAB 结构化证据](evidence/cube1_replay_sampling_speedup_20261209/attempt_1_gate.json)
 - [复测停止记录](evidence/cube1_replay_sampling_speedup_20261209/retry_stop.json)
+
+
+## 独立复测（22:41 Asia/Shanghai） · A1 未通过
+
+从同一个 r10@22000 检查点和同一 Replay 启动两次 A1。基准代码固定在 `a558067`，保留原参考数据选择与计时配置。只读预检确认了检查点和 Replay 身份。
+
+| 尝试 | 停止轮次 | 一分钟 CPU 负载 | 守护检测到的外部 GPU 计算任务 |
+| --- | ---: | ---: | --- |
+| A1-1 | 22132 | 2.015 | 0 |
+| A1-2 | 22101 | 2.613 | 0 |
+
+两次都在正式测量窗口触发原先登记的 CPU 负载门槛。守护仅停止各自启动的测速进程组，队列退出码为 75。本次零组合格，B1、A2、B2 均未启动。
+
+Linux 一分钟负载包含实验自身的 CPU 工作和不可中断等待，所以这次中止不能归因于其他训练。没有产生合格的 ABAB 结果。上次 26.72% 仍只作为诊断值，步骤 2 没有启动。
+
+- [复测停止事件与运行身份](evidence/cube1_replay_sampling_speedup_20261209/continued_223303_gate.json)

@@ -1,0 +1,66 @@
+{
+  "benchmark_code_commit": "a5580672cc30f96cdceacc396c010603fc8d8431",
+  "reference_origin": "3456ebf3/002030_002401",
+  "checkpoint_sha256": "04ecaba4676be98fab9d9b83a8b23b62d914124bc907c38bd1a9d86dd5eec8b17",
+  "replay_sha256": "ee9c7a22c77de38af4b3b7fc99d97c9b64a658aa6ba38f08bf2da5900ac9ae58",
+  "required_cpu_load1_strictly_below": 2,
+  "required_capture_replay_material_share_min": 0.4,
+  "measured_interval_inclusive": [
+    22100,
+    22300
+  ],
+  "attempts": [
+    {
+      "trial": "A1-1",
+      "started_utc": "2026-12-09T14:35:51.004134+00:00",
+      "start_cpu_load1": 1.9169921875,
+      "stop": {
+        "event": "yield_measured_cpu_load",
+        "utc": "2026-12-09T14:38:05.241076+00:00",
+        "cpu_load1": 2.01513671875,
+        "iteration": 22132,
+        "used": 12956,
+        "free": 19122,
+        "utilization": 80,
+        "foreign": [],
+        "own_memory_mib": 10816
+      },
+      "accepted": false,
+      "telemetry": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/cube1_replay_sampling_speedup_20261209/continued_223303/raw/A1-1.gpu.jsonl"
+    },
+    {
+      "trial": "A1-2",
+      "started_utc": "2026-12-09T14:39:31.596188+00:00",
+      "start_cpu_load1": 1.83251953125,
+      "stop": {
+        "event": "yield_measured_cpu_load",
+        "utc": "2026-12-09T14:41:18.378183+00:00",
+        "cpu_load1": 2.61328125,
+        "iteration": 22101,
+        "used": 12881,
+        "free": 19197,
+        "utilization": 86,
+        "foreign": [],
+        "own_memory_mib": 10816
+      },
+      "accepted": false,
+      "telemetry": "/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/cube1_replay_sampling_speedup_20261209/continued_223303/raw/A1-2.gpu.jsonl"
+    }
+  ],
+  "accepted_legs": [],
+  "not_started": [
+    "B1",
+    "A2",
+    "B2"
+  ],
+  "queue_status": [
+    "2026-12-09T22:34:05+08:00 A1-1",
+    "2026-12-09T22:38:17+08:00 A1-1:ineligible",
+    "2026-12-09T22:38:17+08:00 A1-2",
+    "2026-12-09T22:41:32+08:00 A1-2:ineligible",
+    "2026-12-09T22:41:32+08:00 A1-2:ineligible 75"
+  ],
+  "foreign_workloads_modified": false,
+  "step1_status": "BLOCKED_MEASUREMENT_ISOLATION",
+  "step2_started": false
+}
