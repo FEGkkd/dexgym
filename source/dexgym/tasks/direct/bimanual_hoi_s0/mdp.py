@@ -80,7 +80,25 @@ class ReferenceFallbackActionScales(ActionScales):
             raise ValueError("The wrist residual ramp must be nonnegative")
 
 
+@dataclass(frozen=True)
+class FilteredActionScales(ReferenceFallbackActionScales):
+    """Exponential smoothing of the bounded residual action, identical in training, imagination and deployment.
+
+    filtered = alpha * new + (1 - alpha) * previous filtered (the history's previous action); the reference
+    trajectory itself is not filtered. The policy observes the filtered previous actions it already observed.
+    """
+
+    action_ema_alpha: float = 1.0
+
+    def __post_init__(self):
+        super().__post_init__()
+        if not isfinite(self.action_ema_alpha) or not 0 < self.action_ema_alpha <= 1:
+            raise ValueError("The action smoothing weight must lie in (0, 1]")
+
+
 def action_scales_from_dict(fields: dict) -> ActionScales:
+    if "action_ema_alpha" in fields:
+        return FilteredActionScales(**fields)
     config = ReferenceFallbackActionScales if "reference_fallback" in fields else ActionScales
     return config(**fields)
 
@@ -487,6 +505,9 @@ def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower
         raise ValueError("Expected one 52D action per environment")
     finite_raw = torch.nan_to_num(raw, nan=0.0, posinf=0.0, neginf=0.0)
     bounded = finite_raw.clamp(-1.0, 1.0)
+    alpha = getattr(scales, "action_ema_alpha", 1.0)
+    if alpha < 1.0:
+        bounded = alpha * bounded + (1.0 - alpha) * history.previous_action
     translation = _cap(bounded[:, 40:46].reshape(-1, 2, 3), 1.0)
     rotation = _cap(bounded[:, 46:52].reshape(-1, 2, 3), 1.0)
     if scales.first_frame_wrist_ramp:

@@ -123,6 +123,15 @@ def pointers(output):
     return output / "latest_checkpoint.json"
 
 
+def _trained_reward(identity):
+    """The reward the learner optimized: the registered reward with any Cube1 smoothness multiplier applied."""
+    reward, scale = identity["reward"], identity.get("smoothness_scale")
+    if scale is None:
+        return reward
+    return dict(reward, action_rate_weight=reward["action_rate_weight"] * scale,
+                action_acceleration_weight=reward["action_acceleration_weight"] * scale)
+
+
 def load_checkpoint(output, path, identity, device, *, exact_run=False):
     use_latest = path == "latest"
     if use_latest:
@@ -139,8 +148,13 @@ def load_checkpoint(output, path, identity, device, *, exact_run=False):
     if payload["schema"] != 1:
         raise ValueError("Unsupported online checkpoint schema")
     if exact_run and (source_identity != identity or payload["task_version"] != identity["task_version"]
-                      or payload["reward_config"] != identity["reward"]):
-        raise ValueError("V1-G exact resume requires the same run, actor architecture and task fingerprint")
+                      or payload["reward_config"] != _trained_reward(identity)):
+        differing = sorted(key for key in set(source_identity) | set(identity)
+                           if source_identity.get(key) != identity.get(key))
+        if payload["reward_config"] != _trained_reward(identity):
+            differing.append("reward_config")
+        raise ValueError("V1-G exact resume requires the same run, actor architecture and task fingerprint "
+                         f"(differing identity keys: {differing})")
     identity = dict(identity) | {"fresh_initialization": source_identity["fresh_initialization"]}
     if source_identity != identity:
         source_contract = {key: value for key, value in identity.items() if key != "actor_observation_dim"}

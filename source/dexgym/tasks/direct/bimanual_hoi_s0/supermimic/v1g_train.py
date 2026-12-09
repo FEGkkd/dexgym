@@ -42,6 +42,7 @@ _PERFORMANCE_OPTIONS = {
     "batched_wm_keypoints": False,
     "compiled_world_model": True,
     "async_evaluation": True,
+    "tf32_matmul": False,
 }
 
 
@@ -152,6 +153,13 @@ def _extend_cube1_budget(args, engine, identity):
     training_only = CUBE1_TRAINING_ONLY
     preceding = {key: value for key, value in identity.items() if key not in training_only}
     preceding.update({key: saved[key] for key in training_only if key in saved})
+    if args.object == "cube1":
+        # Execution options change kernels and rounding only.
+        preceding["performance"] = saved.get("performance")
+        if preceding["performance"] is None:
+            preceding.pop("performance")
+    # The action filter is a deployment-facing contract revision recorded in the new identity and actor metadata.
+    preceding["physical"] = dict(identity["physical"], action=saved["physical"]["action"])
     if "cube1_reference" in saved:
         # The library folder may move; the clip itself is pinned by reference_sha256 and the scene hashes.
         preceding["cube1_reference"] = dict(identity["cube1_reference"], library=saved["cube1_reference"]["library"])
@@ -177,6 +185,7 @@ def _extend_cube1_budget(args, engine, identity):
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
+                    old_action=saved["physical"]["action"], new_action=identity["physical"]["action"],
                     old_library=saved.get("cube1_reference", {}).get("library"),
                     new_library=identity.get("cube1_reference", {}).get("library"),
                     old_smoothness_scale=saved.get("smoothness_scale"), new_smoothness_scale=identity.get("smoothness_scale"),
@@ -197,7 +206,9 @@ def _resume_checkpoint(args, engine, identity):
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
         if (any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch"))
                 or any(saved.get(key) != identity.get(key) for key in CUBE1_TRAINING_ONLY)
-                or saved.get("cube1_reference") != identity.get("cube1_reference")):
+                or saved.get("cube1_reference") != identity.get("cube1_reference")
+                or saved["physical"]["action"] != identity["physical"]["action"]
+                or saved.get("performance") != identity.get("performance")):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
@@ -315,7 +326,7 @@ def train(args):
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
-    torch.set_float32_matmul_precision("highest")
+    torch.set_float32_matmul_precision("high" if performance["tf32_matmul"] else "highest")
 
     device = torch.device("cuda:0")
     cfg = replace(config(args.smoke, args.seed, iterations=args.iterations),
@@ -352,11 +363,23 @@ def train(args):
         campaign = Campaign(args.output)
     reward_config = (campaign.checkpoint_reward() if campaign is not None and args.resume
                      else R018_REWARD_CONFIG if args.wrist_r018 else REWARD_CONFIG)
+    base_action = None
+    if args.action_ema_alpha is not None:
+        from ..mdp import FilteredActionScales
+
+        fields = {k: v for k, v in asdict(action_config).items() if k != "action_ema_alpha"}
+        base_action = action_scales_for_saved_contract(fields)
+        action_config = FilteredActionScales(**fields, action_ema_alpha=args.action_ema_alpha)
+    elif "action_ema_alpha" in asdict(action_config):
+        base_action = action_scales_for_saved_contract(
+            {k: v for k, v in asdict(action_config).items() if k != "action_ema_alpha"})
     physical = make_physical_env(
         model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
         fused_remote_contacts=performance["fused_contacts"],
     )
+    # Simulator lanes are independent of the action filter; physical checkpoints record the unfiltered contract.
+    physical.base_action = base_action
     if args.study_variant in ROUND3_VARIANTS:
         from ..round3_task import load_contact_schedule, load_orientation_schedule
         from .round3_assessment import make_assessment as make_round3_assessment
@@ -508,6 +531,8 @@ def main():
                         help="Use experimental batched rollout keypoint supervision")
     parser.add_argument("--compiled-world-model", action=argparse.BooleanOptionalAction, default=None,
                         help="Fuse the FP32 WM rollout loss with torch.compile")
+    parser.add_argument("--tf32-matmul", action=argparse.BooleanOptionalAction, default=None,
+                        help="Allow TF32 tensor-core FP32 matrix multiplies (numerics only, same learning updates)")
     parser.add_argument("--async-evaluation", action=argparse.BooleanOptionalAction, default=None,
                         help="Run formal milestone evaluations in a subprocess while training continues")
     parser.add_argument("--remote-collision", choices=("convex165", "shell"), default=None,
@@ -527,6 +552,8 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--action-ema-alpha", type=float,
+                        help="Cube1 action filter: filtered = a*new + (1-a)*previous, applied in training and deployment")
     parser.add_argument("--smoothness-scale", type=float,
                         help="Cube1 training-only multiplier on the action-rate and action-acceleration costs")
     parser.add_argument("--actor-lr-scale", type=float,
