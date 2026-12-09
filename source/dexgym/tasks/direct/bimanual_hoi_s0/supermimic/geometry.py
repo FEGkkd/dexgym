@@ -18,6 +18,7 @@ from ..mdp import exp_so3
 from ..physics.contract import Layout
 from ..sim_batch import hand_landmarks
 from .codec import quat_to_matrix
+from .small_matmul import small_matmul
 
 
 def _ancestor_transform(model, ancestor, body):
@@ -50,8 +51,8 @@ def _visual_box(model, layout):
     return center, half_size
 
 
-def _apply(matrix, vector):
-    return (matrix @ vector.unsqueeze(-1)).squeeze(-1)
+def _apply(matrix, vector, multiply=torch.matmul):
+    return multiply(matrix, vector.unsqueeze(-1)).squeeze(-1)
 
 
 def box_signed_distance(points, center, half_size):
@@ -99,6 +100,7 @@ class HandObjectGeometry(nn.Module):
             self.register_buffer(name, torch.tensor(value, dtype=torch.get_default_dtype()))
 
     def _kinematics(self, finger_q, wrist_pose, *, landmarks=True, frames=False):
+        multiply = small_matmul if self.mesh_distance is None else torch.matmul
         wrist_position = wrist_pose[..., :3]
         wrist_rotation = quat_to_matrix(wrist_pose[..., 3:])
         position = wrist_position.unsqueeze(-2)
@@ -107,12 +109,12 @@ class HandObjectGeometry(nn.Module):
         local = quat_to_matrix(exp_so3(self.hinge_axis * angles.unsqueeze(-1)))
         joint_anchors, link_positions, link_rotations = [], [], []
         for i in range(4):
-            pre_position = position + _apply(rotation, self.body_position[..., i, :])
-            pre_rotation = rotation @ self.body_rotation[..., i, :, :]
+            pre_position = position + _apply(rotation, self.body_position[..., i, :], multiply)
+            pre_rotation = multiply(rotation, self.body_rotation[..., i, :, :])
             anchor = self.hinge_anchor[..., i, :]
-            world_anchor = pre_position + _apply(pre_rotation, anchor)
-            rotation = pre_rotation @ local[..., i, :, :]
-            position = world_anchor - _apply(rotation, anchor)
+            world_anchor = pre_position + _apply(pre_rotation, anchor, multiply)
+            rotation = multiply(pre_rotation, local[..., i, :, :])
+            position = world_anchor - _apply(rotation, anchor, multiply)
             if landmarks:
                 joint_anchors.append(world_anchor)
             if frames:
@@ -121,7 +123,7 @@ class HandObjectGeometry(nn.Module):
 
         points, body_frames = None, None
         if landmarks:
-            tips = position + _apply(rotation, self.tip_position)
+            tips = position + _apply(rotation, self.tip_position, multiply)
             anchors = torch.stack((joint_anchors[0], joint_anchors[2], joint_anchors[3]), dim=-2)
             points = hand_landmarks(wrist_position, anchors, tips)
         if frames:

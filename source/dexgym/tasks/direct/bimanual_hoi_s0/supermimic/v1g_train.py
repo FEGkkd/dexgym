@@ -23,6 +23,7 @@ from .online_observation import (
 )
 from .online_physical_checkpoint import restore_physical_checkpoint
 from .online_replay import OnlineReplay
+from .small_matmul import configure_small_matmul
 from .online_training import (
     append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, pointers, repair_log,
     restore_rng, run_iterations, start_fresh, version, write_json,
@@ -39,6 +40,7 @@ from .v1g_contract import (
 _PERFORMANCE_OPTIONS = {
     "fused_contacts": True,
     "wm_mlp_bf16": False,
+    "wm_small_matmul": False,
     "batched_wm_keypoints": False,
     "compiled_world_model": True,
     "async_evaluation": True,
@@ -337,6 +339,9 @@ def train(args):
     ledger = args.output / "training_metrics.jsonl"
     run_id, action_config = _run_settings(args, ledger)
     performance = _performance_options(args)
+    if performance["wm_small_matmul"] and args.object != "cube1":
+        raise ValueError("The small-matrix WM path is qualified only for Cube1")
+    configure_small_matmul(performance["wm_small_matmul"])
     # The WM update backend can change across exact resumes with the same learner and replay.
     performance_metadata = ({"performance": dict(performance, wm_cuda_graph=args.wm_cuda_graph)}
                             if args.object == "cube1" else {})
@@ -573,6 +578,8 @@ def main():
     parser.add_argument("--backend", choices=("eager", "cuda_graph"), default="cuda_graph")
     parser.add_argument("--fused-contacts", action=argparse.BooleanOptionalAction, default=None,
                         help="Use the Warp reduction for active contact rows")
+    parser.add_argument("--wm-small-matmul", action=argparse.BooleanOptionalAction, default=None,
+                        help="Use the opt-in Cube1 elementwise 3-component matrix update")
     parser.add_argument("--wm-mlp-bf16", action=argparse.BooleanOptionalAction, default=None,
                         help="Use experimental BF16 for D0 MLP only")
     parser.add_argument("--batched-wm-keypoints", action=argparse.BooleanOptionalAction, default=None,

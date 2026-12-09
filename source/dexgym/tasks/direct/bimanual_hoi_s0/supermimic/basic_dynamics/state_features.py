@@ -7,6 +7,7 @@ from torch import nn
 
 from ...physics.wrist_control import CONTROL_DT
 from ..codec import COMMAND_DIM, STATE_DIM, STATE_SLICES, matrix_to_quat
+from ..small_matmul import small_matmul
 
 
 WRIST_CONTEXT_DIM = 24
@@ -27,7 +28,7 @@ def object_rotation(x):
 
 
 def _apply(rotation, vectors):
-    return (rotation @ vectors.unsqueeze(-1)).squeeze(-1)
+    return small_matmul(rotation, vectors.unsqueeze(-1)).squeeze(-1)
 
 
 def _relative_vector(rotation, vectors):

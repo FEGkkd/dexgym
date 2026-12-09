@@ -13,6 +13,7 @@ from .cube1_online import add_reference_arguments, open_cube1_scene
 from .evaluate import write_json
 from .online_observation import load_v1g_actor
 from .online_training import hash_file
+from .small_matmul import configure_small_matmul
 from .v1g_contract import REWARD_CONFIG, action_scales_for_saved_contract
 from .v1g_evaluate import evaluate_native_actor
 
@@ -70,6 +71,11 @@ def main():
         iteration = pending[0]
         actor = args.run / f"checkpoint_{iteration:05d}.actor.pt"
         if actor.exists() and time.time() - actor.stat().st_mtime > 20:
+            manifest = args.run / "manifest.json"
+            if manifest.is_file():
+                config = json.loads(manifest.read_text(encoding="utf-8"))
+                performance = config.get("performance", config.get("identity", {}).get("performance", {}))
+                configure_small_matmul(performance.get("wm_small_matmul", False))
             evaluate_one(args.run, iteration, scene)
             if args.robustness:
                 robustness(args, iteration)
