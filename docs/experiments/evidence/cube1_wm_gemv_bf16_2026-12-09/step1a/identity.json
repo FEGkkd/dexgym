@@ -1,0 +1,43 @@
+{
+  "iteration": 22000,
+  "wm_batch": 2048,
+  "window": 8,
+  "environments": 4096,
+  "updates_per_iteration": 10,
+  "shapes": {
+    "x": [
+      2048,
+      8,
+      134
+    ],
+    "x1": [
+      2048,
+      8,
+      134
+    ],
+    "u": [
+      2048,
+      8,
+      64
+    ],
+    "aux": [
+      2048,
+      8,
+      24
+    ],
+    "mask": [
+      2048,
+      8
+    ],
+    "env": [
+      2048
+    ]
+  },
+  "valid": 16234,
+  "torch_version": "2.11.0+cu130",
+  "device": "NVIDIA GeForce RTX 5090",
+  "float32_matmul_precision": "high",
+  "mode": "object",
+  "assisted": false,
+  "bf16": false
+}
