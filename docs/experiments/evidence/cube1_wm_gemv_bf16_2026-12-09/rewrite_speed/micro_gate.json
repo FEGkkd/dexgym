@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "mean_update_ms": 31.45279709815979,
+    "p95_update_ms": 31.88617115020752,
+    "cuda_active_peak_mib": 333.14013671875,
+    "gemv_count": 1074,
+    "gemv_ms": 10.861054
+  },
+  "candidate": {
+    "mean_update_ms": 16.890544872283936,
+    "p95_update_ms": 17.26282787322998,
+    "cuda_active_peak_mib": 333.73779296875,
+    "gemv_count": 189,
+    "gemv_ms": 0.587144
+  },
+  "update_fraction_faster": 0.46298751047256936,
+  "gemv_fraction_reduced": 0.9459404216202221,
+  "gates": {
+    "gemv_reduction": true,
+    "update_seconds": true
+  },
+  "accepted": true,
+  "below_ten_percent": false
+}
