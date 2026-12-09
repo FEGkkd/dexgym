@@ -74,7 +74,7 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
             reference_control_intervals=reference.control_intervals, num_envs=physical.num_envs,
             training_gravity=physical.config.gravity, physical_horizon=physical.config.horizon,
             control_substeps=SUBSTEPS, physics_context=engine.task.simulator_context[0].tolist(),
-            action=asdict(physical.config.action), termination=asdict(physical.config.termination),
+            action=asdict(physical.config.action), termination=asdict(getattr(physical, "base_termination", physical.config.termination)),
         ),
         learner=engine.cfg.to_dict(), execution_backend=args.backend, evaluation_interval=args.evaluation_interval,
         training_smoke=args.smoke,
@@ -87,6 +87,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.training_rotation_termination_deg is not None:
+        identity["training_rotation_termination_deg"] = args.training_rotation_termination_deg
     if args.rotation_recovery is not None:
         identity["rotation_recovery"] = dict(zip(("weight", "sigma_deg"), args.rotation_recovery))
     if args.finger_contact_weight is not None:
@@ -138,7 +140,7 @@ def _extend_cube1_budget(args, engine, identity):
     """Resume a Cube1 run with a larger iteration budget; everything else must match the saved run."""
     saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]
     revisable = ("max_iterations", "wm_batches", "wm_batch")
-    training_only = ("finger_contact", "reset_object_noise", "rotation_recovery")
+    training_only = ("finger_contact", "reset_object_noise", "rotation_recovery", "training_rotation_termination_deg")
     preceding = {key: value for key, value in identity.items() if key not in training_only}
     preceding.update({key: saved[key] for key in training_only if key in saved})
     preceding = dict(preceding, evaluation_interval=saved["evaluation_interval"],
@@ -163,6 +165,8 @@ def _extend_cube1_budget(args, engine, identity):
                     new_evaluation_interval=identity["evaluation_interval"],
                     external_evaluation=bool(args.external_evaluation),
                     old_finger_contact=saved.get("finger_contact"), new_finger_contact=identity.get("finger_contact"),
+                    old_training_rotation_termination_deg=saved.get("training_rotation_termination_deg"),
+                    new_training_rotation_termination_deg=identity.get("training_rotation_termination_deg"),
                     old_rotation_recovery=saved.get("rotation_recovery"),
                     new_rotation_recovery=identity.get("rotation_recovery"),
                     old_reset_object_noise=saved.get("reset_object_noise"),
@@ -178,7 +182,8 @@ def _resume_checkpoint(args, engine, identity):
         if (any(saved["learner"][key] != identity["learner"][key] for key in ("max_iterations", "wm_batches", "wm_batch"))
                 or saved.get("finger_contact") != identity.get("finger_contact")
                 or saved.get("reset_object_noise") != identity.get("reset_object_noise")
-                or saved.get("rotation_recovery") != identity.get("rotation_recovery")):
+                or saved.get("rotation_recovery") != identity.get("rotation_recovery")
+                or saved.get("training_rotation_termination_deg") != identity.get("training_rotation_termination_deg")):
             return _extend_cube1_budget(args, engine, identity)
     source_manifest = args.output / "reward_revision_source_manifest.json"
     use_revision = args.wrist_r018 and args.resume == "latest" and source_manifest.is_file()
@@ -368,6 +373,11 @@ def train(args):
             physical.hand_object_geometry, reference, device,
             FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min,
                                 threshold_m=args.finger_contact_threshold_mm / 1000))
+    if args.training_rotation_termination_deg is not None:
+        # Training-only: tighter sustained-rotation termination; evaluation keeps the registered limit.
+        physical.base_termination = physical.config.termination
+        physical.config = replace(physical.config, termination=replace(
+            physical.base_termination, rotation_rad=float(np.radians(args.training_rotation_termination_deg))))
     if args.rotation_recovery is not None:
         weight, sigma_deg = args.rotation_recovery
         physical.rotation_recovery = (weight, float(np.radians(sigma_deg)))
@@ -488,6 +498,8 @@ def main():
     parser.add_argument("--finger-contact-threshold-mm", type=float, default=10.,
                         help="Closest-landmark distance counted as a touching finger (10 mm balances recall and "
                              "precision on both the reference and solver contacts)")
+    parser.add_argument("--training-rotation-termination-deg", type=float,
+                        help="Cube1 training-only sustained rotation termination limit (evaluation keeps 90 deg)")
     parser.add_argument("--rotation-recovery", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_DEG"),
                         help="Cube1 training-only wide-kernel object rotation bonus (reward only)")
     parser.add_argument("--reset-object-noise", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),
