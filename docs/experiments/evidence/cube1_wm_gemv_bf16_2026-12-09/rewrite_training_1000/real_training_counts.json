@@ -1,0 +1,65 @@
+{
+  "A": {
+    "from_checkpoint": 23000,
+    "endpoint": 24000,
+    "updates": 1000,
+    "performance": {
+      "fused_contacts": true,
+      "wm_mlp_bf16": false,
+      "batched_wm_keypoints": false,
+      "compiled_world_model": true,
+      "async_evaluation": true,
+      "tf32_matmul": true,
+      "wm_cuda_graph": true
+    },
+    "iterations": {
+      "mean": 0.639478942322246,
+      "p50": 0.6389500559889711,
+      "p95": 0.641459506994579
+    },
+    "wm": {
+      "mean": 0.3359780051073211,
+      "p50": 0.3359236390097067,
+      "p95": 0.33665800699964166
+    },
+    "physical_valid": 8192000,
+    "physical_full": 8192000,
+    "solver_substeps": 81920000,
+    "world_model_updates": 10000,
+    "actor_updates": 1000,
+    "critic_updates": 20000,
+    "phase_seconds": 647.6237187313964
+  },
+  "B": {
+    "from_checkpoint": 23000,
+    "endpoint": 24000,
+    "updates": 1000,
+    "performance": {
+      "fused_contacts": true,
+      "wm_mlp_bf16": false,
+      "wm_small_matmul": true,
+      "batched_wm_keypoints": false,
+      "compiled_world_model": true,
+      "async_evaluation": true,
+      "tf32_matmul": true,
+      "wm_cuda_graph": true
+    },
+    "iterations": {
+      "mean": 0.49200055517893765,
+      "p50": 0.4914339960087091,
+      "p95": 0.4938586070202291
+    },
+    "wm": {
+      "mean": 0.1918897440484658,
+      "p50": 0.19184388202847913,
+      "p95": 0.19252289202995598
+    },
+    "physical_valid": 8192000,
+    "physical_full": 8192000,
+    "solver_substeps": 81920000,
+    "world_model_updates": 10000,
+    "actor_updates": 1000,
+    "critic_updates": 20000,
+    "phase_seconds": 502.14280619332567
+  }
+}
