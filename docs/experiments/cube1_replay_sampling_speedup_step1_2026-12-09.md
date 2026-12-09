@@ -29,3 +29,24 @@ CUDA 事件时长另外报告。事件同步可能压缩原来可重叠的工作
 步骤 1 尚无正式速度或四段占比。步骤 2 的字段裁剪和锁页复用、步骤 3 预取、可选 GPU Replay 保持计划依赖。步骤 1 的结果会在实际跑完 ABAB 后写入 `step1_gate.json`。仅当稳定性、四段覆盖和图模式取数加锁页传输占比 ≥40% 都通过才开始步骤 2。
 
 运行记录与脚本位于 `/home/ubuntu/dexgym/artifacts/bimanual_hoi_s0/cube1_replay_sampling_speedup_20261209/`。关键文件包括 `step1_status.log`、`step1_attempt_1/A1.gpu.jsonl`、`run_abab.sh`、`score_abab.py` 和 `cpu_regressions.log`。现有工作树中的未提交 profiler 改动保持原样，独立验收工作树为 `/home/ubuntu/dexgym/worktrees/cube1-replay-speedup-20261209/`。
+
+
+## 实测更新（22:17 Asia/Shanghai） · 步骤 1 未通过
+
+第一次 ABAB 完成 A1、B1、A2、B2，各跑 300 轮并按约定取第 100–300 轮的 201 个样本。
+
+| 组 | 整轮均值（s） | WM 均值（s） | 录得的一分钟 CPU 负载最大值 |
+| --- | ---: | ---: | ---: |
+| A1 | 0.82795 | 0.50424 | 2.42 |
+| B1 | 0.78760 | 0.46544 | 1.75 |
+| A2 | 0.82135 | 0.49911 | 2.36 |
+| B2 | 0.78742 | 0.46535 | 2.32 |
+
+同模式重复的最大相对均值差约 1.02%，四段未归类时间占比最高约 0.26%，两项通过。严格 CPU 独占资格未通过。带同步计时的图版取数加锁页与传输占比为 26.72%，低于 40% 的进入门槛。由于 CPU 规则未通过，该比例只用于诊断。
+
+第二次尝试完成 A1 后进入 B1。B1 在正式采样区间内复现 CPU 一分钟负载超过 2，已观测到 3.38。为避免继续占用不合格的共享窗口，只结束本实验队列及其自有 B1 进程组，在第 22216 轮留下部分日志。第二次尝试的 A2/B2 未启动。守护数据和停止记录均保留。
+
+步骤 2 字段裁剪和锁页缓冲复用的启动条件尚未满足。未修改 Replay 采样路径和后续训练配置。
+
+- [首轮 ABAB 结构化证据](evidence/cube1_replay_sampling_speedup_20261209/attempt_1_gate.json)
+- [复测停止记录](evidence/cube1_replay_sampling_speedup_20261209/retry_stop.json)
