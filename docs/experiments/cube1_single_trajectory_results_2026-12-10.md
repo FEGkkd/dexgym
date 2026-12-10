@@ -23,8 +23,9 @@ To continue a checkpoint whose replay was deleted, pass `v1g_train --warm-start 
 | scratch (from 0) | cube_db 6ae4d862/001029_001488, 15.9 s | 4500 | 62/66 | 3.2° / 14° | 4.4 mrad |
 | warm start 4500→6000 | same | 5500 | 64/66 | 3.2° / 16° | 4.8 mrad |
 | warm start 4500→6000 | same | 6000 | 60/66 | 2.3° / 11° | 4.6 mrad |
+| scratch (from 0, 6000 it) | cube_db cc4365b8/000154_000635, 16.1 s | 6000 | 67/67 | 2.2° / 13° | 3.6 mrad |
 
-Both from-scratch runs first complete the full trajectory from frame 0 at about iteration 3000. Their best checkpoints fall between 4500 and 5500. Intermediate iterations fluctuate, so choose the best checkpoint by evaluating every 500 iterations.
+All from-scratch runs first complete the full trajectory from frame 0 at about iteration 2500 to 3000. Their best checkpoints fall between 4500 and 6000. Intermediate iterations fluctuate, so choose the best checkpoint by evaluating every 500 iterations.
 
 Checkpoints still on disk under `artifacts/cube1_v3/iterations/`. These are not in git.
 - r10_wrist_support@22000
@@ -33,6 +34,8 @@ Checkpoints still on disk under `artifacts/cube1_v3/iterations/`. These are not 
 - s2_6ae4d862@4500
 - s2_ws4500@5500
 - s2_ws4500@6000 (with replay)
+- s3_cc4365b8@5500
+- s3_cc4365b8@6000 (with replay)
 
 ## Iteration log
 
@@ -76,3 +79,5 @@ From r08 (chris, 07:33 UTC): rounds are 2000 iterations, evaluated once at the e
 **s2_6ae4d862 (trajectory 2, cube_db 6ae4d862/001029_001488, 15.9 s, from iteration 0, same r11 generic recipe + --wm-cuda-graph --wm-small-matmul, 0.50 s/it):** suite is 66 cases here (30 multi-start). 2500: 31/66; 3000: 58/66 (first full completion); 3500: 61; 4000: 58; **4500: 62/66, frame-0 rot rms 3.2° p95 6.0° max 14°, pos rms 2.0 mm, finger d2 4.4 mrad, obj ang-acc 2.1×, wrist jerk 1.35 mm**; 5000: 61/66 but frame-0 lost at frame 265, finger d2 8.3 mrad. Training crashed once at 4500 save (disk full); old replay files of s11_scratch and s2 <4000 deleted, resumed from 4000.
 
 **s2_ws4500 (trajectory 2 continued 4500→6000 with `--warm-start`: full learner state from s2@4500, fresh replay collected by the restored actor):** 5000: 58/66, frame-0 rot rms 3.4°; **5500: 64/66 (only 2 large-perturbation drops), rot p50 1.8°, frame-0 rot rms 3.2° max 16°, finger d2 4.8 mrad**; 6000: 60/66, best frame-0 accuracy (rot rms 2.3°, p95 4.2°, max 11°), rot p50 1.6°, finger d2 4.6 mrad, obj ang-acc 1.8×. Kept 5500 and 6000 (with replay); 5000 deleted.
+
+**s3_cc4365b8 (trajectory 3, cube_db cc4365b8/000154_000635, 16.1 s, from 0, same recipe as s2, 6000 it, 55 min):** suite 67 cases (31 multi-start). 2500: 61/67 (first full completion); 3000: 66; 3500: 67/67; 4000: 66; 4500: 60; 5000: 64; 5500: 67/67; **6000: 67/67, rot p50 1.7°, frame-0 rot rms 2.2° p95 3.9° max 13°, finger d2 3.6 mrad, obj ang-acc 2.0×, wrist jerk 1.18 mm**. Kept 5500 and 6000 (with replay).
