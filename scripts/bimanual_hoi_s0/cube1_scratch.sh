@@ -18,7 +18,7 @@ bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimi
   --wm-updates 10 --wm-batch 2048 "$@" > "$run.log" 2>&1 &
 tp=$!
 bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_eval_watch \
-  "${ref[@]}" --qualification "$q" --run "$run" --iterations $(seq "$interval" "$interval" "$end") --robustness ${DEPLOY:+--deploy} --pid $tp > "$run.eval.log" 2>&1
+  "${ref[@]}" --qualification "$q" --run "$run" --iterations $(seq "${START:-$interval}" "$interval" "$end") --robustness ${DEPLOY:+--deploy} --pid $tp > "$run.eval.log" 2>&1
 set +e
 wait $tp
 echo "scratch $name done: train exit $?"
