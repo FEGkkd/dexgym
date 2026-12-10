@@ -97,6 +97,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
 
         identity["sim2real_robustness"] = dict(perception=PerceptionConfig().to_dict(), domain=DomainConfig().to_dict(),
                                                perception_ramp=list(args.robustness_ramp))
+    if args.inhand_smoothness is not None:
+        identity["inhand_smoothness"] = dict(zip(("weight", "sigma_angular_rad_s"), args.inhand_smoothness))
     if args.object_smoothness is not None:
         identity["object_smoothness"] = dict(zip(("weight", "sigma_angular_rad_s", "sigma_linear_m_s"),
                                                  args.object_smoothness))
@@ -160,7 +162,7 @@ def _run_settings(args, ledger):
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
-                       "reset_focus", "contact_boost", "object_smoothness")
+                       "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -486,6 +488,8 @@ def train(args):
             physical.base_termination, rotation_rad=float(np.radians(args.training_rotation_termination_deg))))
     if args.object_smoothness is not None:
         physical.object_smoothness = tuple(args.object_smoothness)
+    if args.inhand_smoothness is not None:
+        physical.inhand_smoothness = tuple(args.inhand_smoothness)
     if args.robustness_ramp is not None:
         from ..domain import DomainRandomization
         from ..perception import Perception
@@ -668,6 +672,9 @@ def main():
                         help="Cube1 training-only sim-to-real robustness: observation noise, latency, dropouts, "
                              "finger command delay (ramped in over iterations FIRST..LAST) and per-world friction, "
                              "mass, stiffness and damping randomization")
+    parser.add_argument("--inhand-smoothness", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_RAD_S"),
+                        help="Cube1 training-only reward for matching the reference change of the object angular "
+                             "velocity relative to the nearer wrist per control (in-hand rattle)")
     parser.add_argument("--object-smoothness", type=float, nargs=3, metavar=("WEIGHT", "SIGMA_RAD_S", "SIGMA_M_S"),
                         help="Cube1 training-only reward for matching the reference object acceleration per control")
     parser.add_argument("--reset-focus", type=float, nargs=3, metavar=("FIRST", "LAST", "PROB"),

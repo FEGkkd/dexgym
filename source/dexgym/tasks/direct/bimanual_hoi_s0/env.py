@@ -90,6 +90,7 @@ class TrackingEnv:
         self.rotation_recovery = None
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
         self.object_smoothness = None
+        self.inhand_smoothness = None
         # Optional training-only (qualified start frames, probability) reset focus.
         self.reset_focus = None
         self.assistance_scale = None
@@ -258,6 +259,21 @@ class TrackingEnv:
             smooth = .5 * weight * (torch.exp(-torch.linalg.vector_norm(change[..., 3:], dim=-1) / sigma_angular)
                                     + torch.exp(-torch.linalg.vector_norm(change[..., :3], dim=-1) / sigma_linear))
             bonus = smooth if bonus is None else bonus + smooth
+        if self.inhand_smoothness is not None and previous is not None:
+            # In-hand rattle: the per-control change of the object's angular velocity relative to the nearer
+            # wrist should match the reference's. Reward only; uses the simulator state.
+            weight, sigma = self.inhand_smoothness
+            obj, wrist = self.ref["object_twist_ref"], self.ref["wrist_twist_ref"]
+            prior = (cursor - 1).clamp_min(0)
+            reference_change = ((obj[cursor, None, 3:] - wrist[cursor][..., 3:])
+                                - (obj[prior, None, 3:] - wrist[prior][..., 3:]))
+            change = ((state.object_twist[:, None, 3:] - state.wrist_twist[..., 3:])
+                      - (previous.object_twist[:, None, 3:] - previous.wrist_twist[..., 3:]))
+            error = torch.linalg.vector_norm(change - reference_change, dim=-1)
+            distance = torch.linalg.vector_norm(state.object_pose[:, None, :3] - state.wrist_pose[..., :3], dim=-1)
+            nearer = distance.argmin(-1, keepdim=True)
+            inhand = weight * torch.exp(-error.gather(-1, nearer).squeeze(-1) / sigma)
+            bonus = inhand if bonus is None else bonus + inhand
         if bonus is None:
             return guidance
         if guidance is None:
