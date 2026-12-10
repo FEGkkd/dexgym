@@ -25,8 +25,8 @@ from .online_physical_checkpoint import restore_physical_checkpoint
 from .online_replay import OnlineReplay
 from .small_matmul import configure_small_matmul
 from .online_training import (
-    append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, pointers, repair_log,
-    restore_rng, run_iterations, start_fresh, version, write_json,
+    append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, metrics, pointers,
+    repair_log, restore_rng, run_iterations, start_fresh, version, write_json,
 )
 from ..assets.object_assets import REMOTE_COLLISION_ENV, remote_collision_variant_of
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
@@ -334,6 +334,38 @@ def _write_repair_proof(output, before, engine):
         raise RuntimeError("WM-only repair did not preserve the policy and update the world model")
 
 
+def _warm_start(args, engine, identity, milestones, performance_metadata):
+    """Continue a Cube1 learner whose replay was not kept: full learner state, freshly collected replay."""
+    from time import perf_counter
+
+    payload = torch.load(args.warm_start, map_location="cpu", weights_only=True)
+    payload["physical"]["reset"]["config"] = asdict(engine.env.physical_env.reset_sampler.config)
+    restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
+    for group in payload["engine"]["optimizers"]["actor"]["param_groups"]:
+        group["lr"] = V1G_ACTOR_LR
+    current = engine.cfg.to_dict()
+    changed = {key for key in current if payload["engine"]["config"].get(key) != current[key]}
+    if not changed <= {"max_iterations"}:
+        raise ValueError(f"A warm start may change only the iteration budget, not {sorted(changed)}")
+    payload["engine"]["config"] = current
+    engine.load_state_dict(payload["engine"])
+    if not torch.equal(restored_observation, engine.obs):
+        raise RuntimeError("Restored learner and simulator observations differ")
+    restore_rng(payload["rng"])
+    source = dict(checkpoint=str(args.warm_start.resolve()), sha256=hash_file(args.warm_start),
+                  iteration=engine.iteration, replay="fresh, collected by the restored actor")
+    write_json(args.output / "manifest.json", dict(identity=identity, runtime=version(),
+                                                   planned_formal_evaluations=milestones,
+                                                   task_version=engine.task_version, warm_start=source,
+                                                   **performance_metadata))
+    before = perf_counter()
+    refill = metrics(engine.collect(engine.cfg.warmup_steps))
+    prefill = dict(payload["prefill"], warm_start=dict(source, refill=refill, wall_seconds=perf_counter() - before))
+    write_json(args.output / "prefill.json", prefill)
+    print(json.dumps({"event": "warm_start_refill_complete", "iteration": engine.iteration}), flush=True)
+    return prefill, payload["totals"]
+
+
 def train(args):
     args.output.mkdir(parents=True, exist_ok=True)
     ledger = args.output / "training_metrics.jsonl"
@@ -552,6 +584,8 @@ def train(args):
             checkpoint = args.output / f"checkpoint_{engine.iteration:05d}.pt"
             if evaluate(args, engine, asset, reference, starts, checkpoint, totals["last"]) is True:
                 return
+    elif args.warm_start is not None:
+        prefill, totals = _warm_start(args, engine, identity, milestones, performance_metadata)
     else:
         prefill, totals = start_fresh(
             args.output, engine, identity, milestones,
@@ -636,6 +670,8 @@ def main():
 
     parser.add_argument("--seed", type=int, default=49)
     parser.add_argument("--resume", nargs="?", const="latest")
+    parser.add_argument("--warm-start", type=Path,
+                        help="Cube1: continue from a checkpoint without its replay (fresh replay, same learner state)")
     parser.add_argument("--campaign", action="store_true", help="Run the 60,000-update V1-G reward campaign")
     parser.add_argument("--wrist-r018", action="store_true",
                         help="Use the audited 6000-to-10000 wrist residual reward revision")
@@ -656,6 +692,8 @@ def main():
     parser.add_argument("--stop-after", type=int)
     parser.add_argument("--recovery-seconds", type=float, default=900.)
     args = parser.parse_args()
+    if args.warm_start is not None and (args.resume or args.object != "cube1"):
+        parser.error("--warm-start is a Cube1 fresh-output alternative to --resume")
     if args.campaign and (args.wrist_r018 or args.smoke or args.iterations != 60000
                           or args.evaluation_interval != 3000 or args.resume not in (None, "latest")):
         parser.error("--campaign requires 60,000 updates, 3,000-update evaluation, and exact latest recovery")
