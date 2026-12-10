@@ -94,6 +94,12 @@ class TrackingEnv:
         self.reset_focus = None
         self.assistance_scale = None
         self.applied_training_wrench = None
+        # Optional training-only sensing model (perception.Perception) and its per-world running state.
+        self.perception = None
+        self.perception_state = None
+        # Optional training-only per-world physics randomization (domain.DomainRandomization).
+        self.domain = None
+        self.sent_command = None
         self.qualified = self._qualified_frames(qualified_frames)
         self.rng = torch.Generator(device=self.device).manual_seed(config.seed)
         self.lower = torch.tensor(layout.lower, dtype=torch.float32, device=self.device)
@@ -168,8 +174,14 @@ class TrackingEnv:
             "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")]
         if self.reset_object_noise is not None:
             fields[4] = self._perturbed_object_pose(fields[4])
+        if self.domain is not None:
+            self.domain.reset(self, mask)
         self.batch.reset(mask, *fields)
         self._state = self.batch.state()
+        if self.perception is not None:
+            seeds = torch.randint(1 << 24, (self.num_envs,), generator=self.rng, device=self.device)
+            self.perception_state = self.perception.reset(
+                self.perception_state, mask, seeds, self._state, self.perception_state)
         if self.progress is None:
             self.progress = reset_progress(
                 frames, graded_penetration=isinstance(self.config.termination, GradedPenetrationTerminationConfig),
@@ -214,8 +226,18 @@ class TrackingEnv:
             return self._reset(mask, frames)
 
     def _observation(self):
-        return observation(self._state, self._goal(next_goal_index(self.progress, self.num_states)),
+        state = self._state
+        if self.perception is not None:
+            state = self.perception.perceive(state, self.perception_state, self.progress.steps)
+        return observation(state, self._goal(next_goal_index(self.progress, self.num_states)),
                            self.history, self.batch.gravity())
+
+    @property
+    def sim_context(self):
+        """Per-world world-model context (gravity, object mass, inertia, friction) for this episode."""
+        if self.domain is not None:
+            return self.domain.context(self)
+        return None
 
     def contact_guidance(self, state, cursor, previous=None):
         guidance = self._contact_guidance(state, cursor)
@@ -282,15 +304,19 @@ class TrackingEnv:
                            torch.where(rejected[:, None, None], hold.wrist_pose, decoded.issued.wrist_pose))
             decoded = replace(decoded, issued=safe, issued_wrist_twist=torch.where(
                 rejected[:, None, None], 0., decoded.issued_wrist_twist))
+            sent = decoded.issued
+            if self.perception is not None:
+                sent = Command(self.perception.sent_finger(self.perception_state, sent.finger_q), sent.wrist_pose)
+            self.sent_command = sent
             if self.assistance_scale is None:
-                contacts = self.batch.step(decoded.issued)
+                contacts = self.batch.step(sent)
             else:
                 applied = self.assisted_wrench(self._state, goal, next_goal_index(progress, self.num_states))
                 self.applied_training_wrench = torch.where(rejected[:, None], 0., applied)
                 applied_slot = self.batch.training_object_wrench
                 applied_slot.copy_(self.applied_training_wrench)
                 try:
-                    contacts = self.batch.step(decoded.issued)
+                    contacts = self.batch.step(sent)
                 finally:
                     applied_slot.zero_()
             solved = self.batch.state()
@@ -308,6 +334,9 @@ class TrackingEnv:
             self.progress = transition.progress
             self.history = commit_history(history, decoded)
             self._state = solved
+            if self.perception is not None:
+                self.perception_state = self.perception.advance(
+                    self.perception_state, solved, transition.progress.steps, decoded.issued.finger_q)
             final_observation = self._observation()
             # Masked CUDA reset avoids materializing dynamic world IDs in the learner hot path.
             if auto_reset:

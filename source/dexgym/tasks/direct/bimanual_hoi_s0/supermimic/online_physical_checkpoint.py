@@ -34,6 +34,10 @@ def _fields(wrapper):
     result.update(_tensor_fields(env.progress, "progress"))
     result.update(_tensor_fields(env.history, "history"))
     result.update((f"replay_env.{name}", getattr(wrapper, name)) for name in _WRAPPER_FIELDS)
+    if env.perception is not None:
+        result["perception.state"] = env.perception_state
+    if env.domain is not None:
+        result["domain.factors"] = env.domain.factors
     return result
 
 
@@ -78,6 +82,8 @@ def restore_physical_checkpoint(wrapper, payload):
                 raise ValueError(f"Invalid online checkpoint field {name}")
         for name, target in targets.items():
             target.copy_(saved[name])
+        if env.domain is not None:
+            env.batch.set_domain(env.domain.factors)
         env._state = env.batch.state()
         observation = env._observation()
         if not torch.equal(observation, payload["observation"].to(env.device)):

@@ -20,6 +20,7 @@ from .compound_depth import CompoundDepth
 
 PROGRESS_KEYS = ("cursor", "steps", "position_failure_steps", "rotation_failure_steps")
 PENETRATION_PROGRESS_KEY = "hand_object_penetration_steps"
+PERCEPTION_KEY = "perception"
 HISTORY_KEYS = (
     "previous_finger_q", "previous_wrist_pose", "previous_wrist_twist",
     "previous_action", "previous_previous_action",
@@ -80,6 +81,10 @@ def pack_memory(memory):
                    memory["previous_previous_action"]))
     if PENETRATION_PROGRESS_KEY in memory:
         fields.append(memory[PENETRATION_PROGRESS_KEY].to(dtype=dtype).unsqueeze(-1))
+    if PERCEPTION_KEY in memory:
+        if PENETRATION_PROGRESS_KEY not in memory:
+            raise ValueError("The perception running state follows the graded-penetration memory")
+        fields.append(memory[PERCEPTION_KEY].to(dtype=dtype))
     return torch.cat(fields, dim=-1)
 
 
@@ -88,15 +93,23 @@ def decode_memory(encoded):
         encoded[..., :MEMORY_DIM].split(MEMORY_WIDTHS, dim=-1)
     )
     counters = tuple(counter.squeeze(-1).long() for counter in (cursor, steps, position, rotation))
-    if encoded.shape[-1] == GRADED_MEMORY_DIM:
+    width = encoded.shape[-1]
+    if width >= GRADED_MEMORY_DIM:
         progress = GradedPenetrationProgress(*counters, encoded[..., MEMORY_DIM].long())
-    elif encoded.shape[-1] == MEMORY_DIM:
+    elif width == MEMORY_DIM:
         progress = TaskProgress(*counters)
     else:
         raise ValueError("Unexpected packed Cube1 running-state width")
     history = ActionHistory(Command(fingers, wrists.unflatten(-1, (2, 7))),
                             twist.unflatten(-1, (2, 6)), past, before)
-    return task_memory(progress, history)
+    memory = task_memory(progress, history)
+    if width > GRADED_MEMORY_DIM:
+        from ..perception import PERCEPTION_WIDTH
+
+        if width != GRADED_MEMORY_DIM + PERCEPTION_WIDTH:
+            raise ValueError("Unexpected packed Cube1 perception width")
+        memory[PERCEPTION_KEY] = encoded[..., GRADED_MEMORY_DIM:]
+    return memory
 
 
 def previous_wrist_context(history):
@@ -196,6 +209,8 @@ class CubeTask:
 
     def read(self):
         memory = task_memory(self.physical.progress, self.physical.history)
+        if self.physical.perception is not None:
+            memory[PERCEPTION_KEY] = self.physical.perception_state
         return self.state(), memory, self.auxiliary(memory)
 
     def current_goal(self, memory):

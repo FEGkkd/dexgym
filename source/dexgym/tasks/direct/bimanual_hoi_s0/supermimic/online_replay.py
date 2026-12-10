@@ -79,8 +79,9 @@ def _bit_values(storage, field, columns):
 
 
 def _archived_memory_columns(memory):
-    if memory.shape[-1] == GRADED_MEMORY_DIM:
-        return (*_MEMORY_BASE_COLUMNS, slice(MEMORY_DIM, GRADED_MEMORY_DIM))
+    if memory.shape[-1] >= GRADED_MEMORY_DIM:
+        # The graded counter and any perception running state are stored literally.
+        return (*_MEMORY_BASE_COLUMNS, slice(MEMORY_DIM, memory.shape[-1]))
     return _MEMORY_BASE_COLUMNS
 
 
@@ -170,7 +171,8 @@ class OnlineReplay:
     positions in the sampled window.
     """
 
-    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None, assisted=False):
+    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None, assisted=False,
+                 perception_width=0, domain=False):
         if capacity < 1 or num_envs < 1:
             raise ValueError("Replay capacity and environment count must be positive")
         self.capacity = capacity
@@ -179,9 +181,18 @@ class OnlineReplay:
         self.graded_penetration = graded_penetration
         self.gravity_ramp = gravity_ramp
         self._fields = (_FIELDS | {"m": (GRADED_MEMORY_DIM, torch.float32)} if graded_penetration else _FIELDS)
+        if perception_width:
+            if not graded_penetration:
+                raise ValueError("The perception running state follows the graded-penetration memory")
+            self._fields = self._fields | {"m": (GRADED_MEMORY_DIM + perception_width, torch.float32)}
+        self.perception_width = perception_width
         self.assisted = assisted
         if assisted:
             self._fields = self._fields | {"support_wrench": (6, torch.float32)}
+        # Domain randomization stores each transition's world-model context.
+        self.domain = domain
+        if domain:
+            self._fields = self._fields | {"sim": (10, torch.float32)}
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")
@@ -358,6 +369,8 @@ class OnlineReplay:
         mask = self._clip_window(indices, available)
         result = {"env": anchors.remainder(self.num_envs), "mask": mask}
         fields = (*_WINDOW_FIELDS, "support_wrench") if self.assisted else _WINDOW_FIELDS
+        if self.domain:
+            fields = (*fields, "sim")
         for name in fields:
             value = self._take(name, indices)
             width, dtype = self._fields[name]
@@ -378,7 +391,7 @@ class OnlineReplay:
         """Sample valid current states with memory and one real pre-reset target for calibration."""
         anchors = self._starts(batch, imagination=True)
         indices = self._indices(anchors)
-        result = {name: self._take(name, indices) for name in _FIELDS}
+        result = {name: self._take(name, indices) for name in self._fields}
         result["env"] = anchors.remainder(self.num_envs)
         if self.gravity_ramp is not None:
             result["gravity_z"] = self.gravity_ramp.replay_z(
@@ -399,6 +412,8 @@ class OnlineReplay:
             batch = {name: self._take(name, indices) for name in (*_DYNAMICS_FIELDS, "safety_failure")}
             if self.assisted:
                 batch["support_wrench"] = self._take("support_wrench", indices)
+            if self.domain:
+                batch["sim"] = self._take("sim", indices)
             batch["mask"] = self._take("valid", indices)
             batch["env"] = indices.remainder(self.num_envs)
             yield self._transfer(batch)
@@ -418,6 +433,10 @@ class OnlineReplay:
                        sampled_imagination_starts=self.sampled_imagination_starts, storage=storage, aliases=aliases)
         if self.graded_penetration:
             payload["graded_penetration"] = True
+        if self.perception_width:
+            payload["perception_width"] = self.perception_width
+        if self.domain:
+            payload["domain"] = True
         try:
             torch.save(payload, temporary)
             temporary.replace(path)
@@ -493,7 +512,8 @@ class OnlineReplay:
         if assisted != ("support_wrench" in payload["storage"]):
             raise ValueError("Replay training support does not match its checkpoint identity")
         replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded,
-                     gravity_ramp=gravity_ramp, assisted=assisted)
+                     gravity_ramp=gravity_ramp, assisted=assisted,
+                     perception_width=payload.get("perception_width", 0), domain=payload.get("domain", False))
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
             value = payload[count]
             if not isinstance(value, int) or value < 0:

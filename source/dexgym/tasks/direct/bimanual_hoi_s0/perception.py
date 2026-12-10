@@ -1,0 +1,217 @@
+"""Training-only sensing model for the deployed S0 policy: noisy, delayed, low-rate observations.
+
+The actor keeps its observation layout. This module only changes the values that feed the existing
+columns, so that physical collection, imagination and Native evaluation all see what the real system
+measures:
+* object pose from a pose estimator plus filter: bias, white noise, latency, low-rate refresh with hold,
+  occlusion dropouts, and an object twist estimated from the measured poses;
+* finger encoders: bias and white noise; arm forward kinematics for the wrists: noise and latency;
+* finger commands that may reach the hand one control late.
+
+All random draws are counter-based hashes of (episode seed, episode step, channel). The perceived
+observation is therefore a pure function of the true state and a small running state stored in the task
+memory, which makes it identical in physical collection, imagination, checkpoints and replays.
+"""
+
+from dataclasses import dataclass, asdict
+from math import radians, sqrt
+
+import torch
+
+from .mdp import CONTROL_DT, TrackingState, conjugate, log_so3, quaternion_product, rotate, _unit
+
+
+@dataclass(frozen=True)
+class PerceptionConfig:
+    """Full-scale perturbations; a curriculum scale in [0, 1] multiplies amplitudes and probabilities."""
+
+    object_position_sigma_m: float = .002
+    object_position_bias_m: float = .003
+    object_rotation_sigma_rad: float = radians(1.5)
+    object_rotation_bias_rad: float = radians(2.)
+    object_latency_steps: tuple = (1, 3)
+    object_refresh_steps: tuple = (2, 3)
+    dropout_probability: float = .02
+    dropout_steps: tuple = (2, 10)
+    object_twist_alpha: float = .3
+    finger_sigma_rad: float = .01
+    finger_bias_rad: float = .02
+    finger_velocity_sigma: float = .05
+    wrist_position_sigma_m: float = .001
+    wrist_rotation_sigma_rad: float = radians(.5)
+    wrist_linear_velocity_sigma: float = .01
+    wrist_angular_velocity_sigma: float = .05
+    wrist_latency_probability: float = .5
+    finger_command_delay_probability: float = .5
+
+    def to_dict(self):
+        return asdict(self)
+
+
+# Running state columns (per world).
+_SEED, _SCALE, _AGE, _DROP = 0, 1, 2, 3
+_RING = slice(4, 32)          # true object pose at t, t-1, t-2, t-3
+_HELD = slice(32, 39)         # last delivered object pose measurement
+_TWIST = slice(39, 45)        # estimated object twist (linear, angular)
+_WRIST = slice(45, 59)        # true wrist poses at t
+_WRIST_PREVIOUS = slice(59, 73)
+_PENDING = slice(73, 113)     # finger command issued last control, not yet applied when delayed
+PERCEPTION_WIDTH = 113
+
+_MASK32 = 0xFFFFFFFF
+
+
+def _mix(x):
+    x = ((x ^ (x >> 16)) * 0x45D9F3B) & _MASK32
+    x = ((x ^ (x >> 16)) * 0x45D9F3B) & _MASK32
+    return x ^ (x >> 16)
+
+
+def hash_uniform(seed, step, channels):
+    """Counter-based uniforms in (0, 1): (worlds,) seeds and steps, (C,) channel ids -> (worlds, C)."""
+    seed = seed.to(torch.int64)[:, None]
+    step = step.to(torch.int64)[:, None]
+    channels = channels.to(device=seed.device, dtype=torch.int64)[None]
+    x = _mix((seed * 0x9E3779B1) & _MASK32)
+    x = _mix((x + (step + 7) * 0x85EBCA77) & _MASK32)
+    x = _mix((x + channels * 0xC2B2AE3D) & _MASK32)
+    return ((x >> 8).to(torch.float32) + .5) / float(1 << 24)
+
+
+def hash_normal(seed, step, first_channel, count):
+    channels = torch.arange(first_channel, first_channel + 2 * count, device=seed.device)
+    u = hash_uniform(seed, step, channels)
+    return torch.sqrt(-2. * torch.log(u[:, 0::2])) * torch.cos(2. * torch.pi * u[:, 1::2])
+
+
+def _axis_angle_quat(vector):
+    half = .5 * torch.linalg.vector_norm(vector, dim=-1, keepdim=True)
+    return torch.cat((.5 * torch.sinc(half / torch.pi) * vector, half.cos()), dim=-1)
+
+
+def _rotated(vector, quat):
+    """Apply a small world rotation; a zero rotation returns the quaternion unchanged."""
+    moved = _unit(quaternion_product(_axis_angle_quat(vector), quat))
+    return torch.where((vector != 0).any(-1, keepdim=True), moved, quat)
+
+
+_EPISODE = -1  # step index used for per-episode draws
+
+
+class Perception:
+    """Pure functions over the running state; `scale` is the curriculum value used for new episodes."""
+
+    def __init__(self, config=PerceptionConfig()):
+        self.config = config
+        self.scale = 1.
+
+    # Per-episode parameters derived from the seed.
+    def episode(self, state):
+        c = self.config
+        seed, scale = state[:, _SEED].round(), state[:, _SCALE]
+        n = len(state)
+        constant = torch.full((n,), _EPISODE, dtype=torch.int64, device=state.device)
+        u = hash_uniform(seed, constant, torch.arange(0, 6, device=state.device))
+        active = u[:, 0] < scale
+        lo, hi = c.object_latency_steps
+        latency = torch.where(active, lo + (u[:, 1] * (hi - lo + 1)).floor().clamp_max(hi - lo), 0.).long()
+        lo, hi = c.object_refresh_steps
+        refresh = torch.where(active, lo + (u[:, 2] * (hi - lo + 1)).floor().clamp_max(hi - lo), 1.)
+        wrist_late = active & (u[:, 3] < c.wrist_latency_probability)
+        delayed = active & (u[:, 4] < c.finger_command_delay_probability)
+        bias = 2. * hash_uniform(seed, constant, torch.arange(10, 56, device=state.device)) - 1.
+        s = scale[:, None]
+        position_bias = s * c.object_position_bias_m * bias[:, :3]
+        rotation_bias = s * c.object_rotation_bias_rad / sqrt(3.) * bias[:, 3:6]
+        finger_bias = s * c.finger_bias_rad * bias[:, 6:46]
+        return dict(active=active, latency=latency, refresh=refresh, wrist_late=wrist_late, delayed=delayed,
+                    position_bias=position_bias, rotation_bias=rotation_bias, finger_bias=finger_bias)
+
+    def _measure(self, pose, state, step, params):
+        c = self.config
+        s = state[:, _SCALE, None]
+        seed = state[:, _SEED].round()
+        noise = hash_normal(seed, step, 100, 6)
+        position = pose[:, :3] + params["position_bias"] + s * c.object_position_sigma_m * noise[:, :3]
+        rotation = params["rotation_bias"] + s * c.object_rotation_sigma_rad * noise[:, 3:]
+        return torch.cat((position, _rotated(rotation, pose[:, 3:])), dim=-1)
+
+    def reset(self, state, mask, seeds, true_state, current=None):
+        """Start new episodes for masked worlds at their true initial state."""
+        n = len(mask)
+        fresh = true_state.object_pose.new_zeros((n, PERCEPTION_WIDTH))
+        fresh[:, _SEED] = seeds.to(fresh.dtype)
+        fresh[:, _SCALE] = float(self.scale)
+        fresh[:, _RING] = true_state.object_pose.repeat(1, 4)
+        step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
+        fresh[:, _HELD] = self._measure(true_state.object_pose, fresh, step, self.episode(fresh))
+        fresh[:, _TWIST] = true_state.object_twist
+        fresh[:, _WRIST] = true_state.wrist_pose.flatten(1)
+        fresh[:, _WRIST_PREVIOUS] = true_state.wrist_pose.flatten(1)
+        fresh[:, _PENDING] = true_state.finger_q
+        if current is None:
+            return fresh
+        return torch.where(mask[:, None], fresh, current)
+
+    def sent_finger(self, state, issued_finger):
+        """The finger command that actually reaches the hand this control."""
+        delayed = self.episode(state)["delayed"]
+        return torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
+
+    def advance(self, state, true_next, step_next, issued_finger):
+        """Running state after one control, given the true next state and its episode step."""
+        c = self.config
+        params = self.episode(state)
+        seed = state[:, _SEED].round()
+        n = len(state)
+        ring = torch.cat((true_next.object_pose, state[:, _RING][:, :21]), dim=-1)
+        delayed_pose = ring.unflatten(-1, (4, 7)).gather(1, params["latency"].view(n, 1, 1).expand(n, 1, 7))[:, 0]
+        age = state[:, _AGE] + 1.
+        dropping = state[:, _DROP] > 0
+        u = hash_uniform(seed, step_next, torch.arange(106, 108, device=state.device))
+        start_drop = params["active"] & ~dropping & (u[:, 0] < c.dropout_probability)
+        lo, hi = c.dropout_steps
+        length = lo + (u[:, 1] * (hi - lo + 1)).floor().clamp_max(hi - lo)
+        drop = torch.where(dropping, state[:, _DROP] - 1., torch.where(start_drop, length - 1., 0.))
+        refresh = ~dropping & ~start_drop & (age >= params["refresh"])
+        measured = self._measure(delayed_pose, state, step_next, params)
+        held = state[:, _HELD]
+        elapsed = (age * CONTROL_DT)[:, None]
+        raw = torch.cat(((measured[:, :3] - held[:, :3]) / elapsed,
+                         log_so3(quaternion_product(measured[:, 3:], conjugate(held[:, 3:]))) / elapsed), dim=-1)
+        estimated = c.object_twist_alpha * raw + (1. - c.object_twist_alpha) * state[:, _TWIST]
+        twist = torch.where(refresh[:, None], estimated, state[:, _TWIST])
+        twist = torch.where(params["active"][:, None], twist, true_next.object_twist)
+        following = torch.cat((
+            state[:, :2],
+            torch.where(refresh, 0., age)[:, None], drop[:, None], ring,
+            torch.where(refresh[:, None], measured, held), twist,
+            true_next.wrist_pose.flatten(1), state[:, _WRIST], issued_finger,
+        ), dim=-1)
+        return following
+
+    def perceive(self, true_state, state, step):
+        """The state the deployed sensors would report; feeds the unchanged observation function."""
+        c = self.config
+        params = self.episode(state)
+        seed = state[:, _SEED].round()
+        s = state[:, _SCALE, None]
+        n = len(state)
+        noise = hash_normal(seed, step, 200, 40 + 40 + 6 + 6 + 12)
+        finger_q = true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40]
+        finger_qd = true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:80]
+        previous = state[:, _WRIST_PREVIOUS].unflatten(-1, (2, 7))
+        base = torch.where(params["wrist_late"][:, None, None], previous, true_state.wrist_pose)
+        position = base[..., :3] + s[:, :, None] * c.wrist_position_sigma_m * noise[:, 80:86].view(n, 2, 3)
+        tilt = s[:, :, None] * c.wrist_rotation_sigma_rad * noise[:, 86:92].view(n, 2, 3)
+        wrist = torch.cat((position, _rotated(tilt, base[..., 3:])), dim=-1)
+        twist_noise = noise[:, 92:104].view(n, 2, 6)
+        twist_sigma = torch.cat((twist_noise.new_full((3,), c.wrist_linear_velocity_sigma),
+                                 twist_noise.new_full((3,), c.wrist_angular_velocity_sigma)))
+        wrist_twist = true_state.wrist_twist + s[:, :, None] * twist_sigma * twist_noise
+        # Landmarks follow forward kinematics from the measured wrists.
+        true_wrist = true_state.wrist_pose[:, :, None]
+        local = rotate(conjugate(true_wrist[..., 3:]), true_state.hand_points - true_wrist[..., :3])
+        points = rotate(wrist[:, :, None, 3:], local) + wrist[:, :, None, :3]
+        return TrackingState(finger_q, finger_qd, wrist, wrist_twist, state[:, _HELD], state[:, _TWIST], points,
+                             true_state.surface_distance)

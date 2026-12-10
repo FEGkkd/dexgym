@@ -1,0 +1,58 @@
+"""Training-only per-world physics randomization, resampled at every episode start."""
+
+from dataclasses import asdict, dataclass
+
+import torch
+
+
+@dataclass(frozen=True)
+class DomainConfig:
+    """Full-scale half ranges of the multiplicative factors; the curriculum scale multiplies them."""
+
+    friction: float = .3     # every hand and object geom, x[0.7, 1.3]
+    mass: float = .05        # object mass and inertia together, x[0.95, 1.05]
+    stiffness: float = .15   # finger position-actuator kp, x[0.85, 1.15]
+    damping: float = .2      # finger joint damping and actuator kv, x[0.8, 1.2]
+
+    def to_dict(self):
+        return asdict(self)
+
+    def half_ranges(self):
+        return (self.friction, self.mass, self.stiffness, self.damping)
+
+
+class DomainRandomization:
+    """Factors are (friction, mass, stiffness, damping) per world; fixed factors serve evaluation."""
+
+    def __init__(self, config=DomainConfig(), *, fixed=None):
+        self.config = config
+        self.scale = 1.
+        self.fixed = None if fixed is None else tuple(float(x) for x in fixed)
+        self.factors = None
+        self._base_context = None
+
+    def reset(self, env, mask):
+        n = env.num_envs
+        if self.factors is None:
+            self.factors = torch.ones((n, 4), device=env.device)
+        if self.fixed is not None:
+            fresh = torch.tensor(self.fixed, device=env.device).expand(n, 4)
+        else:
+            half = torch.tensor(self.config.half_ranges(), device=env.device)
+            u = 2. * torch.rand((n, 4), generator=env.rng, device=env.device) - 1.
+            fresh = 1. + float(self.scale) * half * u
+        self.factors = torch.where(mask[:, None], fresh, self.factors)
+        with env.batch.stream():
+            env.batch.set_domain(self.factors)
+
+    def context(self, env):
+        if self._base_context is None:
+            layout, model = env.batch.layout, env.model
+            body, geom = layout.object_body_id, layout.object_geom_id
+            self._base_context = torch.tensor(
+                [float(model.body_mass[body]), *model.body_inertia[body], *model.geom_friction[geom]],
+                dtype=torch.float32, device=env.device)
+        base = self._base_context
+        friction, mass = self.factors[:, :1], self.factors[:, 1:2]
+        gravity = env.batch.gravity()
+        return torch.cat((gravity, base[:1] * mass, base[1:4] * mass, base[4:7] * friction), dim=-1)

@@ -23,6 +23,7 @@ from .online_observation import (
 )
 from .online_physical_checkpoint import restore_physical_checkpoint
 from .online_replay import OnlineReplay
+from ..perception import PERCEPTION_WIDTH
 from .small_matmul import configure_small_matmul
 from .online_training import (
     append_log, config, formal_schedule, get_rng, hash_file, json_metadata, load_checkpoint, metrics, pointers,
@@ -90,6 +91,12 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if args.robustness_ramp is not None:
+        from ..domain import DomainConfig
+        from ..perception import PerceptionConfig
+
+        identity["sim2real_robustness"] = dict(perception=PerceptionConfig().to_dict(), domain=DomainConfig().to_dict(),
+                                               perception_ramp=list(args.robustness_ramp))
     if args.object_smoothness is not None:
         identity["object_smoothness"] = dict(zip(("weight", "sigma_angular_rad_s", "sigma_linear_m_s"),
                                                  args.object_smoothness))
@@ -479,6 +486,14 @@ def train(args):
             physical.base_termination, rotation_rad=float(np.radians(args.training_rotation_termination_deg))))
     if args.object_smoothness is not None:
         physical.object_smoothness = tuple(args.object_smoothness)
+    if args.robustness_ramp is not None:
+        from ..domain import DomainRandomization
+        from ..perception import Perception
+
+        # Training-only sensing model and physics randomization; the ramp starts the sensing at zero.
+        physical.perception = Perception()
+        physical.perception.scale = 0.
+        physical.domain = DomainRandomization()
     if args.contact_boost is not None:
         if physical.finger_contact is None:
             raise ValueError("--contact-boost extends the finger-contact bonus")
@@ -517,13 +532,17 @@ def train(args):
         gravity_ramp = GravityRamp(cfg.warmup_steps, round(1 / cfg.utd))
         wm.study_gravity_ramp = True
     replay = OnlineReplay(cfg.buffer_steps, physical.num_envs, device, seed=args.seed + 71,
-                          graded_penetration=True, gravity_ramp=gravity_ramp, assisted=assisted)
+                          graded_penetration=True, gravity_ramp=gravity_ramp, assisted=assisted,
+                          perception_width=0 if physical.perception is None else PERCEPTION_WIDTH,
+                          domain=physical.domain is not None)
     engine = OnlineCubeEngine(
         physical, cfg, args.output, world_model=wm, replay=replay, backend=args.backend, v1g=True,
         study_variant=args.study_variant,
     )
     if gravity_ramp is not None:
         engine.task_version += "-G1500"
+    if args.robustness_ramp is not None:
+        engine.robustness_ramp = tuple(args.robustness_ramp)
     if performance["compiled_world_model"]:
         engine.use_compiled_world_model()
     if args.wm_cuda_graph:
@@ -645,6 +664,10 @@ def main():
                              "precision on both the reference and solver contacts)")
     parser.add_argument("--adaptive-reset-fraction", type=float,
                         help="Cube1 training-only share of failure-adaptive reset starts (default .25)")
+    parser.add_argument("--robustness-ramp", type=int, nargs=2, metavar=("FIRST", "LAST"),
+                        help="Cube1 training-only sim-to-real robustness: observation noise, latency, dropouts, "
+                             "finger command delay (ramped in over iterations FIRST..LAST) and per-world friction, "
+                             "mass, stiffness and damping randomization")
     parser.add_argument("--object-smoothness", type=float, nargs=3, metavar=("WEIGHT", "SIGMA_RAD_S", "SIGMA_M_S"),
                         help="Cube1 training-only reward for matching the reference object acceleration per control")
     parser.add_argument("--reset-focus", type=float, nargs=3, metavar=("FIRST", "LAST", "PROB"),

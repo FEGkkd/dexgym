@@ -20,11 +20,15 @@ SYMMETRIES = [Rotation.from_rotvec([0, 0, k * np.pi / 2]) * Rotation.from_rotvec
 _STATE = {}
 
 
+# Deployment suite physics corners: (friction, mass, stiffness, damping) factors, assigned round robin.
+DEPLOY_CORNERS = ((.7, .95, 1., 1.), (1.3, .95, 1., 1.), (.7, 1.05, 1., 1.), (1.3, 1.05, 1., 1.))
+
+
 def _init(args):
     torch.set_num_threads(1)
     scene = open_cube1_scene(args["library"], args["clip"], args["window"], args["qualification"])
     actor, metadata = load_v1g_actor(Path(args["actor"]))
-    _STATE.update(scene=scene, actor=actor.cpu().eval(),
+    _STATE.update(scene=scene, actor=actor.cpu().eval(), deploy=bool(args.get("deploy")),
                   action=action_scales_for_saved_contract(metadata["physical_identity"]["action"]))
 
 
@@ -43,8 +47,19 @@ def run_case(case):
     actor = _STATE["actor"]
     start = case["start"]
     controls = reference.control_intervals - start
+    if _STATE["deploy"]:
+        from copy import deepcopy
+
+        model = deepcopy(model)
     env = _make_env(model, reference, starts, "cpu", controls, reward_config=REWARD_CONFIG,
                     action_config=_STATE["action"])
+    if _STATE["deploy"]:
+        from ..domain import DomainRandomization
+        from ..perception import Perception
+
+        env.perception = Perception()
+        env.domain = DomainRandomization(fixed=case["domain"])
+        env.rng.manual_seed(20261210 + case["index"])
     pose = None if case.get("pose") is None else np.asarray(case["pose"])
     trace, report, _ = physical_case(env, start, controls,
                                      lambda observation: actor.simulation_action(observation["policy"]),
@@ -97,8 +112,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--start-stride", type=int, default=25)
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--deploy", action="store_true",
+                        help="Full sensing perturbations and one fixed physics corner per case")
     args = parser.parse_args()
     shared = dict(library=args.library, clip=args.clip, window=args.window, qualification=args.qualification,
+                  deploy=args.deploy,
                   actor=str(args.actor))
     _init(shared)
     scene = _STATE["scene"]
@@ -113,6 +131,9 @@ def main():
                                            ("perturb_large", (5., 10.), (5., 10.), 20261208)):
         for case in perturbations(scene, 0, 12, position, rotation, seed):
             cases.append(dict(group=name, **case))
+    if args.deploy:
+        for index, case in enumerate(cases):
+            case.update(index=index, domain=DEPLOY_CORNERS[index % len(DEPLOY_CORNERS)])
     args.output.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(args.workers, initializer=_init, initargs=(shared,)) as pool:
         results = list(pool.map(run_case, cases))

@@ -105,11 +105,16 @@ def initialize_case(env, frame, initial_object_pose=None):
     pose = torch.as_tensor(initial_object_pose, dtype=torch.float32, device=env.device).unsqueeze(0)
     fields = env.ref
     with env.batch.stream():
+        if getattr(env, "domain", None) is not None:
+            env.domain.reset(env, mask)
         env.batch.reset(mask, fields["q_ref"][index], fields["qd_ref"][index], fields["wrist_pose_ref"][index],
                         fields["wrist_twist_ref"][index], pose, fields["object_twist_ref"][index])
         env._state = env.batch.state()
         env.progress = reset_progress(index)
         env.history = reset_history(env._state)
+        if getattr(env, "perception", None) is not None:
+            seeds = torch.randint(1 << 24, (1,), generator=env.rng, device=env.device)
+            env.perception_state = env.perception.reset(None, mask, seeds, env._state)
         return env._observation()
 
 

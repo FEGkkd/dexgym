@@ -131,6 +131,24 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
+    def set_domain(self, factors):
+        """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
+        if not bool((factors == factors[:1]).all()):
+            raise ValueError("Native worlds share one model and need identical domain factors")
+        friction, mass, stiffness, damping = (float(x) for x in factors[0])
+        model, layout = self.model, self.layout
+        if not hasattr(self, "_domain_base"):
+            self._domain_base = {name: getattr(model, name).copy() for name in _DOMAIN_FIELDS}
+        base = self._domain_base
+        body, actuators, dofs = layout.object_body_id, np.asarray(layout.actuator_ids), np.asarray(layout.finger_qvel)
+        model.geom_friction[:] = base["geom_friction"] * friction
+        model.body_mass[body] = base["body_mass"][body] * mass
+        model.body_inertia[body] = base["body_inertia"][body] * mass
+        model.actuator_gainprm[actuators, 0] = base["actuator_gainprm"][actuators, 0] * stiffness
+        model.actuator_biasprm[actuators, 1] = base["actuator_biasprm"][actuators, 1] * stiffness
+        model.actuator_biasprm[actuators, 2] = base["actuator_biasprm"][actuators, 2] * damping
+        model.dof_damping[dofs] = base["dof_damping"][dofs] * damping
+
     def gravity(self):
         return torch.as_tensor(self.model.opt.gravity, dtype=torch.float32).expand(self.num_envs, 3)
 
@@ -190,6 +208,9 @@ class NativeBatch:
         depth = substep_depth.amax(dim=1)
         flag = torch.zeros(n, dtype=torch.bool)
         return ContactSummary(fraction / SUBSTEPS, force, depth[:, 0], depth[:, 1], depth[:, 2], fault, flag)
+
+
+_DOMAIN_FIELDS = ("geom_friction", "body_mass", "body_inertia", "actuator_gainprm", "actuator_biasprm", "dof_damping")
 
 
 class WarpBatch:
@@ -255,6 +276,39 @@ class WarpBatch:
 
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
+
+    def set_domain(self, factors):
+        """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields."""
+        if not hasattr(self, "_domain"):
+            if self._solve_graph is not None:
+                raise RuntimeError("Enable domain randomization before the physics graph is captured")
+            self._domain = {}
+            for name in _DOMAIN_FIELDS:
+                array = getattr(self._model, name)
+                single = wp.to_torch(array)
+                if single.shape[0] != 1:
+                    raise ValueError(f"{name} is already world-batched")
+                batched = single.expand(self.num_envs, *single.shape[1:]).contiguous()
+                setattr(self._model, name, wp.from_torch(batched, dtype=array.dtype))
+                self._domain[name] = (batched, single[0].clone())
+            layout = self.layout
+            self._domain_ids = (layout.object_body_id, self._actuator_ids, self._finger_qvel)
+        body, actuators, dofs = self._domain_ids
+        friction, mass, stiffness, damping = (factors[:, i] for i in range(4))
+        field = lambda name: self._domain[name]
+        tensor, base = field("geom_friction")
+        tensor.copy_(base * friction[:, None, None])
+        tensor, base = field("body_mass")
+        tensor[:, body] = base[body] * mass
+        tensor, base = field("body_inertia")
+        tensor[:, body] = base[body] * mass[:, None]
+        tensor, base = field("actuator_gainprm")
+        tensor[:, actuators, 0] = base[actuators, 0] * stiffness[:, None]
+        tensor, base = field("actuator_biasprm")
+        tensor[:, actuators, 1] = base[actuators, 1] * stiffness[:, None]
+        tensor[:, actuators, 2] = base[actuators, 2] * damping[:, None]
+        tensor, base = field("dof_damping")
+        tensor[:, dofs] = base[dofs] * damping[:, None]
 
     def set_gravity(self, scale):
         self._gravity[..., 2] = -9.81 * scale

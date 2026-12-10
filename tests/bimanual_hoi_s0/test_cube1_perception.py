@@ -1,0 +1,151 @@
+"""Sensing model: counter-based draws, latency, refresh hold, dropouts, delayed finger commands."""
+
+from dataclasses import replace
+
+import pytest
+import torch
+
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import TrackingState
+from dexgym.tasks.direct.bimanual_hoi_s0.perception import (
+    PERCEPTION_WIDTH, Perception, PerceptionConfig, hash_uniform,
+)
+
+QUIET = PerceptionConfig(
+    object_position_sigma_m=0., object_position_bias_m=0., object_rotation_sigma_rad=0., object_rotation_bias_rad=0.,
+    finger_sigma_rad=0., finger_bias_rad=0., finger_velocity_sigma=0., wrist_position_sigma_m=0.,
+    wrist_rotation_sigma_rad=0., wrist_linear_velocity_sigma=0., wrist_angular_velocity_sigma=0.,
+)
+
+
+def make_state(n, offset=0.):
+    g = torch.Generator().manual_seed(3)
+    quat = torch.nn.functional.normalize(torch.randn(n, 4, generator=g), dim=-1)
+    wrist_quat = torch.nn.functional.normalize(torch.randn(n, 2, 4, generator=g), dim=-1)
+    obj = torch.cat((torch.full((n, 3), offset), quat), dim=-1)
+    wrist = torch.cat((torch.randn(n, 2, 3, generator=g), wrist_quat), dim=-1)
+    return TrackingState(torch.randn(n, 40, generator=g), torch.randn(n, 40, generator=g), wrist,
+                         torch.randn(n, 2, 6, generator=g), obj, torch.randn(n, 6, generator=g),
+                         torch.randn(n, 2, 21, 3, generator=g))
+
+
+def test_hash_is_deterministic_and_uniform():
+    seed = torch.arange(4096)
+    step = torch.zeros(4096, dtype=torch.long)
+    a = hash_uniform(seed, step, torch.arange(8))
+    assert torch.equal(a, hash_uniform(seed, step, torch.arange(8)))
+    assert 0 < float(a.min()) and float(a.max()) < 1
+    assert abs(float(a.mean()) - .5) < .01
+    assert not torch.equal(a, hash_uniform(seed, step + 1, torch.arange(8)))
+
+
+def test_zero_scale_is_the_true_state():
+    model = Perception()
+    model.scale = 0.
+    n = 64
+    state = make_state(n)
+    mask = torch.ones(n, dtype=torch.bool)
+    running = model.reset(None, mask, torch.arange(n), state)
+    assert running.shape == (n, PERCEPTION_WIDTH)
+    for step in range(1, 6):
+        following = make_state(n, offset=.01 * step)
+        running = model.advance(running, following, torch.full((n,), step), following.finger_q)
+        sensed = model.perceive(following, running, torch.full((n,), step))
+        assert torch.equal(sensed.object_pose, following.object_pose)
+        assert torch.equal(sensed.object_twist, following.object_twist)
+        assert torch.equal(sensed.finger_q, following.finger_q)
+        assert torch.allclose(sensed.wrist_pose, following.wrist_pose, atol=1e-6)
+        assert torch.allclose(sensed.hand_points, following.hand_points, atol=1e-5)
+        assert torch.equal(model.sent_finger(running, following.finger_q * 2), following.finger_q * 2)
+
+
+def _episodes(model, n=4096):
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), make_state(n))
+    return running, model.episode(running)
+
+
+def test_latency_and_refresh_hold():
+    model = Perception(QUIET)
+    model.scale = 1.
+    n = 4096
+    running, params = _episodes(model, n)
+    assert set(params["latency"].tolist()) == {1, 2, 3}
+    assert set(params["refresh"].tolist()) == {2., 3.}
+    positions = []
+    for step in range(1, 30):
+        following = make_state(n, offset=float(step))
+        positions.append(float(step))
+        running = model.advance(running, following, torch.full((n,), step), following.finger_q)
+        age, held = running[:, 2], running[:, 32]
+        fresh = age == 0
+        expected = torch.tensor(positions)[-1 - params["latency"].clamp_max(len(positions) - 1)]
+        fresh &= params["latency"] < len(positions)
+        assert torch.equal(held[fresh], expected[fresh])
+
+
+def test_dropouts_hold_the_last_measurement():
+    model = Perception(replace(QUIET, dropout_probability=.2))
+    model.scale = 1.
+    n = 2048
+    running, params = _episodes(model, n)
+    seen = 0
+    for step in range(1, 40):
+        previous = running[:, 32].clone()
+        following = make_state(n, offset=float(step))
+        running = model.advance(running, following, torch.full((n,), step), following.finger_q)
+        dropping = running[:, 3] > 0
+        seen += int(dropping.sum())
+        assert torch.equal(running[dropping, 32], previous[dropping])
+    assert seen > 0
+
+
+def test_delayed_finger_commands():
+    model = Perception(QUIET)
+    model.scale = 1.
+    n = 1024
+    running, params = _episodes(model, n)
+    first, second = torch.randn(n, 40), torch.randn(n, 40)
+    following = make_state(n)
+    running = model.advance(running, following, torch.ones(n, dtype=torch.long), first)
+    sent = model.sent_finger(running, second)
+    delayed = params["delayed"]
+    assert 0 < int(delayed.sum()) < n
+    assert torch.equal(sent[delayed], first[delayed])
+    assert torch.equal(sent[~delayed], second[~delayed])
+
+
+def test_memory_round_trip():
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.task_adapter import (
+        GRADED_MEMORY_DIM, decode_memory, pack_memory,
+    )
+
+    n = 8
+    encoded = torch.randn(n, GRADED_MEMORY_DIM + PERCEPTION_WIDTH)
+    encoded[:, :4] = encoded[:, :4].abs().round()
+    encoded[:, GRADED_MEMORY_DIM - 1] = 2.
+    memory = decode_memory(encoded)
+    assert torch.equal(memory["perception"], encoded[:, GRADED_MEMORY_DIM:])
+    assert torch.equal(pack_memory(memory), encoded)
+
+
+def test_replay_archive_keeps_perception_and_context(tmp_path):
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_replay import OnlineReplay
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.task_adapter import GRADED_MEMORY_DIM
+
+    replay = OnlineReplay(8, 4, "cpu", graded_penetration=True, perception_width=PERCEPTION_WIDTH, domain=True)
+    g = torch.Generator().manual_seed(1)
+    for _ in range(6):
+        row = {}
+        for name, (width, dtype) in replay._fields.items():
+            shape = (4, width) if width else (4,)
+            row[name] = (torch.randn(shape, generator=g) if dtype == torch.float32
+                         else torch.randint(0, 2, shape, generator=g).to(dtype))
+        row["m"][:, GRADED_MEMORY_DIM:] = torch.randn(4, PERCEPTION_WIDTH, generator=g)
+        replay.add(row)
+    path = tmp_path / "replay.pt"
+    replay.save(path, identity={"test": 1})
+    restored = OnlineReplay.load(path, device="cpu", identity={"test": 1})
+    for name in ("m", "sim", "x"):
+        assert torch.equal(restored._storage[name][:6], replay._storage[name][:6])
+    starts = restored.sample_starts(16) if restored._imagination_starts else None
+    if starts is not None:
+        assert starts["sim"].shape == (16, 10) and starts["m"].shape[-1] == GRADED_MEMORY_DIM + PERCEPTION_WIDTH

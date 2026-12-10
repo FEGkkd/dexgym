@@ -12,7 +12,7 @@ from dexgym.algorithms.supermimic.dex_reference.engine import SuperMimicEngine
 from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradientGraph
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
-from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, observation
+from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, Command, observation
 from .online_observation import (
     V1G_ACTOR_LR, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
     migrate_actor_state, module_digest,
@@ -208,8 +208,19 @@ class OnlineCubeEngine(SuperMimicEngine):
             raise ValueError("Collection requires at least one physical control interval")
         stats = []
         real_critic_rows = deque(maxlen=self.cfg.wm_window)
+        physical = self.task.physical
+        ramp = getattr(self, "robustness_ramp", None)
+        if ramp is not None:
+            # New episodes start with the curriculum's current noise and randomization level.
+            first, last = ramp
+            level = min(1., max(0., (self.iteration - first) / max(1, last - first)))
+            # Physics randomization runs at full range from the prefill on, so the frozen world-model
+            # normalizers see its context spread; only the sensing perturbations follow the ramp.
+            if physical.perception is not None:
+                physical.perception.scale = level
         for _ in range(steps):
             x, memory, aux = self.task.read()
+            context = physical.sim_context
             packed_memory = self.task.encode_memory(memory)
             current = self.obs
             observed = torch.isfinite(current).all(-1) & torch.isfinite(x).all(-1)
@@ -235,6 +246,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             self.obs = observations["policy"]
             applied = ({"support_wrench": self.task.physical.applied_training_wrench}
                        if getattr(self.buffer, "assisted", False) else {})
+            if getattr(self.buffer, "domain", False):
+                applied["sim"] = context
             self.buffer.add(dict(
                 x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
                 done=done, terminated=terminated, truncated=truncated, valid=valid,
@@ -358,12 +371,18 @@ class OnlineCubeEngine(SuperMimicEngine):
         alive = memory["cursor"] < task.physical.num_states - 1
         survival = alive.to(x.dtype)
         state = task.codec.decode(x)
+        perception = task.physical.perception if "perception" in memory else None
+        sensed = ((lambda state, memory: state) if perception is None else
+                  (lambda state, memory: perception.perceive(state, memory["perception"], memory["steps"])))
         for _ in range(cfg.horizon):
             goal = task.current_goal(memory)
-            obs = observation(state, goal, unpack_history(memory), sim[:, :3])
+            obs = observation(sensed(state, memory), goal, unpack_history(memory), sim[:, :3])
             action = self.actor.simulation_action(obs)
             decoded = task.decode(action, memory, goal=goal)
-            command = task.commands.encode(decoded.issued)
+            sent = decoded.issued
+            if perception is not None:
+                sent = Command(perception.sent_finger(memory["perception"], sent.finger_q), sent.wrist_pose)
+            command = task.commands.encode(sent)
             command_context = sim
             if getattr(self.buffer, "assisted", False):
                 cursor = (memory["cursor"] + 1).clamp_max(task.physical.num_states - 1)
@@ -387,6 +406,9 @@ class OnlineCubeEngine(SuperMimicEngine):
             truncations.append(truncated)
             starts.append(survival)
             advanced = task.advance_memory(x1, memory, action, command, outcome, None)
+            if perception is not None:
+                advanced["perception"] = perception.advance(memory["perception"], state, advanced["steps"],
+                                                            decoded.issued.finger_q)
             memory = {
                 key: torch.where(alive.view(-1, *([1] * (value.ndim - 1))), advanced[key], value)
                 for key, value in memory.items()
@@ -395,7 +417,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             x = x1
             alive = ~terminated & ~truncated
             survival = survival * discount * (~truncated)
-        features.append(observation(state, task.current_goal(memory), unpack_history(memory), sim[:, :3]))
+        features.append(observation(sensed(state, memory), task.current_goal(memory), unpack_history(memory),
+                                    sim[:, :3]))
         features = torch.stack(features)
         if isinstance(self.critic, V1GCritic):
             features = self.critic.simulation_input(features)
