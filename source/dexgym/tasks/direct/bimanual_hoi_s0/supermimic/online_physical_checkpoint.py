@@ -78,10 +78,15 @@ def restore_physical_checkpoint(wrapper, payload):
         if targets.keys() != saved.keys():
             raise ValueError("Online physical checkpoint uses a different Warp data layout")
         for name, target in targets.items():
-            if saved[name].shape != target.shape or saved[name].dtype != target.dtype:
+            widened = name == "perception.state" and saved[name].shape[:-1] == target.shape[:-1]
+            if (saved[name].shape != target.shape and not widened) or saved[name].dtype != target.dtype:
                 raise ValueError(f"Invalid online checkpoint field {name}")
         for name, target in targets.items():
-            target.copy_(saved[name])
+            value = saved[name]
+            if name == "perception.state" and value.shape[-1] < target.shape[-1]:
+                # Older sensing states lack the arm columns: those episodes run without the arm model.
+                value = torch.cat((value, value.new_zeros((*value.shape[:-1], target.shape[-1] - value.shape[-1]))), -1)
+            target.copy_(value)
         if env.domain is not None:
             env.batch.set_domain(env.domain.factors)
         env._state = env.batch.state()

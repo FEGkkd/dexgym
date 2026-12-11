@@ -149,3 +149,25 @@ def test_replay_archive_keeps_perception_and_context(tmp_path):
     starts = restored.sample_starts(16) if restored._imagination_starts else None
     if starts is not None:
         assert starts["sim"].shape == (16, 10) and starts["m"].shape[-1] == GRADED_MEMORY_DIM + PERCEPTION_WIDTH
+
+
+def test_arm_model_lags_and_caps_the_wrist():
+    from math import pi
+
+    model = Perception(QUIET)
+    n = 512
+    running, _ = _episodes(model, n)
+    state = make_state(n)
+    far = state.wrist_pose.clone()
+    far[..., :3] += .5
+    assert torch.equal(model.sent_wrist(running, state.wrist_pose, far), far)  # arm scale 0: exact
+    model.arm_scale = 1.
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), state)
+    sent = model.sent_wrist(running, state.wrist_pose, far)
+    step = torch.linalg.vector_norm(sent[..., :3] - state.wrist_pose[..., :3], dim=-1)
+    assert float(step.max()) <= .02 * .2 * 1.2 + 1e-6 and float(step.min()) > .02 * .2 * .8 - 1e-6
+    near = state.wrist_pose.clone()
+    near[..., :3] += 1e-4
+    small = torch.linalg.vector_norm(model.sent_wrist(running, state.wrist_pose, near)[..., :3]
+                                     - state.wrist_pose[..., :3], dim=-1)
+    assert float(small.max()) < 3 ** .5 * 1e-4 * .02 / (.1 * .8) + 1e-7  # first-order lag

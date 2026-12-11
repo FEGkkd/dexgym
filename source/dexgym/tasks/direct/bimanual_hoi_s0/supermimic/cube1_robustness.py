@@ -58,6 +58,7 @@ def run_case(case):
         from ..perception import Perception
 
         env.perception = Perception()
+        env.perception.arm_scale = 1.  # the real arm under the wrist
         env.domain = DomainRandomization(fixed=case["domain"])
         env.rng.manual_seed(20261210 + case["index"])
     pose = None if case.get("pose") is None else np.asarray(case["pose"])

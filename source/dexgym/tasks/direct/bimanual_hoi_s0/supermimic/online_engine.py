@@ -218,6 +218,11 @@ class OnlineCubeEngine(SuperMimicEngine):
             # normalizers see its context spread; only the sensing perturbations follow the ramp.
             if physical.perception is not None:
                 physical.perception.scale = level
+        arm = getattr(self, "arm_ramp", None)
+        if arm is not None and physical.perception is not None:
+            first, last = arm
+            # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
+            physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
         for _ in range(steps):
             x, memory, aux = self.task.read()
             context = physical.sim_context
@@ -381,7 +386,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             decoded = task.decode(action, memory, goal=goal)
             sent = decoded.issued
             if perception is not None:
-                sent = Command(perception.sent_finger(memory["perception"], sent.finger_q), sent.wrist_pose)
+                sent = Command(perception.sent_finger(memory["perception"], sent.finger_q),
+                               perception.sent_wrist(memory["perception"], state.wrist_pose, sent.wrist_pose))
             command = task.commands.encode(sent)
             command_context = sim
             if getattr(self.buffer, "assisted", False):

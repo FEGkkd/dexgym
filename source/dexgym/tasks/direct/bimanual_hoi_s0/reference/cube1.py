@@ -3,11 +3,12 @@
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 
 import mujoco
 import numpy as np
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation, Slerp
 
 from ..physics.contract import Layout
 from ..sim_batch import landmark_indices
@@ -89,6 +90,29 @@ def _fk(layout, q, wrists, objects):
         depths.append(contact_depths(layout.contact(c.geom, c.pos, c.frame, c.dist, c.friction, None)
                                     for c in data.contact))
     return np.stack(points), np.stack(depths)
+
+
+def time_stretch():
+    """Slow-motion factor for the Cube1 reference (DEXGYM_CUBE1_TIME_STRETCH, default 1 = original speed)."""
+    value = float(os.environ.get("DEXGYM_CUBE1_TIME_STRETCH", "1"))
+    if not 1. <= value <= 4.:
+        raise ValueError("The Cube1 time stretch must lie in [1, 4]")
+    return value
+
+
+def _resample(values, source, target):
+    flat = values.reshape(len(values), -1)
+    return np.stack([np.interp(target, source, column) for column in flat.T], axis=-1).reshape(
+        len(target), *values.shape[1:])
+
+
+def _resample_pose(poses, source, target):
+    """Linear positions and slerped XYZW orientations, with continuous quaternion signs."""
+    position = _resample(poses[..., :3], source, target)
+    shape = poses.shape[1:-1]
+    flat = poses[..., 3:].reshape(len(poses), -1, 4)
+    rotations = [Slerp(source, Rotation.from_quat(flat[:, index]))(target).as_quat() for index in range(flat.shape[1])]
+    return _pose(position, np.stack(rotations, axis=1).reshape(len(target), *shape, 4))
 
 
 def load_cube1_reference(library_root, model, clip_id=None, window=None):
@@ -190,6 +214,22 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
     tip_error = float(np.linalg.norm(points[:, :, 4::4] - tips, axis=-1).max())
     if tip_error > 2e-5:
         raise ValueError(f"Cube1 wrist conversion disagrees with source fingertip FK: {tip_error:.6f} m")
+    stretch = time_stretch()
+    if stretch != 1.:
+        # Slow motion: the same path over stretch times the duration, sampled at the same 50 Hz control clock.
+        source = np.arange(n, dtype=np.float64)
+        n = int(round((n - 1) * stretch)) + 1
+        target = np.minimum(np.arange(n) / stretch, n and source[-1])
+        q = _resample(q, source, target).astype(q.dtype)
+        wrist = _resample_pose(wrist, source, target)
+        obj = _resample_pose(obj[:, None], source, target)[:, 0]
+        human_points = _resample(human_points, source, target)
+        nearest = np.rint(_resample(nearest.astype(np.float64), source, target)).astype(nearest.dtype)
+        frame_ids = np.arange(n)
+        timestamps = frame_ids * CONTROL_DT
+        points, depth = _fk(layout, q, wrist, obj)
+        reference_sha = sha256(f"{reference_sha}:stretch:{stretch:g}".encode()).hexdigest()
+        recording = f"{recording}@x{stretch:g}"
 
     reference = Reference(
         path=path, sha256=reference_sha, object_asset_id="cube1", reference_stage="toporetarget_library_50hz",
@@ -207,7 +247,7 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
         clip=clip_id, library_schema=manifest.get("schema_version", "original"),
         library_manifest_sha256=sha256(manifest_bytes).hexdigest(), robot_sha256=robot_sha,
         human_sha256=human_sha, clip_frame_count=clip_frames, window=None if window is None else list(window),
-        reference_sha256=reference_sha, frame_count=n, duration_s=reference.duration_s,
+        reference_sha256=reference_sha, frame_count=n, time_stretch=stretch, duration_s=reference.duration_s,
         source_frame_range=[int(nearest[0]), int(nearest[-1])], human_quality_verified_frames=human_quality_count,
         source_mount_to_dexgym_wrist_m=MOUNT_TO_WRIST_M.tolist(),
         source_mount_to_dexgym_wrist_wxyz=MOUNT_TO_WRIST_WXYZ.tolist(),

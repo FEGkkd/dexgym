@@ -97,6 +97,12 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
 
         identity["sim2real_robustness"] = dict(perception=PerceptionConfig().to_dict(), domain=DomainConfig().to_dict(),
                                                perception_ramp=list(args.robustness_ramp))
+        if args.arm_ramp is not None:
+            identity["sim2real_robustness"]["arm_ramp"] = list(args.arm_ramp)
+    from ..reference.cube1 import time_stretch
+
+    if args.object == "cube1" and time_stretch() != 1.:
+        identity["cube1_time_stretch"] = time_stretch()
     if args.inhand_smoothness is not None:
         identity["inhand_smoothness"] = dict(zip(("weight", "sigma_angular_rad_s"), args.inhand_smoothness))
     if args.object_smoothness is not None:
@@ -349,7 +355,16 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
 
     payload = torch.load(args.warm_start, map_location="cpu", weights_only=True)
     payload["physical"]["reset"]["config"] = asdict(engine.env.physical_env.reset_sampler.config)
-    restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
+    learner_only = payload["physical"]["identity"]["reference_sha256"] != engine.env.physical_env.reference.sha256
+    if learner_only:
+        # A retimed reference: keep the learner, start the simulator from fresh resets on the new reference.
+        env = engine.env
+        payload["engine"].update(obs=engine.obs.cpu(), episode=env._episode.cpu(), auto_reset=env._auto_reset.cpu(),
+                                 behavior=env.behavior_id.cpu(), common_step=env.common_step_counter,
+                                 real_critic_batch=None)
+        restored_observation = engine.obs.clone()
+    else:
+        restored_observation = restore_physical_checkpoint(engine.env, payload["physical"])
     for group in payload["engine"]["optimizers"]["actor"]["param_groups"]:
         group["lr"] = V1G_ACTOR_LR
     current = engine.cfg.to_dict()
@@ -362,7 +377,8 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
         raise RuntimeError("Restored learner and simulator observations differ")
     restore_rng(payload["rng"])
     source = dict(checkpoint=str(args.warm_start.resolve()), sha256=hash_file(args.warm_start),
-                  iteration=engine.iteration, replay="fresh, collected by the restored actor")
+                  iteration=engine.iteration, replay="fresh, collected by the restored actor",
+                  simulator="fresh resets on a retimed reference" if learner_only else "restored")
     write_json(args.output / "manifest.json", dict(identity=identity, runtime=version(),
                                                    planned_formal_evaluations=milestones,
                                                    task_version=engine.task_version, warm_start=source,
@@ -547,6 +563,10 @@ def train(args):
         engine.task_version += "-G1500"
     if args.robustness_ramp is not None:
         engine.robustness_ramp = tuple(args.robustness_ramp)
+    if args.arm_ramp is not None:
+        if args.robustness_ramp is None:
+            raise ValueError("The arm model is part of the robustness model")
+        engine.arm_ramp = tuple(args.arm_ramp)
     if performance["compiled_world_model"]:
         engine.use_compiled_world_model()
     if args.wm_cuda_graph:
@@ -668,6 +688,9 @@ def main():
                              "precision on both the reference and solver contacts)")
     parser.add_argument("--adaptive-reset-fraction", type=float,
                         help="Cube1 training-only share of failure-adaptive reset starts (default .25)")
+    parser.add_argument("--arm-ramp", type=int, nargs=2, metavar=("FIRST", "LAST"),
+                        help="Cube1 training-only real-arm wrist model (lag and speed caps), tightened over iterations "
+                             "FIRST..LAST to the PerceptionConfig limits")
     parser.add_argument("--robustness-ramp", type=int, nargs=2, metavar=("FIRST", "LAST"),
                         help="Cube1 training-only sim-to-real robustness: observation noise, latency, dropouts, "
                              "finger command delay (ramped in over iterations FIRST..LAST) and per-world friction, "

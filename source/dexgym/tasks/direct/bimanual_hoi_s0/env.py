@@ -322,7 +322,8 @@ class TrackingEnv:
                 rejected[:, None, None], 0., decoded.issued_wrist_twist))
             sent = decoded.issued
             if self.perception is not None:
-                sent = Command(self.perception.sent_finger(self.perception_state, sent.finger_q), sent.wrist_pose)
+                sent = Command(self.perception.sent_finger(self.perception_state, sent.finger_q),
+                               self.perception.sent_wrist(self.perception_state, self._state.wrist_pose, sent.wrist_pose))
             self.sent_command = sent
             if self.assistance_scale is None:
                 contacts = self.batch.step(sent)

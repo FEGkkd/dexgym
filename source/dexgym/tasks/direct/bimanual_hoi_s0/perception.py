@@ -43,6 +43,12 @@ class PerceptionConfig:
     wrist_angular_velocity_sigma: float = .05
     wrist_latency_probability: float = .5
     finger_command_delay_probability: float = .5
+    # Real arm under the wrist (applies at arm scale 1): first-order lag toward the commanded wrist pose,
+    # with wrist speed caps; per-episode factors in [1 - spread, 1 + spread].
+    arm_linear_speed_m_s: float = .2
+    arm_angular_speed_rad_s: float = .8
+    arm_lag_s: float = .1
+    arm_spread: float = .2
 
     def to_dict(self):
         return asdict(self)
@@ -56,7 +62,8 @@ _TWIST = slice(39, 45)        # estimated object twist (linear, angular)
 _WRIST = slice(45, 59)        # true wrist poses at t
 _WRIST_PREVIOUS = slice(59, 73)
 _PENDING = slice(73, 113)     # finger command issued last control, not yet applied when delayed
-PERCEPTION_WIDTH = 113
+_ARM_SCALE = 113              # arm curriculum value of this episode (0 = the wrist follows commands exactly)
+PERCEPTION_WIDTH = 114
 
 _MASK32 = 0xFFFFFFFF
 
@@ -104,6 +111,7 @@ class Perception:
     def __init__(self, config=PerceptionConfig()):
         self.config = config
         self.scale = 1.
+        self.arm_scale = 0.
 
     # Per-episode parameters derived from the seed.
     def episode(self, state):
@@ -142,6 +150,7 @@ class Perception:
         fresh = true_state.object_pose.new_zeros((n, PERCEPTION_WIDTH))
         fresh[:, _SEED] = seeds.to(fresh.dtype)
         fresh[:, _SCALE] = float(self.scale)
+        fresh[:, _ARM_SCALE] = float(self.arm_scale)
         fresh[:, _RING] = true_state.object_pose.repeat(1, 4)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
         fresh[:, _HELD] = self._measure(true_state.object_pose, fresh, step, self.episode(fresh))
@@ -157,6 +166,29 @@ class Perception:
         """The finger command that actually reaches the hand this control."""
         delayed = self.episode(state)["delayed"]
         return torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
+
+    def sent_wrist(self, state, wrist_pose, issued_wrist):
+        """The wrist pose the arm reaches by the end of this control: lagged and speed-capped toward the command.
+
+        At arm scale a the lag is a times the episode lag and the speed caps are the episode caps divided by a,
+        so the curriculum starts from a nearly instantaneous arm and ends at the real one.
+        """
+        c = self.config
+        a = state[:, _ARM_SCALE]
+        seed = state[:, _SEED].round()
+        constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+        f = 1. + c.arm_spread * (2. * hash_uniform(seed, constant, torch.arange(60, 63, device=state.device)) - 1.)
+        on = (a > 0)[:, None]
+        safe = a.clamp_min(1e-3)[:, None]
+        fraction = (CONTROL_DT / (safe * c.arm_lag_s * f[:, :1])).clamp_max(1.)[..., None]
+        linear_cap = (CONTROL_DT * c.arm_linear_speed_m_s * f[:, 1:2] / safe)[..., None]
+        angular_cap = (CONTROL_DT * c.arm_angular_speed_rad_s * f[:, 2:3] / safe)[..., None]
+        offset = fraction * (issued_wrist[..., :3] - wrist_pose[..., :3])
+        offset = offset * (linear_cap / torch.linalg.vector_norm(offset, dim=-1, keepdim=True).clamp_min(1e-12)).clamp_max(1.)
+        turn = fraction * log_so3(quaternion_product(issued_wrist[..., 3:], conjugate(wrist_pose[..., 3:])))
+        turn = turn * (angular_cap / torch.linalg.vector_norm(turn, dim=-1, keepdim=True).clamp_min(1e-12)).clamp_max(1.)
+        moved = torch.cat((wrist_pose[..., :3] + offset, _rotated(turn, wrist_pose[..., 3:])), dim=-1)
+        return torch.where(on[..., None], moved, issued_wrist)
 
     def advance(self, state, true_next, step_next, issued_finger):
         """Running state after one control, given the true next state and its episode step."""
@@ -186,7 +218,7 @@ class Perception:
             state[:, :2],
             torch.where(refresh, 0., age)[:, None], drop[:, None], ring,
             torch.where(refresh[:, None], measured, held), twist,
-            true_next.wrist_pose.flatten(1), state[:, _WRIST], issued_finger,
+            true_next.wrist_pose.flatten(1), state[:, _WRIST], issued_finger, state[:, _ARM_SCALE:],
         ), dim=-1)
         return following
 
