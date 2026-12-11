@@ -36,6 +36,8 @@ DB_PINS = Path(__file__).with_name("cube_db_20261209_pins.json")
 def _pinned_clips(schema):
     if schema == V3_SCHEMA:
         return V3_CLIPS
+    if schema == V3ABD_SCHEMA:
+        return V3ABD_CLIPS
     if schema == DB_SCHEMA:
         pins = json.loads(DB_PINS.read_text())
         if pins["schema_version"] != DB_SCHEMA:
@@ -53,6 +55,12 @@ V3_CLIPS = {
                                "92b5b0ac766dc7a10c35df63e1ddc166105910bb42ac29ef209f10769bc6e4d3", 624),
     "3456ebf3/002408_002971": ("b5d1d886578b7c7f8f59eaed4eb30dc91a4ca97432e9076249b80cf03f399354",
                                "990ff3512fdbad0a112455c1aee5d1f55cd77b39ee985837d691c1e263a200c8", 941),
+}
+# v3 re-optimized under the Wuji hand's abduction limits (|J1| <= 0.30 rad, adjacent difference <= 0.19 rad).
+V3ABD_SCHEMA = "v3_abd_20261211"
+V3ABD_CLIPS = {
+    "3456ebf3/002030_002401": ("41ddc471585fbfee887ba36113bac9de05624a33411fd4ba9ea987c7ad775d01",
+                               "92b5b0ac766dc7a10c35df63e1ddc166105910bb42ac29ef209f10769bc6e4d3", 624),
 }
 POINT_NAMES = ("wrist", *(f"{digit}_{part}" for digit in ("thumb", "index", "middle", "ring", "pinky")
                           for part in ("base", "middle", "distal", "tip")))
