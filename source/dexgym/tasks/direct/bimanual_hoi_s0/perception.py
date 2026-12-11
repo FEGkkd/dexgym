@@ -13,12 +13,18 @@ observation is therefore a pure function of the true state and a small running s
 memory, which makes it identical in physical collection, imagination, checkpoints and replays.
 """
 
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
+import os
 from math import radians, sqrt
 
 import torch
 
 from .mdp import CONTROL_DT, TrackingState, conjugate, log_so3, quaternion_product, rotate, _unit
+
+
+def _arm_limit(index, default):
+    value = os.environ.get("DEXGYM_ARM_LIMITS")
+    return default if not value else float(value.split(",")[index])
 
 
 @dataclass(frozen=True)
@@ -45,9 +51,10 @@ class PerceptionConfig:
     finger_command_delay_probability: float = .5
     # Real arm under the wrist (applies at arm scale 1): first-order lag toward the commanded wrist pose,
     # with wrist speed caps; per-episode factors in [1 - spread, 1 + spread].
-    arm_linear_speed_m_s: float = .2
-    arm_angular_speed_rad_s: float = .8
-    arm_lag_s: float = .1
+    # DEXGYM_ARM_LIMITS="LINEAR_M_S,ANGULAR_RAD_S,LAG_S" overrides the arm for training and evaluation alike.
+    arm_linear_speed_m_s: float = field(default_factory=lambda: _arm_limit(0, .2))
+    arm_angular_speed_rad_s: float = field(default_factory=lambda: _arm_limit(1, .8))
+    arm_lag_s: float = field(default_factory=lambda: _arm_limit(2, .1))
     arm_spread: float = .2
 
     def to_dict(self):
