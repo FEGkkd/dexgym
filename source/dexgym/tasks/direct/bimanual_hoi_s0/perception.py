@@ -93,8 +93,8 @@ class PerceptionConfig:
     wrist_latency_probability: float = .5
     finger_command_delay_probability: float = 0. if CAMERA_OBS else .5
     # Real finger actuators: per-episode first-order lag in seconds and a command deadband (camera mode).
-    finger_lag_s: tuple | None = (.03, .06) if CAMERA_OBS else None
-    finger_deadband_rad: float = .01 if CAMERA_OBS else 0.
+    finger_lag_s: tuple | None = (.025, .06) if CAMERA_OBS else None
+    finger_deadband_rad: float = .02 if CAMERA_OBS else 0.
     abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Real arm under the wrist (applies at arm scale 1): first-order lag toward the commanded wrist pose,
     # with wrist speed caps; per-episode factors in [1 - spread, 1 + spread].

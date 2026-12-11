@@ -214,6 +214,6 @@ def test_camera_history_shifts_on_refresh_and_fingers_lag():
         old = model.perceive(following, before, torch.full((n,), step - 1)).object_history
         assert torch.equal(history[refreshed, 1:], old[refreshed, :-1])
         assert torch.equal(history[~refreshed], old[~refreshed])
-        # A 30-60 ms first-order lag trails a 0.1 rad/step ramp by at most 0.3 rad (3 steps).
+        # A 25-60 ms first-order lag trails a 0.1 rad/step ramp by at most 0.3 rad (3 steps).
         assert float((sent - command).abs().min()) > 0.
         assert float((sent - command).abs().max()) < .3 + 1e-4
