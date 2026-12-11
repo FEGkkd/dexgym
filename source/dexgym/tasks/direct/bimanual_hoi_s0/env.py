@@ -97,7 +97,7 @@ class TrackingEnv:
         self.assistance_scale = None
         self.applied_training_wrench = None
         # Optional training-only sensing model (perception.Perception) and its per-world running state.
-        self.perception = None
+        self._perception = None
         self.perception_state = None
         # Optional training-only per-world physics randomization (domain.DomainRandomization).
         self.domain = None
@@ -128,6 +128,17 @@ class TrackingEnv:
                 or len(np.unique(array)) != len(array)):
             raise ValueError("Invalid, duplicate, or geometry-rejected RSI frame")
         return array
+
+    @property
+    def perception(self):
+        return self._perception
+
+    @perception.setter
+    def perception(self, value):
+        # The sensing model rebuilds the hand landmarks from measured joints with the task's own kinematics.
+        if value is not None and value.config.landmarks_from_measured:
+            value.landmarks = self.hand_object_geometry.landmarks
+        self._perception = value
 
     @cached_property
     def hand_object_geometry(self):

@@ -17,6 +17,7 @@ QUIET = PerceptionConfig(
     object_position_sigma_m=0., object_position_bias_m=0., object_rotation_sigma_rad=0., object_rotation_bias_rad=0.,
     finger_sigma_rad=0., finger_bias_rad=0., finger_velocity_sigma=0., wrist_position_sigma_m=0.,
     wrist_rotation_sigma_rad=0., wrist_linear_velocity_sigma=0., wrist_angular_velocity_sigma=0.,
+    wrist_bias_position_m=0., wrist_bias_rotation_rad=0.,
 )
 
 
@@ -217,3 +218,45 @@ def test_camera_history_shifts_on_refresh_and_fingers_lag():
         # A 25-60 ms first-order lag trails a 0.1 rad/step ramp by at most 0.3 rad (3 steps).
         assert float((sent - command).abs().min()) > 0.
         assert float((sent - command).abs().max()) < .3 + 1e-4
+
+
+@camera_only
+def test_finger_velocity_is_the_difference_of_measured_angles():
+    model = Perception(replace(QUIET, finger_sigma_rad=.01, finger_bias_rad=.02))
+    n = 32
+    first = make_state(n)
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), first)
+    assert torch.equal(model.perceive(first, running, torch.zeros(n, dtype=torch.long)).finger_qd,
+                       torch.zeros(n, 40))
+    measured = model.perceive(first, running, torch.zeros(n, dtype=torch.long)).finger_q
+    following = replace(first, finger_q=first.finger_q + .01)
+    running = model.advance(running, following, torch.ones(n, dtype=torch.long), following.finger_q)
+    sensed = model.perceive(following, running, torch.ones(n, dtype=torch.long))
+    assert torch.allclose(sensed.finger_qd, (sensed.finger_q - measured) / .02, atol=1e-4)
+
+
+@camera_only
+def test_calibration_error_offsets_the_hand_not_the_command():
+    model = Perception(replace(QUIET, wrist_latency_probability=0., wrist_bias_position_m=.004,
+                               wrist_bias_rotation_rad=.026))
+    n = 32
+    state = make_state(n)
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), state)
+    command = make_state(n, offset=.3).wrist_pose
+    reached = model.sent_wrist(running, state.wrist_pose, command)  # arm scale 0: reached at once
+    assert (reached[..., :3] - command[..., :3]).norm(dim=-1).max() > 1e-3
+    sensed = model.perceive(replace(state, wrist_pose=reached), running, torch.ones(n, dtype=torch.long))
+    assert torch.allclose(sensed.wrist_pose[..., :3], command[..., :3], atol=1e-5)
+    assert torch.allclose((sensed.wrist_pose[..., 3:] * command[..., 3:]).sum(-1).abs(), torch.ones(n, 2), atol=1e-5)
+
+
+@camera_only
+def test_landmarks_come_from_measured_joints():
+    model = Perception(replace(QUIET, finger_bias_rad=.05))
+    model.landmarks = lambda q, wrist: q[:, :1, None, None].expand(len(q), 2, 21, 3) + wrist[:, :, None, :3]
+    n = 8
+    state = make_state(n)
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), state)
+    sensed = model.perceive(state, running, torch.zeros(n, dtype=torch.long))
+    assert torch.allclose(sensed.hand_points, model.landmarks(sensed.finger_q, sensed.wrist_pose))
+    assert not torch.allclose(sensed.finger_q, state.finger_q)

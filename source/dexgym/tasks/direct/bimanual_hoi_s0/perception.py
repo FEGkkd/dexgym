@@ -96,6 +96,16 @@ class PerceptionConfig:
     finger_lag_s: tuple | None = (.025, .06) if CAMERA_OBS else None
     finger_deadband_rad: float = .02 if CAMERA_OBS else 0.
     abd_limits: tuple | None = field(default_factory=_abd_limits)
+    # Deployment structure (camera mode). The wrists come from arm forward kinematics in each arm's base and the
+    # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
+    # reaches its command in its own frame, and the perceived wrist agrees with the command, while the true hand
+    # sits off by the error. Per episode and arm, uniform per axis.
+    wrist_bias_position_m: float = .004 if CAMERA_OBS else 0.
+    wrist_bias_rotation_rad: float = radians(1.5) if CAMERA_OBS else 0.
+    # Finger velocities as the deployed controller builds them: the 50 Hz difference of the measured positions.
+    finger_velocity_from_position: bool = CAMERA_OBS
+    # Hand landmarks from forward kinematics of the measured finger angles and wrists (needs `landmarks`).
+    landmarks_from_measured: bool = CAMERA_OBS
     # Real arm under the wrist (applies at arm scale 1): first-order lag toward the commanded wrist pose,
     # with wrist speed caps; per-episode factors in [1 - spread, 1 + spread].
     # DEXGYM_ARM_LIMITS="LINEAR_M_S,ANGULAR_RAD_S,LAG_S" overrides the arm for training and evaluation alike.
@@ -120,7 +130,10 @@ _WRIST_PREVIOUS = slice(_R + 27, _R + 41)
 _PENDING = slice(_R + 41, _R + 81)  # last finger command (lag mode: the command the hand is tracking)
 _ARM_SCALE = _R + 81          # arm curriculum value of this episode (0 = the wrist follows commands exactly)
 _HISTORY = slice(_R + 82, _R + 82 + 7 * CAMERA_HISTORY)  # delivered measurements, newest first (camera mode)
-PERCEPTION_WIDTH = _R + 82 + (7 * CAMERA_HISTORY if CAMERA_OBS else 0)
+_E = _R + 82 + (7 * CAMERA_HISTORY if CAMERA_OBS else 0)
+_FINGER = slice(_E, _E + 40)               # true finger angles at t (camera mode)
+_FINGER_PREVIOUS = slice(_E + 40, _E + 80)  # true finger angles at t-1 (camera mode)
+PERCEPTION_WIDTH = _E + (80 if CAMERA_OBS else 0)
 
 _MASK32 = 0xFFFFFFFF
 
@@ -169,6 +182,8 @@ class Perception:
         self.config = config
         self.scale = 1.
         self.arm_scale = 0.
+        # (finger_q, wrist_pose) -> hand landmarks; attached by the environment.
+        self.landmarks = None
 
     # Per-episode parameters derived from the seed.
     def episode(self, state):
@@ -189,8 +204,12 @@ class Perception:
         position_bias = s * c.object_position_bias_m * bias[:, :3]
         rotation_bias = s * c.object_rotation_bias_rad / sqrt(3.) * bias[:, 3:6]
         finger_bias = s * c.finger_bias_rad * bias[:, 6:46]
+        arm = 2. * hash_uniform(seed, constant, torch.arange(70, 82, device=state.device)) - 1.
+        wrist_position_bias = (s * c.wrist_bias_position_m * arm[:, :6]).view(n, 2, 3)
+        wrist_rotation_bias = (s * c.wrist_bias_rotation_rad / sqrt(3.) * arm[:, 6:]).view(n, 2, 3)
         return dict(active=active, latency=latency, refresh=refresh, wrist_late=wrist_late, delayed=delayed,
-                    position_bias=position_bias, rotation_bias=rotation_bias, finger_bias=finger_bias)
+                    position_bias=position_bias, rotation_bias=rotation_bias, finger_bias=finger_bias,
+                    wrist_position_bias=wrist_position_bias, wrist_rotation_bias=wrist_rotation_bias)
 
     def _measure(self, pose, state, step, params):
         c = self.config
@@ -217,6 +236,8 @@ class Perception:
         fresh[:, _PENDING] = true_state.finger_q
         if CAMERA_OBS:
             fresh[:, _HISTORY] = fresh[:, _HELD].repeat(1, CAMERA_HISTORY)
+            fresh[:, _FINGER] = true_state.finger_q
+            fresh[:, _FINGER_PREVIOUS] = true_state.finger_q
         if current is None:
             return fresh
         return torch.where(mask[:, None], fresh, current)
@@ -250,6 +271,10 @@ class Perception:
         so the curriculum starts from a nearly instantaneous arm and ends at the real one.
         """
         c = self.config
+        if c.wrist_bias_position_m or c.wrist_bias_rotation_rad:
+            params = self.episode(state)
+            issued_wrist = torch.cat((issued_wrist[..., :3] - params["wrist_position_bias"],
+                                      _rotated(-params["wrist_rotation_bias"], issued_wrist[..., 3:])), dim=-1)
         a = state[:, _ARM_SCALE]
         seed = state[:, _SEED].round()
         constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
@@ -301,7 +326,8 @@ class Perception:
         if CAMERA_OBS:
             history = state[:, _HISTORY]
             shifted = torch.cat((measured, history[:, :7 * (CAMERA_HISTORY - 1)]), dim=-1)
-            following = torch.cat((following, torch.where(refresh[:, None], shifted, history)), dim=-1)
+            following = torch.cat((following, torch.where(refresh[:, None], shifted, history),
+                                   true_next.finger_q, state[:, _FINGER]), dim=-1)
         return following
 
     def perceive(self, true_state, state, step):
@@ -313,9 +339,20 @@ class Perception:
         n = len(state)
         noise = hash_normal(seed, step, 200, 40 + 40 + 6 + 6 + 12)
         finger_q = true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40]
-        finger_qd = true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:80]
+        if c.finger_velocity_from_position:
+            # The previous measurement: the previous true angles with the same bias and the previous draw. At the
+            # first step both equal the current ones, so the difference starts at zero as on the robot.
+            earlier = (step.to(torch.int64) - 1).clamp_min(0)
+            previous_q = (state[:, _FINGER_PREVIOUS] + params["finger_bias"]
+                          + s * c.finger_sigma_rad * hash_normal(seed, earlier, 200, 40))
+            finger_qd = (finger_q - previous_q) / CONTROL_DT
+        else:
+            finger_qd = true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:80]
         previous = state[:, _WRIST_PREVIOUS].unflatten(-1, (2, 7))
         base = torch.where(params["wrist_late"][:, None, None], previous, true_state.wrist_pose)
+        if c.wrist_bias_position_m or c.wrist_bias_rotation_rad:
+            base = torch.cat((base[..., :3] + params["wrist_position_bias"],
+                              _rotated(params["wrist_rotation_bias"], base[..., 3:])), dim=-1)
         position = base[..., :3] + s[:, :, None] * c.wrist_position_sigma_m * noise[:, 80:86].view(n, 2, 3)
         tilt = s[:, :, None] * c.wrist_rotation_sigma_rad * noise[:, 86:92].view(n, 2, 3)
         wrist = torch.cat((position, _rotated(tilt, base[..., 3:])), dim=-1)
@@ -323,10 +360,14 @@ class Perception:
         twist_sigma = torch.cat((twist_noise.new_full((3,), c.wrist_linear_velocity_sigma),
                                  twist_noise.new_full((3,), c.wrist_angular_velocity_sigma)))
         wrist_twist = true_state.wrist_twist + s[:, :, None] * twist_sigma * twist_noise
-        # Landmarks follow forward kinematics from the measured wrists.
-        true_wrist = true_state.wrist_pose[:, :, None]
-        local = rotate(conjugate(true_wrist[..., 3:]), true_state.hand_points - true_wrist[..., :3])
-        points = rotate(wrist[:, :, None, 3:], local) + wrist[:, :, None, :3]
+        if c.landmarks_from_measured and self.landmarks is not None:
+            # As on the robot: forward kinematics of the measured finger angles from the measured wrists.
+            points = self.landmarks(finger_q, wrist)
+        else:
+            # Landmarks follow forward kinematics from the measured wrists.
+            true_wrist = true_state.wrist_pose[:, :, None]
+            local = rotate(conjugate(true_wrist[..., 3:]), true_state.hand_points - true_wrist[..., :3])
+            points = rotate(wrist[:, :, None, 3:], local) + wrist[:, :, None, :3]
         history = state[:, _HISTORY].unflatten(-1, (CAMERA_HISTORY, 7)) if CAMERA_OBS else None
         return TrackingState(finger_q, finger_qd, wrist, wrist_twist, state[:, _HELD], state[:, _TWIST], points,
                              true_state.surface_distance, history)
