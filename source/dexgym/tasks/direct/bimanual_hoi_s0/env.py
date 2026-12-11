@@ -256,7 +256,8 @@ class TrackingEnv:
             weight, sigma = self.rotation_recovery
             target = self.ref["object_pose_ref"][cursor][..., 3:]
             error = torch.linalg.vector_norm(orientation_error(state.object_pose[..., 3:], target), dim=-1)
-            bonus = weight * torch.exp(-error / sigma)
+            recovery = weight * torch.exp(-error / sigma)
+            bonus = recovery if bonus is None else bonus + recovery
         if self.object_smoothness is not None and previous is not None:
             # Object acceleration tracking: the per-control change of the object twist should match the reference's.
             weight, sigma_angular, sigma_linear = self.object_smoothness
