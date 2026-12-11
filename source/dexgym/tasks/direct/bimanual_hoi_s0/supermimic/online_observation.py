@@ -8,7 +8,8 @@ import torch
 from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
 from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic
 
-from ..mdp import ACTION_DIM, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, without_surface_geometry
+from ..mdp import (ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE,
+                   without_surface_geometry)
 
 
 class V1GCritic(Critic):
@@ -65,6 +66,38 @@ def migrate_actor_state(state):
         name: without_surface_geometry(state[name])
         for name in ("net.0.weight", "norm.mean", "norm.var")
     }
+
+
+# Camera-only revision: object velocity inputs carry nothing and the measured pose history is appended.
+_LEGACY_WIDTH = OBSERVATION_DIM_WITHOUT_SURFACE - (CAMERA_HISTORY * 18 if CAMERA_OBS else 0)
+_OBJECT_TWIST = slice(119, 125)
+_RELATIVE_OBJECT = slice(125, 143)
+
+
+def widen_for_camera(modules, optimizers):
+    """Map legacy actor and critic tensors onto the camera layout: dropped velocity and new history inputs
+    start with zero weights, the history normalizer starts from the current relative object pose statistics."""
+    if not CAMERA_OBS or modules["actor"]["norm.mean"].numel() != _LEGACY_WIDTH:
+        return False
+    extra = OBSERVATION_DIM_WITHOUT_SURFACE - _LEGACY_WIDTH
+    for name in ("actor", "critic"):
+        state = modules[name]
+        weight = state["net.0.weight"].clone()
+        weight[:, _OBJECT_TWIST] = 0.
+        state["net.0.weight"] = torch.cat((weight, weight.new_zeros(len(weight), extra)), dim=-1)
+        mean, var = state["norm.mean"].clone(), state["norm.var"].clone()
+        mean[_OBJECT_TWIST], var[_OBJECT_TWIST] = 0., 1.
+        state["norm.mean"] = torch.cat((mean, mean[_RELATIVE_OBJECT].repeat(CAMERA_HISTORY)))
+        state["norm.var"] = torch.cat((var, var[_RELATIVE_OBJECT].repeat(CAMERA_HISTORY)))
+        optimizer = optimizers[name]
+        first = optimizer["param_groups"][0]["params"][0]
+        slots = optimizer["state"].get(first, {})
+        for key, value in list(slots.items()):
+            if isinstance(value, torch.Tensor) and value.ndim == 2:
+                value = value.clone()
+                value[:, _OBJECT_TWIST] = 0.
+                slots[key] = torch.cat((value, value.new_zeros(len(value), extra)), dim=-1)
+    return True
 
 
 def migrate_actor_optimizer(state):

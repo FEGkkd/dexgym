@@ -311,7 +311,8 @@ class CubeTask:
         scores = reward(state, goal, contacts, decoded, history, self.reward_config,
                         termination_config=cfg.termination, modeled_object_penetration=modeled_penetration,
                         contact_guidance=self.physical.contact_guidance(
-                            state, next_goal_index(progress, self.physical.num_states), previous=previous))
+                            state, next_goal_index(progress, self.physical.num_states), previous=previous,
+                            issued_finger=decoded.issued.finger_q))
         outcome = advance(progress, state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
                           modeled_object_penetration=modeled_penetration,

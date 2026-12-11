@@ -5,10 +5,13 @@ from dataclasses import replace
 import pytest
 import torch
 
-from dexgym.tasks.direct.bimanual_hoi_s0.mdp import TrackingState
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import CAMERA_HISTORY, CAMERA_OBS, TrackingState
 from dexgym.tasks.direct.bimanual_hoi_s0.perception import (
-    PERCEPTION_WIDTH, Perception, PerceptionConfig, hash_uniform,
+    PERCEPTION_WIDTH, Perception, PerceptionConfig, abd_violation, hash_uniform, project_abd,
 )
+
+legacy_only = pytest.mark.skipif(CAMERA_OBS, reason="motion-capture sensing defaults")
+camera_only = pytest.mark.skipif(not CAMERA_OBS, reason="needs DEXGYM_CAMERA_OBS=1")
 
 QUIET = PerceptionConfig(
     object_position_sigma_m=0., object_position_bias_m=0., object_rotation_sigma_rad=0., object_rotation_bias_rad=0.,
@@ -63,6 +66,7 @@ def _episodes(model, n=4096):
     return running, model.episode(running)
 
 
+@legacy_only
 def test_latency_and_refresh_hold():
     model = Perception(QUIET)
     model.scale = 1.
@@ -82,6 +86,7 @@ def test_latency_and_refresh_hold():
         assert torch.equal(held[fresh], expected[fresh])
 
 
+@legacy_only
 def test_dropouts_hold_the_last_measurement():
     model = Perception(replace(QUIET, dropout_probability=.2))
     model.scale = 1.
@@ -98,6 +103,7 @@ def test_dropouts_hold_the_last_measurement():
     assert seen > 0
 
 
+@legacy_only
 def test_delayed_finger_commands():
     model = Perception(QUIET)
     model.scale = 1.
@@ -171,3 +177,43 @@ def test_arm_model_lags_and_caps_the_wrist():
     small = torch.linalg.vector_norm(model.sent_wrist(running, state.wrist_pose, near)[..., :3]
                                      - state.wrist_pose[..., :3], dim=-1)
     assert float(small.max()) < 3 ** .5 * 1e-4 * .02 / (.1 * .8) + 1e-7  # first-order lag
+
+
+def test_abd_projection_reaches_only_what_the_hand_can():
+    q = torch.zeros(3, 40)
+    q[0, [5, 9, 13, 17]] = torch.tensor([.5, -.1, 0., 0.])     # beyond free range and closing on middle
+    q[1, [29, 33]] = torch.tensor([.15, -.15])                   # right middle/ring closing by 0.3
+    q[2, [5, 9, 13, 17]] = torch.tensor([.1, 0., -.1, -.2])      # spread apart: reachable
+    limits = (.31, .2)
+    projected = project_abd(q, limits)
+    assert float(abd_violation(projected, limits).max()) < 1e-3
+    assert torch.equal(projected[2], q[2])
+    assert float(abd_violation(q, limits)[0]) > .3 and float(abd_violation(q, limits)[2]) == 0.
+    assert torch.equal(projected[:, [0, 1, 2, 3, 6, 7]], q[:, [0, 1, 2, 3, 6, 7]])
+
+
+@camera_only
+def test_camera_history_shifts_on_refresh_and_fingers_lag():
+    model = Perception(replace(QUIET, dropout_probability=0.))
+    model.scale = 1.
+    model.arm_scale = 1.
+    n = 512
+    running, _ = _episodes(model, n)
+    first = make_state(n)
+    assert torch.allclose(model.perceive(first, running, torch.zeros(n, dtype=torch.long)).object_history[:, 0], model.perceive(first, running, torch.zeros(n, dtype=torch.long)).object_pose)
+    for step in range(1, 30):
+        following = make_state(n, offset=float(step))
+        before = running.clone()
+        command = following.finger_q + .1 * step
+        sent = model.sent_finger(running, command)
+        running = model.advance(running, following, torch.full((n,), step), command)
+        history = model.perceive(following, running, torch.full((n,), step)).object_history
+        assert history.shape == (n, CAMERA_HISTORY, 7)
+        assert torch.equal(history[:, 0], model.perceive(following, running, torch.full((n,), step)).object_pose)
+        refreshed = running[:, 2] == 0
+        old = model.perceive(following, before, torch.full((n,), step - 1)).object_history
+        assert torch.equal(history[refreshed, 1:], old[refreshed, :-1])
+        assert torch.equal(history[~refreshed], old[~refreshed])
+        # A 30-60 ms first-order lag trails a 0.1 rad/step ramp by at most 0.3 rad (3 steps).
+        assert float((sent - command).abs().min()) > 0.
+        assert float((sent - command).abs().max()) < .3 + 1e-4

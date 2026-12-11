@@ -91,6 +91,7 @@ class TrackingEnv:
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
         self.object_smoothness = None
         self.inhand_smoothness = None
+        self.abd_penalty = None
         # Optional training-only (qualified start frames, probability) reset focus.
         self.reset_focus = None
         self.assistance_scale = None
@@ -240,9 +241,15 @@ class TrackingEnv:
             return self.domain.context(self)
         return None
 
-    def contact_guidance(self, state, cursor, previous=None):
+    def contact_guidance(self, state, cursor, previous=None, issued_finger=None):
         guidance = self._contact_guidance(state, cursor)
         bonus = None
+        if self.abd_penalty is not None and issued_finger is not None:
+            # Finger abduction commands the real hand cannot reach (training-only).
+            from .perception import abd_violation
+
+            weight, limits = self.abd_penalty
+            bonus = -weight * abd_violation(issued_finger, limits)
         if self.rotation_recovery is not None:
             from .mdp import orientation_error
 
@@ -343,7 +350,8 @@ class TrackingEnv:
             scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
                             termination_config=self.config.termination,
                             contact_guidance=self.contact_guidance(solved, next_goal_index(progress, self.num_states),
-                                                                  previous=prior_state))
+                                                                  previous=prior_state,
+                                                                  issued_finger=decoded.issued.finger_q))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=self.num_states, config=self.config.termination)

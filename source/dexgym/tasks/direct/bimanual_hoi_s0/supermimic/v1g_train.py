@@ -103,6 +103,15 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
 
     if args.object == "cube1" and time_stretch() != 1.:
         identity["cube1_time_stretch"] = time_stretch()
+    if args.abd_penalty is not None:
+        identity["abd_penalty"] = args.abd_penalty
+    from ..mdp import CAMERA_OBS
+    from ..perception import _abd_limits
+
+    if args.object == "cube1" and CAMERA_OBS:
+        identity["camera_observation"] = True
+    if args.object == "cube1" and _abd_limits() is not None:
+        identity["abd_limits"] = list(_abd_limits())
     if args.inhand_smoothness is not None:
         identity["inhand_smoothness"] = dict(zip(("weight", "sigma_angular_rad_s"), args.inhand_smoothness))
     if args.object_smoothness is not None:
@@ -168,7 +177,7 @@ def _run_settings(args, ledger):
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
-                       "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness")
+                       "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -355,7 +364,13 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
 
     payload = torch.load(args.warm_start, map_location="cpu", weights_only=True)
     payload["physical"]["reset"]["config"] = asdict(engine.env.physical_env.reset_sampler.config)
-    learner_only = payload["physical"]["identity"]["reference_sha256"] != engine.env.physical_env.reference.sha256
+    from .online_observation import widen_for_camera
+
+    widened = widen_for_camera(payload["engine"]["modules"], payload["engine"]["optimizers"])
+    if widened:
+        print(json.dumps({"event": "camera_observation_migration"}), flush=True)
+    learner_only = (widened or payload["physical"]["identity"]["reference_sha256"]
+                    != engine.env.physical_env.reference.sha256)
     if learner_only:
         # A retimed reference: keep the learner, start the simulator from fresh resets on the new reference.
         env = engine.env
@@ -378,7 +393,7 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     restore_rng(payload["rng"])
     source = dict(checkpoint=str(args.warm_start.resolve()), sha256=hash_file(args.warm_start),
                   iteration=engine.iteration, replay="fresh, collected by the restored actor",
-                  simulator="fresh resets on a retimed reference" if learner_only else "restored")
+                  simulator="fresh resets" if learner_only else "restored", camera_migration=widened)
     write_json(args.output / "manifest.json", dict(identity=identity, runtime=version(),
                                                    planned_formal_evaluations=milestones,
                                                    task_version=engine.task_version, warm_start=source,
@@ -506,6 +521,12 @@ def train(args):
         physical.object_smoothness = tuple(args.object_smoothness)
     if args.inhand_smoothness is not None:
         physical.inhand_smoothness = tuple(args.inhand_smoothness)
+    if args.abd_penalty is not None:
+        from ..perception import _abd_limits
+
+        if _abd_limits() is None:
+            raise ValueError("--abd-penalty needs DEXGYM_ABD_LIMITS")
+        physical.abd_penalty = (args.abd_penalty, _abd_limits())
     if args.robustness_ramp is not None:
         from ..domain import DomainRandomization
         from ..perception import Perception
@@ -695,6 +716,9 @@ def main():
                         help="Cube1 training-only sim-to-real robustness: observation noise, latency, dropouts, "
                              "finger command delay (ramped in over iterations FIRST..LAST) and per-world friction, "
                              "mass, stiffness and damping randomization")
+    parser.add_argument("--abd-penalty", type=float,
+                        help="Cube1 training-only penalty per radian of finger abduction command beyond the real "
+                             "hand's reach (DEXGYM_ABD_LIMITS)")
     parser.add_argument("--inhand-smoothness", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_RAD_S"),
                         help="Cube1 training-only reward for matching the reference change of the object angular "
                              "velocity relative to the nearer wrist per control (in-hand rattle)")

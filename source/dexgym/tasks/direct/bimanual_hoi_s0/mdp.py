@@ -2,12 +2,17 @@
 
 from dataclasses import dataclass
 from math import isclose, isfinite, pi
+import os
 from typing import ClassVar
 
 import torch
 from torch import Tensor
 
 CONTROL_DT = 0.02
+# Camera-only object sensing (DEXGYM_CAMERA_OBS=1): the actor sees no object velocity; it sees the last
+# CAMERA_HISTORY delivered object pose measurements relative to each wrist instead.
+CAMERA_OBS = os.environ.get("DEXGYM_CAMERA_OBS") == "1"
+CAMERA_HISTORY = 4
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
 CONTACT_MAX_DISTANCE_M = 0.0005
@@ -26,6 +31,7 @@ class TrackingState:
     object_twist: Tensor
     hand_points: Tensor
     surface_distance: Tensor | None = None
+    object_history: Tensor | None = None  # (worlds, CAMERA_HISTORY, 7) delivered measurements, newest first
 
 
 @dataclass(frozen=True)
@@ -576,7 +582,7 @@ OBSERVATION_GROUPS = (
     ("proprioception", 80), ("wrist_state", 30), ("object_state", 15), ("relative_geometry", 27),
     ("surface_geometry", 12), ("reference_goal", 226), ("tracking_error", 190), ("previous_control", 174),
     ("gravity", 3),
-)
+) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ())
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
 _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
@@ -604,6 +610,15 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
     goal_points = _local_points(goal.wrist_pose, goal.hand_points)
     points = _local_points(state.wrist_pose, state.hand_points)
     past = history.previous_command
+    object_twist = state.object_twist
+    extra = ()
+    if CAMERA_OBS:
+        # The object twist columns stay in the layout as zeros; pose history replaces velocity.
+        object_twist = torch.zeros_like(object_twist)
+        measured = state.object_history
+        if measured is None:
+            measured = state.object_pose[:, None].expand(len(state.object_pose), CAMERA_HISTORY, 7)
+        extra = (_pose6(_relative(state.wrist_pose[:, None], measured[:, :, None])),)
     surface = ()
     if include_surface_geometry:
         if state.surface_distance is None:
@@ -612,17 +627,17 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
     features = _vectors(
         state.finger_q, state.finger_qd,
         _pose6(state.wrist_pose), state.wrist_twist,
-        _pose6(state.object_pose), state.object_twist,
+        _pose6(state.object_pose), object_twist,
         _pose6(rel_object), _pose6(rel_wrists), *surface,
         goal.finger_q, _pose6(goal.wrist_pose), _pose6(goal.object_pose), goal.object_twist, goal_points,
         _pose6(goal_rel_object), _pose6(goal_rel_wrists),
         goal.finger_q - state.finger_q, goal.wrist_pose[..., :3] - state.wrist_pose[..., :3],
         orientation_error(state.wrist_pose[..., 3:], goal.wrist_pose[..., 3:]),
         goal.object_pose[:, :3] - state.object_pose[:, :3],
-        orientation_error(state.object_pose[:, 3:], goal.object_pose[:, 3:]), goal.object_twist - state.object_twist,
+        orientation_error(state.object_pose[:, 3:], goal.object_pose[:, 3:]), goal.object_twist - object_twist,
         goal_points - points,
         past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action,
-        history.previous_action - history.previous_previous_action, gravity,
+        history.previous_action - history.previous_previous_action, gravity, *extra,
     )
     return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
 

@@ -19,7 +19,48 @@ from math import radians, sqrt
 
 import torch
 
-from .mdp import CONTROL_DT, TrackingState, conjugate, log_so3, quaternion_product, rotate, _unit
+from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, TrackingState, conjugate, log_so3, quaternion_product,
+                  rotate, _unit)
+
+
+def _abd_limits():
+    """DEXGYM_ABD_LIMITS="FREE_RAD,CLOSING_RAD": real-hand finger abduction (J1) range and neighbor blocking."""
+    value = os.environ.get("DEXGYM_ABD_LIMITS")
+    return None if not value else tuple(float(v) for v in value.split(","))
+
+
+# Abduction joint (J1) of index, middle, ring, pinky per hand; +J1 turns every finger toward the pinky side.
+ABD_JOINTS = (slice(5, 18, 4), slice(25, 38, 4))
+
+
+def abd_violation(finger_q, limits):
+    """Radians by which J1 commands leave the free range or close on a neighbor beyond the blocking angle."""
+    free, closing = limits
+    total = finger_q.new_zeros(finger_q.shape[:-1])
+    for joints in ABD_JOINTS:
+        abd = finger_q[..., joints]
+        total = total + (abd.abs() - free).clamp_min(0.).sum(-1)
+        total = total + (abd[..., :-1] - abd[..., 1:] - closing).clamp_min(0.).sum(-1)
+    return total
+
+
+def project_abd(finger_q, limits):
+    """What the real hand reaches: J1 clipped to the free range and neighbors stopped where they touch."""
+    free, closing = limits
+    hands = []
+    for h, joints in enumerate(ABD_JOINTS):
+        hand = finger_q[..., 20 * h:20 * h + 20]
+        abd = hand[..., joints.start - 20 * h:joints.stop - 20 * h:joints.step].clamp(-free, free)
+        for _ in range(4):
+            half = .5 * (abd[..., :-1] - abd[..., 1:] - closing).clamp_min(0.)
+            zero = half[..., :1] * 0.
+            abd = abd - torch.cat((half, zero), dim=-1) + torch.cat((zero, half), dim=-1)
+        # Rebuild the hand out of place (the projection sits on the actor gradient path).
+        columns = list(hand.unbind(-1))
+        for k, value in enumerate(abd.unbind(-1)):
+            columns[joints.start - 20 * h + 4 * k] = value
+        hands.append(torch.stack(columns, dim=-1))
+    return torch.cat(hands, dim=-1)
 
 
 def _arm_limit(index, default):
@@ -31,14 +72,16 @@ def _arm_limit(index, default):
 class PerceptionConfig:
     """Full-scale perturbations; a curriculum scale in [0, 1] multiplies amplitudes and probabilities."""
 
-    object_position_sigma_m: float = .002
-    object_position_bias_m: float = .003
-    object_rotation_sigma_rad: float = radians(1.5)
-    object_rotation_bias_rad: float = radians(2.)
-    object_latency_steps: tuple = (1, 3)
-    object_refresh_steps: tuple = (2, 3)
-    dropout_probability: float = .02
-    dropout_steps: tuple = (2, 10)
+    # Camera-only sensing (DEXGYM_CAMERA_OBS=1) uses the wider estimated camera model: 60-160 ms latency,
+    # 12.5-25 Hz, 0.5-1 s hand occlusions, larger noise and extrinsic bias.
+    object_position_sigma_m: float = .003 if CAMERA_OBS else .002
+    object_position_bias_m: float = .005 if CAMERA_OBS else .003
+    object_rotation_sigma_rad: float = radians(2. if CAMERA_OBS else 1.5)
+    object_rotation_bias_rad: float = radians(3. if CAMERA_OBS else 2.)
+    object_latency_steps: tuple = (3, 8) if CAMERA_OBS else (1, 3)
+    object_refresh_steps: tuple = (2, 4) if CAMERA_OBS else (2, 3)
+    dropout_probability: float = .005 if CAMERA_OBS else .02
+    dropout_steps: tuple = (25, 50) if CAMERA_OBS else (2, 10)
     object_twist_alpha: float = .3
     finger_sigma_rad: float = .01
     finger_bias_rad: float = .02
@@ -48,7 +91,11 @@ class PerceptionConfig:
     wrist_linear_velocity_sigma: float = .01
     wrist_angular_velocity_sigma: float = .05
     wrist_latency_probability: float = .5
-    finger_command_delay_probability: float = .5
+    finger_command_delay_probability: float = 0. if CAMERA_OBS else .5
+    # Real finger actuators: per-episode first-order lag in seconds and a command deadband (camera mode).
+    finger_lag_s: tuple | None = (.03, .06) if CAMERA_OBS else None
+    finger_deadband_rad: float = .01 if CAMERA_OBS else 0.
+    abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Real arm under the wrist (applies at arm scale 1): first-order lag toward the commanded wrist pose,
     # with wrist speed caps; per-episode factors in [1 - spread, 1 + spread].
     # DEXGYM_ARM_LIMITS="LINEAR_M_S,ANGULAR_RAD_S,LAG_S" overrides the arm for training and evaluation alike.
@@ -63,14 +110,17 @@ class PerceptionConfig:
 
 # Running state columns (per world).
 _SEED, _SCALE, _AGE, _DROP = 0, 1, 2, 3
-_RING = slice(4, 32)          # true object pose at t, t-1, t-2, t-3
-_HELD = slice(32, 39)         # last delivered object pose measurement
-_TWIST = slice(39, 45)        # estimated object twist (linear, angular)
-_WRIST = slice(45, 59)        # true wrist poses at t
-_WRIST_PREVIOUS = slice(59, 73)
-_PENDING = slice(73, 113)     # finger command issued last control, not yet applied when delayed
-_ARM_SCALE = 113              # arm curriculum value of this episode (0 = the wrist follows commands exactly)
-PERCEPTION_WIDTH = 114
+_RING_POSES = 9 if CAMERA_OBS else 4
+_R = 4 + 7 * _RING_POSES
+_RING = slice(4, _R)          # true object pose at t, t-1, ...
+_HELD = slice(_R, _R + 7)     # last delivered object pose measurement
+_TWIST = slice(_R + 7, _R + 13)  # estimated object twist (linear, angular)
+_WRIST = slice(_R + 13, _R + 27)  # true wrist poses at t
+_WRIST_PREVIOUS = slice(_R + 27, _R + 41)
+_PENDING = slice(_R + 41, _R + 81)  # last finger command (lag mode: the command the hand is tracking)
+_ARM_SCALE = _R + 81          # arm curriculum value of this episode (0 = the wrist follows commands exactly)
+_HISTORY = slice(_R + 82, _R + 82 + 7 * CAMERA_HISTORY)  # delivered measurements, newest first (camera mode)
+PERCEPTION_WIDTH = _R + 82 + (7 * CAMERA_HISTORY if CAMERA_OBS else 0)
 
 _MASK32 = 0xFFFFFFFF
 
@@ -158,21 +208,40 @@ class Perception:
         fresh[:, _SEED] = seeds.to(fresh.dtype)
         fresh[:, _SCALE] = float(self.scale)
         fresh[:, _ARM_SCALE] = float(self.arm_scale)
-        fresh[:, _RING] = true_state.object_pose.repeat(1, 4)
+        fresh[:, _RING] = true_state.object_pose.repeat(1, _RING_POSES)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
         fresh[:, _HELD] = self._measure(true_state.object_pose, fresh, step, self.episode(fresh))
         fresh[:, _TWIST] = true_state.object_twist
         fresh[:, _WRIST] = true_state.wrist_pose.flatten(1)
         fresh[:, _WRIST_PREVIOUS] = true_state.wrist_pose.flatten(1)
         fresh[:, _PENDING] = true_state.finger_q
+        if CAMERA_OBS:
+            fresh[:, _HISTORY] = fresh[:, _HELD].repeat(1, CAMERA_HISTORY)
         if current is None:
             return fresh
         return torch.where(mask[:, None], fresh, current)
 
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
-        delayed = self.episode(state)["delayed"]
-        return torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
+        c = self.config
+        if c.finger_lag_s is not None:
+            seed = state[:, _SEED].round()
+            constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+            lo, hi = c.finger_lag_s
+            lag = lo + (hi - lo) * hash_uniform(seed, constant, torch.arange(64, 66, device=state.device))
+            # Per-hand lag (the two hands are tuned differently).
+            # The actuator model follows the arm curriculum: arm scale 0 sends commands exactly.
+            a = state[:, _ARM_SCALE:_ARM_SCALE + 1]
+            alpha = 1. - a * (lag / (lag + CONTROL_DT))
+            alpha = alpha.repeat_interleave(20, dim=-1)
+            previous = state[:, _PENDING]
+            change = issued_finger - previous
+            change = torch.where(change.abs() < a * c.finger_deadband_rad, 0., change)
+            sent = previous + alpha * change
+        else:
+            delayed = self.episode(state)["delayed"]
+            sent = torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
+        return sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
 
     def sent_wrist(self, state, wrist_pose, issued_wrist):
         """The wrist pose the arm reaches by the end of this control: lagged and speed-capped toward the command.
@@ -203,8 +272,8 @@ class Perception:
         params = self.episode(state)
         seed = state[:, _SEED].round()
         n = len(state)
-        ring = torch.cat((true_next.object_pose, state[:, _RING][:, :21]), dim=-1)
-        delayed_pose = ring.unflatten(-1, (4, 7)).gather(1, params["latency"].view(n, 1, 1).expand(n, 1, 7))[:, 0]
+        ring = torch.cat((true_next.object_pose, state[:, _RING][:, :7 * (_RING_POSES - 1)]), dim=-1)
+        delayed_pose = ring.unflatten(-1, (_RING_POSES, 7)).gather(1, params["latency"].view(n, 1, 1).expand(n, 1, 7))[:, 0]
         age = state[:, _AGE] + 1.
         dropping = state[:, _DROP] > 0
         u = hash_uniform(seed, step_next, torch.arange(106, 108, device=state.device))
@@ -225,8 +294,14 @@ class Perception:
             state[:, :2],
             torch.where(refresh, 0., age)[:, None], drop[:, None], ring,
             torch.where(refresh[:, None], measured, held), twist,
-            true_next.wrist_pose.flatten(1), state[:, _WRIST], issued_finger, state[:, _ARM_SCALE:],
+            true_next.wrist_pose.flatten(1), state[:, _WRIST],
+            issued_finger if c.finger_lag_s is None else self.sent_finger(state, issued_finger),
+            state[:, _ARM_SCALE:_ARM_SCALE + 1],
         ), dim=-1)
+        if CAMERA_OBS:
+            history = state[:, _HISTORY]
+            shifted = torch.cat((measured, history[:, :7 * (CAMERA_HISTORY - 1)]), dim=-1)
+            following = torch.cat((following, torch.where(refresh[:, None], shifted, history)), dim=-1)
         return following
 
     def perceive(self, true_state, state, step):
@@ -252,5 +327,6 @@ class Perception:
         true_wrist = true_state.wrist_pose[:, :, None]
         local = rotate(conjugate(true_wrist[..., 3:]), true_state.hand_points - true_wrist[..., :3])
         points = rotate(wrist[:, :, None, 3:], local) + wrist[:, :, None, :3]
+        history = state[:, _HISTORY].unflatten(-1, (CAMERA_HISTORY, 7)) if CAMERA_OBS else None
         return TrackingState(finger_q, finger_qd, wrist, wrist_twist, state[:, _HELD], state[:, _TWIST], points,
-                             true_state.surface_distance)
+                             true_state.surface_distance, history)
