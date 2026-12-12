@@ -1,0 +1,119 @@
+{
+ "clip": "3456ebf3/002030_002401",
+ "reference_sha256": "f5fe5de57837739f3cef892f6be285c51bf9b30a4fec3eafa68ae71d8fab92bf",
+ "time_stretch": 1.5,
+ "control_dt_s": 0.02,
+ "control_steps": 935,
+ "camera_observation": true,
+ "object_history": 4,
+ "quaternion_order": "xyzw",
+ "rotation6": "R e_x followed by R e_y (first two columns of the rotation matrix)",
+ "world_frame": "reference frame of the clip (object centre at frame 0 is start_object_pose). Training applies gravity along -z of this frame, so its z axis must be vertical on the robot",
+ "frame_chain": {
+  "decision": "all measurements are brought into the primary (left) arm base, then into the reference frame (chris, 2026-12-12). Training has only the reference frame; nothing below changes training",
+  "robot_world": "world of whole_body_mujoco_driver/model/dual_arm_marvin_pedestal_100mm.xml (z up); left base pose taken from it: Base_L at (0.0475, 0, 1.25)",
+  "right_base": "NOT the model (95 mm apart): world_from_Rbase = world_from_Lbase @ Lbase_from_Rbase, with Lbase_from_Rbase = inv(T_world_base[left]) @ T_world_base[right] of the AprilCube wrist calibration (profile 20261211T162021.152253Z-2b7efa45): 100.5 mm apart, 9.4 mm lower, 1.9 deg",
+  "reference_in_world": {
+   "rotation": "180 deg about +z (gravity kept: reference -z = robot down)",
+   "translation_m": [
+    -0.0079,
+    -0.4003,
+    1.1794
+   ],
+   "how": "frame-0 wrist midpoint of this table on the Home wrist midpoint (0, -0.4615, 0.9447), then +(0, 0.10, 0.20) m: the placement of teleop_ws tools/policy_action_replay (100% IK reachable for this clip on 2026-12-11). Frame-0 cube centre lands at (-0.008, -0.400, 1.223). Fix it once"
+  },
+  "wrist": "TCP_Link from FK in its own base (live6d also applies T_fktcp_tagtcp) -> palm root: +6 mm adapter along TCP z, 180 deg about y, then (0.003, -/+0.0003, -0.0285); net (-0.003, -/+0.0003, 0.0345) m in TCP_Link, as real_full.yaml tcp_to_wuji_wrist. The library's hand model has no adapter: use 34.5 mm, not 28.5 mm",
+  "object": "camera pose -> table_world (live6d) -> inv(T_world_base[left]) -> left base -> robot world -> reference",
+  "wrist_spacing": "reference palm-root spacing 236-283 mm, relative rotation 47-69 deg; the real arms produced 249-290 mm / 66-72 deg replaying this clip (2026-12-11). With the chain above the real hands reproduce the reference spacing, so training needs no spacing model",
+  "cube_placement": "place the cube near start_object_pose; training covers up to 10 mm / 10 deg"
+ },
+ "wrist_frame": {
+  "meaning": "DexGym wrist (palm root) of each floating hand, left then right",
+  "from_library_mount_m": [
+   [
+    0.00300066,
+    0.0,
+    -0.0285015
+   ],
+   [
+    0.00300045,
+    0.0,
+    -0.0284983
+   ]
+  ],
+  "from_library_mount_wxyz": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    -8.16918e-06
+   ],
+   [
+    1.0,
+    0.0,
+    0.0,
+    8.16918e-06
+   ]
+  ],
+  "deploy": "arm FK of TCP_Link -> hand mount used by the library IK -> this offset; per-arm calibrated base"
+ },
+ "object_frame": {
+  "meaning": "Cube1 box centre, axes of the 50x50x100 mm box",
+  "half_size_m": [
+   0.025,
+   0.025,
+   0.05
+  ],
+  "deploy": "tracker pose must use this origin and axes, with the AprilTag face branch"
+ },
+ "actor_input_groups": [
+  {
+   "name": "proprioception",
+   "width": 80
+  },
+  {
+   "name": "wrist_state",
+   "width": 30
+  },
+  {
+   "name": "object_state",
+   "width": 15
+  },
+  {
+   "name": "relative_geometry",
+   "width": 27
+  },
+  {
+   "name": "reference_goal",
+   "width": 226
+  },
+  {
+   "name": "tracking_error",
+   "width": 190
+  },
+  {
+   "name": "previous_control",
+   "width": 174
+  },
+  {
+   "name": "gravity",
+   "width": 3
+  },
+  {
+   "name": "object_history",
+   "width": 72
+  }
+ ],
+ "actor_input_width": 817,
+ "input_construction": {
+  "finger_q": "measured joint angles, 20 per hand",
+  "finger_qd": "(finger_q(t) - finger_q(t-1)) / control_dt; zero at the first step",
+  "wrist_pose / wrist_twist": "arm FK in the world frame; twist = world linear and world angular velocity",
+  "object_pose": "latest raw camera measurement, held until the next one (not filter-extrapolated)",
+  "object_twist": "zeros (camera mode)",
+  "object_history": "last 4 raw measurements, newest first, each relative to the current wrist",
+  "hand landmarks": "FK of measured finger angles from the measured wrist (21 per hand)",
+  "reference columns": "row t of deploy_reference.npz",
+  "previous_control": "the decoded command of the previous step (after EMA, rate limits and J1 projection), the bounded action and its change; reset to the measured state and zero actions"
+ }
+}
