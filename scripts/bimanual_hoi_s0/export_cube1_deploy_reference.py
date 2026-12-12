@@ -42,8 +42,17 @@ contract = dict(
     control_steps=int(n), camera_observation=bool(CAMERA_OBS), object_history=CAMERA_HISTORY,
     quaternion_order="xyzw", rotation6="R e_x followed by R e_y (first two columns of the rotation matrix)",
     world_frame=("reference frame of the clip (object centre at frame 0 is start_object_pose). Training applies "
-                 "gravity along -z of this frame, so the deployed transform from the arm bases into it must keep "
-                 "its z axis vertical"),
+                 "gravity along -z of this frame, so its z axis must be vertical on the robot"),
+    frame_chain=dict(
+        decision="all measurements are brought into the primary robot arm base, then into the reference frame "
+                 "(chris, 2026-12-12)",
+        reference_from_base="one fixed transform, chosen once (frame-0 wrists inside the arms' workspace, z vertical) "
+                            "and never changed; the robot's move to the first pose and the reference playback use it",
+        wrist="joint angles -> FK -> TCP in its arm base -> fixed TCP-to-palm-root transform; the other arm's base is "
+              "registered once relative to the primary base",
+        object="camera pose estimate -> camera-to-base extrinsics (re-calibrated whenever the cameras move) -> base",
+        cube_placement="place the cube near start_object_pose; training covers up to 10 mm / 10 deg",
+    ),
     wrist_frame=dict(
         meaning="DexGym wrist (palm root) of each floating hand, left then right",
         from_library_mount_m=MOUNT_TO_WRIST_M.tolist(), from_library_mount_wxyz=MOUNT_TO_WRIST_WXYZ.tolist(),
