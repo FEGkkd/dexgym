@@ -17,7 +17,7 @@ QUIET = PerceptionConfig(
     object_position_sigma_m=0., object_position_bias_m=0., object_rotation_sigma_rad=0., object_rotation_bias_rad=0.,
     finger_sigma_rad=0., finger_bias_rad=0., finger_velocity_sigma=0., wrist_position_sigma_m=0.,
     wrist_rotation_sigma_rad=0., wrist_linear_velocity_sigma=0., wrist_angular_velocity_sigma=0.,
-    wrist_bias_position_m=0., wrist_bias_rotation_rad=0.,
+    wrist_bias_position_m=0., wrist_bias_rotation_rad=0., finger_latency_ms=None,
 )
 
 
@@ -260,3 +260,16 @@ def test_landmarks_come_from_measured_joints():
     sensed = model.perceive(state, running, torch.zeros(n, dtype=torch.long))
     assert torch.allclose(sensed.hand_points, model.landmarks(sensed.finger_q, sensed.wrist_pose))
     assert not torch.allclose(sensed.finger_q, state.finger_q)
+
+
+@camera_only
+def test_finger_samples_lag_within_one_publish_interval():
+    model = Perception(replace(QUIET, finger_latency_ms=(1., 9.3)))
+    n = 64
+    first = make_state(n)
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), first)
+    following = replace(first, finger_q=first.finger_q + .02)
+    running = model.advance(running, following, torch.ones(n, dtype=torch.long), following.finger_q)
+    sensed = model.perceive(following, running, torch.ones(n, dtype=torch.long))
+    lag = (following.finger_q - sensed.finger_q)[:, 0] / .02 * 20  # ms
+    assert float(lag.min()) >= 1. - 1e-3 and float(lag.max()) <= 9.3 + 1e-3 and float(lag.std()) > 1.

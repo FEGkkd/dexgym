@@ -105,6 +105,9 @@ class PerceptionConfig:
     wrist_bias_rotation_rad: float = 0.
     # Finger velocities as the deployed controller builds them: the 50 Hz difference of the measured positions.
     finger_velocity_from_position: bool = CAMERA_OBS
+    # Finger state age at the control tick (camera mode): the hand publishes at 120 Hz, so the newest sample is
+    # 0-8.3 ms old, plus ~1 ms transport; drawn every control step, applied by interpolating the true angles.
+    finger_latency_ms: tuple | None = (1., 9.3) if CAMERA_OBS else None
     # Hand landmarks from forward kinematics of the measured finger angles and wrists (needs `landmarks`).
     landmarks_from_measured: bool = CAMERA_OBS
     # Real arm under the wrist (applies at arm scale 1): first-order lag toward the commanded wrist pose,
@@ -134,7 +137,8 @@ _HISTORY = slice(_R + 82, _R + 82 + 7 * CAMERA_HISTORY)  # delivered measurement
 _E = _R + 82 + (7 * CAMERA_HISTORY if CAMERA_OBS else 0)
 _FINGER = slice(_E, _E + 40)               # true finger angles at t (camera mode)
 _FINGER_PREVIOUS = slice(_E + 40, _E + 80)  # true finger angles at t-1 (camera mode)
-PERCEPTION_WIDTH = _E + (80 if CAMERA_OBS else 0)
+_FINGER_EARLIER = slice(_E + 80, _E + 120)  # true finger angles at t-2 (camera mode)
+PERCEPTION_WIDTH = _E + (120 if CAMERA_OBS else 0)
 
 _MASK32 = 0xFFFFFFFF
 
@@ -239,6 +243,7 @@ class Perception:
             fresh[:, _HISTORY] = fresh[:, _HELD].repeat(1, CAMERA_HISTORY)
             fresh[:, _FINGER] = true_state.finger_q
             fresh[:, _FINGER_PREVIOUS] = true_state.finger_q
+            fresh[:, _FINGER_EARLIER] = true_state.finger_q
         if current is None:
             return fresh
         return torch.where(mask[:, None], fresh, current)
@@ -328,7 +333,7 @@ class Perception:
             history = state[:, _HISTORY]
             shifted = torch.cat((measured, history[:, :7 * (CAMERA_HISTORY - 1)]), dim=-1)
             following = torch.cat((following, torch.where(refresh[:, None], shifted, history),
-                                   true_next.finger_q, state[:, _FINGER]), dim=-1)
+                                   true_next.finger_q, state[:, _FINGER], state[:, _FINGER_PREVIOUS]), dim=-1)
         return following
 
     def perceive(self, true_state, state, step):
@@ -339,12 +344,22 @@ class Perception:
         s = state[:, _SCALE, None]
         n = len(state)
         noise = hash_normal(seed, step, 200, 40 + 40 + 6 + 6 + 12)
-        finger_q = true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40]
+        current_q, previous_true = true_state.finger_q, None
+        if CAMERA_OBS and c.finger_latency_ms is not None:
+            # Sample age as a fraction of the control interval, linear between the stored true angles.
+            lo, hi = c.finger_latency_ms
+            age = lambda k: s * (lo + (hi - lo) * hash_uniform(seed, k, torch.arange(300, 301, device=state.device))) \
+                * 1e-3 / CONTROL_DT
+            earlier = (step.to(torch.int64) - 1).clamp_min(0)
+            current_q = current_q - age(step.to(torch.int64)) * (current_q - state[:, _FINGER_PREVIOUS])
+            previous_true = state[:, _FINGER_PREVIOUS] - age(earlier) * (
+                state[:, _FINGER_PREVIOUS] - state[:, _FINGER_EARLIER])
+        finger_q = current_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40]
         if c.finger_velocity_from_position:
             # The previous measurement: the previous true angles with the same bias and the previous draw. At the
             # first step both equal the current ones, so the difference starts at zero as on the robot.
             earlier = (step.to(torch.int64) - 1).clamp_min(0)
-            previous_q = (state[:, _FINGER_PREVIOUS] + params["finger_bias"]
+            previous_q = ((state[:, _FINGER_PREVIOUS] if previous_true is None else previous_true) + params["finger_bias"]
                           + s * c.finger_sigma_rad * hash_normal(seed, earlier, 200, 40))
             finger_qd = (finger_q - previous_q) / CONTROL_DT
         else:
