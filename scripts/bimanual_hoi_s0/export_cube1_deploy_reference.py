@@ -44,13 +44,27 @@ contract = dict(
     world_frame=("reference frame of the clip (object centre at frame 0 is start_object_pose). Training applies "
                  "gravity along -z of this frame, so its z axis must be vertical on the robot"),
     frame_chain=dict(
-        decision="all measurements are brought into the primary robot arm base, then into the reference frame "
-                 "(chris, 2026-12-12)",
-        reference_from_base="one fixed transform, chosen once (frame-0 wrists inside the arms' workspace, z vertical) "
-                            "and never changed; the robot's move to the first pose and the reference playback use it",
-        wrist="joint angles -> FK -> TCP in its arm base -> fixed TCP-to-palm-root transform; the other arm's base is "
-              "registered once relative to the primary base",
-        object="camera pose estimate -> camera-to-base extrinsics (re-calibrated whenever the cameras move) -> base",
+        decision="all measurements are brought into the primary (left) arm base, then into the reference frame "
+                 "(chris, 2026-12-12). Training has only the reference frame; nothing below changes training",
+        robot_world=("world of whole_body_mujoco_driver/model/dual_arm_marvin_pedestal_100mm.xml (z up); left base "
+                     "pose taken from it: Base_L at (0.0475, 0, 1.25)"),
+        right_base=("NOT the model (95 mm apart): world_from_Rbase = world_from_Lbase @ Lbase_from_Rbase, with "
+                    "Lbase_from_Rbase = inv(T_world_base[left]) @ T_world_base[right] of the AprilCube wrist "
+                    "calibration (profile 20261211T162021.152253Z-2b7efa45): 100.5 mm apart, 9.4 mm lower, 1.9 deg"),
+        reference_in_world=dict(
+            rotation="180 deg about +z (gravity kept: reference -z = robot down)",
+            translation_m=[-0.0079, -0.4003, 1.1794],
+            how=("frame-0 wrist midpoint of this table on the Home wrist midpoint (0, -0.4615, 0.9447), then "
+                 "+(0, 0.10, 0.20) m: the placement of teleop_ws tools/policy_action_replay (100% IK reachable for "
+                 "this clip on 2026-12-11). Frame-0 cube centre lands at (-0.008, -0.400, 1.223). Fix it once")),
+        wrist=("TCP_Link from FK in its own base (live6d also applies T_fktcp_tagtcp) -> palm root: "
+               "+6 mm adapter along TCP z, 180 deg about y, then (0.003, -/+0.0003, -0.0285); net "
+               "(-0.003, -/+0.0003, 0.0345) m in TCP_Link, as real_full.yaml tcp_to_wuji_wrist. The library's hand "
+               "model has no adapter: use 34.5 mm, not 28.5 mm"),
+        object="camera pose -> table_world (live6d) -> inv(T_world_base[left]) -> left base -> robot world -> reference",
+        wrist_spacing=("reference palm-root spacing 236-283 mm, relative rotation 47-69 deg; the real arms produced "
+                       "249-290 mm / 66-72 deg replaying this clip (2026-12-11). With the chain above the real hands "
+                       "reproduce the reference spacing, so training needs no spacing model"),
         cube_placement="place the cube near start_object_pose; training covers up to 10 mm / 10 deg",
     ),
     wrist_frame=dict(
