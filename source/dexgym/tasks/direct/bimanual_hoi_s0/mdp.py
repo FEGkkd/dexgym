@@ -13,6 +13,12 @@ CONTROL_DT = 0.02
 # CAMERA_HISTORY delivered object pose measurements relative to each wrist instead.
 CAMERA_OBS = os.environ.get("DEXGYM_CAMERA_OBS") == "1"
 CAMERA_HISTORY = 4
+# Relative-object sensing (DEXGYM_RELATIVE_OBJECT_OBS=1, camera mode only): the object enters the observation only
+# through its pose relative to each wrist. The absolute object pose, the absolute reference object pose and the
+# world-frame object errors are removed; the object error is given in each wrist frame instead.
+RELATIVE_OBJECT_OBS = os.environ.get("DEXGYM_RELATIVE_OBJECT_OBS") == "1"
+if RELATIVE_OBJECT_OBS and not CAMERA_OBS:
+    raise RuntimeError("DEXGYM_RELATIVE_OBJECT_OBS=1 requires DEXGYM_CAMERA_OBS=1")
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
 CONTACT_MAX_DISTANCE_M = 0.0005
@@ -578,11 +584,15 @@ def _vectors(*values: Tensor) -> Tensor:
     return torch.cat(tuple(value.reshape(len(value), -1) for value in values), dim=-1)
 
 
-OBSERVATION_GROUPS = (
+OBSERVATION_GROUPS = ((
+    ("proprioception", 80), ("wrist_state", 30), ("relative_geometry", 27),
+    ("surface_geometry", 12), ("reference_goal", 217), ("tracking_error", 190), ("previous_control", 174),
+    ("gravity", 3),
+) if RELATIVE_OBJECT_OBS else (
     ("proprioception", 80), ("wrist_state", 30), ("object_state", 15), ("relative_geometry", 27),
     ("surface_geometry", 12), ("reference_goal", 226), ("tracking_error", 190), ("previous_control", 174),
     ("gravity", 3),
-) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ())
+)) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ())
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
 _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
@@ -624,6 +634,22 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
         if state.surface_distance is None:
             raise ValueError("The full observation requires hand-to-object surface distances")
         surface = (state.surface_distance,)
+    if RELATIVE_OBJECT_OBS:
+        features = _vectors(
+            state.finger_q, state.finger_qd,
+            _pose6(state.wrist_pose), state.wrist_twist,
+            _pose6(rel_object), _pose6(rel_wrists), *surface,
+            goal.finger_q, _pose6(goal.wrist_pose), goal.object_twist, goal_points,
+            _pose6(goal_rel_object), _pose6(goal_rel_wrists),
+            goal.finger_q - state.finger_q, goal.wrist_pose[..., :3] - state.wrist_pose[..., :3],
+            orientation_error(state.wrist_pose[..., 3:], goal.wrist_pose[..., 3:]),
+            goal_rel_object[..., :3] - rel_object[..., :3],
+            orientation_error(rel_object[..., 3:], goal_rel_object[..., 3:]),
+            goal_points - points,
+            past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action,
+            history.previous_action - history.previous_previous_action, gravity, *extra,
+        )
+        return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
     features = _vectors(
         state.finger_q, state.finger_qd,
         _pose6(state.wrist_pose), state.wrist_twist,

@@ -105,11 +105,13 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["cube1_time_stretch"] = time_stretch()
     if args.abd_penalty is not None:
         identity["abd_penalty"] = args.abd_penalty
-    from ..mdp import CAMERA_OBS
+    from ..mdp import CAMERA_OBS, RELATIVE_OBJECT_OBS
     from ..perception import _abd_limits
 
     if args.object == "cube1" and CAMERA_OBS:
         identity["camera_observation"] = True
+    if RELATIVE_OBJECT_OBS:
+        identity["relative_object_observation"] = True
     if args.object == "cube1" and _abd_limits() is not None:
         identity["abd_limits"] = list(_abd_limits())
     if args.inhand_smoothness is not None:
