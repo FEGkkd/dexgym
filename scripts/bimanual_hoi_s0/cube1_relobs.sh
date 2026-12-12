@@ -4,6 +4,8 @@
 # recipe (opening focus 0-150, object start noise 10 mm/10 deg on half the resets, strong smoothing).
 # Same reference, inputs and deploy sensing as r24/r25, so r24@8000 and r25@8500.. are the baselines.
 # usage: cube1_relobs.sh [NAME] [STAGE: A|B|AB]
+# Optional for stage B: BRANCH_FROM="PARENT_RUN ITER" branches NAME from a milestone of another run first,
+# STAGE_B="..." replaces the stage B recipe.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 name=${1:-relobs_scratch}; stage=${2:-AB}
@@ -20,6 +22,8 @@ common=(--finger-contact-weight 0.15 --finger-contact-min 3 --finger-contact-thr
   --training-rotation-termination-deg 60)
 stage_a=(--smoothness-scale 10 --object-smoothness 0.15 1.0 0.03 --reset-object-noise 6 8 0.3 --reset-focus 200 370 0.3)
 stage_b=(--smoothness-scale 12000 --object-smoothness 0.3 1.0 0.03 --reset-object-noise 10 10 0.5 --reset-focus 0 150 0.3)
+[ -n "${STAGE_B:-}" ] && read -ra stage_b <<< "$STAGE_B"
+b_start=8500
 train() {  # END LOG [args...]
   local end=$1 log=$2; shift 2
   bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
@@ -42,9 +46,15 @@ if [[ $stage == *A* ]]; then
   wait $ta || { echo "stage A failed"; exit 1; }
 fi
 if [[ $stage == *B* ]]; then
+  if [ -n "${BRANCH_FROM:-}" ]; then
+    read -r parent iter <<< "$BRANCH_FROM"
+    bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/branch_cube1_run.py "$parent" "$iter" "$run"
+    b_start=$((iter + 500))
+    echo "branched from $BRANCH_FROM" >> "$run.args"
+  fi
   echo "B: ${common[*]} ${stage_b[*]}" >> "$run.args"
   train 20000 "$run.b.log" --resume "${stage_b[@]}" & tb=$!
-  watch $tb 8500 20000 & wb=$!
+  watch $tb $b_start 20000 & wb=$!
   python3 scripts/bimanual_hoi_s0/cube1_prune_replays.py "$run" "$run.eval.log" --pid $tb $wb \
     >> "$run.prune.log" 2>&1 &
   wait $tb || { echo "stage B failed"; exit 1; }
