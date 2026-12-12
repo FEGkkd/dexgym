@@ -100,8 +100,9 @@ class PerceptionConfig:
     # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
     # reaches its command in its own frame, and the perceived wrist agrees with the command, while the true hand
     # sits off by the error. Per episode and arm, uniform per axis.
-    wrist_bias_position_m: float = .004 if CAMERA_OBS else 0.
-    wrist_bias_rotation_rad: float = radians(1.5) if CAMERA_OBS else 0.
+    # Off by default: the localisation system calibrates the arm bases (chris, 2026-12-12).
+    wrist_bias_position_m: float = 0.
+    wrist_bias_rotation_rad: float = 0.
     # Finger velocities as the deployed controller builds them: the 50 Hz difference of the measured positions.
     finger_velocity_from_position: bool = CAMERA_OBS
     # Hand landmarks from forward kinematics of the measured finger angles and wrists (needs `landmarks`).
