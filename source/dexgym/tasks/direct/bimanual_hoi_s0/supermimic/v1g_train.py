@@ -369,10 +369,14 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     widened = widen_for_camera(payload["engine"]["modules"], payload["engine"]["optimizers"])
     if widened:
         print(json.dumps({"event": "camera_observation_migration"}), flush=True)
-    learner_only = (widened or payload["physical"]["identity"]["reference_sha256"]
+    saved_sensing = payload["physical"]["fields"].get("perception.state")
+    from ..perception import PERCEPTION_WIDTH
+
+    sensing_changed = saved_sensing is not None and saved_sensing.shape[-1] != PERCEPTION_WIDTH
+    learner_only = (widened or sensing_changed or payload["physical"]["identity"]["reference_sha256"]
                     != engine.env.physical_env.reference.sha256)
     if learner_only:
-        # A retimed reference: keep the learner, start the simulator from fresh resets on the new reference.
+        # A retimed reference or a new sensing-state layout: keep the learner, start the simulator from fresh resets.
         env = engine.env
         payload["engine"].update(obs=engine.obs.cpu(), episode=env._episode.cpu(), auto_reset=env._auto_reset.cpu(),
                                  behavior=env.behavior_id.cpu(), common_step=env.common_step_counter,
