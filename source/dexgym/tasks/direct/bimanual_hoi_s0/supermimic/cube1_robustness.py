@@ -60,7 +60,7 @@ def run_case(case):
         env.perception = Perception()
         env.perception.arm_scale = 1.  # the real arm under the wrist
         env.domain = DomainRandomization(fixed=case["domain"])
-        env.rng.manual_seed(20261210 + case["index"])
+        env.rng.manual_seed(20261210 + case["index"] + 100000 * case.get("variant", 0))
     pose = None if case.get("pose") is None else np.asarray(case["pose"])
     trace, report, _ = physical_case(env, start, controls,
                                      lambda observation: actor.simulation_action(observation["policy"]),
@@ -115,6 +115,8 @@ def main():
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--deploy", action="store_true",
                         help="Full sensing perturbations and one fixed physics corner per case")
+    parser.add_argument("--variant", type=int, default=0,
+                        help="Re-test suite: N > 0 shifts the start grid and reseeds perturbations and sensing")
     args = parser.parse_args()
     shared = dict(library=args.library, clip=args.clip, window=args.window, qualification=args.qualification,
                   deploy=args.deploy,
@@ -123,18 +125,21 @@ def main():
     scene = _STATE["scene"]
     reference, starts = scene[2], scene[3]
     cases = []
-    for target in range(0, reference.control_intervals - 50, args.start_stride):
+    offset = (args.variant * 7) % args.start_stride
+    for target in range(offset, reference.control_intervals - 50, args.start_stride):
         start = int(starts[np.argmin(np.abs(starts - target))])
         if not any(c["start"] == start for c in cases):
             cases.append(dict(group="multi_start", start=start))
     for name, position, rotation, seed in (("perturb_small", (.5, 2.), (.25, 1.5), 20261206),
                                            ("perturb_medium", (2., 5.), (2., 5.), 20261207),
                                            ("perturb_large", (5., 10.), (5., 10.), 20261208)):
-        for case in perturbations(scene, 0, 12, position, rotation, seed):
+        for case in perturbations(scene, 0, 12, position, rotation, seed + 1000 * args.variant):
             cases.append(dict(group=name, **case))
     if args.deploy:
         for index, case in enumerate(cases):
             case.update(index=index, domain=DEPLOY_CORNERS[index % len(DEPLOY_CORNERS)])
+            if args.variant:
+                case["variant"] = args.variant
     args.output.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(args.workers, initializer=_init, initargs=(shared,)) as pool:
         results = list(pool.map(run_case, cases))
