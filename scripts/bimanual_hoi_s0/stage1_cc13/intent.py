@@ -73,6 +73,7 @@ def evaluate(scenes,actorpath,dst):
  print(actorpath.name,json.dumps(report),flush=True)
 def main():
  p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--name',default='teacher01');p.add_argument('--watch',action='store_true');p.add_argument('--dry',action='store_true');p.add_argument('--at',type=int)
+ p.add_argument('--first',type=int,default=500);p.add_argument('--last',type=int,default=6000)
  args=p.parse_args();scenes=cases()
  if args.dry:return
  run=args.root/args.name
@@ -80,7 +81,7 @@ def main():
  cfg=json.loads((run/'manifest.json').read_text())
  configure_small_matmul(cfg.get('performance',cfg.get('identity',{}).get('performance',{})).get('wm_small_matmul',False))
  pid=json.loads((args.root/(args.name+'.json')).read_text())['pid']
- for j in ([args.at] if args.at else range(500,6001,500)):
+ for j in ([args.at] if args.at else range(args.first,args.last+1,500)):
   actor=run/f'checkpoint_{j:05d}.actor.pt';dst=run/'intent'/f'{j:05d}'
   if (dst/'paired.json').exists():continue
   while not actor.is_file():

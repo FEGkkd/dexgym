@@ -3,9 +3,13 @@
 Both branches share the true prefix; from control k on, the 'ref' branch replaces every object-derived actor input with
 the same-tick reference. Native CPU env as the milestone evaluation (no sensing model, no arm model), 'train' command
 sequence, DEXGYM_TEACHER_OBS=1. Completion rule: all 1698 controls without a 45 mm / 45 deg stop.
+With DEXGYM_EVAL_ARM=1 (teacher04 on) the env carries the real-arm wrist model at arm_scale 1 and sensing scale 0, as
+the milestone evaluation then does: the perception state is reset with initialize_case's seed draw and the actor input
+goes through perception.perceive before the 'ref' substitution.
 
   feedback.py RUN --watch --pid PID [--full 3000 4500 ...]   primary screen every 500, primary+holdout at --full
   feedback.py RUN --at 5000 [--holdout]                       one milestone
+  feedback.py RUN --watch --pid PID --first 6000 --iterations 8500 --full 7000 8000 8500   a warm-started run
 """
 from pathlib import Path
 import sys,os,json,hashlib,time,math,argparse,itertools
@@ -68,7 +72,8 @@ def trial(job):
  from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_evaluate import _make_env
  asset,model,ref,starts=_S['scene'];actor=_S['actor']
  env=_make_env(deepcopy(model),ref,starts,'cpu',TOTAL,reward_config=REWARD_CONFIG,action_config=_S['action'])
- assert env.perception is None
+ arm=os.environ.get('DEXGYM_EVAL_ARM')=='1'
+ assert (env.perception is None) if not arm else (env.perception.scale==0. and env.perception.arm_scale==1.)
  if 'mu' in c:
   # Friction through the training randomization path: every hand and object geom x mu; the Teacher's privileged
   # factor column shows (mu,1,1,1), as in training. R27 scaled the hand geoms only (same hand-object contact value).
@@ -84,11 +89,14 @@ def trial(job):
  env.batch.reset(mask,fields['q_ref'][index],fields['qd_ref'][index],fields['wrist_pose_ref'][index],
                  fields['wrist_twist_ref'][index],torch.as_tensor(pose,dtype=torch.float32)[None],fields['object_twist_ref'][index])
  env._state=env.batch.state();env.progress=reset_progress(index);env.history=reset_history(env._state)
+ if arm:
+  # Same draw as ppo_evaluate.initialize_case: the true nominal branch equals the frame-0 milestone evaluation.
+  env.perception_state=env.perception.reset(None,mask,torch.randint(1<<24,(1,),generator=env.rng),env._state)
  R=torch.as_tensor(np.asarray(ref.object_pose_ref),dtype=torch.float32);T=torch.as_tensor(np.asarray(ref.object_twist_ref),dtype=torch.float32)
  data=env.batch.physics.data[0];dof=env.batch.layout.object_qvel
  substitute=[False]
  def obs():
-  s=env._state
+  s=env._state if not arm else env.perception.perceive(env._state,env.perception_state,env.progress.steps)
   if substitute[0]:
    i=int(env.progress.cursor[0])
    p=R[i:i+1]
@@ -105,7 +113,8 @@ def trial(job):
      data.qvel[dof[c['axis']]]+=c['v']
      env._state=env.batch.state()
     key=hashlib.sha256(b''.join(np.ascontiguousarray(x).tobytes() for x in
-        [data.qpos,data.qvel,data.qacc_warmstart,env.history.previous_action.numpy()])).hexdigest()
+        [data.qpos,data.qvel,data.qacc_warmstart,env.history.previous_action.numpy()]
+        +([env.perception_state.numpy()] if arm else []))).hexdigest()
     substitute[0]=(mode=='ref')
    o=env._observation()
    step=env.step(actor.simulation_action(o),auto_reset=False)
@@ -163,7 +172,7 @@ def run(actor,out,workers,holdout):
  groups=summary(out,jobs)
  report=dict(actor=str(actor),actor_sha256=hashlib.sha256(Path(actor).read_bytes()).hexdigest(),
              rule='complete = 1698 controls without a 45 mm / 45 deg stop',seconds=round(time.time()-t0,1),
-             workers=workers,groups=groups)
+             workers=workers,arm_scale=1. if os.environ.get('DEXGYM_EVAL_ARM')=='1' else 0.,groups=groups)
  (out/'summary.json').write_text(json.dumps(report,indent=1))
  print(json.dumps(dict(out=str(out),seconds=report['seconds'],**{g:{k:v[k] for k in ('pairs','truth','ref','sign_p')}
        for g,v in groups.items()})),flush=True)
@@ -172,10 +181,10 @@ def main():
  p=argparse.ArgumentParser()
  p.add_argument('run',type=Path);p.add_argument('--watch',action='store_true');p.add_argument('--pid',type=int)
  p.add_argument('--at',type=int);p.add_argument('--holdout',action='store_true');p.add_argument('--workers',type=int,default=12)
- p.add_argument('--iterations',type=int,default=6000);p.add_argument('--out',type=Path,help='output folder for --at')
+ p.add_argument('--iterations',type=int,default=6000);p.add_argument('--first',type=int,default=500);p.add_argument('--out',type=Path,help='output folder for --at')
  p.add_argument('--full',type=int,nargs='*',default=[3000,4500,5000,5500,6000])
  a=p.parse_args()
- points=[a.at] if a.at else range(500,a.iterations+1,500)
+ points=[a.at] if a.at else range(a.first,a.iterations+1,500)
  for j in points:
   actor=a.run/f'checkpoint_{j:05d}.actor.pt';dst=a.out if a.out and a.at else a.run/'feedback'/f'{j:05d}'
   if (dst/'summary.json').exists():continue

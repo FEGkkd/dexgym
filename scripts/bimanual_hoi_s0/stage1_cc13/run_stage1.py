@@ -22,10 +22,10 @@ def check(root,profile):
   assert z['status']=='PASS' and z['reference_sha256']==a['reference_sha256'] and z['rows'][0]['eligible']
   print(profile,k,sum(int(x['eligible']) for x in z['rows']),a['frame_count'],flush=True)
  return str(p/'rsi_qualification.json')
-def start(cmd,log):
+def start(cmd,log,environment=None):
  print(log.name,flush=True)
  with open(log,'x') as f:
-  return subprocess.Popen(cmd,cwd=W,env=env,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT)
+  return subprocess.Popen(cmd,cwd=W,env=environment or env,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT)
 def prune_replays(out,job):
  """Keep only the replay archive the latest checkpoint points to (each is ~6.5 GB); learner and actor files stay."""
  pointer=out/'latest_checkpoint.json'
@@ -50,8 +50,13 @@ def main():
  parser.add_argument('--teacher03',action='store_true',
   help='teacher02 plus the real-arm model ramp, a graded penetration cost, a reset focus on source samples 540-620, '
        'the paired feedback check at each milestone, and pruning of all but the newest replay archive')
+ parser.add_argument('--teacher04',action='store_true',
+  help='teacher03 recipe warm-started from teacher03/checkpoint_05500.pt (ramps already at full strength) with a '
+       'heavier penetration cost; clean, frame-0, intent and feedback evaluations carry the real-arm model')
  parser.add_argument('--iterations',type=int,default=6000)
+ parser.add_argument('--smoke',type=int,metavar='ITERS',help='teacher04: stop after this many iterations, no evaluation')
  args=parser.parse_args()
+ args.teacher03|=args.teacher04
  args.teacher|=args.teacher03
  root=args.root.resolve();root.mkdir(exist_ok=True,parents=True)
  if args.mode=='qualify':
@@ -65,7 +70,13 @@ def main():
  out=root/name
  assert name.isidentifier()
  steps=args.iterations
- intervals=list(map(str,range(500,steps+1,500)))
+ first=500
+ if args.teacher04:
+  # Warm start: the learner continues its iteration count (5500); milestones every 500 after it.
+  warm=root/'teacher03/checkpoint_05500.pt'
+  assert warm.is_file()
+  first=6000;steps=5500+args.iterations
+ intervals=list(map(str,range(first,steps+1,500)))
  profile='pool' if args.teacher else 'train'
  q=check(root,profile)
  if args.teacher:
@@ -86,7 +97,15 @@ def main():
    # Arm lag and speed caps ramp in with the sensing model, to the deploy suite's arm_scale 1 by iteration 2500.
    # Penetration cost 0.06 at 3 mm rising to 0.3 at 5 mm (training reward ~1.1 per control; evaluation unchanged).
    # 20% of resets start in source samples 540-620 (the fragile 1230-1300 stretch of the 'train' sequence).
-   cfg+=['--arm-ramp','500','2500','--penetration-penalty','0.06','0.3','--reset-focus-source','540','620','0.2']
+   pen=['0.06','0.3']
+   if args.teacher04:
+    # Penetration with the arm model is short and scattered (peaks 3-4 mm, runs of 1-3 controls): a steeper graded
+    # cost, 0 at 2 mm, 0.1 at 3 mm, 1.0 at 5 mm (about the whole per-control reward). Same ramps; at iteration 5500
+    # they are at full strength (sensing scale 1, arm_scale 1).
+    pen=['0.1','1.0']
+    cfg+=['--warm-start',str(warm)]
+    if args.smoke:cfg+=['--stop-after',str(5500+args.smoke)]
+   cfg+=['--arm-ramp','500','2500','--penetration-penalty',*pen,'--reset-focus-source','540','620','0.2']
   job=start(base+['train',profile]+common+cfg,root/(name+'.log'))
   receipt=dict(pid=job.pid,args=cfg,epoch=time.time(),profile=profile,source='cc4365b8/000154_000635',
      environment={k:v for k,v in env.items() if k.startswith('DEXGYM_') and k in ('DEXGYM_CUBE1_RESPONSE','DEXGYM_ABD_LIMITS','DEXGYM_ARM_LIMITS','DEXGYM_PHYSICS_RUNTIME_OVERLAY','DEXGYM_CUBE1_TIME_STRETCH','DEXGYM_TEACHER_OBS')})
@@ -95,17 +114,25 @@ def main():
   # perturbed-start suite (clean) and the deploy suite (full sensing model, friction x mass corners).
   # The 1698-control 'train' profile at stride 50 gives a suite about the size of the earlier 59-case one.
   extra=['--robustness','--deploy','--robustness-stride','50','--robustness-workers','10'] if args.teacher else []
-  watch=start(base+['evaluate','train']+common+['--qualification',evaluation,'--run',str(out),'--pid',str(job.pid),'--iterations']+intervals+extra,root/(name+'.eval.log'))
+  if args.smoke:
+   print('TRAIN',job.pid,'(smoke, no evaluation)',flush=True)
+   status=job.wait();print('TRAIN EXIT',status,flush=True);sys.exit(status)
+  # teacher04: every evaluation except the deploy suite (which sets its own sensing and arm) runs with the real-arm
+  # model at arm_scale 1 and sensing scale 0. Training never sees DEXGYM_EVAL_ARM.
+  eenv=dict(env,DEXGYM_EVAL_ARM='1') if args.teacher04 else env
+  watch=start(base+['evaluate','train']+common+['--qualification',evaluation,'--run',str(out),'--pid',str(job.pid),'--iterations']+intervals+extra,root/(name+'.eval.log'),eenv)
   if args.teacher:
    # Same-prefix intent probes plus the 'check' and held-out random command sequences, to the end.
-   intent=start(['bash',str(H),str(S/'intent.py'),str(root),'--name',name,'--watch'],root/(name+'.intent.log'))
+   intent=start(['bash',str(H),str(S/'intent.py'),str(root),'--name',name,'--watch','--first',str(first),'--last',str(steps)],
+                root/(name+'.intent.log'),eenv)
    print('INTENT',intent.pid,flush=True)
   if args.teacher03:
    # Paired feedback check (CPU, low priority): primary screen every 500, plus the held-out cases at the late points.
-   fenv=dict(env,CUDA_VISIBLE_DEVICES='')
+   fenv=dict(eenv,CUDA_VISIBLE_DEVICES='')
+   full=['--full',*intervals[1::2],intervals[-1]] if args.teacher04 else []
    with open(root/(name+'.feedback.log'),'x') as f:
     fb=subprocess.Popen(['nice','-n','12','bash',str(H),str(S/'feedback.py'),str(out),'--watch','--pid',str(job.pid),
-                         '--iterations',str(steps),'--workers','12'],cwd=W,env=fenv,stdin=subprocess.DEVNULL,
+                         '--iterations',str(steps),'--first',str(first),'--workers','12',*full],cwd=W,env=fenv,stdin=subprocess.DEVNULL,
                         stdout=f,stderr=subprocess.STDOUT)
    print('FEEDBACK',fb.pid,flush=True)
    threading.Thread(target=prune_replays,args=(out,job),daemon=True).start()
