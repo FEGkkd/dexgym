@@ -13,6 +13,11 @@ CONTROL_DT = 0.02
 # CAMERA_HISTORY delivered object pose measurements relative to each wrist instead.
 CAMERA_OBS = os.environ.get("DEXGYM_CAMERA_OBS") == "1"
 CAMERA_HISTORY = 4
+# Privileged Teacher observation (DEXGYM_TEACHER_OBS=1): the full layout keeps the hand-to-object surface distances
+# and appends the commanded reference rate (one signed column) and the per-episode physics randomization factors
+# (friction, mass, finger kp, finger damping). Both are inputs: the world model never predicts them.
+TEACHER_OBS = os.environ.get("DEXGYM_TEACHER_OBS") == "1"
+DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
 CONTACT_MAX_DISTANCE_M = 0.0005
@@ -43,6 +48,8 @@ class TrackingGoal:
     object_pose: Tensor
     object_twist: Tensor
     hand_points: Tensor
+    # Signed reference rate (source frames per control) that produced this goal; None means the source rate 1.
+    rate: Tensor | None = None
 
 
 @dataclass(frozen=True)
@@ -582,7 +589,8 @@ OBSERVATION_GROUPS = (
     ("proprioception", 80), ("wrist_state", 30), ("object_state", 15), ("relative_geometry", 27),
     ("surface_geometry", 12), ("reference_goal", 226), ("tracking_error", 190), ("previous_control", 174),
     ("gravity", 3),
-) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ())
+) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ()) + (
+    (("command_rate", 1), ("privileged_domain", DOMAIN_FACTORS)) if TEACHER_OBS else ())
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
 _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
@@ -600,7 +608,7 @@ def without_surface_geometry(features: Tensor) -> Tensor:
 
 
 def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory, gravity: Tensor,
-                *, include_surface_geometry: bool = True) -> Tensor:
+                *, include_surface_geometry: bool = True, domain: Tensor | None = None) -> Tensor:
     if gravity.ndim == 1:
         gravity = gravity.expand(len(state.finger_q), 3)
     rel_object = _relative(state.wrist_pose, state.object_pose[:, None])
@@ -639,6 +647,11 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
         past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action,
         history.previous_action - history.previous_previous_action, gravity, *extra,
     )
+    if TEACHER_OBS:
+        n = len(state.finger_q)
+        rate = goal.rate if goal.rate is not None else features.new_ones(n)
+        factors = features.new_ones((n, DOMAIN_FACTORS)) if domain is None else domain.expand(n, DOMAIN_FACTORS)
+        features = torch.cat((features, rate.reshape(n, 1).to(features.dtype), factors.to(features.dtype)), dim=-1)
     return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
 
 

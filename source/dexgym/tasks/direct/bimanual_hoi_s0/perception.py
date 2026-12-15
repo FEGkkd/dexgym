@@ -19,8 +19,8 @@ from math import radians, sqrt
 
 import torch
 
-from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, TrackingState, conjugate, log_so3, quaternion_product,
-                  rotate, _unit)
+from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, TEACHER_OBS, TrackingState, conjugate, log_so3,
+                  quaternion_product, rotate, _unit)
 
 
 def _abd_limits():
@@ -121,6 +121,9 @@ class PerceptionConfig:
     arm_angular_speed_rad_s: float = field(default_factory=lambda: _arm_limit(1, .8))
     arm_lag_s: float = field(default_factory=lambda: _arm_limit(2, .1))
     arm_spread: float = .2
+    # Privileged Teacher: the object pose and twist are the simulator's (the Student will not observe them), while
+    # proprioception, finger command delay and the arm model keep their perturbations.
+    object_ground_truth: bool = TEACHER_OBS
 
     def to_dict(self):
         return asdict(self)
@@ -397,5 +400,8 @@ class Perception:
             local = rotate(conjugate(true_wrist[..., 3:]), true_state.hand_points - true_wrist[..., :3])
             points = rotate(wrist[:, :, None, 3:], local) + wrist[:, :, None, :3]
         history = state[:, _HISTORY].unflatten(-1, (CAMERA_HISTORY, 7)) if CAMERA_OBS else None
+        if c.object_ground_truth:
+            return TrackingState(finger_q, finger_qd, wrist, wrist_twist, true_state.object_pose,
+                                 true_state.object_twist, points, true_state.surface_distance, history)
         return TrackingState(finger_q, finger_qd, wrist, wrist_twist, state[:, _HELD], state[:, _TWIST], points,
                              true_state.surface_distance, history)

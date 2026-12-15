@@ -25,8 +25,8 @@ def cases():
  asset=load_object_asset('cube1');model=asset.load_model()
  pilot.profile='raw';r,a=pilot.checked(L,model,pilot.CLIP,[4,809])
  scene={}
- for name in ['proceed','freeze','reverse','check']:
-  ref,audit=clocked.scheduled(r,a,model,name)
+ for name in ['proceed','freeze','reverse','check',*clocked.HELDOUT]:
+  ref,audit=clocked.build(r,a,model,name)
   q=qualify_rsi(ref,NativePhysics(asset.load_model()),frames=[0])
   assert q.mask[0]
   scene[name]=(asset,model,ref,np.array([0],dtype=np.int64))
@@ -42,6 +42,8 @@ def cases():
  for k,ref in [('proceed',b),('freeze',hold),('reverse',rev)]:
   print(k,'cmd at s36',ref.object_twist_ref[112].round(4),'target delta at 152',error(ref.object_pose_ref[112],ref.object_pose_ref[152]),flush=True)
  return scene
+# Whole held-out command sequences, evaluated to their end; the others are 152-control same-prefix probes.
+FULL=('check',*clocked.HELDOUT)
 def evaluate(scenes,actorpath,dst):
  actor,meta=load_v1g_actor(actorpath)
  action=action_scales_for_saved_contract(meta['physical_identity']['action'])
@@ -49,15 +51,17 @@ def evaluate(scenes,actorpath,dst):
  prefix=[]
  for name,scene in scenes.items():
   sub=dst/name;ref=scene[2]
-  result=evaluate_native_actor(*scene,actor,sub,limit=ref.control_intervals if name=='check' else 152,
+  full=name in FULL
+  result=evaluate_native_actor(*scene,actor,sub,limit=ref.control_intervals if full else 152,
                                reward_config=REWARD_CONFIG,action_config=action)
   if 'evaluation_error' in result:raise RuntimeError(result['evaluation_error'])
   n=int(result['observed_control_intervals'])
-  row=dict(steps=n,complete=bool(result['complete']),reached_command=(n>=112 if name!='check' else None))
+  row=dict(steps=n,complete=bool(result['complete']),reached_command=(n>=112 if not full else None))
+  if full:row.update(planned=int(ref.control_intervals),held_fraction=round(n/ref.control_intervals,4))
   with np.load(sub/'native_full_actor.npz') as z:
    o=z['actual_object_pose']
    row['last_error_mm_deg']=error(o[n],ref.object_pose_ref[n])
-   if name!='check':
+   if not full:
     prefix.append(o[:min(111,n)+1].copy())
     if n>=152:row['pose_change_112_152_mm_deg']=error(o[112],o[152])
   report['cases'][name]=row
@@ -71,7 +75,9 @@ def main():
  p=argparse.ArgumentParser();p.add_argument('root',type=Path);p.add_argument('--name',default='teacher01');p.add_argument('--watch',action='store_true');p.add_argument('--dry',action='store_true');p.add_argument('--at',type=int)
  args=p.parse_args();scenes=cases()
  if args.dry:return
- run=args.root/args.name;cfg=json.loads((run/'manifest.json').read_text())
+ run=args.root/args.name
+ while args.watch and not (run/'manifest.json').is_file():time.sleep(15)
+ cfg=json.loads((run/'manifest.json').read_text())
  configure_small_matmul(cfg.get('performance',cfg.get('identity',{}).get('performance',{})).get('wm_small_matmul',False))
  pid=json.loads((args.root/(args.name+'.json')).read_text())['pid']
  for j in ([args.at] if args.at else range(500,6001,500)):

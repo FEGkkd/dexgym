@@ -18,12 +18,16 @@ from .v1g_contract import REWARD_CONFIG, action_scales_for_saved_contract
 from .v1g_evaluate import evaluate_native_actor
 
 
+# Script arguments after host.sh that run the robustness suite; a launcher that patches the reference replaces it.
+ROBUSTNESS_ENTRY = ["-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_robustness"]
+
+
 def robustness(args, iteration, deploy=False):
     """Run the 59-case multi-start/perturbation suite on the same milestone actor."""
     target = args.run / "evaluations" / f"{iteration:05d}" / ("robustness_deploy" if deploy else "robustness")
     if (target / "robustness.json").exists():
         return
-    command = ["bash", str(Path(__file__).resolve().parents[6] / "scripts/supermimic/host.sh"), "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_robustness",
+    command = ["bash", str(Path(__file__).resolve().parents[6] / "scripts/supermimic/host.sh"), *ROBUSTNESS_ENTRY,
                "--library", str(args.library), "--clip", args.clip, "--qualification", str(args.qualification),
                "--actor", str(args.run / f"checkpoint_{iteration:05d}.actor.pt"), "--output", str(target),
                "--workers", str(args.robustness_workers)]

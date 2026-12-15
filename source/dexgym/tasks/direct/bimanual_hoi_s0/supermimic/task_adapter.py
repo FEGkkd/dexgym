@@ -7,7 +7,7 @@ import torch
 from torch import nn
 
 from ..mdp import (
-    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, GradedPenetrationProgress,
+    ACTION_DIM, DOMAIN_FACTORS, OBSERVATION_DIM, TEACHER_OBS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
     next_goal_index, object_errors, observation, reward, trajectory_twist,
@@ -124,8 +124,21 @@ def physics_context(env):
         gravity = env.batch.gravity().clone()
     constants = gravity.new_tensor(
         [float(model.body_mass[body]), *model.body_inertia[body], *model.geom_friction[geom]]
+        + ([1.] * DOMAIN_FACTORS if TEACHER_OBS else [])
     )
     return torch.cat((gravity, constants.expand(len(gravity), -1)), dim=-1)
+
+
+def domain_columns(sim):
+    """Teacher only: the per-episode randomization factors stored after the ten world-model context columns.
+
+    They are constant within an episode, so imagination carries them unchanged from the replayed start.
+    """
+    if not TEACHER_OBS:
+        return None
+    if sim.shape[-1] < SIM_CONTEXT_DIM + DOMAIN_FACTORS:
+        raise ValueError("The Teacher context must carry the four randomization factors")
+    return sim[..., SIM_CONTEXT_DIM:SIM_CONTEXT_DIM + DOMAIN_FACTORS]
 
 
 class ExactPPOActor(nn.Module):
@@ -214,12 +227,11 @@ class CubeTask:
         return self.state(), memory, self.auxiliary(memory)
 
     def current_goal(self, memory):
-        return self.goal(next_goal_index(unpack_progress(memory), self.physical.num_states))
+        progress = unpack_progress(memory)
+        return self.goal(next_goal_index(progress, self.physical.limit(progress.cursor)))
 
     def goal(self, indices):
-        ref = self.physical.ref
-        return TrackingGoal(ref["q_ref"][indices], ref["wrist_pose_ref"][indices], ref["object_pose_ref"][indices],
-                            ref["object_twist_ref"][indices], ref["hand_points_ref"][indices])
+        return self.physical._goal(indices)
 
     @staticmethod
     def auxiliary(memory):
@@ -245,12 +257,12 @@ class CubeTask:
 
     def context(self, x, memory, auxiliary, simulator_context):
         return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
-                           simulator_context[:, :3])
+                           simulator_context[:, :3], domain=domain_columns(simulator_context))
 
     def policy_observation(self, x, memory, auxiliary):
         # Gravity is fixed within this physical contract.
         return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
-                           self.simulator_context[0, :3])
+                           self.simulator_context[0, :3], domain=domain_columns(self.simulator_context[0]))
 
     @staticmethod
     def critic(context):
@@ -308,16 +320,17 @@ class CubeTask:
                 state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose,
             ).amax(dim=-1)
         progress = unpack_progress(memory)
+        limit = self.physical.limit(progress.cursor)
         scores = reward(state, goal, contacts, decoded, history, self.reward_config,
                         termination_config=cfg.termination, modeled_object_penetration=modeled_penetration,
                         contact_guidance=self.physical.contact_guidance(
-                            state, next_goal_index(progress, self.physical.num_states), previous=previous,
+                            state, next_goal_index(progress, limit), previous=previous,
                             issued_finger=decoded.issued.finger_q))
         outcome = advance(progress, state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
                           modeled_object_penetration=modeled_penetration,
                           orientation_relaxation=self.physical.orientation_relaxation,
-                          num_states=self.physical.num_states, config=cfg.termination)
+                          num_states=limit, config=cfg.termination)
         return EvaluatedStep(scores, outcome, commit_history(history, decoded))
 
     def reward(self, x1, memory, action, issued, contact, torque, soft=False):
@@ -343,7 +356,7 @@ class CubeTask:
         return outcome.transition.terminated.to(dtype=outcome.scores.total.dtype)
 
     def imagination_start_mask(self, memory, reserve):
-        return ((memory["cursor"] + reserve < self.physical.num_states - 1)
+        return ((memory["cursor"] + reserve < self.physical.limit(memory["cursor"]) - 1)
                 & (memory["steps"] + reserve < self.physical.config.horizon))
 
     @staticmethod

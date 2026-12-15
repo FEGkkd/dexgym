@@ -192,7 +192,10 @@ class OnlineReplay:
         # Domain randomization stores each transition's world-model context.
         self.domain = domain
         if domain:
-            self._fields = self._fields | {"sim": (10, torch.float32)}
+            from ..mdp import DOMAIN_FACTORS, TEACHER_OBS
+
+            # The Teacher context appends the four randomization factors the policy observes.
+            self._fields = self._fields | {"sim": (10 + (DOMAIN_FACTORS if TEACHER_OBS else 0), torch.float32)}
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")

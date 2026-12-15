@@ -55,4 +55,8 @@ class DomainRandomization:
         base = self._base_context
         friction, mass = self.factors[:, :1], self.factors[:, 1:2]
         gravity = env.batch.gravity()
-        return torch.cat((gravity, base[:1] * mass, base[1:4] * mass, base[4:7] * friction), dim=-1)
+        from .mdp import TEACHER_OBS
+
+        # The Teacher policy also reads the raw factors (friction, mass, kp, damping) after the ten D0 columns.
+        extra = (self.factors,) if TEACHER_OBS else ()
+        return torch.cat((gravity, base[:1] * mass, base[1:4] * mass, base[4:7] * friction, *extra), dim=-1)

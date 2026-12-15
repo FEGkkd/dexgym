@@ -3,6 +3,7 @@
 from dataclasses import asdict, dataclass, replace
 from math import isfinite
 
+import numpy as np
 import torch
 
 
@@ -64,6 +65,8 @@ class AdaptiveReset:
         self.reset_counts = torch.zeros(bins, dtype=torch.long, device=self.device)
         self.loaded = torch.zeros((count, 2), dtype=torch.bool, device=self.device)
         self.contact_known = torch.zeros(count, dtype=torch.bool, device=self.device)
+        # A segmented reference (command-sequence pool) draws its "first frame" share across segment starts.
+        self.first_frames = None
 
     def _bins(self, cursor):
         return cursor.div(self.config.bin_width, rounding_mode="floor").clamp(max=len(self.totals) - 1)
@@ -129,7 +132,12 @@ class AdaptiveReset:
         first = draw < config.first_frame_fraction
         adaptive_draw = draw >= (config.first_frame_fraction + config.uniform_rsi_fraction)
         use_adaptive = adaptive_draw & self.ready
-        frames = torch.where(first, 0, torch.where(use_adaptive, adaptive, uniform))
+        if self.first_frames is None:
+            opening = 0
+        else:
+            pick = torch.randint(len(self.first_frames), (self.count,), device=self.device, generator=self.generator)
+            opening = self.first_frames[pick]
+        frames = torch.where(first, opening, torch.where(use_adaptive, adaptive, uniform))
         component = torch.where(first, 0, torch.where(adaptive_draw, torch.where(self.ready, 2, 3), 1))
         self.mixture_counts.index_add_(0, component, mask.long())
         self.reset_counts.index_add_(0, self._bins(frames), mask.long())
@@ -177,4 +185,9 @@ def enable_full_reference(env, *, adaptive=False, config=AdaptiveResetConfig()):
     if adaptive:
         env.reset_sampler = AdaptiveReset(env.starts, env.num_states, env.num_envs, env.config.seed + 1,
                                          env.config.reward, config)
+        if getattr(env, "segment_stop", None) is not None:
+            openings = np.intersect1d(env.segment_starts, env.starts.cpu().numpy())
+            if len(openings) != len(env.segment_starts):
+                raise ValueError("Every command-sequence segment must start from a qualified frame")
+            env.reset_sampler.first_frames = torch.as_tensor(openings, dtype=torch.long, device=env.device)
     return env.reset_sampler

@@ -26,13 +26,27 @@ class AssistedStateFeatures(StateFeatures):
         return torch.cat((ordinary, local.flatten(-2)), dim=-1)
 
 
+class TeacherContextFeatures(StateFeatures):
+    """D0 features unchanged; the context also carries the Teacher's four randomization factors, which only the
+    policy reads. The world model never predicts them (they are constant within an episode)."""
+
+    context_dim = 14
+
+    def forward(self, x, issued, previous_wrist, sim):
+        return super().forward(x, issued, previous_wrist, sim[..., :10])
+
+
 class OnlineDynamics(BasicWorldModel):
     """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
 
     def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False, assisted=False):
         if geometry is None:
             geometry = HandObjectGeometry(mujoco_model)
-        feature_type = AssistedStateFeatures if assisted else StateFeatures
+        from ..mdp import TEACHER_OBS
+
+        if assisted and TEACHER_OBS:
+            raise ValueError("The Teacher context is not defined for assisted dynamics")
+        feature_type = AssistedStateFeatures if assisted else TeacherContextFeatures if TEACHER_OBS else StateFeatures
         features = feature_type(geometry, mode="object", control_error=True)
         super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16)
         if features.feature_dim != (376 if assisted else 370) or HYBRID_DELTA_DIM != 92:

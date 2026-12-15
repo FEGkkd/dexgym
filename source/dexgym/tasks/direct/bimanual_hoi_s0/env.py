@@ -111,12 +111,41 @@ class TrackingEnv:
                                          device=self.device, dtype=torch.float32)
                     for name in ("q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref",
                                  "object_twist_ref", "hand_points_ref")}
+        # A clocked reference records the signed rate that produced each frame; a plain one moves at rate 1.
+        rate = getattr(self.reference, "command_rate", None)
+        self.ref["command_rate"] = (torch.ones(self.num_states, device=self.device) if rate is None else
+                                    torch.as_tensor(np.array(rate, copy=True), device=self.device, dtype=torch.float32))
+        # A command-sequence pool concatenates independent references; every episode ends at its segment's end.
+        ends = getattr(self.reference, "segment_end", None)
+        self.segment_stop = None
+        if ends is not None:
+            ends = np.asarray(ends, dtype=np.int64)
+            if ends.shape != (self.num_states,) or np.any(ends < np.arange(self.num_states)):
+                raise ValueError("Each frame's segment end must lie at or after the frame")
+            self.segment_stop = torch.as_tensor(ends + 1, device=self.device)
         self.progress = None
         self.history = None
         self._state = None
         self.cycles = 0
         self.reset_sampler = None
         self.set_curriculum(config.horizon, config.gravity)
+
+    def limit(self, cursor):
+        """Exclusive end of the reference segment that holds each cursor (the reference length if unsegmented)."""
+        if self.segment_stop is None:
+            return self.num_states
+        return self.segment_stop[cursor]
+
+    @property
+    def segment_starts(self):
+        if self.segment_stop is None:
+            return np.zeros(1, dtype=np.int64)
+        stops = self.segment_stop.cpu().numpy()
+        return np.unique(np.concatenate(([0], stops[stops < self.num_states])))
+
+    def privileged_domain(self):
+        """Teacher observation: this episode's (friction, mass, kp, damping) factors, or nominal ones."""
+        return None if self.domain is None or self.domain.factors is None else self.domain.factors
 
     def _qualified_frames(self, provided):
         geometry = (self.reference.native_geometry_peak_depth_m <= .002).all(axis=-1)
@@ -158,6 +187,9 @@ class TrackingEnv:
             raise ValueError("Full-reference episodes require the full control count and normal gravity")
         minimum_remaining = 1 if self.config.full_reference_episode else horizon
         starts = self.qualified[self.qualified + minimum_remaining < self.num_states]
+        if self.segment_stop is not None:
+            stops = self.segment_stop.cpu().numpy()
+            starts = starts[starts + minimum_remaining < stops[starts]]
         if not len(starts):
             raise ValueError(f"No qualified initial state for horizon {horizon}")
         self.config = replace(self.config, horizon=horizon, gravity=gravity)
@@ -168,7 +200,7 @@ class TrackingEnv:
     def _goal(self, indices):
         d = self.ref
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
-                            d["object_twist_ref"][indices], d["hand_points_ref"][indices])
+                            d["object_twist_ref"][indices], d["hand_points_ref"][indices], d["command_rate"][indices])
 
     def _reset(self, mask, frames):
         if frames is None:
@@ -250,8 +282,8 @@ class TrackingEnv:
         state = self._state
         if self.perception is not None:
             state = self.perception.perceive(state, self.perception_state, self.progress.steps)
-        return observation(state, self._goal(next_goal_index(self.progress, self.num_states)),
-                           self.history, self.batch.gravity())
+        return observation(state, self._goal(next_goal_index(self.progress, self.limit(self.progress.cursor))),
+                           self.history, self.batch.gravity(), domain=self.privileged_domain())
 
     @property
     def sim_context(self):
@@ -337,7 +369,8 @@ class TrackingEnv:
         with self.batch.stream():
             progress, history = self.progress, self.history
             prior_state = self._state
-            goal = self._goal(next_goal_index(progress, self.num_states))
+            limit = self.limit(progress.cursor)
+            goal = self._goal(next_goal_index(progress, limit))
             decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action,
                                     progress=progress)
             rejected = decoded.command_infeasible
@@ -359,7 +392,7 @@ class TrackingEnv:
             if self.assistance_scale is None:
                 contacts = self.batch.step(sent)
             else:
-                applied = self.assisted_wrench(self._state, goal, next_goal_index(progress, self.num_states))
+                applied = self.assisted_wrench(self._state, goal, next_goal_index(progress, limit))
                 self.applied_training_wrench = torch.where(rejected[:, None], 0., applied)
                 applied_slot = self.batch.training_object_wrench
                 applied_slot.copy_(self.applied_training_wrench)
@@ -373,12 +406,12 @@ class TrackingEnv:
             dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
             scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
                             termination_config=self.config.termination,
-                            contact_guidance=self.contact_guidance(solved, next_goal_index(progress, self.num_states),
+                            contact_guidance=self.contact_guidance(solved, next_goal_index(progress, limit),
                                                                   previous=prior_state,
                                                                   issued_finger=decoded.issued.finger_q))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
-                                 num_states=self.num_states, config=self.config.termination)
+                                 num_states=limit, config=self.config.termination)
             error = object_errors(solved, goal)
             self.progress = transition.progress
             self.history = commit_history(history, decoded)
@@ -391,7 +424,7 @@ class TrackingEnv:
             if auto_reset:
                 if self.reset_sampler is not None:
                     self.reset_sampler.observe(
-                        cursor=transition.progress.cursor, active=progress.cursor < self.num_states - 1,
+                        cursor=transition.progress.cursor, active=progress.cursor < limit - 1,
                         failure=transition.failure, dropped=dropped, feasible=~rejected,
                         valid=~(transition.numerical_failure | contacts.overflow), error=error,
                         reward=scores.total, loaded=contacts.fraction.reshape(self.num_envs, 2, -1).gt(0).any(-1),

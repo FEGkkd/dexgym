@@ -101,6 +101,18 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
                                                perception_ramp=list(args.robustness_ramp))
         if args.arm_ramp is not None:
             identity["sim2real_robustness"]["arm_ramp"] = list(args.arm_ramp)
+    from ..mdp import OBSERVATION_GROUPS, TEACHER_OBS
+
+    if TEACHER_OBS:
+        # Privileged Teacher: full layout with surface distances, the signed rate command and the randomization
+        # factors; the world model reads neither of the last two (context columns and reference index).
+        identity["teacher_observation"] = dict(groups=[list(group) for group in OBSERVATION_GROUPS],
+                                               object_ground_truth=True)
+    ends = getattr(reference, "segment_end", None)
+    if ends is not None:
+        stops = np.flatnonzero(np.diff(np.asarray(ends))) + 1
+        identity["command_pool"] = dict(segments=len(stops) + 1, frames=reference.num_states,
+                                        segment_starts=[0, *stops.tolist()])
     from ..reference.cube1 import time_stretch
 
     if args.object == "cube1" and time_stretch() != 1.:

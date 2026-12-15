@@ -9,18 +9,21 @@ from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
 from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic
 
 from ..mdp import (ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE,
-                   without_surface_geometry)
+                   TEACHER_OBS, without_surface_geometry)
+
+# The privileged Teacher keeps the surface distances; the deployable layout drops them.
+V1G_INPUT_DIM = OBSERVATION_DIM if TEACHER_OBS else OBSERVATION_DIM_WITHOUT_SURFACE
 
 
 class V1GCritic(Critic):
-    """Use the actor's surface-free layout on physical and imagined observations."""
+    """Use the actor's layout (surface-free unless Teacher) on physical and imagined observations."""
 
     def __init__(self):
-        super().__init__(OBSERVATION_DIM_WITHOUT_SURFACE, amp=False)
+        super().__init__(V1G_INPUT_DIM, amp=False)
 
     @staticmethod
     def simulation_input(obs):
-        if obs.shape[-1] == OBSERVATION_DIM_WITHOUT_SURFACE:
+        if obs.shape[-1] == V1G_INPUT_DIM:
             return obs
         return without_surface_geometry(obs)
 
@@ -115,7 +118,7 @@ def migrate_actor_optimizer(state):
 
 V1G_ACTOR_LR = 1e-4
 V1G_ACTOR_ARCHITECTURE = {
-    "input_dim": OBSERVATION_DIM_WITHOUT_SURFACE,
+    "input_dim": V1G_INPUT_DIM,
     "hidden_dims": [1024, 512, 256],
     "output_dim": ACTION_DIM,
     "hidden_activation": "ELU",
@@ -128,7 +131,7 @@ class V1GActor(OnlineActor):
     """One remote-controller policy with one normalizer shared across the reference."""
 
     def __init__(self):
-        super().__init__(OBSERVATION_DIM_WITHOUT_SURFACE, hidden=(1024, 512, 256))
+        super().__init__(V1G_INPUT_DIM, hidden=(1024, 512, 256))
 
     @classmethod
     def from_state_dict(cls, state):

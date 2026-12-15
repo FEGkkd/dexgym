@@ -14,9 +14,10 @@ from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureH
 
 from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, Command, observation
 from .online_observation import (
-    V1G_ACTOR_LR, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
+    V1G_ACTOR_LR, V1G_INPUT_DIM, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
     migrate_actor_state, module_digest,
 )
+from .task_adapter import domain_columns
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
 from .task_adapter import CubeTask, unpack_history
@@ -373,15 +374,16 @@ class OnlineCubeEngine(SuperMimicEngine):
         memory = task.decode_memory(encoded_memory)
         features, actions, rewards = [], [], []
         masks, discounts, truncations, starts = [], [], [], []
-        alive = memory["cursor"] < task.physical.num_states - 1
+        alive = memory["cursor"] < task.physical.limit(memory["cursor"]) - 1
         survival = alive.to(x.dtype)
+        domain = domain_columns(sim)
         state = task.codec.decode(x)
         perception = task.physical.perception if "perception" in memory else None
         sensed = ((lambda state, memory: state) if perception is None else
                   (lambda state, memory: perception.perceive(state, memory["perception"], memory["steps"])))
         for _ in range(cfg.horizon):
             goal = task.current_goal(memory)
-            obs = observation(sensed(state, memory), goal, unpack_history(memory), sim[:, :3])
+            obs = observation(sensed(state, memory), goal, unpack_history(memory), sim[:, :3], domain=domain)
             action = self.actor.simulation_action(obs)
             decoded = task.decode(action, memory, goal=goal)
             sent = decoded.issued
@@ -392,7 +394,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             command = task.commands.encode(sent)
             command_context = sim
             if getattr(self.buffer, "assisted", False):
-                cursor = (memory["cursor"] + 1).clamp_max(task.physical.num_states - 1)
+                cursor = (memory["cursor"] + 1).clamp_max(task.physical.limit(memory["cursor"]) - 1)
                 wrench = task.physical.assisted_wrench(state, goal, cursor)
                 command_context = torch.cat((sim, torch.where(decoded.command_infeasible[:, None], 0., wrench)), dim=-1)
             predicted = self.wm(x, command, aux, command_context)
@@ -425,7 +427,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             alive = ~terminated & ~truncated
             survival = survival * discount * (~truncated)
         features.append(observation(sensed(state, memory), task.current_goal(memory), unpack_history(memory),
-                                    sim[:, :3]))
+                                    sim[:, :3], domain=domain))
         features = torch.stack(features)
         if isinstance(self.critic, V1GCritic):
             features = self.critic.simulation_input(features)
@@ -666,7 +668,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             optimizers = dict(optimizers) | {"actor": migrate_actor_optimizer(optimizers["actor"])}
         self.critic_calibration_source = state.get("critic_calibration_source")
         calibrated = None
-        if self.v1g and modules["critic"]["net.0.weight"].shape[-1] == OBSERVATION_DIM:
+        if (self.v1g and V1G_INPUT_DIM != OBSERVATION_DIM
+                and modules["critic"]["net.0.weight"].shape[-1] == OBSERVATION_DIM):
             source = modules["critic"]
             sidecar = self.log_dir / f"critic745_{state['iteration']:05d}.pt"
             if sidecar.is_file():

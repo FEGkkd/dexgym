@@ -31,6 +31,9 @@ def main():
  parser.add_argument('root',type=Path)
  parser.add_argument('mode',choices=['qualify','run'])
  parser.add_argument('--name',default='teacher01')
+ parser.add_argument('--teacher',action='store_true',
+  help='teacher02: random command-sequence pool, privileged observation, r12 randomization ramp, robustness evals')
+ parser.add_argument('--iterations',type=int,default=6000)
  args=parser.parse_args()
  root=args.root.resolve();root.mkdir(exist_ok=True,parents=True)
  if args.mode=='qualify':
@@ -43,10 +46,14 @@ def main():
  name=args.name
  out=root/name
  assert name.isidentifier()
- steps=6000
+ steps=args.iterations
  intervals=list(map(str,range(500,steps+1,500)))
- profile='train'
+ profile='pool' if args.teacher else 'train'
  q=check(root,profile)
+ if args.teacher:
+  # Privileged Teacher layout (surface distances, rate command, randomization factors) in every process.
+  env['DEXGYM_TEACHER_OBS']='1'
+ evaluation=check(root,'train')
  if args.mode=='run':
   check(root,'raw')
   assert not out.exists()
@@ -56,11 +63,19 @@ def main():
        '--finger-contact-min','3','--finger-contact-threshold-mm','10','--rotation-recovery','0.15','60',
        '--smoothness-scale','10','--action-ema-alpha','0.3','--wrist-ema-alpha','0.2','--tf32-matmul',
        '--adaptive-reset-fraction','0.5','--object-smoothness','0.15','1.0','0.03','--wm-cuda-graph','--wm-small-matmul']
+  if args.teacher:cfg+=['--robustness-ramp','500','2500']
   job=start(base+['train','train']+common+cfg,root/(name+'.log'))
   receipt=dict(pid=job.pid,args=cfg,epoch=time.time(),profile=profile,source='cc4365b8/000154_000635',
-     environment={k:v for k,v in env.items() if k.startswith('DEXGYM_') and k in ('DEXGYM_CUBE1_RESPONSE','DEXGYM_ABD_LIMITS','DEXGYM_ARM_LIMITS','DEXGYM_PHYSICS_RUNTIME_OVERLAY','DEXGYM_CUBE1_TIME_STRETCH')})
+     environment={k:v for k,v in env.items() if k.startswith('DEXGYM_') and k in ('DEXGYM_CUBE1_RESPONSE','DEXGYM_ABD_LIMITS','DEXGYM_ARM_LIMITS','DEXGYM_PHYSICS_RUNTIME_OVERLAY','DEXGYM_CUBE1_TIME_STRETCH','DEXGYM_TEACHER_OBS')})
   (root/(name+'.json')).write_text(json.dumps(receipt,indent=2))
-  watch=start(base+['evaluate','train']+common+['--qualification',q,'--run',str(out),'--pid',str(job.pid),'--iterations']+intervals,root/(name+'.eval.log'))
+  # Milestones are evaluated on the fixed 'train' profile from frame 0; the teacher adds the multi-start and
+  # perturbed-start suite (clean) and the deploy suite (full sensing model, friction x mass corners).
+  extra=['--robustness','--deploy'] if args.teacher else []
+  watch=start(base+['evaluate','train']+common+['--qualification',evaluation,'--run',str(out),'--pid',str(job.pid),'--iterations']+intervals+extra,root/(name+'.eval.log'))
+  if args.teacher:
+   # Same-prefix intent probes plus the 'check' and held-out random command sequences, to the end.
+   intent=start(['bash',str(H),str(S/'intent.py'),str(root),'--name',name,'--watch'],root/(name+'.intent.log'))
+   print('INTENT',intent.pid,flush=True)
   print('TRAIN',job.pid,'EVAL',watch.pid,flush=True)
   status=job.wait()
   (root/(name+'.train.exit')).write_text(str(status))

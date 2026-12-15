@@ -16,8 +16,8 @@ def checked(root,model,clip_id=None,window=None):
  if audit['library_schema']!=cube1.V3ABD_SCHEMA or ref.num_states!=806 or audit['source_frame_range']!=[154,635]:
   raise ValueError(audit)
  if profile=='raw':return ref,audit
- from clocked import scheduled
- return scheduled(ref,audit,model,profile)
+ from clocked import build
+ return build(ref,audit,model,profile)
 cube1.load_cube1_reference=cube1_online.load_cube1_reference=checked
 if __name__=='__main__':
  mode=sys.argv.pop(1)
@@ -28,5 +28,10 @@ if __name__=='__main__':
   v1g_train.main()
  elif mode=='evaluate':
   from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import cube1_eval_watch
+  # The robustness suites run on the same clocked profile through this launcher.
+  cube1_eval_watch.ROBUSTNESS_ENTRY=[str(Path(__file__).resolve()),'robustness',profile]
   cube1_eval_watch.main()
+ elif mode=='robustness':
+  from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import cube1_robustness
+  cube1_robustness.main()
  else:raise ValueError(mode)
