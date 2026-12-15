@@ -30,7 +30,7 @@ def robustness(args, iteration, deploy=False):
     command = ["bash", str(Path(__file__).resolve().parents[6] / "scripts/supermimic/host.sh"), *ROBUSTNESS_ENTRY,
                "--library", str(args.library), "--clip", args.clip, "--qualification", str(args.qualification),
                "--actor", str(args.run / f"checkpoint_{iteration:05d}.actor.pt"), "--output", str(target),
-               "--workers", str(args.robustness_workers)]
+               "--workers", str(args.robustness_workers), "--start-stride", str(args.robustness_stride)]
     if args.window:
         command += ["--window", *map(str, args.window)]
     if deploy:
@@ -68,6 +68,8 @@ def main():
     parser.add_argument("--iterations", type=int, nargs="+", required=True)
     parser.add_argument("--robustness", action="store_true", help="Also run the multi-start/perturbation suite")
     parser.add_argument("--robustness-workers", type=int, default=8)
+    parser.add_argument("--robustness-stride", type=int, default=25,
+                        help="Reference frames between multi-start cases")
     parser.add_argument("--deploy", action="store_true",
                         help="Also run the suite with full sensing perturbations and fixed physics corners")
     parser.add_argument("--pid", type=int, help="Stop waiting once this training process has exited")

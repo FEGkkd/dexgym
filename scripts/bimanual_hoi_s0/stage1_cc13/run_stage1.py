@@ -70,7 +70,8 @@ def main():
   (root/(name+'.json')).write_text(json.dumps(receipt,indent=2))
   # Milestones are evaluated on the fixed 'train' profile from frame 0; the teacher adds the multi-start and
   # perturbed-start suite (clean) and the deploy suite (full sensing model, friction x mass corners).
-  extra=['--robustness','--deploy'] if args.teacher else []
+  # The 1698-control 'train' profile at stride 50 gives a suite about the size of the earlier 59-case one.
+  extra=['--robustness','--deploy','--robustness-stride','50','--robustness-workers','10'] if args.teacher else []
   watch=start(base+['evaluate','train']+common+['--qualification',evaluation,'--run',str(out),'--pid',str(job.pid),'--iterations']+intervals+extra,root/(name+'.eval.log'))
   if args.teacher:
    # Same-prefix intent probes plus the 'check' and held-out random command sequences, to the end.
