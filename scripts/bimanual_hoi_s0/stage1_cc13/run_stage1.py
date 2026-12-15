@@ -64,7 +64,7 @@ def main():
        '--smoothness-scale','10','--action-ema-alpha','0.3','--wrist-ema-alpha','0.2','--tf32-matmul',
        '--adaptive-reset-fraction','0.5','--object-smoothness','0.15','1.0','0.03','--wm-cuda-graph','--wm-small-matmul']
   if args.teacher:cfg+=['--robustness-ramp','500','2500']
-  job=start(base+['train','train']+common+cfg,root/(name+'.log'))
+  job=start(base+['train',profile]+common+cfg,root/(name+'.log'))
   receipt=dict(pid=job.pid,args=cfg,epoch=time.time(),profile=profile,source='cc4365b8/000154_000635',
      environment={k:v for k,v in env.items() if k.startswith('DEXGYM_') and k in ('DEXGYM_CUBE1_RESPONSE','DEXGYM_ABD_LIMITS','DEXGYM_ARM_LIMITS','DEXGYM_PHYSICS_RUNTIME_OVERLAY','DEXGYM_CUBE1_TIME_STRETCH','DEXGYM_TEACHER_OBS')})
   (root/(name+'.json')).write_text(json.dumps(receipt,indent=2))
