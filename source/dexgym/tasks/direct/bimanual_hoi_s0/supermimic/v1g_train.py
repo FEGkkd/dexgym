@@ -133,6 +133,12 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
                                                  args.object_smoothness))
     if args.reset_focus is not None:
         identity["reset_focus"] = dict(zip(("first_frame", "last_frame", "probability"), args.reset_focus))
+    if args.reset_focus_source is not None:
+        first, last, probability = args.reset_focus_source
+        identity["reset_focus_source"] = dict(first_sample=first, last_sample=last, probability=probability,
+                                              qualified_starts=int(len(engine.task.physical.reset_focus[0])))
+    if args.penetration_penalty is not None:
+        identity["penetration_penalty"] = dict(zip(("at_3mm", "at_5mm"), args.penetration_penalty))
     if args.contact_boost is not None:
         identity["contact_boost"] = dict(zip(("first_frame", "last_frame", "hand", "weight"), args.contact_boost))
     if args.smoothness_scale is not None:
@@ -179,6 +185,27 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     return identity
 
 
+def source_sample_starts(reference, starts, first, last):
+    """Qualified starts whose clocked source sample lies in [first, last].
+
+    A clocked Cube1 reference records the signed incoming rate per frame (zero at each sequence start, every sequence
+    starts at source sample 0), so the phase is the running sum of the rate within each sequence.
+    """
+    rate = getattr(reference, "command_rate", None)
+    if rate is None:
+        raise ValueError("A source-sample reset focus needs a clocked reference with command rates")
+    rate = np.asarray(rate, dtype=np.float64)
+    ends = getattr(reference, "segment_end", None)
+    ends = np.full(len(rate), len(rate) - 1) if ends is None else np.asarray(ends)
+    phase = np.empty_like(rate)
+    first_frames = np.r_[0, np.flatnonzero(np.diff(ends)) + 1]
+    for a, b in zip(first_frames, np.r_[first_frames[1:], len(rate)]):
+        phase[a:b] = np.cumsum(rate[a:b])
+    frames = starts.cpu().numpy() if isinstance(starts, torch.Tensor) else np.asarray(starts)
+    chosen = frames[(phase[frames] >= first - 1e-9) & (phase[frames] <= last + 1e-9)]
+    return torch.as_tensor(chosen, dtype=torch.long, device=starts.device if isinstance(starts, torch.Tensor) else None)
+
+
 def _run_settings(args, ledger):
     manifest = args.output / "manifest.json"
     if args.resume:
@@ -196,7 +223,8 @@ def _run_settings(args, ledger):
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
-                       "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty")
+                       "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty",
+                       "reset_focus_source", "penetration_penalty")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -602,6 +630,14 @@ def train(args):
         physical.config = replace(physical.config, reward=replace(
             physical.base_reward, action_rate_weight=physical.base_reward.action_rate_weight * args.smoothness_scale,
             action_acceleration_weight=physical.base_reward.action_acceleration_weight * args.smoothness_scale))
+    if args.penetration_penalty is not None:
+        # Training-only graded hand-object penetration cost (physical reward on measured depth, imagined reward on
+        # the modeled depth of the predicted state). The registered reward and every evaluation keep zero.
+        at_3mm, at_5mm = args.penetration_penalty
+        if not hasattr(physical, "base_reward"):
+            physical.base_reward = physical.config.reward
+        physical.config = replace(physical.config, reward=replace(
+            physical.config.reward, penetration_persistent_penalty=at_3mm, penetration_immediate_penalty=at_5mm))
     if args.training_rotation_termination_deg is not None:
         # Training-only: tighter sustained-rotation termination; evaluation keeps the registered limit.
         physical.base_termination = physical.config.termination
@@ -635,6 +671,12 @@ def train(args):
         focus = physical.starts[(physical.starts >= first) & (physical.starts <= last)]
         if not len(focus):
             raise ValueError("The reset focus window holds no qualified start")
+        physical.reset_focus = (focus, probability)
+    if args.reset_focus_source is not None:
+        first, last, probability = args.reset_focus_source
+        focus = source_sample_starts(reference, physical.starts, first, last)
+        if not len(focus):
+            raise ValueError("The source-sample reset focus holds no qualified start")
         physical.reset_focus = (focus, probability)
     if args.rotation_recovery is not None:
         weight, sigma_deg = args.rotation_recovery
@@ -846,6 +888,12 @@ def main():
                         help="Cube1 training-only reward for matching the reference object acceleration per control")
     parser.add_argument("--reset-focus", type=float, nargs=3, metavar=("FIRST", "LAST", "PROB"),
                         help="Cube1 training-only: send PROB of resets to qualified starts in frames FIRST..LAST")
+    parser.add_argument("--reset-focus-source", type=float, nargs=3, metavar=("FIRST", "LAST", "PROB"),
+                        help="Cube1 training-only: send PROB of resets to qualified starts whose clocked source sample "
+                             "(phase) lies in FIRST..LAST, in every command sequence of a pool reference")
+    parser.add_argument("--penetration-penalty", type=float, nargs=2, metavar=("AT_3MM", "AT_5MM"),
+                        help="Cube1 training-only graded hand-object penetration cost: AT_3MM reached at 3 mm, "
+                             "AT_5MM at 5 mm and above (evaluation is unchanged)")
     parser.add_argument("--contact-boost", type=float, nargs=4, metavar=("FIRST", "LAST", "HAND", "WEIGHT"),
                         help="Cube1 training-only extra finger-contact weight for one hand (0 left, 1 right) in a window")
     parser.add_argument("--action-ema-alpha", type=float,
@@ -905,6 +953,12 @@ def main():
     if args.cube1_start_from and (args.cube1_start_jitter is None or args.resume or args.warm_start
                                   or not args.external_evaluation or args.smoke):
         parser.error("A pose branch needs new jitter, external evaluation and a fresh full run")
+    if (args.reset_focus_source is not None or args.penetration_penalty is not None) and args.object != "cube1":
+        parser.error("--reset-focus-source and --penetration-penalty are Cube1 training options")
+    if args.reset_focus_source is not None and args.reset_focus is not None:
+        parser.error("Choose one reset focus")
+    if args.penetration_penalty is not None and not 0 <= args.penetration_penalty[0] <= args.penetration_penalty[1]:
+        parser.error("--penetration-penalty needs 0 <= AT_3MM <= AT_5MM")
     if args.warm_start is not None and (args.resume or args.object != "cube1"):
         parser.error("--warm-start is a Cube1 fresh-output alternative to --resume")
     if args.campaign and (args.wrist_r018 or args.smoke or args.iterations != 60000

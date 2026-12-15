@@ -132,6 +132,10 @@ def _trained_reward(identity):
     if transfer is not None:
         reward = dict(reward, penetration_persistent_penalty=transfer["penetration_at_3mm"],
                       penetration_immediate_penalty=transfer["penetration_at_5mm"])
+    penetration = identity.get("penetration_penalty")
+    if penetration is not None:
+        reward = dict(reward, penetration_persistent_penalty=penetration["at_3mm"],
+                      penetration_immediate_penalty=penetration["at_5mm"])
     if scale is None:
         return reward
     return dict(reward, action_rate_weight=reward["action_rate_weight"] * scale,
@@ -589,6 +593,14 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                             utilization_percent_sampled=latest_gpu),
                    wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
                    replay=engine.buffer.counts())
+        perception = getattr(engine.task.physical, "perception", None)
+        if perception is not None:
+            from ..perception import _ARM_SCALE
+
+            # Curriculum levels for new episodes, and the arm scale the running episodes actually carry.
+            row["sim2real"] = dict(perception_scale=float(perception.scale), arm_scale=float(perception.arm_scale),
+                                   episode_arm_scale_mean=float(
+                                       engine.task.physical.perception_state[:, _ARM_SCALE].mean()))
         if wm_breakdown is not None:
             row["wm_breakdown"] = wm_breakdown.metrics(t_wm - t_collect)
             row["wm_breakdown_wall_unix_s"] = wm_breakdown_wall_unix_s
