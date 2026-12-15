@@ -1,5 +1,5 @@
 """Reproducible, bounded offline experiment. Run with system Python from the training worktree."""
-import argparse,os,sys,subprocess,time,json
+import argparse,os,sys,subprocess,time,json,threading
 from pathlib import Path
 S=Path(__file__).resolve().parent
 W=S.parents[2]
@@ -26,6 +26,20 @@ def start(cmd,log):
  print(log.name,flush=True)
  with open(log,'x') as f:
   return subprocess.Popen(cmd,cwd=W,env=env,stdin=subprocess.DEVNULL,stdout=f,stderr=subprocess.STDOUT)
+def prune_replays(out,job):
+ """Keep only the replay archive the latest checkpoint points to (each is ~6.5 GB); learner and actor files stay."""
+ pointer=out/'latest_checkpoint.json'
+ while True:
+  done=job.poll() is not None
+  try:
+   keep=json.loads(pointer.read_text())['replay']['file'] if pointer.exists() else None
+  except (ValueError,KeyError):keep=None
+  if keep:
+   for f in out.glob('checkpoint_*.replay.pt.zst'):
+    if f.name!=keep and f.name<keep:
+     print('PRUNE',f.name,flush=True);f.unlink()
+  if done:return
+  time.sleep(60)
 def main():
  parser=argparse.ArgumentParser()
  parser.add_argument('root',type=Path)
@@ -33,8 +47,12 @@ def main():
  parser.add_argument('--name',default='teacher01')
  parser.add_argument('--teacher',action='store_true',
   help='teacher02: random command-sequence pool, privileged observation, r12 randomization ramp, robustness evals')
+ parser.add_argument('--teacher03',action='store_true',
+  help='teacher02 plus the real-arm model ramp, a graded penetration cost, a reset focus on source samples 540-620, '
+       'the paired feedback check at each milestone, and pruning of all but the newest replay archive')
  parser.add_argument('--iterations',type=int,default=6000)
  args=parser.parse_args()
+ args.teacher|=args.teacher03
  root=args.root.resolve();root.mkdir(exist_ok=True,parents=True)
  if args.mode=='qualify':
   for p in ('raw','train','check'):
@@ -64,6 +82,11 @@ def main():
        '--smoothness-scale','10','--action-ema-alpha','0.3','--wrist-ema-alpha','0.2','--tf32-matmul',
        '--adaptive-reset-fraction','0.5','--object-smoothness','0.15','1.0','0.03','--wm-cuda-graph','--wm-small-matmul']
   if args.teacher:cfg+=['--robustness-ramp','500','2500']
+  if args.teacher03:
+   # Arm lag and speed caps ramp in with the sensing model, to the deploy suite's arm_scale 1 by iteration 2500.
+   # Penetration cost 0.06 at 3 mm rising to 0.3 at 5 mm (training reward ~1.1 per control; evaluation unchanged).
+   # 20% of resets start in source samples 540-620 (the fragile 1230-1300 stretch of the 'train' sequence).
+   cfg+=['--arm-ramp','500','2500','--penetration-penalty','0.06','0.3','--reset-focus-source','540','620','0.2']
   job=start(base+['train',profile]+common+cfg,root/(name+'.log'))
   receipt=dict(pid=job.pid,args=cfg,epoch=time.time(),profile=profile,source='cc4365b8/000154_000635',
      environment={k:v for k,v in env.items() if k.startswith('DEXGYM_') and k in ('DEXGYM_CUBE1_RESPONSE','DEXGYM_ABD_LIMITS','DEXGYM_ARM_LIMITS','DEXGYM_PHYSICS_RUNTIME_OVERLAY','DEXGYM_CUBE1_TIME_STRETCH','DEXGYM_TEACHER_OBS')})
@@ -77,6 +100,15 @@ def main():
    # Same-prefix intent probes plus the 'check' and held-out random command sequences, to the end.
    intent=start(['bash',str(H),str(S/'intent.py'),str(root),'--name',name,'--watch'],root/(name+'.intent.log'))
    print('INTENT',intent.pid,flush=True)
+  if args.teacher03:
+   # Paired feedback check (CPU, low priority): primary screen every 500, plus the held-out cases at the late points.
+   fenv=dict(env,CUDA_VISIBLE_DEVICES='')
+   with open(root/(name+'.feedback.log'),'x') as f:
+    fb=subprocess.Popen(['nice','-n','12','bash',str(H),str(S/'feedback.py'),str(out),'--watch','--pid',str(job.pid),
+                         '--iterations',str(steps),'--workers','12'],cwd=W,env=fenv,stdin=subprocess.DEVNULL,
+                        stdout=f,stderr=subprocess.STDOUT)
+   print('FEEDBACK',fb.pid,flush=True)
+   threading.Thread(target=prune_replays,args=(out,job),daemon=True).start()
   print('TRAIN',job.pid,'EVAL',watch.pid,flush=True)
   status=job.wait()
   (root/(name+'.train.exit')).write_text(str(status))
