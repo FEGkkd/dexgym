@@ -108,6 +108,19 @@ def _hand_properties(model, data, manifest):
     filenames = [node.get("file") for node in template.findall("asset/mesh")]
     meshes = {name: (SOURCE_XML.parent / "meshes" / name).read_bytes() for name in filenames}
     source = mujoco.MjModel.from_xml_string(SOURCE_XML.read_text(encoding="utf-8"), meshes)
+    from .build_assets import RESPONSE_JSON, RESPONSE_SHA, response_profile
+
+    if response_profile() != "legacy":
+        raw = RESPONSE_JSON.read_bytes()
+        if sha256(raw).hexdigest() != RESPONSE_SHA:
+            raise ValueError("Calibration hash mismatch")
+        table = json.loads(raw)
+        for _, _, _, joint, act in ACTUATOR_BINDINGS:
+            i, j = source.actuator(act).id, table["joint_names"].index(joint)
+            source.actuator_gainprm[i, 0] = table["kp"][j]
+            source.actuator_biasprm[i, 1:3] = -table["kp"][j], -table["kd"][j]
+        for i in range(1, source.nbody):
+            source.body_gravcomp[i] = 1.
     reference = mujoco.MjData(source)
     joints = [(model.joint(j).id, source.joint(j).id) for _, _, _, j, _ in ACTUATOR_BINDINGS]
     acts = [(model.actuator(a).id, source.actuator(a).id) for _, _, _, _, a in ACTUATOR_BINDINGS]
@@ -125,7 +138,7 @@ def _hand_properties(model, data, manifest):
          ("dof_armature", "dof_damping", "dof_frictionloss", "dof_solref", "dof_solimp")),
         (acts, ("actuator_gainprm", "actuator_biasprm", "actuator_gear", "actuator_forcelimited",
                 "actuator_forcerange", "actuator_ctrllimited", "actuator_ctrlrange")),
-        (body_ids, ("body_mass", "body_inertia", "body_iquat", "body_ipos")),
+        (body_ids, ("body_mass", "body_inertia", "body_iquat", "body_ipos", "body_gravcomp")),
         (geom_ids, ("geom_type", "geom_pos", "geom_quat", "geom_size", "geom_contype", "geom_conaffinity",
                     "geom_condim", "geom_priority", "geom_friction", "geom_margin", "geom_gap",
                     "geom_solref", "geom_solimp")),

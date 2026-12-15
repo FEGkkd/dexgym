@@ -387,7 +387,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             sent = decoded.issued
             if perception is not None:
                 sent = Command(perception.sent_finger(memory["perception"], sent.finger_q),
-                               perception.sent_wrist(memory["perception"], state.wrist_pose, sent.wrist_pose))
+                               perception.sent_wrist(memory["perception"], state.wrist_pose,
+                                                     sent.wrist_pose, tracking=state))
             command = task.commands.encode(sent)
             command_context = sim
             if getattr(self.buffer, "assisted", False):

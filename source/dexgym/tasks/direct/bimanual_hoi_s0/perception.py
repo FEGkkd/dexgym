@@ -93,8 +93,12 @@ class PerceptionConfig:
     wrist_latency_probability: float = .5
     finger_command_delay_probability: float = 0. if CAMERA_OBS else .5
     # Real finger actuators: per-episode first-order lag in seconds and a command deadband (camera mode).
-    finger_lag_s: tuple | None = (.025, .06) if CAMERA_OBS else None
-    finger_deadband_rad: float = .02 if CAMERA_OBS else 0.
+    finger_lag_s: tuple | None = {
+        "legacy": (.025, .06), "nov12": (0., 0.), "r17": (.01, .01),
+    }[os.environ.get("DEXGYM_CUBE1_RESPONSE", "legacy")] if CAMERA_OBS else None
+    finger_deadband_rad: float = (
+        .02 if CAMERA_OBS and os.environ.get("DEXGYM_CUBE1_RESPONSE") != "nov12" else 0.
+    )
     abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Deployment structure (camera mode). The wrists come from arm forward kinematics in each arm's base and the
     # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
@@ -186,6 +190,7 @@ class Perception:
     def __init__(self, config=PerceptionConfig()):
         self.config = config
         self.scale = 1.
+        self.contact_transfer = None
         self.arm_scale = 0.
         # (finger_q, wrist_pose) -> hand landmarks; attached by the environment.
         self.landmarks = None
@@ -270,7 +275,7 @@ class Perception:
             sent = torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
         return sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
 
-    def sent_wrist(self, state, wrist_pose, issued_wrist):
+    def sent_wrist(self, state, wrist_pose, issued_wrist, *, tracking=None):
         """The wrist pose the arm reaches by the end of this control: lagged and speed-capped toward the command.
 
         At arm scale a the lag is a times the episode lag and the speed caps are the episode caps divided by a,
@@ -285,6 +290,13 @@ class Perception:
         seed = state[:, _SEED].round()
         constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
         f = 1. + c.arm_spread * (2. * hash_uniform(seed, constant, torch.arange(60, 63, device=state.device)) - 1.)
+        if self.contact_transfer is not None:
+            transfer, geometry = self.contact_transfer
+            if tracking is None:
+                raise ValueError("Cube1 contact transfer requires current state")
+            distance = geometry.landmark_distances(tracking.hand_points, tracking.object_pose)
+            u = hash_uniform(seed, constant, torch.arange(82, 83, device=state.device))[:, 0]
+            issued_wrist = transfer.spread(issued_wrist, wrist_pose, distance, u * a)
         on = (a > 0)[:, None]
         safe = a.clamp_min(1e-3)[:, None]
         fraction = (CONTROL_DT / (safe * c.arm_lag_s * f[:, :1])).clamp_max(1.)[..., None]

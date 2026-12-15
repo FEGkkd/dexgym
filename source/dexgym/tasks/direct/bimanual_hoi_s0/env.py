@@ -85,6 +85,7 @@ class TrackingEnv:
         self.contact_schedule = None
         self.finger_contact = None
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
+        self.contact_transfer = None
         self.reset_object_noise = None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
@@ -185,7 +186,14 @@ class TrackingEnv:
         d = self.ref
         fields = [d[key][frames] for key in (
             "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")]
-        if self.reset_object_noise is not None:
+        if self.contact_transfer is not None:
+            cfg = self.contact_transfer
+            fields = cfg.reset_fields(fields, frames, self.rng)
+            start = self._perturbed_object_pose(fields[4], (
+                cfg.start_translation_m, np.radians(cfg.start_rotation_deg), cfg.start_noise_probability))
+            other = self._perturbed_object_pose(fields[4]) if self.reset_object_noise is not None else fields[4]
+            fields[4] = torch.where((frames == 0)[:, None], start, other)
+        elif self.reset_object_noise is not None:
             fields[4] = self._perturbed_object_pose(fields[4])
         if self.domain is not None:
             self.domain.reset(self, mask)
@@ -205,9 +213,9 @@ class TrackingEnv:
             self.history = reset_history(self._state, self.history, mask)
         return self._observation()
 
-    def _perturbed_object_pose(self, pose):
+    def _perturbed_object_pose(self, pose, noise=None):
         """Uniform-magnitude random translation and rotation of the reset object pose (XYZW)."""
-        position_m, rotation_rad, probability = self.reset_object_noise
+        position_m, rotation_rad, probability = self.reset_object_noise if noise is None else noise
         n = pose.shape[0]
         uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
@@ -261,6 +269,9 @@ class TrackingEnv:
 
             weight, limits = self.abd_penalty
             bonus = -weight * abd_violation(issued_finger, limits)
+        if self.contact_transfer is not None:
+            spin = self.contact_transfer.spin(state.object_twist, self.ref["object_twist_ref"][cursor])
+            bonus = spin if bonus is None else bonus + spin
         if self.rotation_recovery is not None:
             from .mdp import orientation_error
 
@@ -342,7 +353,8 @@ class TrackingEnv:
             sent = decoded.issued
             if self.perception is not None:
                 sent = Command(self.perception.sent_finger(self.perception_state, sent.finger_q),
-                               self.perception.sent_wrist(self.perception_state, self._state.wrist_pose, sent.wrist_pose))
+                               self.perception.sent_wrist(self.perception_state, self._state.wrist_pose,
+                                                          sent.wrist_pose, tracking=self._state))
             self.sent_command = sent
             if self.assistance_scale is None:
                 contacts = self.batch.step(sent)

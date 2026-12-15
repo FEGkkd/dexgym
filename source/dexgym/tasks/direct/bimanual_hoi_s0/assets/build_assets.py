@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import struct
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -162,6 +163,39 @@ def _add_cube(world, asset, config):
     ))
 
 
+RESPONSE_JSON = ROOT / "cube1_response_20261112.json"
+RESPONSE_SHA = "ca15c190411606114fc51c7f5acd3b9a5b49da7eab01392008167d7805751036"
+
+
+def response_profile():
+    mode = os.environ.get("DEXGYM_CUBE1_RESPONSE", "legacy")
+    if mode not in {"legacy", "nov12", "r17"}:
+        raise ValueError("Invalid DEXGYM_CUBE1_RESPONSE")
+    return mode
+
+
+def apply_hand_response(root, *, compensate):
+    """Fit for Hand 2.2 only. Leave force limits and all contact parameters intact."""
+    payload = RESPONSE_JSON.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != RESPONSE_SHA:
+        raise ValueError("Unexpected hand response calibration")
+    cfg = json.loads(payload)
+    gains = dict(zip(cfg["joint_names"], zip(cfg["kp"], cfg["kd"], strict=True), strict=True))
+    for _, _, _, joint, name in ACTUATOR_BINDINGS:
+        node = _get(root, f"actuator/*[@name='{name}']")
+        if node.tag != "general" or node.get("joint") != joint or node.get("biastype") != "affine":
+            raise ValueError(f"Unexpected Hand 2.2 servo {name}")
+        kp, kd = gains[joint]
+        node.set("gainprm", str(kp))
+        node.set("biasprm", numbers([0, -kp, -kd]))
+    if compensate:
+        # The full teleop plant already supplies full bias. The floating native hands do not.
+        for side in ("left", "right"):
+            wrist = _get(root, f"worldbody/body[@name='{side}_wrist']")
+            for body in wrist.iter("body"):
+                body.set("gravcomp", "1")
+
+
 def _assemble(*, ground):
     template, config, provenance, stl, _ = _inputs()
     root = ET.Element("mujoco", {"model": "bimanual_hoi_s0_v1a"})
@@ -214,6 +248,8 @@ def _assemble(*, ground):
         if node.get("joint") != joint:
             raise ValueError(f"Source actuator {actuator} does not target {joint}")
         actuators.append(node)
+    if response_profile() != "legacy":
+        apply_hand_response(root, compensate=True)
     ET.indent(root)
     return ET.tostring(root, encoding="unicode") + "\n", meshes
 
@@ -271,6 +307,8 @@ def build_scene(output_dir, *, ground=False):
     saved_meshes = {name: (meshes / name).read_bytes() for name in payloads}
     model = mujoco.MjModel.from_xml_string(path.read_text(encoding="utf-8"), saved_meshes)
     manifest = joint_manifest(model)
+    if response_profile() != "legacy":
+        manifest["cube1_response"] = dict(profile=response_profile(), sha256=RESPONSE_SHA)
     manifest["xml_sha256"] = _sha256(xml.encode("utf-8"))
     manifest["mesh_sha256"] = {name: _sha256(payload) for name, payload in sorted(payloads.items())}
     (output / "joint_manifest.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode())

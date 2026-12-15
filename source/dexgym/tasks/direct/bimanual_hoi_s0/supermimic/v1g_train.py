@@ -85,6 +85,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         fresh_initialization={"world_model": True, "actor": True, "critic": True,
                               "historical_replay": False, "teacher": None},
     )
+    if getattr(physical, "contact_transfer", None) is not None:
+        identity["cube1_contact_transfer"] = asdict(physical.contact_transfer)
     active_options = {name: enabled for name, enabled in performance.items() if enabled}
     if active_options:
         identity["performance"] = active_options
@@ -134,6 +136,11 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.object == "cube1":
         identity["cube1_reference"] = dict(library=str(args.library), clip=args.clip, window=args.window,
                                            recording=reference.recording)
+    if args.object == "cube1":
+        from ..assets.build_assets import RESPONSE_SHA, response_profile
+
+        if response_profile() != "legacy":
+            identity["physical"]["cube1_response"] = dict(profile=response_profile(), sha256=RESPONSE_SHA)
     if engine.buffer.gravity_ramp is not None:
         identity["gravity_curriculum"] = asdict(engine.buffer.gravity_ramp)
     if args.study_floor is not None:
@@ -373,10 +380,14 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     from ..perception import PERCEPTION_WIDTH
 
     sensing_changed = saved_sensing is not None and saved_sensing.shape[-1] != PERCEPTION_WIDTH
-    learner_only = (widened or sensing_changed or payload["physical"]["identity"]["reference_sha256"]
+    old_response = payload["identity"]["physical"].get("cube1_response")
+    response_changed = old_response != identity["physical"].get("cube1_response")
+    transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
+    learner_only = (widened or sensing_changed or response_changed or transfer_changed
+                    or payload["physical"]["identity"]["reference_sha256"]
                     != engine.env.physical_env.reference.sha256)
     if learner_only:
-        # A retimed reference or a new sensing-state layout: keep the learner, start the simulator from fresh resets.
+        # A changed response, reference or sensing layout: keep the learner, start the simulator from fresh resets.
         env = engine.env
         payload["engine"].update(obs=engine.obs.cpu(), episode=env._episode.cpu(), auto_reset=env._auto_reset.cpu(),
                                  behavior=env.behavior_id.cpu(), common_step=env.common_step_counter,
@@ -398,6 +409,8 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     source = dict(checkpoint=str(args.warm_start.resolve()), sha256=hash_file(args.warm_start),
                   iteration=engine.iteration, replay="fresh, collected by the restored actor",
                   simulator="fresh resets" if learner_only else "restored", camera_migration=widened)
+    if response_changed:
+        source["previous_cube1_response"] = old_response or "legacy"
     write_json(args.output / "manifest.json", dict(identity=identity, runtime=version(),
                                                    planned_formal_evaluations=milestones,
                                                    task_version=engine.task_version, warm_start=source,
@@ -408,6 +421,67 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     write_json(args.output / "prefill.json", prefill)
     print(json.dumps({"event": "warm_start_refill_complete", "iteration": engine.iteration}), flush=True)
     return prefill, payload["totals"]
+
+
+def _start_transfer(jitter):
+    from ..contact_transfer import ContactTransfer
+
+    if jitter is None:
+        return ContactTransfer()
+    mm, deg, p = jitter
+    if not (0 <= mm <= 10 and 0 <= deg <= 10 and 0 <= p <= 1):
+        raise ValueError("Invalid Cube1 frame-zero jitter (mm, degrees, probability)")
+    return ContactTransfer(start_translation_m=mm / 1000., start_rotation_deg=deg,
+                           start_noise_probability=p)
+
+
+def _cube1_branch_contract(saved, identity, *, lr_only):
+    """Rebuild the original typed identity, allowing exactly one treatment and a new budget."""
+    prior = dict(identity, run_id=saved["run_id"],
+                 learner=dict(identity["learner"], max_iterations=saved["learner"]["max_iterations"]))
+    if lr_only:
+        old, new = saved.get("actor_lr_scale", 1.), identity.get("actor_lr_scale", 1.)
+        if not np.isfinite(new) or new <= 0. or old == new:
+            raise ValueError("The actor step multiplier must be positive, finite and different")
+        prior.pop("actor_lr_scale", None)
+        if "actor_lr_scale" in saved:
+            prior["actor_lr_scale"] = old
+        return prior, dict(actor_lr_scale=old), dict(actor_lr_scale=new)
+    old, active = saved["cube1_contact_transfer"], identity["cube1_contact_transfer"]
+    fields = ("start_translation_m", "start_rotation_deg", "start_noise_probability")
+    if old == active or dict(old, **{k: active[k] for k in fields}) != active:
+        raise ValueError("Only frame-zero object-pose jitter may differ")
+    prior["cube1_contact_transfer"] = old
+    return prior, {k: old[k] for k in fields}, {k: active[k] for k in fields}
+
+
+def _start_cube1_branch(args, engine, identity, milestones, runtime_metadata):
+    """Keep replay, RNG, optimizer state and simulator from the selected parent checkpoint."""
+    lr_only = getattr(args, "cube1_lr_from", None) is not None
+    src = (args.cube1_lr_from if lr_only else args.cube1_start_from).resolve()
+    manifest = json.loads((src.parent / "manifest.json").read_text(encoding="utf-8"))
+    saved = manifest["identity"]
+    prior, previous, active = _cube1_branch_contract(saved, identity, lr_only=lr_only)
+    prior["task_fingerprint"] = v1g_actor_metadata(prior, 0)["task_fingerprint"]
+    if json.loads(json.dumps(prior, default=json_metadata)) != saved:
+        raise ValueError("The branch changed an unrequested setting")
+    payload, replay = load_checkpoint(src.parent, src, prior, engine.device, exact_run=True)
+    it = payload["engine"]["iteration"]
+    if src.name != f"checkpoint_{it:05d}.pt" or it >= engine.cfg.max_iterations:
+        raise ValueError("Choose a formal checkpoint earlier than the requested budget")
+    if payload["engine"]["config"] != prior["learner"] or payload["reward_config"] != asdict(engine.task.reward_config):
+        raise ValueError("Learner or reward mismatch")
+    payload["engine"]["config"] = identity["learner"]
+    branch = dict(source=str(src), sha256=hash_file(src), iteration=it, source_run=saved["run_id"],
+                  replay=payload["replay"], replay_size=replay.size,
+                  previous=previous, active=active)
+    kind = "actor_lr_branch" if lr_only else "pose_branch"
+    write_json(args.output / "manifest.json", dict(
+        identity=identity, config=asdict(engine.task.physical.config), **{kind: branch},
+        runtime=version(), planned_formal_evaluations=milestones, task_version=engine.task_version,
+        control_hz=50, physics_hz=500, **runtime_metadata))
+    print(json.dumps(dict(event="cube1_" + kind, **branch)), flush=True)
+    return payload, replay, None
 
 
 def train(args):
@@ -559,6 +633,20 @@ def train(args):
     assisted = args.study_variant in ASSISTED_VARIANTS
     if assisted:
         physical.assistance_scale = torch.ones((), device=device)
+    if args.cube1_contact_transfer:
+        from ..assets.build_assets import response_profile
+        from ..mdp import CAMERA_OBS
+        if (args.object != "cube1" or not CAMERA_OBS or response_profile() != "r17"
+                or physical.perception is None or args.arm_ramp is None):
+            raise ValueError("Contact transfer needs Cube1 r17, camera observations and both ramps")
+        _start_transfer(getattr(args, "cube1_start_jitter", None)).activate(physical)
+        if args.warm_start is not None:
+            # Create fresh resets at the restored curriculum, not at iteration 0.
+            start_iter = torch.load(args.warm_start, map_location="cpu", weights_only=True,
+                                    mmap=True)["engine"]["iteration"]
+            for key, ramp in (("scale", args.robustness_ramp), ("arm_scale", args.arm_ramp)):
+                first, last = ramp
+                setattr(physical.perception, key, min(1., max(0., (start_iter-first)/max(1, last-first))))
     reset_config = AdaptiveResetConfig()
     if args.adaptive_reset_fraction is not None:
         # Cube1: more failure-adaptive starts, fewer uniform ones; the first-frame share is unchanged.
@@ -610,8 +698,13 @@ def train(args):
         def evaluate(*_args, **_kwargs):
             return None
 
-    if args.resume:
-        payload, replay, revision = _resume_checkpoint(args, engine, identity)
+    lr_branch = getattr(args, "cube1_lr_from", None)
+    branch = getattr(args, "cube1_start_from", None) or lr_branch
+    if args.resume or branch:
+        if branch:
+            payload, replay, revision = _start_cube1_branch(args, engine, identity, milestones, performance_metadata)
+        else:
+            payload, replay, revision = _resume_checkpoint(args, engine, identity)
         engine.buffer = replay
         if gravity_ramp is not None:
             engine.set_study_gravity(payload["engine"]["iteration"])
@@ -629,6 +722,17 @@ def train(args):
             for optimizer in engine.optimizers_for("actor"):
                 for group in optimizer.param_groups:
                     group["lr"] = V1G_ACTOR_LR * args.actor_lr_scale
+        if lr_branch:
+            rates = {name: [float(g["lr"]) for opt in engine.optimizers_for(name) for g in opt.param_groups]
+                     for name in ("actor", "critic", "wm")}
+            for name, values in rates.items():
+                expected = [float(g["lr"]) for g in payload["engine"]["optimizers"][name]["param_groups"]]
+                if name == "actor":
+                    expected = [V1G_ACTOR_LR * args.actor_lr_scale] * len(expected)
+                if not values or values != expected:
+                    raise RuntimeError(f"Incorrect restored rates for {name}: {values}, expected {expected}")
+            write_json(args.output / "restored_rates.json", dict(iteration=engine.iteration, rates=rates))
+            print(json.dumps(dict(event="restored_rates", **rates)), flush=True)
         if not torch.equal(restored_observation, engine.obs):
             raise RuntimeError("Restored learner and simulator observations differ")
         restore_rng(payload["rng"])
@@ -644,7 +748,7 @@ def train(args):
         hold = payload.get("watchdog_hold")
         reworked = repair_log(ledger, engine.iteration)
         append_log(args.output / "resume_events.jsonl", dict(
-            iteration=engine.iteration, version=version(), origin=str(args.resume), counts=totals,
+            iteration=engine.iteration, version=version(), origin=str(branch or args.resume), counts=totals,
             reused_training_cost=reworked, task_version=engine.task_version,
             task_fingerprint=identity["task_fingerprint"], **performance_metadata,
         ))
@@ -744,6 +848,14 @@ def main():
                         help="Cube1 training-only sustained rotation termination limit (evaluation keeps 90 deg)")
     parser.add_argument("--rotation-recovery", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_DEG"),
                         help="Cube1 training-only wide-kernel object rotation bonus (reward only)")
+    parser.add_argument("--cube1-start-jitter", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),
+                        help="Cube1 transfer: object pose distribution at frame zero only")
+    parser.add_argument("--cube1-lr-from", type=Path,
+                        help="Start an independent full-state Cube1 branch changing only the actor LR scale")
+    parser.add_argument("--cube1-start-from", type=Path,
+                        help="Start an independent full-state branch changing only frame-zero pose jitter")
+    parser.add_argument("--cube1-contact-transfer", action="store_true",
+                        help="Cube1 only: mixed static starts, load spread, spin and penetration shaping")
     parser.add_argument("--reset-object-noise", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),
                         help="Training resets move the object up to MM and turn it up to DEG with probability PROB")
     parser.add_argument("--external-evaluation", action="store_true",
@@ -773,6 +885,14 @@ def main():
     parser.add_argument("--stop-after", type=int)
     parser.add_argument("--recovery-seconds", type=float, default=900.)
     args = parser.parse_args()
+    if args.cube1_start_jitter is not None and (args.object != "cube1" or not args.cube1_contact_transfer):
+        parser.error("--cube1-start-jitter needs Cube1 contact transfer")
+    if args.cube1_lr_from and (args.object != "cube1" or args.cube1_start_from or args.actor_lr_scale is None
+                               or args.resume or args.warm_start or not args.external_evaluation or args.smoke):
+        parser.error("An actor LR branch requires only --cube1-lr-from, a new scale and external evaluation")
+    if args.cube1_start_from and (args.cube1_start_jitter is None or args.resume or args.warm_start
+                                  or not args.external_evaluation or args.smoke):
+        parser.error("A pose branch needs new jitter, external evaluation and a fresh full run")
     if args.warm_start is not None and (args.resume or args.object != "cube1"):
         parser.error("--warm-start is a Cube1 fresh-output alternative to --resume")
     if args.campaign and (args.wrist_r018 or args.smoke or args.iterations != 60000

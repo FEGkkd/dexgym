@@ -126,12 +126,27 @@ def pointers(output):
 
 
 def _trained_reward(identity):
-    """The reward the learner optimized: the registered reward with any Cube1 smoothness multiplier applied."""
+    """The reward the learner optimized: the registered reward with Cube1 training-only changes applied."""
     reward, scale = identity["reward"], identity.get("smoothness_scale")
+    transfer = identity.get("cube1_contact_transfer")
+    if transfer is not None:
+        reward = dict(reward, penetration_persistent_penalty=transfer["penetration_at_3mm"],
+                      penetration_immediate_penalty=transfer["penetration_at_5mm"])
     if scale is None:
         return reward
     return dict(reward, action_rate_weight=reward["action_rate_weight"] * scale,
                 action_acceleration_weight=reward["action_acceleration_weight"] * scale)
+
+
+def _replay_scratch(output):
+    """Optional private scratch filesystem for uncompressed replay only."""
+    path = os.environ.get("DEXGYM_REPLAY_SCRATCH")
+    if not path:
+        return output
+    scratch = Path(path)
+    if not scratch.is_absolute() or not scratch.is_dir():
+        raise ValueError("DEXGYM_REPLAY_SCRATCH requires a private absolute directory")
+    return scratch
 
 
 def load_checkpoint(output, path, identity, device, *, exact_run=False):
@@ -170,7 +185,7 @@ def load_checkpoint(output, path, identity, device, *, exact_run=False):
     sidecar = path.parent / payload["replay"]["file"]
     if hash_file(sidecar) != payload["replay"]["sha256"]:
         raise ValueError("Online replay archive SHA-256 differs from checkpoint")
-    with TemporaryDirectory(prefix=".replay-restore-", dir=output) as folder:
+    with TemporaryDirectory(prefix=".replay-restore-", dir=_replay_scratch(output)) as folder:
         raw = Path(folder) / "replay.pt"
         subprocess.run(["zstd", "-q", "-d", "-f", str(sidecar), "-o", str(raw)], check=True)
         replay = OnlineReplay.load(raw, device=device, identity=source_identity)
@@ -210,16 +225,22 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
         raise FileExistsError(checkpoint)
     pointer = pointers(output)
     previous = json.loads(pointer.read_text(encoding="utf-8")) if pointer.exists() else {}
-    temp_raw = output / ("." + stem + ".replay.pt")
+    scratch = _replay_scratch(output)
+    temp_raw = scratch / ("." + stem + ".replay.pt")
     temp_sidecar = output / ("." + sidecar.name + ".tmp")
     temp_checkpoint = output / ("." + checkpoint.name + ".tmp")
     actor_bundle = output / (stem + ".actor.pt")
     temp_actor = output / ("." + actor_bundle.name + ".tmp")
     retained_bytes = engine.buffer.capacity_bytes * engine.buffer.size / engine.buffer.capacity
-    if shutil.disk_usage(output).free < (2.1 * retained_bytes + (512 << 20)):
+    split = scratch.stat().st_dev != output.stat().st_dev
+    if split and shutil.disk_usage(scratch).free < 1.1 * retained_bytes + (512 << 20):
+        raise OSError("Insufficient replay scratch space")
+    if shutil.disk_usage(output).free < ((0 if split else 2.1 * retained_bytes) + (512 << 20)):
         raise OSError("Insufficient storage to atomically preserve the exact online replay")
     try:
         engine.buffer.save(temp_raw, identity=identity)
+        if split and shutil.disk_usage(output).free < 1.02 * temp_raw.stat().st_size + (1024 << 20):
+            raise OSError("Insufficient disk for a worst-case zstd replay and learner")
         subprocess.run(["zstd", "-q", "-T2", "-3", "-f", str(temp_raw), "-o", str(temp_sidecar)], check=True)
         replay_record = dict(file=sidecar.name, sha256=hash_file(temp_sidecar), bytes=temp_sidecar.stat().st_size)
         state = dict(

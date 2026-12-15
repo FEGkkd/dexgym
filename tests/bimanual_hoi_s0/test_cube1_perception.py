@@ -195,7 +195,9 @@ def test_abd_projection_reaches_only_what_the_hand_can():
 
 @camera_only
 def test_camera_history_shifts_on_refresh_and_fingers_lag():
-    model = Perception(replace(QUIET, dropout_probability=0.))
+    # Exercise the historical randomized lag independently of the selected response profile.
+    model = Perception(replace(QUIET, dropout_probability=0., finger_lag_s=(.025, .06),
+                               finger_deadband_rad=.02))
     model.scale = 1.
     model.arm_scale = 1.
     n = 512
@@ -273,3 +275,26 @@ def test_finger_samples_lag_within_one_publish_interval():
     sensed = model.perceive(following, running, torch.ones(n, dtype=torch.long))
     lag = (following.finger_q - sensed.finger_q)[:, 0] / .02 * 20  # ms
     assert float(lag.min()) >= 1. - 1e-3 and float(lag.max()) <= 9.3 + 1e-3 and float(lag.std()) > 1.
+
+
+@camera_only
+def test_camera_response_profile_step():
+    from dexgym.tasks.direct.bimanual_hoi_s0.assets.build_assets import response_profile
+
+    mode = response_profile()
+    model = Perception(replace(QUIET, abd_limits=None))
+    model.arm_scale = 1.
+    n = 16
+    first = make_state(n)
+    running = model.reset(None, torch.ones(n, dtype=torch.bool), torch.arange(n), first)
+    config = model.config
+    assert config.finger_lag_s == {"legacy": (.025, .06), "nov12": (0., 0.), "r17": (.01, .01)}[mode]
+    assert config.finger_deadband_rad == (0. if mode == "nov12" else .02)
+    small = model.sent_finger(running, first.finger_q + .01) - first.finger_q
+    large = model.sent_finger(running, first.finger_q + .12) - first.finger_q
+    assert torch.allclose(small, torch.full_like(small, .01 if mode == "nov12" else 0.), atol=1e-6)
+    if mode == "legacy":
+        assert torch.all((large >= .03 - 1e-6) & (large <= .12 * .02 / .045 + 1e-6))
+    else:
+        expected = .08 if mode == "r17" else .12
+        assert torch.allclose(large, torch.full_like(large, expected), atol=1e-6)
