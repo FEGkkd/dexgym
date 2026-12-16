@@ -8,3 +8,6 @@ export PYTHONPATH="$BASE/source:$BASE/entry:$HOME/dexgym/artifacts/s0_live_20261
 export WARP_CACHE_PATH="$BASE/warp-cache"
 export PY="$HOME/hoi_ws/hoi_mocap/envs/anyhand/bin/python"
 ulimit -c 0
+# WM_ACCEL: Cube1 world-model speedups (compiled loss, CUDA-graph update; small-matrix rewrite stays off)
+# are on by default in rel_build.make(); launch with DEXGYM_WM_ACCEL=0 to turn them off.
+export DEXGYM_WM_ACCEL=${DEXGYM_WM_ACCEL:-1}
