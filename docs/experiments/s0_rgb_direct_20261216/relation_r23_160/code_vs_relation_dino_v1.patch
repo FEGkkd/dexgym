@@ -1,0 +1,102 @@
+--- relation_dino_v1/entry/mesh_render.py	2026-12-16 18:34:34.000000000 +0800
++++ relation_r23_160/entry/mesh_render.py	2026-12-16 19:40:27.298524154 +0800
+@@ -9,6 +9,7 @@
+ import mujoco
+ from mesh_fk import HandMeshes
+ from tagged_view import _R, _T, _MID, _STEP, _box, N, texture
++_LAST = wp.constant(N - 1)   # last pixel index; was a literal 223 (only valid for N = 224)
+ 
+ @wp.kernel(enable_backward=False)
+ def _project(verts:wp.array(dtype=wp.vec3), owners:wp.array(dtype=int),
+@@ -34,9 +35,9 @@
+     q=sc[b,i1]
+     r=sc[b,i2]
+     xmin=wp.max(0,int(wp.ceil(wp.min(p[0],wp.min(q[0],r[0])))))
+-    xmax=wp.min(223,int(wp.floor(wp.max(p[0],wp.max(q[0],r[0])))))
++    xmax=wp.min(_LAST,int(wp.floor(wp.max(p[0],wp.max(q[0],r[0])))))
+     ymin=wp.max(0,int(wp.ceil(wp.min(p[1],wp.min(q[1],r[1])))))
+-    ymax=wp.min(223,int(wp.floor(wp.max(p[1],wp.max(q[1],r[1])))))
++    ymax=wp.min(_LAST,int(wp.floor(wp.max(p[1],wp.max(q[1],r[1])))))
+     if xmin>xmax or ymin>ymax:
+         return
+     u=q-p
+--- relation_dino_v1/entry/tagged_view.py	2026-12-16 18:37:51.413787995 +0800
++++ relation_r23_160/entry/tagged_view.py	2026-12-16 19:40:27.298306738 +0800
+@@ -4,7 +4,7 @@
+ """A13 virtual main RGB view"""
+ import numpy as np
+ 
+-N = 224
++N = 160   # R23@160 (relation_dino_v1 used 224); the window stays SPAN = 0.20 m
+ SPAN = 0.20
+ LIMIT = 0.10
+ WH = (1920, 1080)
+@@ -172,7 +172,7 @@
+     return torch.tensor(np.load(Path(__file__).with_name("tags.npy")),device=device,dtype=torch.float32)/255.
+ 
+ def render(state, center):
+-    """224x224 RGB of a 0.20 m square window at the depth of `center` (world, per env)."""
++    """NxN RGB of a 0.20 m square window at the depth of `center` (world, per env)."""
+     h=state.hand_points.detach().float().contiguous()
+     obj=state.object_pose.detach().float().contiguous()
+     center=center.detach().float().contiguous()
+--- relation_dino_v1/entry/relation.py	2026-12-16 18:44:11.000000000 +0800
++++ relation_r23_160/entry/relation.py	2026-12-16 19:40:32.794602146 +0800
+@@ -8,9 +8,11 @@
+ from dexgym.tasks.direct.bimanual_hoi_s0.mdp import orientation_error
+ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.codec import quat_to_matrix
+ from mesh_render import render
++from tagged_view import N as IMAGE
+ 
+ NUMERIC = 264
+-CELLS, CH = 64, 384
++CELLS, CH = 64, 384   # 8x8 cells x (128 layer2 + 256 layer3 channels) of ResNet-18, each map adaptive-avg-pooled to 8x8
++ENCODER = "r18.ts"     # relation_dino_v1 used dino.ts (DINOv2-S, 6 blocks)
+ FEAT = CELLS * CH
+ VISION_BATCH = 128
+ LABEL = 18
+@@ -77,22 +79,22 @@
+         self.group, self.aux_weight = group, aux_weight
+         self.single_weight = 1. if group == "R1" else .2
+         # Keep the immutable encoder and reference bank outside learner snapshots.
+-        model = torch.jit.load(str(data / "dino.ts"), map_location=device).eval()
++        model = torch.jit.load(str(data / ENCODER), map_location=device).eval()
+         if any(p.requires_grad for p in model.parameters()):
+-            raise RuntimeError("Expected a frozen DINO encoder")
++            raise RuntimeError("Expected a frozen encoder")
+         object.__setattr__(self, "model", model)
+         with np.load(data / "traj.npz") as ref:
+             for key in ("object_pose_ref", "wrist_pose_ref"):
+                 self.register_buffer(key, torch.as_tensor(ref[key], dtype=torch.float32), persistent=False)
+         with np.load(dual / "human_crops.npz") as source:
+             crops = torch.from_numpy(source["crops"])
+-        if crops.shape != (341, 8, 224, 224, 3):
++        if crops.shape != (341, 8, IMAGE, IMAGE, 3):
+             raise ValueError(crops.shape)
+         with torch.no_grad():
+             bank = torch.cat([self.tokens(c.to(device).flatten(0, 1).permute(0, 3, 1, 2).float()).half()
+                               for c in crops.split(16)])
+             if not bank.isfinite().all():
+-                raise RuntimeError("Nonfinite human DINO bank")
++                raise RuntimeError("Nonfinite human feature bank")
+         self.register_buffer("human", bank.view(341, 8, CELLS, CH), persistent=False)
+         self.goal, self.robot = GridLatent(), GridLatent()
+         self.compare = head(3 * 64 + 28, 64)
+--- relation_dino_v1/entry/prep_human.py	2026-12-16 17:30:19.000000000 +0800
++++ relation_r23_160/entry/prep_human.py	2026-12-16 19:40:52.674865758 +0800
+@@ -9,7 +9,7 @@
+ import sys, glob, json, numpy as np, cv2
+ import screen as sc
+ 
+-A, SPAN, SIZE = 8, 0.20, 224
++A, SPAN, SIZE = 8, 0.20, 160   # relation_dino_v1 used 224; same RNG draws, so the same jitter per crop
+ c, a, h, ab, j = sc.source(13)
+ K = h['camera_intrinsics']
+ P = h['object_pose'][:341, :3, 3]
+@@ -39,5 +39,5 @@
+         crop = crop[:, :, ::-1].astype(np.float32)
+         out[k, i] = np.clip(crop * br * gain, 0, 255).astype(np.uint8)
+         meta[k, i] = (du, dv, s, br, gain[0], gain[2])
+-np.savez(sys.argv[1], crops=out, meta=meta, src=src, center_camera=P, intrinsics=K)
++np.savez_compressed(sys.argv[1], crops=out, meta=meta, src=src, center_camera=P, intrinsics=K)
+ print('saved', out.shape, 'window px', K[0, 0] * SPAN / P[:, 2].max(), K[0, 0] * SPAN / P[:, 2].min())

@@ -1,0 +1,200 @@
+{
+ "a_render": {
+  "fixed": {
+   "batch_vs_alone_max_abs": 79.69499206542969,
+   "frames_differing": 200,
+   "pixels_differing": 543
+  },
+  "unfixed_223": {
+   "batch_vs_alone_max_abs": 145.52999877929688,
+   "frames_differing": 286,
+   "pixels_differing": 29288
+  },
+  "vs_224_area_down": {
+   "mean_abs": 5.62,
+   "p50": 2.314295530319214,
+   "p99": 55.88,
+   "frac_gt_30": 0.0307,
+   "worst_frame": 48,
+   "worst_frame_mean_abs": 5.961
+  },
+  "tag_ids": {
+   "k0": {
+    "sim224": [
+     1
+    ],
+    "sim160": [],
+    "human160": [
+     1
+    ]
+   },
+   "k120": {
+    "sim224": [
+     1,
+     3
+    ],
+    "sim160": [
+     1
+    ],
+    "human160": [
+     3
+    ]
+   },
+   "k240": {
+    "sim224": [
+     0
+    ],
+    "sim160": [
+     0
+    ],
+    "human160": [
+     0
+    ]
+   }
+  },
+  "tag_decoded_frames_of_341": {
+   "sim224": 294,
+   "sim160": 271,
+   "human160": 282
+  }
+ },
+ "c_encoder": {
+  "input": [
+   128,
+   3,
+   160,
+   160
+  ],
+  "output": [
+   128,
+   64,
+   384
+  ],
+  "dtype": "torch.float16",
+  "layer2_map": [
+   128,
+   20,
+   20
+  ],
+  "layer3_map": [
+   256,
+   10,
+   10
+  ],
+  "min": 0.0,
+  "max": 2.15234375,
+  "mean": 0.143,
+  "std": 0.1797,
+  "finite": true,
+  "max_abs_vs_eager": 0.0,
+  "max_abs_batch1_vs_batch128": 0.001953125
+ },
+ "b_features": {
+  "R23@160 (this)": {
+   "human_bank": {
+    "finite": true,
+    "mean": 0.0,
+    "std": 0.9998,
+    "min": -1.118,
+    "max": 12.695,
+    "channel_mean_range": [
+     -0.766,
+     2.393
+    ],
+    "channel_std_range": [
+     0.158,
+     3.43
+    ]
+   },
+   "robot": {
+    "finite": true,
+    "mean": 0.0,
+    "std": 0.9998,
+    "min": -1.111,
+    "max": 10.578,
+    "channel_mean_range": [
+     -0.776,
+     1.89
+    ],
+    "channel_std_range": [
+     0.144,
+     2.488
+    ]
+   },
+   "robot_raw_encoder_output": {
+    "finite": true,
+    "mean": 0.148,
+    "std": 0.1841,
+    "min": 0.0,
+    "max": 2.244,
+    "channel_mean_range": [
+     0.008,
+     0.492
+    ],
+    "channel_std_range": [
+     0.022,
+     0.496
+    ]
+   },
+   "cos_robot_human_matched_mean": 0.5627,
+   "cos_robot_human_far_mean": 0.3954,
+   "robot_to_human_rank_median": 7.0,
+   "cos_human_clean_vs_augmented_mean": 0.894,
+   "cos_human_k_vs_far_mean": 0.5743
+  },
+  "D6@224 (relation_dino_v1)": {
+   "human_bank": {
+    "finite": true,
+    "mean": 0.0,
+    "std": 1.0,
+    "min": -13.359,
+    "max": 14.742,
+    "channel_mean_range": [
+     -2.294,
+     3.808
+    ],
+    "channel_std_range": [
+     0.077,
+     6.627
+    ]
+   },
+   "robot": {
+    "finite": true,
+    "mean": 0.0,
+    "std": 1.0,
+    "min": -12.836,
+    "max": 14.867,
+    "channel_mean_range": [
+     -2.75,
+     3.865
+    ],
+    "channel_std_range": [
+     0.105,
+     6.29
+    ]
+   },
+   "robot_raw_encoder_output": {
+    "finite": true,
+    "mean": -0.0079,
+    "std": 4.3737,
+    "min": -62.531,
+    "max": 71.5,
+    "channel_mean_range": [
+     -11.84,
+     16.933
+    ],
+    "channel_std_range": [
+     0.426,
+     27.492
+    ]
+   },
+   "cos_robot_human_matched_mean": 0.7759,
+   "cos_robot_human_far_mean": 0.7118,
+   "robot_to_human_rank_median": 7.0,
+   "cos_human_clean_vs_augmented_mean": 0.9426,
+   "cos_human_k_vs_far_mean": 0.8184
+  }
+ },
+ "human_recrop_vs_224_area_down_mean_abs": 0.436,
+ "human_jitter_params_identical": true
+}
