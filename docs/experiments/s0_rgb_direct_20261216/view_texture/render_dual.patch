@@ -1,0 +1,175 @@
+From 0dd3036ee84615c7bff7763eef547791e8be1a2f Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Wed, 16 Dec 2026 18:53:28 +0800
+Subject: [PATCH] render_dual: physical cube texture (tag36h11 0-3) and
+ selectable camera (T0 / robot_rgb)
+
+Texture measured on A13 human frames; see docs/experiments/s0_rgb_direct_20261216/view_texture.
+Default camera stays T0; texture=False reproduces the previous look.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ entry/render_dual.py | 95 +++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 84 insertions(+), 11 deletions(-)
+
+diff --git a/entry/render_dual.py b/entry/render_dual.py
+index def7de4..c39fab6 100644
+--- a/entry/render_dual.py
++++ b/entry/render_dual.py
+@@ -1,8 +1,13 @@
+-"""Nearest visible surface of an oriented box and the two landmark hands."""
++"""Nearest visible surface of an oriented box and the two landmark hands.
++
++The 0.20 m window is centred on the given world point (reference object centre), axes aligned
++with the chosen camera. The box can carry the physical cube's texture (texture=True, default):
++grey body, one tag36h11 AprilTag on each long face in the -Z half, IDs measured from the A13 human
++frames (see docs/experiments/s0_rgb_direct_20261216/view_texture/README.md).
++"""
++import numpy as np
+ import torch
+ import warp as wp
+-"""Axial depth on the rectified D435 depth sensor, not RGB-aligned depth."""
+-import numpy as np
+ 
+ N = 224
+ SPAN = 0.20
+@@ -11,17 +16,33 @@ WH = (848, 480)
+ K0 = np.array([[429.5749206542969, 0, 427.7581787109375],
+                [0, 429.5749206542969, 237.49734497070312],
+                [0, 0, 1]])
+-# Fixed A13 placement and depth-corrected camera. See solo.depth.calibrated_input.
++# A13 -> camera (+right, +down, +forward). Station table_world 20261214T125125.712300Z-f889cd51,
++# depth_correction 20261214T125233.483724Z-f1f703a1, D435 serial 151222073738.
++# T0: depth-corrected depth sensor (= solo.depth calibrated_input T_camera_a13). Historical default.
+ T0 = np.array([[-0.958466999, -0.284728055, 0.016461132, -0.1498585704],
+                [-0.178117817, 0.552515248, -0.814248717, -0.0605976163],
+                [0.222744417, -0.783362514, -0.580282746, 0.682763663],
+                [0, 0, 0, 1]])
+-
++# Same D435's colour camera: d2c_corrected @ T0 (14.6 mm from T0, 4.38 deg).
++T_RGB = np.array([[-0.96316402, -0.26343692, -0.05400065, -0.1232625],
++                  [-0.11565662, 0.58709449, -0.80121383, -0.06453895],
++                  [0.24277279, -0.7654548, -0.59593651, 0.68523192],
++                  [0, 0, 0, 1]])
++CAMERAS = {'T0': T0, 'robot_rgb': T_RGB}
++
++# Cube texture. Object frame: box 50 x 50 x 100 mm, long axis z. Measured on A13 human frames:
++# +x ID0, -y ID1, -x ID3; +y ID2 from the confirmed face cycle (0,2,3,1) of the phase-4 registration.
++# Tag top edge points to +z, tag centred laterally, centre at z = -26.6 mm, black square 28.5 mm,
++# one-cell white margin (inferred). End faces plain.
++TAG_EDGE = 0.0285
++TAG_Z = -0.0266
++TAG_BITS = (0x10340a0c5c5600, 0x485a0c1e743600, 0x38104802247600, 0x0c264a72704e00)  # tag36h11 0..3, 8x8 row-major, MSB = top-left, 1 = white
++GREY = (122.0, 135.0, 136.0)
++WHITE = (215.0, 222.0, 225.0)
++BLACK = (30.0, 30.0, 32.0)
+ 
+ wp.init()
+ 
+-_R = wp.constant(wp.mat33(*T0[:3, :3].ravel().tolist()))
+-_T = wp.constant(wp.vec3(*T0[:3, 3].tolist()))
+ _FX = wp.constant(float(K0[0, 0]))
+ _FY = wp.constant(float(K0[1, 1]))
+ _CX = wp.constant(float(K0[0, 2]))
+@@ -30,6 +51,11 @@ _STEP = wp.constant(SPAN / N)
+ _MID = wp.constant((N - 1) / 2)
+ _W = wp.constant(WH[0])
+ _H = wp.constant(WH[1])
++_CELL = wp.constant(TAG_EDGE / 8.0)
++_TZ = wp.constant(TAG_Z)
++_GREY = wp.constant(wp.vec3(*GREY))
++_WHITE = wp.constant(wp.vec3(*WHITE))
++_BLACK = wp.constant(wp.vec3(*BLACK))
+ 
+ 
+ @wp.func
+@@ -91,6 +117,37 @@ def _capsule(a: wp.vec3, b: wp.vec3, d: wp.vec3, r: float, prev: float):
+     return hit
+ 
+ 
++@wp.func
++def _albedo(rel: wp.vec3, bits: wp.array(dtype=wp.int32)):
++    # Face from the largest normalised coordinate. a: tag column axis, tag id per face.
++    fx = wp.abs(rel[0]) * 40.0
++    fy = wp.abs(rel[1]) * 40.0
++    fz = wp.abs(rel[2]) * 20.0
++    if fz >= fx and fz >= fy:
++        return _GREY
++    a = float(0.0)
++    tag = int(0)
++    if fx >= fy:
++        a = wp.sign(rel[0]) * rel[1]
++        tag = 3
++        if rel[0] > 0.0:
++            tag = 0
++    else:
++        a = -wp.sign(rel[1]) * rel[0]
++        tag = 1
++        if rel[1] > 0.0:
++            tag = 2
++    col = a / _CELL + 4.0
++    row = (_TZ - rel[2]) / _CELL + 4.0
++    if col >= 0.0 and col < 8.0 and row >= 0.0 and row < 8.0:
++        if bits[tag * 64 + int(row) * 8 + int(col)] != 0:
++            return _WHITE
++        return _BLACK
++    if col >= -1.0 and col < 9.0 and row >= -1.0 and row < 9.0:
++        return _WHITE
++    return _GREY
++
++
+ @wp.func
+ def _point(h: wp.array4d(dtype=float), i: int, side: int, j: int):
+     return wp.vec3(h[i, side, j, 0], h[i, side, j, 1], h[i, side, j, 2])
+@@ -98,7 +155,7 @@ def _point(h: wp.array4d(dtype=float), i: int, side: int, j: int):
+ 
+ @wp.kernel(enable_backward=False)
+ def _rays(hand: wp.array4d(dtype=float), obj: wp.array2d(dtype=float), center: wp.array2d(dtype=float),
+-          out: wp.array4d(dtype=float)):
++          out: wp.array4d(dtype=float), _R: wp.mat33, _T: wp.vec3, bits: wp.array(dtype=wp.int32), texture: int):
+     i, y, x = wp.tid()
+     # Window centred on the given world point (reference object centre), fixed metric span.
+     c = _R * wp.vec3(center[i, 0], center[i, 1], center[i, 2]) + _T
+@@ -137,6 +194,8 @@ def _rays(hand: wp.array4d(dtype=float), obj: wp.array2d(dtype=float), center: w
+             rel = wp.quat_rotate_inv(q, o+t*d-b)
+             f = wp.vec3(wp.abs(rel[0])*40.0,wp.abs(rel[1])*40.0,wp.abs(rel[2])*20.0)
+             col = wp.vec3(201.0,172.0,119.0)
++            if texture != 0:
++                col = _albedo(rel, bits)
+             if f[0]>=f[1] and f[0]>=f[2]:
+                 col = col*0.78
+             elif f[1]>=f[2]:
+@@ -144,13 +203,27 @@ def _rays(hand: wp.array4d(dtype=float), obj: wp.array2d(dtype=float), center: w
+     for j in range(3):
+         out[i,j,y,x]=col[j]
+ 
+-def render(state, center):
+-    """224x224 RGB of a 0.20 m square window at the depth of `center` (world, per env)."""
++_BITS = {}
++
++
++def _bits(device):
++    if device not in _BITS:
++        b = [(v >> (63 - i)) & 1 for v in TAG_BITS for i in range(64)]
++        _BITS[device] = wp.array(np.asarray(b, np.int32), dtype=wp.int32, device=str(device))
++    return _BITS[device]
++
++
++def render(state, center, camera='T0', texture=True):
++    """224x224 RGB of a 0.20 m square window at the depth of `center` (world, per env).
++    camera: key of CAMERAS or a 4x4 A13->camera matrix. texture: physical cube texture."""
++    T = np.asarray(CAMERAS[camera] if isinstance(camera, str) else camera, dtype=np.float64)
+     h=state.hand_points.detach().float().contiguous()
+     obj=state.object_pose.detach().float().contiguous()
+     center=center.detach().float().contiguous()
+     assert h.shape[1:]==(2,21,3) and obj.shape[1:]==(7,) and center.shape==(len(h),3)
+     rgb=h.new_empty((len(h),3,N,N))
+-    wp.launch(_rays,dim=(len(h),N,N),inputs=[wp.from_torch(t,requires_grad=False) for t in (h,obj,center,rgb)],
++    args=[wp.from_torch(t,requires_grad=False) for t in (h,obj,center,rgb)]
++    args+=[wp.mat33(*T[:3, :3].ravel().tolist()), wp.vec3(*T[:3, 3].tolist()), _bits(h.device), int(bool(texture))]
++    wp.launch(_rays,dim=(len(h),N,N),inputs=args,
+               stream=wp.stream_from_torch(torch.cuda.current_stream(h.device)),block_dim=128,record_tape=False)
+     return rgb
+-- 
+2.43.0
+

@@ -1,0 +1,411 @@
+{
+ "n_frames": 341,
+ "verified_frames": 341,
+ "human_extrinsic_consistency": {
+  "rot_deg_p50": 0.004351099895107041,
+  "rot_deg_p95": 0.02215789071406775,
+  "rot_deg_max": 0.028420175642198543,
+  "centre_mm_p50": 2.3043750558671413e-05,
+  "centre_mm_p95": 4.907940884667679e-05,
+  "centre_mm_max": 7.475414691660453e-05
+ },
+ "old_164_check_deg": [
+  164.53,
+  164.53,
+  164.53,
+  164.53
+ ],
+ "T_a13_to_camera": {
+  "H_human_rgb_cc4365b8": [
+   [
+    1.0,
+    -0.0,
+    1e-09,
+    0.045500535
+   ],
+   [
+    1e-09,
+    1e-09,
+    -1.0,
+    0.0
+   ],
+   [
+    0.0,
+    1.0,
+    1e-09,
+    0.436641216
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "S_sim_T0": [
+   [
+    -0.958466999,
+    -0.284728055,
+    0.016461132,
+    -0.14985857
+   ],
+   [
+    -0.178117817,
+    0.552515248,
+    -0.814248717,
+    -0.060597616
+   ],
+   [
+    0.222744417,
+    -0.783362514,
+    -0.580282746,
+    0.682763663
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "R_robot_rgb": [
+   [
+    -0.963164015,
+    -0.263436918,
+    -0.054000649,
+    -0.123262501
+   ],
+   [
+    -0.115656622,
+    0.58709449,
+    -0.801213833,
+    -0.064538955
+   ],
+   [
+    0.242772787,
+    -0.7654548,
+    -0.59593651,
+    0.685231916
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ],
+  "R_robot_depth_raw": [
+   [
+    -0.958522365,
+    -0.284218707,
+    -0.02132193,
+    -0.136944858
+   ],
+   [
+    -0.153720981,
+    0.578515884,
+    -0.801055092,
+    -0.07139615
+   ],
+   [
+    0.240009907,
+    -0.764551562,
+    -0.598210767,
+    0.684430111
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "cameras": {
+  "H_human_rgb_cc4365b8": {
+   "position_mm": [
+    -45.5,
+    -436.6,
+    0.0
+   ],
+   "view_dir": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "down_dir_in_a13": [
+    0.0,
+    0.0,
+    -1.0
+   ],
+   "elevation_deg_below_horizontal": -0.0,
+   "k0": {
+    "range_mm": 441.1,
+    "depth_mm": 425.7,
+    "off_axis_deg": 15.15
+   },
+   "k120": {
+    "range_mm": 396.8,
+    "depth_mm": 388.0,
+    "off_axis_deg": 12.07
+   },
+   "k240": {
+    "range_mm": 407.7,
+    "depth_mm": 400.8,
+    "off_axis_deg": 10.59
+   },
+   "k340": {
+    "range_mm": 407.7,
+    "depth_mm": 401.0,
+    "off_axis_deg": 10.44
+   }
+  },
+  "S_sim_T0": {
+   "position_mm": [
+    -306.5,
+    525.7,
+    349.3
+   ],
+   "view_dir": [
+    0.2227,
+    -0.7834,
+    -0.5803
+   ],
+   "down_dir_in_a13": [
+    -0.1781,
+    0.5525,
+    -0.8142
+   ],
+   "elevation_deg_below_horizontal": 35.47,
+   "k0": {
+    "range_mm": 663.2,
+    "depth_mm": 629.1,
+    "off_axis_deg": 18.45
+   },
+   "k120": {
+    "range_mm": 696.0,
+    "depth_mm": 670.2,
+    "off_axis_deg": 15.63
+   },
+   "k240": {
+    "range_mm": 691.5,
+    "depth_mm": 667.2,
+    "off_axis_deg": 15.23
+   },
+   "k340": {
+    "range_mm": 698.8,
+    "depth_mm": 673.5,
+    "off_axis_deg": 15.46
+   }
+  },
+  "R_robot_rgb": {
+   "position_mm": [
+    -292.5,
+    529.9,
+    350.0
+   ],
+   "view_dir": [
+    0.2428,
+    -0.7655,
+    -0.5959
+   ],
+   "down_dir_in_a13": [
+    -0.1157,
+    0.5871,
+    -0.8012
+   ],
+   "elevation_deg_below_horizontal": 36.58,
+   "k0": {
+    "range_mm": 660.6,
+    "depth_mm": 629.7,
+    "off_axis_deg": 17.6
+   },
+   "k120": {
+    "range_mm": 694.2,
+    "depth_mm": 670.2,
+    "off_axis_deg": 15.11
+   },
+   "k240": {
+    "range_mm": 689.5,
+    "depth_mm": 667.6,
+    "off_axis_deg": 14.47
+   },
+   "k340": {
+    "range_mm": 696.6,
+    "depth_mm": 674.2,
+    "off_axis_deg": 14.56
+   }
+  },
+  "R_robot_depth_raw": {
+   "position_mm": [
+    -306.5,
+    525.7,
+    349.3
+   ],
+   "view_dir": [
+    0.24,
+    -0.7646,
+    -0.5982
+   ],
+   "down_dir_in_a13": [
+    -0.1537,
+    0.5785,
+    -0.8011
+   ],
+   "elevation_deg_below_horizontal": 36.74,
+   "k0": {
+    "range_mm": 663.2,
+    "depth_mm": 628.6,
+    "off_axis_deg": 18.58
+   },
+   "k120": {
+    "range_mm": 696.0,
+    "depth_mm": 669.2,
+    "off_axis_deg": 15.94
+   },
+   "k240": {
+    "range_mm": 691.5,
+    "depth_mm": 666.7,
+    "off_axis_deg": 15.39
+   },
+   "k340": {
+    "range_mm": 698.8,
+    "depth_mm": 673.3,
+    "off_axis_deg": 15.52
+   }
+  }
+ },
+ "pairs": {
+  "H_human_rgb_cc4365b8 -> S_sim_T0": {
+   "rotation_deg": 164.53,
+   "rotation_axis_a13": [
+    0.052,
+    -0.303,
+    0.952
+   ],
+   "optical_axis_angle_deg": 141.57,
+   "centre_shift_mm": [
+    -261.0,
+    962.3,
+    349.3
+   ],
+   "centre_distance_mm": 1056.5,
+   "sightline_to_object_deg_k0_120_240_340": [
+    145.45,
+    149.17,
+    146.8,
+    144.11
+   ]
+  },
+  "H_human_rgb_cc4365b8 -> R_robot_rgb": {
+   "rotation_deg": 164.52,
+   "rotation_axis_a13": [
+    0.017,
+    -0.318,
+    0.948
+   ],
+   "optical_axis_angle_deg": 139.95,
+   "centre_shift_mm": [
+    -247.0,
+    966.6,
+    350.0
+   ],
+   "centre_distance_mm": 1057.3,
+   "sightline_to_object_deg_k0_120_240_340": [
+    146.66,
+    150.27,
+    147.88,
+    145.17
+   ]
+  },
+  "H_human_rgb_cc4365b8 -> R_robot_depth_raw": {
+   "rotation_deg": 163.95,
+   "rotation_axis_a13": [
+    0.036,
+    -0.317,
+    0.948
+   ],
+   "optical_axis_angle_deg": 139.87,
+   "centre_shift_mm": [
+    -261.0,
+    962.3,
+    349.3
+   ],
+   "centre_distance_mm": 1056.5,
+   "sightline_to_object_deg_k0_120_240_340": [
+    145.45,
+    149.17,
+    146.8,
+    144.11
+   ]
+  },
+  "S_sim_T0 -> R_robot_rgb": {
+   "rotation_deg": 4.38,
+   "rotation_axis_a13": [
+    -0.509,
+    0.814,
+    0.28
+   ],
+   "optical_axis_angle_deg": 1.78,
+   "centre_shift_mm": [
+    14.0,
+    4.3,
+    0.7
+   ],
+   "centre_distance_mm": 14.6,
+   "sightline_to_object_deg_k0_120_240_340": [
+    1.25,
+    1.2,
+    1.2,
+    1.19
+   ]
+  },
+  "S_sim_T0 -> R_robot_depth_raw": {
+   "rotation_deg": 2.51,
+   "rotation_axis_a13": [
+    -0.732,
+    0.681,
+    0.01
+   ],
+   "optical_axis_angle_deg": 1.79,
+   "centre_shift_mm": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "centre_distance_mm": 0.0,
+   "sightline_to_object_deg_k0_120_240_340": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "R_robot_rgb -> R_robot_depth_raw": {
+   "rotation_deg": 2.24,
+   "rotation_axis_a13": [
+    0.182,
+    -0.818,
+    -0.546
+   ],
+   "optical_axis_angle_deg": 0.21,
+   "centre_shift_mm": [
+    -14.0,
+    -4.3,
+    -0.7
+   ],
+   "centre_distance_mm": 14.6,
+   "sightline_to_object_deg_k0_120_240_340": [
+    1.25,
+    1.2,
+    1.2,
+    1.19
+   ]
+  }
+ },
+ "profiles": {
+  "table_world": "20261214T125125.712300Z-f889cd51",
+  "depth_correction": "20261214T125233.483724Z-f1f703a1",
+  "serial": "151222073738"
+ }
+}
