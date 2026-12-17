@@ -93,9 +93,11 @@ class PerceptionConfig:
     wrist_latency_probability: float = .5
     finger_command_delay_probability: float = 0. if CAMERA_OBS else .5
     # Real finger actuators: per-episode first-order lag in seconds and a command deadband (camera mode).
-    finger_lag_s: tuple | None = {
+    # DEXGYM_FINGER_LAG="lo,hi" widens the per-episode range (training only, teacher robustness).
+    finger_lag_s: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_FINGER_LAG"].split(","))
+                                  if os.environ.get("DEXGYM_FINGER_LAG") else {
         "legacy": (.025, .06), "nov12": (0., 0.), "r17": (.01, .01),
-    }[os.environ.get("DEXGYM_CUBE1_RESPONSE", "legacy")] if CAMERA_OBS else None
+    }[os.environ.get("DEXGYM_CUBE1_RESPONSE", "legacy")]) if CAMERA_OBS else None
     finger_deadband_rad: float = (
         .02 if CAMERA_OBS and os.environ.get("DEXGYM_CUBE1_RESPONSE") != "nov12" else 0.
     )
@@ -120,7 +122,7 @@ class PerceptionConfig:
     arm_linear_speed_m_s: float = field(default_factory=lambda: _arm_limit(0, .2))
     arm_angular_speed_rad_s: float = field(default_factory=lambda: _arm_limit(1, .8))
     arm_lag_s: float = field(default_factory=lambda: _arm_limit(2, .1))
-    arm_spread: float = .2
+    arm_spread: float = float(os.environ.get("DEXGYM_ARM_SPREAD", .2))  # per-episode lag and speed-cap spread
     # Privileged Teacher: the object pose and twist are the simulator's (the Student will not observe them), while
     # proprioception, finger command delay and the arm model keep their perturbations.
     object_ground_truth: bool = TEACHER_OBS

@@ -149,6 +149,12 @@ def main():
                     help="initial cube rotation, left-multiplied in the reference frame")
     ap.add_argument("--cube-mass-scale", type=float, default=1., help="cube mass and inertia factor")
     ap.add_argument("--hold", type=int, default=0, help="repeat reference frame 0 at rest for this many controls")
+    ap.add_argument("--freeze", default="[]",
+                    help='JSON list of {"step", "controls"}: the robot keeps executing the last command for that many '
+                         "controls while the policy and the reference move on (a student lagging behind)")
+    ap.add_argument("--push", default="[]",
+                    help='JSON list of {"step", "controls", "offset_mm", "rotvec_deg"} (reference frame): both wrist '
+                         "commands move rigidly about the goal cube for that many controls (a student off the reference)")
     ap.add_argument("--kicks", default="[]",
                     help='JSON list of {"step", "linear_m_s" (reference frame), "angular_rad_s" (cube frame)} added '
                          "to the cube velocity after that control")
@@ -250,6 +256,8 @@ def main():
     m.body_mass[cube_body] *= args.cube_mass_scale
     m.body_inertia[cube_body] *= args.cube_mass_scale
     kicks = {int(k["step"]): k for k in json.loads(args.kicks)}
+    freezes, pushes = json.loads(args.freeze), json.loads(args.push)
+    last_command = None
     actor, metadata = load_v1g_actor(args.actor)
     actor = actor.cpu().eval()
     action_config = action_scales_for_saved_contract(metadata["physical_identity"]["action"])
@@ -441,6 +449,19 @@ def main():
                 change = decoded.issued.finger_q - pending_q
                 pending_q = project_abd(pending_q + (2. / 3.) * torch.where(change.abs() < .02, 0., change), (.31, .2))
                 finger_cmd = pending_q[0].numpy()
+            frozen = any(f["step"] <= step < f["step"] + f["controls"] for f in freezes)
+            if frozen and last_command is not None:
+                issued, finger_cmd = last_command
+            for push in pushes:
+                if push["step"] <= step < push["step"] + push["controls"]:
+                    turn = Rot.from_rotvec(np.radians(push.get("rotvec_deg", (0., 0., 0.))))
+                    centre = goal.object_pose[0, :3].numpy().astype(float)
+                    issued = issued.copy()
+                    for side in range(2):
+                        issued[side, :3] = (centre + turn.apply(issued[side, :3] - centre)
+                                            + np.asarray(push.get("offset_mm", (0., 0., 0.))) / 1000)
+                        issued[side, 3:] = (turn * Rot.from_quat(issued[side, 3:])).as_quat()
+            last_command = (issued, finger_cmd)
             if args.passive_hold:  # no policy: hold the start frame's wrists and finger shape (grasp stability check)
                 issued, finger_cmd = np.asarray(reference.wrist_pose_ref[K], float), np.asarray(reference.q_ref[K], float)
             W_target = [W_ref @ matrix(issued[s]) for s in range(2)]
@@ -524,7 +545,7 @@ def main():
         hand_friction=args.hand_friction, model=str(args.model),
         model_sha256=hashlib.sha256(args.model.read_bytes()).hexdigest(), hand_response=args.hand_response,
         compensation=args.compensation, cube_offset_mm=args.cube_offset_mm, cube_rotvec_deg=args.cube_rotvec_deg,
-        cube_mass_scale=args.cube_mass_scale, hold=args.hold, kicks=list(kicks.values()),
+        cube_mass_scale=args.cube_mass_scale, hold=args.hold, kicks=list(kicks.values()), freeze=freezes, push=pushes,
         initial_penetration_mm=round(initial_penetration_mm, 3), start_frame=K,
         deployment_errors=dict(finger_kp_scale=args.finger_kp_scale, finger_kd_scale=args.finger_kd_scale,
                                finger_delay=args.finger_delay, arm_delay=args.arm_delay,

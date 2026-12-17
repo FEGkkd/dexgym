@@ -18,9 +18,10 @@ class DomainConfig:
     # The hand geoms have contact priority, so the effective hand-cube friction is 0.7 x factor.
     friction_factors: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_DOMAIN_FRICTION_FACTORS"].split(","))
                                       if os.environ.get("DEXGYM_DOMAIN_FRICTION_FACTORS") else None)
-    mass: float = .05        # object mass and inertia together, x[0.95, 1.05]
-    stiffness: float = .15   # finger position-actuator kp, x[0.85, 1.15]
-    damping: float = .2      # finger joint damping and actuator kv, x[0.8, 1.2]
+    # DEXGYM_DOMAIN_MASS / _STIFFNESS / _DAMPING override these half ranges (training only)
+    mass: float = float(os.environ.get("DEXGYM_DOMAIN_MASS", .05))        # object mass and inertia, x[0.95, 1.05]
+    stiffness: float = float(os.environ.get("DEXGYM_DOMAIN_STIFFNESS", .15))  # finger actuator kp, x[0.85, 1.15]
+    damping: float = float(os.environ.get("DEXGYM_DOMAIN_DAMPING", .2))   # finger damping and actuator kv
 
     def to_dict(self):
         return asdict(self)

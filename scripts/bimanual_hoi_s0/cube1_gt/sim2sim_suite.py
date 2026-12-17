@@ -58,7 +58,7 @@ def boundary_cases():
     for deg in (8., 10., 12., 15.):
         for d in directions(2):
             add("start_rotation_deg", deg, ["--cube-rotvec-deg", *(d * deg)])
-    for f in (.25, .3, .35, .4, .5, 1.2, 1.5):
+    for f in (.15, .18, .2, .25, .3, .35, .4):
         add("hand_friction", f, ["--hand-friction", f])
     for m in (.6, .7, .8, 1.2, 1.3, 1.5):
         add("cube_mass_scale", m, ["--cube-mass-scale", m])
@@ -66,9 +66,9 @@ def boundary_cases():
         add("finger_kp_scale", k, ["--finger-kp-scale", k])
     for k in (.5, 2.):
         add("finger_kd_scale", k, ["--finger-kd-scale", k])
-    for n in (1, 2, 3, 4):
+    for n in (1, 2, 3, 4, 5):
         add("finger_delay_ms", 20 * n, ["--finger-delay", n])
-    for t in (.01, .02, .03, .04, .05):
+    for t in (.01, .02, .03, .04, .05, .06, .08):
         add("arm_delay_ms", 1000 * t, ["--arm-delay", t])
     for mm in (.5, 1., 2., 3.):
         for d in directions(3):
@@ -87,6 +87,24 @@ def boundary_cases():
     return cases
 
 
+def student_cases():
+    """Student-like excursions mid-trajectory: a lag (commands frozen) or a rigid push of both wrists off the reference
+    for a few controls, then the policy has to recover ("level" is the magnitude)."""
+    cases = []
+    for step in (150, 400, 650):
+        for k in (2, 4, 6, 10):
+            cases.append(dict(group="lag_controls", level=k, args=["--freeze", json.dumps([dict(step=step, controls=k)])]))
+        for i, mm in enumerate((5., 10., 15.)):
+            d = directions(10 + step + i, 1)[0]
+            cases.append(dict(group="push_mm", level=mm, args=["--push", json.dumps(
+                [dict(step=step, controls=10, offset_mm=list(d * mm))])]))
+        for i, deg in enumerate((5., 10., 15.)):
+            d = directions(20 + step + i, 1)[0]
+            cases.append(dict(group="push_deg", level=deg, args=["--push", json.dumps(
+                [dict(step=step, controls=10, rotvec_deg=list(d * deg))])]))
+    return cases
+
+
 def build(families):
     gs = load_gt_suite()
     from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
@@ -95,6 +113,8 @@ def build(families):
     cases = [c for c in gs.build_cases(scene, families) if c["group"] != "corner_actuator"]
     if "boundary" in families:
         cases += boundary_cases()
+    if "student" in families:
+        cases += student_cases()
     if "lowfriction" in families:  # measured real palm-cube friction 0.20-0.26 (tilt test, 2026-12-17)
         for f in (.2, .25, .3):
             for start in (0, 150, 325, 500, 625, 800):
