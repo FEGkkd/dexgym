@@ -53,6 +53,22 @@ def load_replay_tool(ws):
     return module
 
 
+def held_reference(reference, hold):
+    """Frame 0 repeated `hold` extra controls at rest, then the original reference (as in the DexGym suite)."""
+    from dataclasses import replace
+    n, fields = reference.num_states, {}
+    for name, value in vars(reference).items():
+        if isinstance(value, np.ndarray) and value.ndim >= 1 and len(value) == n and name not in ("timestamps", "frame_ids"):
+            head = np.repeat(value[:1], hold, axis=0)
+            if name in ("qd_ref", "wrist_twist_ref", "object_twist_ref", "command_rate"):
+                head = np.zeros_like(head)
+            fields[name] = np.concatenate((head, value), axis=0)
+    dt = float(reference.timestamps[1] - reference.timestamps[0])
+    fields["timestamps"] = np.arange(n + hold, dtype=reference.timestamps.dtype) * dt
+    fields["frame_ids"] = np.arange(n + hold, dtype=reference.frame_ids.dtype)
+    return replace(reference, **fields)
+
+
 def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction, ghost=False):
     spec = mujoco.MjSpec.from_file(os.fspath(model_path))
     if hand_friction is not None:
@@ -126,6 +142,15 @@ def main():
                     help="dual-arm MJCF; default: the Hand 2.2 model with the nov12 finger gains (same hand as training)")
     ap.add_argument("--hand-response", choices=("direct", "r17"), default="r17",
                     help="r17: apply the trained finger driver response (10 ms first order, 0.02 rad deadband) in sim")
+    ap.add_argument("--cube-offset-mm", type=float, nargs=3, default=[0., 0., 0.],
+                    help="initial cube position offset in the reference frame")
+    ap.add_argument("--cube-rotvec-deg", type=float, nargs=3, default=[0., 0., 0.],
+                    help="initial cube rotation, left-multiplied in the reference frame")
+    ap.add_argument("--cube-mass-scale", type=float, default=1., help="cube mass and inertia factor")
+    ap.add_argument("--hold", type=int, default=0, help="repeat reference frame 0 at rest for this many controls")
+    ap.add_argument("--kicks", default="[]",
+                    help='JSON list of {"step", "linear_m_s" (reference frame), "angular_rad_s" (cube frame)} added '
+                         "to the cube velocity after that control")
     ap.add_argument("--compensation", choices=("full", "arm"), default="full",
                     help="gravity compensation on arm+hand (training hand has it) or arm only")
     args = ap.parse_args()
@@ -192,6 +217,11 @@ def main():
 
     # ---------------- DexGym side
     asset, model, reference, starts = open_cube1_scene(args.library, args.clip, None, args.qualification)
+    if args.hold:
+        reference, starts = held_reference(reference, args.hold), np.asarray([0], dtype=np.int64)
+    m.body_mass[cube_body] *= args.cube_mass_scale
+    m.body_inertia[cube_body] *= args.cube_mass_scale
+    kicks = {int(k["step"]): k for k in json.loads(args.kicks)}
     actor, metadata = load_v1g_actor(args.actor)
     actor = actor.cpu().eval()
     action_config = action_scales_for_saved_contract(metadata["physical_identity"]["action"])
@@ -323,11 +353,20 @@ def main():
     lead_err = [np.linalg.norm(plant.poses(plant.wrist_ids)[s][:3, 3] - W_wrist0[s][:3, 3]) * 1e3 for s in range(2)]
 
     # place the cube at the frame-0 reference pose (world) and hand over to the policy
-    cube0 = W_ref @ matrix(reference.object_pose_ref[0])
+    pose0 = np.asarray(reference.object_pose_ref[0], float).copy()
+    pose0[:3] += np.asarray(args.cube_offset_mm) / 1000
+    pose0[3:] = (Rot.from_rotvec(np.radians(args.cube_rotvec_deg)) * Rot.from_quat(pose0[3:])).as_quat()
+    cube0 = W_ref @ matrix(pose0)
     d.qpos[cube_qpos:cube_qpos + 3] = cube0[:3, 3]
     d.qpos[cube_qpos + 3:cube_qpos + 7] = Rot.from_matrix(cube0[:3, :3]).as_quat(scalar_first=True)
     d.qvel[cube_dof:cube_dof + 6] = 0
     mujoco.mj_forward(m, d)
+
+    hand_geom = np.array([m.body(int(b)).name.startswith(("l_", "r_")) for b in m.geom_bodyid])
+    cube_geom = m.geom("cube1_collision").id
+    c = d.contact
+    touching = ((c.geom1 == cube_geom) & hand_geom[c.geom2]) | ((c.geom2 == cube_geom) & hand_geom[c.geom1])
+    initial_penetration_mm = float(-1000 * np.min(c.dist[touching], initial=0.))
 
     mask = torch.ones(1, dtype=torch.bool)
     state = write_dexgym(measured_state())
@@ -340,7 +379,7 @@ def main():
     from dexgym.tasks.direct.bimanual_hoi_s0.perception import project_abd
     failure_at, stop_at, diag_rows = None, None, []
     with torch.inference_mode():
-        for step in range(controls - 1):
+        for step in range(controls):
             action = actor.simulation_action(obs)
             goal = env._goal(next_goal_index(env.progress, env.num_states))
             decoded = decode_action(action, goal, env.history, env.lower, env.upper, env.config.action,
@@ -389,6 +428,13 @@ def main():
                 break
             if bool(transition.reference_end[0]):
                 break
+            kick = kicks.get(step + 1)
+            if kick is not None:  # a slip: cube velocity change after this control, seen by the next observation
+                d.qvel[cube_dof:cube_dof + 3] += W_ref[:3, :3] @ np.asarray(kick["linear_m_s"])
+                d.qvel[cube_dof + 3:cube_dof + 6] += np.asarray(kick["angular_rad_s"])
+                meas = measured_state()
+                env._state = write_dexgym(meas)
+                obs = env._observation()
 
     # ---------------- metrics
     st = lambda k: np.stack([r[k] for r in rows])
@@ -415,7 +461,9 @@ def main():
         failure_frame=failure_at, last_frame=rows[-1]["frame"], frames=reference.num_states,
         hand_friction=args.hand_friction or "model (1.0)", model=str(args.model),
         model_sha256=hashlib.sha256(args.model.read_bytes()).hexdigest(), hand_response=args.hand_response,
-        compensation=args.compensation,
+        compensation=args.compensation, cube_offset_mm=args.cube_offset_mm, cube_rotvec_deg=args.cube_rotvec_deg,
+        cube_mass_scale=args.cube_mass_scale, hold=args.hold, kicks=list(kicks.values()),
+        initial_penetration_mm=round(initial_penetration_mm, 3),
         placement=dict(yaw_deg=180, world_from_reference_translation_m=W_ref[:3, 3].round(4).tolist(),
                        lbase_from_reference=Lbase_ref.round(5).tolist(),
                        lbase_from_rbase=Lbase_from_Rbase.round(5).tolist(),

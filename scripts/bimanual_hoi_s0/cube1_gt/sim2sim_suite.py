@@ -1,0 +1,139 @@
+"""Cube1 robustness suite on the aligned teleop sim2sim (Marvin arms + Hand 2.2, field TeleopCore, r17 hands).
+
+Cases come from gt_suite (same seeds, same offsets, kicks, holds and stress combinations); each runs one
+teleop_sim_deploy_cube1.py process. Mapping of the DexGym domain factors: DexGym scales every geom friction, so a
+friction factor f is the teleop hand friction 0.7 f (hand geoms have contact priority in both models); the mass
+factor scales the cube mass and inertia. Actuator-gain corners and multi-starts are not run (the teleop hand gains
+are the calibrated ones; the deployment always starts at frame 0 after the field lead-in).
+
+Per case: completion, failure step, loose (20 mm / 25 deg) and tight (10 mm / 15 deg) in-band fraction of the 934
+trajectory controls, first loose deviation, rotation p50/p95, initial cube-hand penetration.
+
+usage: host.sh scripts/bimanual_hoi_s0/cube1_gt/sim2sim_suite.py --actor A --output DIR [--workers 14]
+       (source cube1_gt/env.sh first; GT=1 for ground-truth observations)
+"""
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import time
+
+import numpy as np
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+DEPLOY = REPO / "scripts/bimanual_hoi_s0/teleop_sim_deploy_cube1.py"
+BRIDGE = Path("/home/ubuntu/dexgym/worktrees/cube1-single-traj/artifacts/cube1_v3/sim2sim_08500_20261212/build/"
+              "libteleop_core_bridge.so")
+HAND_FRICTION = .7
+BANDS = {"loose": (20., 25.), "tight": (10., 15.)}
+TRAJECTORY = 934
+
+
+def load_gt_suite():
+    spec = importlib.util.spec_from_file_location("gt_suite", HERE / "gt_suite.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def build(families):
+    gs = load_gt_suite()
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
+
+    scene = open_cube1_scene(os.environ["LIBRARY"], os.environ["CLIP"], None, os.environ["Q"])
+    cases = [c for c in gs.build_cases(scene, families) if c["group"] not in ("multi_start", "corner_actuator")]
+    for index, case in enumerate(cases):
+        case["index"] = index
+        case.pop("pose", None)
+    return cases
+
+
+def arguments(case):
+    out = []
+    if case.get("offset_mm") is not None:
+        out += ["--cube-offset-mm", *map(str, case["offset_mm"]), "--cube-rotvec-deg", *map(str, case["rotvec_deg"])]
+    friction, mass = (case.get("domain") or (1., 1., 1., 1.))[:2]
+    out += ["--hand-friction", f"{HAND_FRICTION * friction:.4f}", "--cube-mass-scale", str(mass)]
+    if case.get("hold"):
+        out += ["--hold", str(case["hold"])]
+    if case.get("kicks"):
+        out += ["--kicks", json.dumps(case["kicks"])]
+    return out
+
+
+def run(case, actor, output):
+    out = output / "cases" / f'{case["index"]:03d}'
+    if not (out / "summary.json").exists():
+        command = ["bash", str(REPO / "scripts/supermimic/host.sh"), str(DEPLOY), str(actor), str(out),
+                   "--bridge-lib", str(BRIDGE), "--qualification", os.environ["Q"], "--after-failure", "0",
+                   *arguments(case)]
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="")
+        out.mkdir(parents=True, exist_ok=True)
+        with open(out / "run.log", "w") as log:
+            subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, env=env, cwd=REPO)
+    if not (out / "summary.json").exists():
+        return dict(case, complete=False, error=(out / "run.log").read_text()[-400:])
+    summary = json.loads((out / "summary.json").read_text())
+    trace = np.load(out / "trace.npz")
+    hold = int(case.get("hold", 0))
+    frame, position, rotation = trace["frame"], trace["object_position_mm"], trace["object_rotation_deg"]
+    failure = summary["failure_frame"]
+    keep = frame <= (failure if failure is not None else frame.max())
+    frame, position, rotation = frame[keep], position[keep], rotation[keep]
+    progress = frame - hold
+    row = dict({k: v for k, v in case.items() if k != "kicks"}, kicks=len(case.get("kicks", ())),
+               complete=bool(failure is None and summary["last_frame"] == summary["frames"] - 1),
+               failure_step=None if failure is None else int(failure - hold), end_step=int(progress.max()),
+               rotation_deg_p50=float(np.percentile(rotation, 50)), rotation_deg_p95=float(np.percentile(rotation, 95)),
+               position_mm_p50=float(np.percentile(position, 50)), position_mm_p95=float(np.percentile(position, 95)),
+               initial_penetration_mm=summary["initial_penetration_mm"],
+               controller_stop=summary["field_controller"]["stop_at_control"])
+    for name, (p_mm, r_deg) in BANDS.items():
+        ok = (position <= p_mm) & (rotation <= r_deg)
+        row[f"ok_{name}_fraction"] = float((ok & (progress >= 0)).sum() / TRAJECTORY)
+        bad = np.flatnonzero(~ok & (progress >= 0))
+        row[f"first_deviation_{name}"] = int(progress[bad[0]]) if len(bad) else None
+    return row
+
+
+def summarize(rows):
+    def stats(g):
+        return dict(cases=len(g), complete=sum(r["complete"] for r in g),
+                    ok_loose_fraction_mean=round(float(np.mean([r.get("ok_loose_fraction", 0) for r in g])), 4),
+                    ok_tight_fraction_mean=round(float(np.mean([r.get("ok_tight_fraction", 0) for r in g])), 4),
+                    rotation_deg_p50_median=round(float(np.median([r.get("rotation_deg_p50", np.nan) for r in g])), 2),
+                    failures=sorted(r["failure_step"] for r in g if r.get("failure_step") is not None),
+                    errors=sum("error" in r for r in g))
+    groups = {group: stats([r for r in rows if r["group"] == group]) for group in dict.fromkeys(r["group"] for r in rows)}
+    return dict(total=stats(rows), groups=groups)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--actor", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--workers", type=int, default=14)
+    parser.add_argument("--families", nargs="+", default=["nominal", "offset", "hold", "corner", "kick",
+                                                                "offset_hard", "kick_hard", "corner_wide", "stress"])
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    cases = build(args.families)
+    (args.output / "case_list.json").write_text(json.dumps(cases))
+    began = time.time()
+    with ThreadPoolExecutor(args.workers) as pool:
+        rows = list(pool.map(lambda c: run(c, args.actor.resolve(), args.output.resolve()), cases))
+    summary = summarize(rows)
+    summary.update(actor=str(args.actor), ground_truth_observation=os.environ.get("DEXGYM_GT_OBS") == "1",
+                   wall_seconds=round(time.time() - began, 1))
+    (args.output / "cases.json").write_text(json.dumps(rows))
+    (args.output / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary, indent=1), flush=True)
+
+
+if __name__ == "__main__":
+    main()
