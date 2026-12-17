@@ -103,6 +103,37 @@ def widen_for_camera(modules, optimizers):
     return True
 
 
+# Object velocity tracking error columns of the surface-free layout (goal twist - observed twist).
+_OBJECT_TWIST_ERROR = slice(436, 442)
+
+
+def enable_true_object_twist(modules, optimizers):
+    """Move a camera-trained actor and critic onto ground-truth object twist without changing either function.
+
+    Camera training saw zero twist v, so the twist-error columns carried the goal twist g. With the true twist they
+    carry e = g - v. Giving the twist columns the error columns' weights and normalizer, and centering the error
+    columns at zero, keeps W (e - 0) / s + W (v - m) / s = W (g - m) / s, the camera-trained input term.
+    """
+    for name in ("actor", "critic"):
+        state = modules[name]
+        mean, var = state["norm.mean"].clone(), state["norm.var"].clone()
+        if mean.numel() != OBSERVATION_DIM_WITHOUT_SURFACE or bool(var[_OBJECT_TWIST].any()):
+            raise ValueError(f"The {name} is not a camera-trained surface-free layout with unused twist columns")
+        weight = state["net.0.weight"].clone()
+        weight[:, _OBJECT_TWIST] = weight[:, _OBJECT_TWIST_ERROR]
+        mean[_OBJECT_TWIST], var[_OBJECT_TWIST] = mean[_OBJECT_TWIST_ERROR], var[_OBJECT_TWIST_ERROR]
+        mean[_OBJECT_TWIST_ERROR] = 0.
+        state["net.0.weight"], state["norm.mean"], state["norm.var"] = weight, mean, var
+        optimizer = optimizers[name]
+        first = optimizer["param_groups"][0]["params"][0]
+        slots = optimizer["state"].get(first, {})
+        for key, value in list(slots.items()):
+            if isinstance(value, torch.Tensor) and value.ndim == 2:
+                value = value.clone()
+                value[:, _OBJECT_TWIST] = value[:, _OBJECT_TWIST_ERROR]
+                slots[key] = value
+
+
 def migrate_actor_optimizer(state):
     """Slice the AdamW moments of the first linear weight in parameter order."""
     first_weight = state["param_groups"][0]["params"][0]

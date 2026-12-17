@@ -19,7 +19,7 @@ from math import radians, sqrt
 
 import torch
 
-from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, TEACHER_OBS, TrackingState, conjugate, log_so3,
+from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, GT_OBS, TEACHER_OBS, TrackingState, conjugate, log_so3,
                   quaternion_product, rotate, _unit)
 
 
@@ -124,6 +124,9 @@ class PerceptionConfig:
     # Privileged Teacher: the object pose and twist are the simulator's (the Student will not observe them), while
     # proprioception, finger command delay and the arm model keep their perturbations.
     object_ground_truth: bool = TEACHER_OBS
+    # Ground-truth observation (DEXGYM_GT_OBS=1): the perceived state is the true state; the pose history is the
+    # true object pose at t, t-1, ..., t-3. Only the actuation side (sent_finger, sent_wrist) stays modeled.
+    ground_truth_observation: bool = GT_OBS
 
     def to_dict(self):
         return asdict(self)
@@ -354,6 +357,11 @@ class Perception:
     def perceive(self, true_state, state, step):
         """The state the deployed sensors would report; feeds the unchanged observation function."""
         c = self.config
+        if c.ground_truth_observation:
+            ring = state[:, _RING].unflatten(-1, (_RING_POSES, 7))[:, :CAMERA_HISTORY]
+            return TrackingState(true_state.finger_q, true_state.finger_qd, true_state.wrist_pose,
+                                 true_state.wrist_twist, true_state.object_pose, true_state.object_twist,
+                                 true_state.hand_points, true_state.surface_distance, ring)
         params = self.episode(state)
         seed = state[:, _SEED].round()
         s = state[:, _SCALE, None]

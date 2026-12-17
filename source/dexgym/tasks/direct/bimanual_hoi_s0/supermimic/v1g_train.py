@@ -93,6 +93,9 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if args.reset_object_noise is not None:
         identity["reset_object_noise"] = dict(zip(("max_position_mm", "max_rotation_deg", "probability"),
                                                   args.reset_object_noise))
+    if getattr(args, "object_kicks", None) is not None:
+        identity["object_kicks"] = dict(zip(("probability_per_control", "max_linear_m_s", "max_angular_rad_s"),
+                                            args.object_kicks))
     if args.robustness_ramp is not None:
         from ..domain import DomainConfig
         from ..perception import PerceptionConfig
@@ -224,7 +227,7 @@ def _run_settings(args, ledger):
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
                        "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty",
-                       "reset_focus_source", "penetration_penalty")
+                       "reset_focus_source", "penetration_penalty", "object_kicks")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -416,6 +419,17 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     widened = widen_for_camera(payload["engine"]["modules"], payload["engine"]["optimizers"])
     if widened:
         print(json.dumps({"event": "camera_observation_migration"}), flush=True)
+    from ..mdp import GT_OBS
+
+    saved_perception = (payload["identity"].get("sim2real_robustness") or {}).get("perception") or {}
+    to_ground_truth = GT_OBS and not saved_perception.get("ground_truth_observation", False)
+    if saved_perception.get("ground_truth_observation", False) and not GT_OBS:
+        raise ValueError("A ground-truth-observation learner needs DEXGYM_GT_OBS=1")
+    if to_ground_truth:
+        from .online_observation import enable_true_object_twist
+
+        enable_true_object_twist(payload["engine"]["modules"], payload["engine"]["optimizers"])
+        print(json.dumps({"event": "ground_truth_observation_migration"}), flush=True)
     saved_sensing = payload["physical"]["fields"].get("perception.state")
     from ..perception import PERCEPTION_WIDTH
 
@@ -423,7 +437,7 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     old_response = payload["identity"]["physical"].get("cube1_response")
     response_changed = old_response != identity["physical"].get("cube1_response")
     transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
-    learner_only = (widened or sensing_changed or response_changed or transfer_changed
+    learner_only = (widened or to_ground_truth or sensing_changed or response_changed or transfer_changed
                     or payload["physical"]["identity"]["reference_sha256"]
                     != engine.env.physical_env.reference.sha256)
     if learner_only:
@@ -448,7 +462,8 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     restore_rng(payload["rng"])
     source = dict(checkpoint=str(args.warm_start.resolve()), sha256=hash_file(args.warm_start),
                   iteration=engine.iteration, replay="fresh, collected by the restored actor",
-                  simulator="fresh resets" if learner_only else "restored", camera_migration=widened)
+                  simulator="fresh resets" if learner_only else "restored", camera_migration=widened,
+                  ground_truth_migration=to_ground_truth)
     if response_changed:
         source["previous_cube1_response"] = old_response or "legacy"
     write_json(args.output / "manifest.json", dict(identity=identity, runtime=version(),
@@ -681,6 +696,10 @@ def train(args):
     if args.rotation_recovery is not None:
         weight, sigma_deg = args.rotation_recovery
         physical.rotation_recovery = (weight, float(np.radians(sigma_deg)))
+    if args.object_kicks is not None:
+        if args.object != "cube1":
+            raise ValueError("Object kicks are a Cube1 training option")
+        physical.object_kicks = tuple(float(x) for x in args.object_kicks)
     if args.reset_object_noise is not None:
         position_mm, rotation_deg, probability = args.reset_object_noise
         physical.reset_object_noise = (position_mm / 1000, np.radians(rotation_deg), probability)
@@ -916,6 +935,8 @@ def main():
                         help="Start an independent full-state branch changing only frame-zero pose jitter")
     parser.add_argument("--cube1-contact-transfer", action="store_true",
                         help="Cube1 only: mixed static starts, load spread, spin and penetration shaping")
+    parser.add_argument("--object-kicks", type=float, nargs=3, metavar=("PROB", "LINEAR_M_S", "ANGULAR_RAD_S"),
+                        help="Training-only object slips: per-control probability and uniform maximum magnitudes")
     parser.add_argument("--reset-object-noise", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),
                         help="Training resets move the object up to MM and turn it up to DEG with probability PROB")
     parser.add_argument("--external-evaluation", action="store_true",

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Evaluate each milestone actor of a ground-truth run on the gt suite (CPU), prune older replays.
+# usage: watch.sh NAME TRAIN_PID ITER...
+set -uo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+GT=1 source "$here/env.sh"
+cd "$here/../../.."
+name=$1; pid=$2; shift 2
+run=$PWD/artifacts/cube1_gt/runs/$name
+export CUDA_VISIBLE_DEVICES=""
+for it in "$@"; do
+  tag=$(printf '%05d' "$it")
+  until [ -s "$run/checkpoint_$tag.actor.pt" ] && [ -s "$run/checkpoint_$tag.pt" ]; do
+    kill -0 "$pid" 2>/dev/null || { echo "trainer gone before $tag"; exit 2; }; sleep 10; done
+  sleep 20
+  echo "eval $tag $(date -Is)"
+  bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/cube1_gt/gt_suite.py --actor "$run/checkpoint_$tag.actor.pt" \
+    --output "$PWD/artifacts/cube1_gt/evals/${name}_$tag" --workers ${WORKERS:-20} 2>&1 | grep -v -i "warp\|cuda\|devices\|kernel cache\|\.cache\|took" | tail -n 40
+  # Keep only the newest replay (enough to resume); older milestones keep actor and learner files.
+  for f in "$run"/checkpoint_*.replay.pt.zst; do
+    [ -e "$f" ] || continue; n=$(basename "$f" | sed 's/checkpoint_0*\([0-9]*\)\.replay.*/\1/')
+    [ "$n" -lt "$it" ] && rm -f "$f"; done
+done
+echo "watch done $(date -Is)"

@@ -87,6 +87,9 @@ class TrackingEnv:
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
         self.contact_transfer = None
         self.reset_object_noise = None
+        # Optional training-only (probability per control, max linear m/s, max angular rad/s) object velocity kicks:
+        # short slips added to the object velocity before a control's physics (Warp batches only).
+        self.object_kicks = None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
@@ -245,6 +248,18 @@ class TrackingEnv:
             self.history = reset_history(self._state, self.history, mask)
         return self._observation()
 
+    def _kick_object(self):
+        """Training-only slips: add a random linear and angular velocity to the object of some worlds."""
+        probability, linear, angular = self.object_kicks
+        n = self.num_envs
+        uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
+        normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
+        hit = (uniform(n) < probability)[:, None]
+        delta = torch.cat((torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * linear,
+                           torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * angular), dim=-1)
+        columns = self.batch._object_qvel
+        self.batch.qvel[:, columns] += torch.where(hit, delta, 0.)
+
     def _perturbed_object_pose(self, pose, noise=None):
         """Uniform-magnitude random translation and rotation of the reset object pose (XYZW)."""
         position_m, rotation_rad, probability = self.reset_object_noise if noise is None else noise
@@ -389,6 +404,8 @@ class TrackingEnv:
                                self.perception.sent_wrist(self.perception_state, self._state.wrist_pose,
                                                           sent.wrist_pose, tracking=self._state))
             self.sent_command = sent
+            if self.object_kicks is not None:
+                self._kick_object()
             if self.assistance_scale is None:
                 contacts = self.batch.step(sent)
             else:

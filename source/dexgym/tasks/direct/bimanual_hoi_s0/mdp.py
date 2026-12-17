@@ -13,6 +13,13 @@ CONTROL_DT = 0.02
 # CAMERA_HISTORY delivered object pose measurements relative to each wrist instead.
 CAMERA_OBS = os.environ.get("DEXGYM_CAMERA_OBS") == "1"
 CAMERA_HISTORY = 4
+# Ground-truth observation (DEXGYM_GT_OBS=1, on top of the camera layout): every observed quantity is the
+# simulator's own state. The object twist columns carry the true twist, the pose history is the true object pose
+# at the last CAMERA_HISTORY controls, and proprioception has no noise, bias or latency. Actuation models (arm lag,
+# finger lag, J1 limits) and physics randomization are not observations and stay unchanged.
+GT_OBS = os.environ.get("DEXGYM_GT_OBS") == "1"
+if GT_OBS and not CAMERA_OBS:
+    raise ValueError("DEXGYM_GT_OBS=1 keeps the 817-column camera layout and requires DEXGYM_CAMERA_OBS=1")
 # Privileged Teacher observation (DEXGYM_TEACHER_OBS=1): the full layout keeps the hand-to-object surface distances
 # and appends the commanded reference rate (one signed column) and the per-episode physics randomization factors
 # (friction, mass, finger kp, finger damping). Both are inputs: the world model never predicts them.
@@ -621,8 +628,9 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
     object_twist = state.object_twist
     extra = ()
     if CAMERA_OBS:
-        # The object twist columns stay in the layout as zeros; pose history replaces velocity.
-        object_twist = torch.zeros_like(object_twist)
+        if not GT_OBS:
+            # The object twist columns stay in the layout as zeros; pose history replaces velocity.
+            object_twist = torch.zeros_like(object_twist)
         measured = state.object_history
         if measured is None:
             measured = state.object_pose[:, None].expand(len(state.object_pose), CAMERA_HISTORY, 7)
