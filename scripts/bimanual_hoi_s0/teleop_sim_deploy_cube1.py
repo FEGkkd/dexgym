@@ -69,7 +69,7 @@ def held_reference(reference, hold):
     return replace(reference, **fields)
 
 
-def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction, ghost=False):
+def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction, ghost=False, extra_delay=0.):
     spec = mujoco.MjSpec.from_file(os.fspath(model_path))
     if hand_friction is not None:
         for geom in spec.geoms:
@@ -95,7 +95,7 @@ def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction, ghost=Fals
     original = rp.mujoco.MjModel.from_xml_path
     rp.mujoco.MjModel.from_xml_path = lambda _path: compiled
     try:
-        plant = rp.Plant(model_path, sim_cfg, response, 0.)
+        plant = rp.Plant(model_path, sim_cfg, response, extra_delay)
     finally:
         rp.mujoco.MjModel.from_xml_path = original
     return plant
@@ -151,6 +151,21 @@ def main():
     ap.add_argument("--kicks", default="[]",
                     help='JSON list of {"step", "linear_m_s" (reference frame), "angular_rad_s" (cube frame)} added '
                          "to the cube velocity after that control")
+    # deployment errors (boundary search); the scorer always uses the true cube pose
+    ap.add_argument("--finger-kp-scale", type=float, default=1., help="hand actuator stiffness factor")
+    ap.add_argument("--finger-kd-scale", type=float, default=1., help="hand actuator damping factor")
+    ap.add_argument("--finger-delay", type=int, default=0, help="finger commands arrive this many controls late")
+    ap.add_argument("--arm-delay", type=float, default=0., help="extra arm command delay, seconds")
+    ap.add_argument("--rbase-error-mm", type=float, nargs=3, default=[0., 0., 0.],
+                    help="error of the believed left-to-right base calibration (translation, right base frame)")
+    ap.add_argument("--rbase-error-deg", type=float, nargs=3, default=[0., 0., 0.], help="rotation vector of that error")
+    ap.add_argument("--object-bias-mm", type=float, nargs=3, default=[0., 0., 0.],
+                    help="constant bias of the observed cube position (reference frame)")
+    ap.add_argument("--object-bias-deg", type=float, nargs=3, default=[0., 0., 0.],
+                    help="constant bias of the observed cube orientation (rotation vector, reference frame)")
+    ap.add_argument("--object-delay", type=int, default=0, help="observed cube pose and twist are this many controls old")
+    ap.add_argument("--start-frame", type=int, default=0,
+                    help="hand over at this reference frame: lead-in to its wrists and finger shape, cube placed at rest")
     ap.add_argument("--compensation", choices=("full", "arm"), default="full",
                     help="gravity compensation on arm+hand (training hand has it) or arm only")
     args = ap.parse_args()
@@ -167,12 +182,17 @@ def main():
         "whole_body_mujoco_driver"]["ros__parameters"]
     alignment = args.model.parent / "response_alignment.json"  # gain table that belongs to this model
     response = json.loads((alignment if alignment.exists() else rp.MODEL_DIR / "response_alignment.json").read_text())
-    plant = plant_with_cube(rp, args.model, sim_cfg, response, args.hand_friction, ghost=args.video)
+    plant = plant_with_cube(rp, args.model, sim_cfg, response, args.hand_friction, ghost=args.video,
+                            extra_delay=args.arm_delay)
     m, d = plant.m, plant.d
     cube_body = m.body("cube1").id
     cube_qpos = m.jnt_qposadr[m.joint("cube1_free").id]
     cube_dof = m.jnt_dofadr[m.joint("cube1_free").id]
     hand_dof = np.array([m.jnt_dofadr[m.joint(n).id] for n in rp.HAND_JOINTS])
+    for a in plant.hand_act:  # position servos: gain kp, bias (0, -kp, -kd)
+        m.actuator_gainprm[a, 0] *= args.finger_kp_scale
+        m.actuator_biasprm[a, 1] *= args.finger_kp_scale
+        m.actuator_biasprm[a, 2] *= args.finger_kd_scale
     robot_dofs = np.concatenate([plant.arm_dof, hand_dof])
 
     def advance_plant(self, t0, duration):  # the teleop plant's advance, with the chosen gravity compensation
@@ -212,7 +232,8 @@ def main():
     wrist_to_tcp = [inv(x) for x in tcp_to_wrist]
     Lbase_from_Rbase = (np.asarray(json.loads(args.lbase_from_rbase.read_text())) if args.lbase_from_rbase
                         else inv(W_base[0]) @ W_base[1])
-    Lbase_from_base = [np.eye(4), Lbase_from_Rbase]
+    calibration_error = tf(np.asarray(args.rbase_error_mm) / 1000, Rot.from_rotvec(np.radians(args.rbase_error_deg)).as_matrix())
+    Lbase_from_base = [np.eye(4), Lbase_from_Rbase @ calibration_error]  # what the deployment believes
     W_Lbase = W_base[0]
 
     # ---------------- DexGym side
@@ -226,6 +247,9 @@ def main():
     actor = actor.cpu().eval()
     action_config = action_scales_for_saved_contract(metadata["physical_identity"]["action"])
     controls = reference.control_intervals
+    K = args.start_frame
+    if K and args.hold:
+        raise ValueError("--start-frame and --hold are exclusive")
     env = _make_env(model, reference, starts, "cpu", controls, reward_config=REWARD_CONFIG,
                     action_config=action_config)
     env.perception = Perception()
@@ -273,6 +297,18 @@ def main():
                     wrist=np.stack([pose7(w) for w in wr]), wrist_twist=twist,
                     obj=pose7(cube_ref), obj_twist=cube_twist)
 
+    object_bias = Rot.from_rotvec(np.radians(args.object_bias_deg))
+    measurements = []
+
+    def observed(meas):
+        """What the policy sees: the cube pose biased and delayed; the hands as measured."""
+        measurements.append(meas)
+        late = measurements[max(0, len(measurements) - 1 - args.object_delay)]
+        pose = np.asarray(late["obj"], float).copy()
+        pose[:3] += np.asarray(args.object_bias_mm) / 1000
+        pose[3:] = (object_bias * Rot.from_quat(pose[3:])).as_quat()
+        return dict(meas, obj=pose, obj_twist=late["obj_twist"])
+
     limits = env.model.jnt_range[np.asarray(env.batch.layout.joint_ids)]
     clamps = []
 
@@ -290,8 +326,8 @@ def main():
     # ---------------- timeline
     bridge.reset(plant.home_arm)
     fq0 = env.perception.sent_finger(env.perception_state, torch.as_tensor(
-        reference.q_ref[0], dtype=torch.float32)[None])[0].numpy().astype(float) if False else reference.q_ref[0]
-    W_wrist0 = [W_ref @ matrix(wrist0[s]) for s in range(2)]
+        reference.q_ref[0], dtype=torch.float32)[None])[0].numpy().astype(float) if False else reference.q_ref[K]
+    W_wrist0 = [W_ref @ matrix(reference.wrist_pose_ref[K][s]) for s in range(2)]
     home_R = [Rot.from_matrix(home_wrist[s][:3, :3]) for s in range(2)]
     filt_hz = params["arm.left_tracker_position_lowpass_hz"]
     ofilt_hz = params.get("arm.left_tracker_orientation_lowpass_hz", 0.)
@@ -327,7 +363,7 @@ def main():
             d.mocap_pos[0] = T[:3, 3]
             d.mocap_quat[0] = np.roll(Rot.from_matrix(T[:3, :3]).as_quat(), 1)
 
-    show_target(reference.object_pose_ref[0])
+    show_target(reference.object_pose_ref[K])
 
     def snapshot(label):
         if renderer is not None:
@@ -353,7 +389,7 @@ def main():
     lead_err = [np.linalg.norm(plant.poses(plant.wrist_ids)[s][:3, 3] - W_wrist0[s][:3, 3]) * 1e3 for s in range(2)]
 
     # place the cube at the frame-0 reference pose (world) and hand over to the policy
-    pose0 = np.asarray(reference.object_pose_ref[0], float).copy()
+    pose0 = np.asarray(reference.object_pose_ref[K], float).copy()
     pose0[:3] += np.asarray(args.cube_offset_mm) / 1000
     pose0[3:] = (Rot.from_rotvec(np.radians(args.cube_rotvec_deg)) * Rot.from_quat(pose0[3:])).as_quat()
     cube0 = W_ref @ matrix(pose0)
@@ -369,15 +405,16 @@ def main():
     initial_penetration_mm = float(-1000 * np.min(c.dist[touching], initial=0.))
 
     mask = torch.ones(1, dtype=torch.bool)
-    state = write_dexgym(measured_state())
+    state = write_dexgym(observed(measured_state()))
     env._state = state
-    env.progress = reset_progress(torch.zeros(1, dtype=torch.long))
+    env.progress = reset_progress(torch.full((1,), K, dtype=torch.long))
     env.history = reset_history(state)
     env.perception_state = env.perception.reset(None, mask, torch.zeros(1, dtype=torch.long), state)
     obs = env._observation()
     pending_q = torch.as_tensor(np.asarray(plant.hand_q(), np.float32))[None]
     from dexgym.tasks.direct.bimanual_hoi_s0.perception import project_abd
     failure_at, stop_at, diag_rows = None, None, []
+    finger_queue = [np.asarray(plant.hand_q())] * args.finger_delay
     with torch.inference_mode():
         for step in range(controls):
             action = actor.simulation_action(obs)
@@ -395,6 +432,8 @@ def main():
             W_target = [W_ref @ matrix(issued[s]) for s in range(2)]
             p = np.stack([w[:3, 3] for w in W_target])
             R = np.stack([w[:3, :3] for w in W_target])
+            finger_queue.append(np.asarray(finger_cmd))
+            finger_cmd = finger_queue[max(0, len(finger_queue) - 1 - args.finger_delay)]
             for _ in range(int(round(CONTROL_DT / TICK))):
                 diag, stopped = tick(p, R, finger_cmd)
                 diag_rows.append(diag.copy())
@@ -413,6 +452,8 @@ def main():
             p_err, r_err, _, _ = object_errors(state, goal)
             env.progress = transition.progress
             env.history = commit_history(env.history, decoded)
+            state = write_dexgym(observed(meas))  # scoring above used the truth; the policy sees this
+            env._state = state
             env.perception_state = env.perception.advance(env.perception_state, state, env.progress.steps,
                                                           decoded.issued.finger_q)
             obs = env._observation()
@@ -432,8 +473,8 @@ def main():
             if kick is not None:  # a slip: cube velocity change after this control, seen by the next observation
                 d.qvel[cube_dof:cube_dof + 3] += W_ref[:3, :3] @ np.asarray(kick["linear_m_s"])
                 d.qvel[cube_dof + 3:cube_dof + 6] += np.asarray(kick["angular_rad_s"])
-                meas = measured_state()
-                env._state = write_dexgym(meas)
+                measurements.pop()
+                env._state = write_dexgym(observed(measured_state()))
                 obs = env._observation()
 
     # ---------------- metrics
@@ -463,7 +504,12 @@ def main():
         model_sha256=hashlib.sha256(args.model.read_bytes()).hexdigest(), hand_response=args.hand_response,
         compensation=args.compensation, cube_offset_mm=args.cube_offset_mm, cube_rotvec_deg=args.cube_rotvec_deg,
         cube_mass_scale=args.cube_mass_scale, hold=args.hold, kicks=list(kicks.values()),
-        initial_penetration_mm=round(initial_penetration_mm, 3),
+        initial_penetration_mm=round(initial_penetration_mm, 3), start_frame=K,
+        deployment_errors=dict(finger_kp_scale=args.finger_kp_scale, finger_kd_scale=args.finger_kd_scale,
+                               finger_delay=args.finger_delay, arm_delay=args.arm_delay,
+                               rbase_error_mm=args.rbase_error_mm, rbase_error_deg=args.rbase_error_deg,
+                               object_bias_mm=args.object_bias_mm, object_bias_deg=args.object_bias_deg,
+                               object_delay=args.object_delay),
         placement=dict(yaw_deg=180, world_from_reference_translation_m=W_ref[:3, 3].round(4).tolist(),
                        lbase_from_reference=Lbase_ref.round(5).tolist(),
                        lbase_from_rbase=Lbase_from_Rbase.round(5).tolist(),

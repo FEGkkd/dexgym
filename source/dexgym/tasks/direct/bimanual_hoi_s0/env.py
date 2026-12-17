@@ -87,6 +87,7 @@ class TrackingEnv:
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
         self.contact_transfer = None
         self.reset_object_noise = None
+        self.static_starts = None  # probability that a reset at a nonzero frame starts at rest (training only)
         # Optional training-only (probability per control, max linear m/s, max angular rad/s) object velocity kicks:
         # short slips added to the object velocity before a control's physics (Warp batches only).
         self.object_kicks = None
@@ -230,6 +231,12 @@ class TrackingEnv:
             fields[4] = torch.where((frames == 0)[:, None], start, other)
         elif self.reset_object_noise is not None:
             fields[4] = self._perturbed_object_pose(fields[4])
+        if self.static_starts is not None:
+            sample = torch.rand(frames.shape, generator=self.rng, device=self.device)
+            rest = (frames != 0) & (sample < self.static_starts)
+            for key in (1, 3, 5):  # finger, wrist and object velocities
+                x = fields[key]
+                fields[key] = torch.where(rest.view(-1, *([1] * (x.ndim - 1))), 0., x)
         if self.domain is not None:
             self.domain.reset(self, mask)
         self.batch.reset(mask, *fields)

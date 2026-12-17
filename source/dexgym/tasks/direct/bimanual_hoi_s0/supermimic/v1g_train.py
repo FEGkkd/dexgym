@@ -96,6 +96,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
     if getattr(args, "object_kicks", None) is not None:
         identity["object_kicks"] = dict(zip(("probability_per_control", "max_linear_m_s", "max_angular_rad_s"),
                                             args.object_kicks))
+    if getattr(args, "static_starts", None) is not None:
+        identity["static_starts"] = dict(probability_at_nonzero_frames=args.static_starts)
     if args.robustness_ramp is not None:
         from ..domain import DomainConfig
         from ..perception import PerceptionConfig
@@ -227,7 +229,7 @@ def _run_settings(args, ledger):
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
                        "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty",
-                       "reset_focus_source", "penetration_penalty", "object_kicks")
+                       "reset_focus_source", "penetration_penalty", "object_kicks", "static_starts")
 
 
 def _extend_cube1_budget(args, engine, identity):
@@ -696,6 +698,10 @@ def train(args):
     if args.rotation_recovery is not None:
         weight, sigma_deg = args.rotation_recovery
         physical.rotation_recovery = (weight, float(np.radians(sigma_deg)))
+    if args.static_starts is not None:
+        if args.object != "cube1":
+            raise ValueError("Static starts are a Cube1 training option")
+        physical.static_starts = float(args.static_starts)
     if args.object_kicks is not None:
         if args.object != "cube1":
             raise ValueError("Object kicks are a Cube1 training option")
@@ -935,6 +941,8 @@ def main():
                         help="Start an independent full-state branch changing only frame-zero pose jitter")
     parser.add_argument("--cube1-contact-transfer", action="store_true",
                         help="Cube1 only: mixed static starts, load spread, spin and penetration shaping")
+    parser.add_argument("--static-starts", type=float, metavar="PROB",
+                        help="Cube1 only: resets at nonzero frames start with zero finger, wrist and object velocity")
     parser.add_argument("--object-kicks", type=float, nargs=3, metavar=("PROB", "LINEAR_M_S", "ANGULAR_RAD_S"),
                         help="Training-only object slips: per-control probability and uniform maximum magnitudes")
     parser.add_argument("--reset-object-noise", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),

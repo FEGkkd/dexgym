@@ -12,6 +12,8 @@ class DomainConfig:
 
     # every hand and object geom, x[0.7, 1.3]; DEXGYM_DOMAIN_FRICTION overrides the half range (training only)
     friction: float = float(os.environ.get("DEXGYM_DOMAIN_FRICTION", .3))
+    # upper half range of the friction factor; DEXGYM_DOMAIN_FRICTION_UP makes the range asymmetric (training only)
+    friction_up: float = float(os.environ.get("DEXGYM_DOMAIN_FRICTION_UP", os.environ.get("DEXGYM_DOMAIN_FRICTION", .3)))
     mass: float = .05        # object mass and inertia together, x[0.95, 1.05]
     stiffness: float = .15   # finger position-actuator kp, x[0.85, 1.15]
     damping: float = .2      # finger joint damping and actuator kv, x[0.8, 1.2]
@@ -43,6 +45,9 @@ class DomainRandomization:
             half = torch.tensor(self.config.half_ranges(), device=env.device)
             u = 2. * torch.rand((n, 4), generator=env.rng, device=env.device) - 1.
             fresh = 1. + float(self.scale) * half * u
+            if self.config.friction_up != self.config.friction:
+                up = torch.where(u[:, 0] > 0, self.config.friction_up, self.config.friction)
+                fresh[:, 0] = 1. + float(self.scale) * up * u[:, 0]
         self.factors = torch.where(mask[:, None], fresh, self.factors)
         with env.batch.stream():
             env.batch.set_domain(self.factors)

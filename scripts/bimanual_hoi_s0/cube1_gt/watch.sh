@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Evaluate each milestone actor of a ground-truth run on the gt suite (CPU), prune older replays.
-# usage: watch.sh NAME TRAIN_PID ITER...
+# usage: [SIM2SIM=1] watch.sh NAME TRAIN_PID ITER...   (SIM2SIM=1 adds the aligned teleop sim2sim suite)
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 GT=1 source "$here/env.sh"
@@ -16,6 +16,13 @@ for it in "$@"; do
   echo "eval $tag $(date -Is)"
   bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/cube1_gt/gt_suite.py --actor "$run/checkpoint_$tag.actor.pt" \
     --output "$PWD/artifacts/cube1_gt/evals/${name}_$tag" --workers ${WORKERS:-20} 2>&1 | grep -v -i "warp\|cuda\|devices\|kernel cache\|\.cache\|took" | tail -n 40
+  if [ "${SIM2SIM:-0}" = 1 ]; then  # aligned teleop sim2sim: rest starts mid-trajectory, friction, stress
+    bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/cube1_gt/sim2sim_suite.py --actor "$run/checkpoint_$tag.actor.pt" \
+      --output "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag" --workers ${WORKERS:-20} \
+      --families nominal multi corner corner_wide stress > /dev/null 2>&1
+    python3 -c "import json,sys; s=json.load(open(sys.argv[1])); print('sim2sim', json.dumps(s['total']))" \
+      "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag/summary.json"
+  fi
   # Keep only the newest replay (enough to resume); older milestones keep actor and learner files.
   for f in "$run"/checkpoint_*.replay.pt.zst; do
     [ -e "$f" ] || continue; n=$(basename "$f" | sed 's/checkpoint_0*\([0-9]*\)\.replay.*/\1/')

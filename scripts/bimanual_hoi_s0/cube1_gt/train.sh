@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Warm start R27@15500 on ground-truth observations with the R27 recipe plus extra flags.
 # usage: train.sh NAME END_ITER [extra v1g_train args...]      (resume: RESUME=1 train.sh NAME END_ITER [same args])
+#        WARM=checkpoint.pt warm-starts from another checkpoint (a ground-truth one needs no migration)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 GT=1 source "$here/env.sh"
@@ -18,7 +19,7 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
  --cube1-contact-transfer --cube1-start-jitter 2 1 0.8)
 if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
   test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
-  start=(--warm-start "$R27/checkpoint_15500.pt"); printf '%s\n' "${args[*]} $*" > "$out.args"; fi
+  start=(--warm-start "${WARM:-$R27/checkpoint_15500.pt}"); printf '%s\n' "${args[*]} $*" > "$out.args"; fi
 date -Is
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" \

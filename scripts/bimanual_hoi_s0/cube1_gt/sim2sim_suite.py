@@ -3,8 +3,9 @@
 Cases come from gt_suite (same seeds, same offsets, kicks, holds and stress combinations); each runs one
 teleop_sim_deploy_cube1.py process. Mapping of the DexGym domain factors: DexGym scales every geom friction, so a
 friction factor f is the teleop hand friction 0.7 f (hand geoms have contact priority in both models); the mass
-factor scales the cube mass and inertia. Actuator-gain corners and multi-starts are not run (the teleop hand gains
-are the calibrated ones; the deployment always starts at frame 0 after the field lead-in).
+factor scales the cube mass and inertia. Actuator-gain corners are not run (the teleop hand gains are the
+calibrated ones). Multi-starts lead the arms in to the start frame and place the cube at rest (DexGym starts them
+with the reference velocities). Family "boundary" grows one deployment error at a time.
 
 Per case: completion, failure step, loose (20 mm / 25 deg) and tight (10 mm / 15 deg) in-band fraction of the 934
 trajectory controls, first loose deviation, rotation p50/p95, initial cube-hand penetration.
@@ -41,12 +42,59 @@ def load_gt_suite():
     return module
 
 
+def directions(seed, count=3):
+    v = np.random.default_rng(seed).normal(size=(count, 3))
+    return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+
+def boundary_cases():
+    """One deployment error at a time, growing until the policy fails ("level" is the magnitude)."""
+    cases = []
+    def add(group, level, args):
+        cases.append(dict(group=group, level=level, args=[str(a) for a in args]))
+    for mm in (6., 9., 12., 15.):
+        for k, d in enumerate(directions(1)):
+            add("start_offset_mm", mm, ["--cube-offset-mm", *(d * mm)])
+    for deg in (8., 10., 12., 15.):
+        for d in directions(2):
+            add("start_rotation_deg", deg, ["--cube-rotvec-deg", *(d * deg)])
+    for f in (.25, .3, .35, .4, .5, 1.2, 1.5):
+        add("hand_friction", f, ["--hand-friction", f])
+    for m in (.6, .7, .8, 1.2, 1.3, 1.5):
+        add("cube_mass_scale", m, ["--cube-mass-scale", m])
+    for k in (.6, .7, .85, 1.15, 1.3, 1.5):
+        add("finger_kp_scale", k, ["--finger-kp-scale", k])
+    for k in (.5, 2.):
+        add("finger_kd_scale", k, ["--finger-kd-scale", k])
+    for n in (1, 2, 3, 4):
+        add("finger_delay_ms", 20 * n, ["--finger-delay", n])
+    for t in (.01, .02, .03, .04, .05):
+        add("arm_delay_ms", 1000 * t, ["--arm-delay", t])
+    for mm in (.5, 1., 2., 3.):
+        for d in directions(3):
+            add("base_calibration_mm", mm, ["--rbase-error-mm", *(d * mm)])
+    for deg in (.25, .5, 1., 2.):
+        for d in directions(4):
+            add("base_calibration_deg", deg, ["--rbase-error-deg", *(d * deg)])
+    for mm in (1., 2., 3., 5.):
+        for d in directions(5):
+            add("object_bias_mm", mm, ["--object-bias-mm", *(d * mm)])
+    for deg in (1., 2., 3., 5.):
+        for d in directions(6):
+            add("object_bias_deg", deg, ["--object-bias-deg", *(d * deg)])
+    for n in (1, 2, 3, 5):
+        add("object_delay_ms", 20 * n, ["--object-delay", n])
+    return cases
+
+
 def build(families):
     gs = load_gt_suite()
     from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
 
     scene = open_cube1_scene(os.environ["LIBRARY"], os.environ["CLIP"], None, os.environ["Q"])
-    cases = [c for c in gs.build_cases(scene, families) if c["group"] not in ("multi_start", "corner_actuator")]
+    cases = [c for c in gs.build_cases(scene, families) if c["group"] != "corner_actuator"]
+    if "boundary" in families:
+        cases += boundary_cases()
     for index, case in enumerate(cases):
         case["index"] = index
         case.pop("pose", None)
@@ -57,6 +105,10 @@ def arguments(case):
     out = []
     if case.get("offset_mm") is not None:
         out += ["--cube-offset-mm", *map(str, case["offset_mm"]), "--cube-rotvec-deg", *map(str, case["rotvec_deg"])]
+    if case.get("start"):
+        out += ["--start-frame", str(case["start"])]
+    if case.get("args"):
+        return out + case["args"]
     friction, mass = (case.get("domain") or (1., 1., 1., 1.))[:2]
     out += ["--hand-friction", f"{HAND_FRICTION * friction:.4f}", "--cube-mass-scale", str(mass)]
     if case.get("hold"):
@@ -95,7 +147,7 @@ def run(case, actor, output):
                controller_stop=summary["field_controller"]["stop_at_control"])
     for name, (p_mm, r_deg) in BANDS.items():
         ok = (position <= p_mm) & (rotation <= r_deg)
-        row[f"ok_{name}_fraction"] = float((ok & (progress >= 0)).sum() / TRAJECTORY)
+        row[f"ok_{name}_fraction"] = float((ok & (progress >= 0)).sum() / (TRAJECTORY - case.get("start", 0)))
         bad = np.flatnonzero(~ok & (progress >= 0))
         row[f"first_deviation_{name}"] = int(progress[bad[0]]) if len(bad) else None
     return row
@@ -109,6 +161,12 @@ def summarize(rows):
                     rotation_deg_p50_median=round(float(np.median([r.get("rotation_deg_p50", np.nan) for r in g])), 2),
                     failures=sorted(r["failure_step"] for r in g if r.get("failure_step") is not None),
                     errors=sum("error" in r for r in g))
+    for r in rows:
+        if "level" in r:
+            r["group_level"] = f'{r["group"]}={r["level"]:g}'
+    key = lambda r: r.get("group_level", r["group"])
+    groups = {group: stats([r for r in rows if key(r) == group]) for group in dict.fromkeys(key(r) for r in rows)}
+    return dict(total=stats(rows), groups=groups)
     groups = {group: stats([r for r in rows if r["group"] == group]) for group in dict.fromkeys(r["group"] for r in rows)}
     return dict(total=stats(rows), groups=groups)
 
