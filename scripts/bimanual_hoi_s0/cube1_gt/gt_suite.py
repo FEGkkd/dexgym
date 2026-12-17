@@ -94,10 +94,14 @@ def run_case(case):
                     reward_config=REWARD_CONFIG, action_config=_STATE["action"])
     if env.perception is None:
         raise RuntimeError("Set DEXGYM_EVAL_ARM=1: the suite runs with the real-arm model")
-    if case.get("domain") is not None:
+    # GT_SUITE_FRICTION: nominal hand-cube friction of every case (model 0.7; real palm 0.22); corners scale it.
+    base = float(os.environ.get("GT_SUITE_FRICTION", .7)) / .7
+    if case.get("domain") is not None or base != 1.:
         from dexgym.tasks.direct.bimanual_hoi_s0.domain import DomainRandomization
 
-        env.domain = DomainRandomization(fixed=case["domain"])
+        domain = list(case.get("domain") or (1., 1., 1., 1.))
+        domain[0] *= base
+        env.domain = DomainRandomization(fixed=domain)
     env.rng.manual_seed(20261217)
     pose = None if case.get("pose") is None else np.asarray(case["pose"])
     obs = initialize_case(env, start, pose)
@@ -312,6 +316,7 @@ def main():
         rows = list(pool.map(run_case, cases))
     summary = summarize(rows)
     summary.update(actor=str(args.actor), migrate=args.migrate, ground_truth_observation=GT_OBS,
+                   nominal_friction=float(os.environ.get("GT_SUITE_FRICTION", .7)),
                    wall_seconds=round(time.time() - began, 1))
     (args.output / "cases.json").write_text(json.dumps(rows))
     (args.output / "summary.json").write_text(json.dumps(summary, indent=1))

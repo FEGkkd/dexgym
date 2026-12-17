@@ -17,7 +17,7 @@ bookkeeping run exactly as in evaluation; the measured state is written into a o
 scene each control so hand landmarks and the camera-mode object history come from the same code.
 
 usage: host.sh scripts/bimanual_hoi_s0/teleop_sim_deploy_cube1.py ACTOR OUT --teleop-ws ~/teleop_ws
-       --bridge-lib .../libteleop_core_bridge.so [--hand-friction 0.7]
+       --bridge-lib .../libteleop_core_bridge.so [--hand-friction 0.22]
 """
 
 import argparse
@@ -132,7 +132,8 @@ def main():
                     default=Path("artifacts/cube1_v3/inputs_v3abd_002030_002401_x1.5/rsi_qualification.json"))
     ap.add_argument("--offset", type=float, nargs=3, default=[0., .10, .20])
     ap.add_argument("--lbase-from-rbase", type=Path, help="JSON 4x4; default: the simulator's own bases")
-    ap.add_argument("--hand-friction", type=float, help="override the teleop hand geom friction (model: 1.0)")
+    ap.add_argument("--hand-friction", type=float, default=.22,
+                    help="teleop hand geom friction (model 0.7; default: the measured real palm-cube friction 0.22)")
     ap.add_argument("--lead-in", type=float, default=4.)
     ap.add_argument("--settle", type=float, default=1.5)
     ap.add_argument("--after-failure", type=float, default=1., help="seconds recorded after a failure")
@@ -500,7 +501,7 @@ def main():
         cube_com_local_m=m.body_ipos[cube_body].tolist(),
         actor=str(args.actor), complete=failure_at is None and rows[-1]["frame"] == reference.num_states - 1,
         failure_frame=failure_at, last_frame=rows[-1]["frame"], frames=reference.num_states,
-        hand_friction=args.hand_friction or "model (1.0)", model=str(args.model),
+        hand_friction=args.hand_friction, model=str(args.model),
         model_sha256=hashlib.sha256(args.model.read_bytes()).hexdigest(), hand_response=args.hand_response,
         compensation=args.compensation, cube_offset_mm=args.cube_offset_mm, cube_rotvec_deg=args.cube_rotvec_deg,
         cube_mass_scale=args.cube_mass_scale, hold=args.hold, kicks=list(kicks.values()),
