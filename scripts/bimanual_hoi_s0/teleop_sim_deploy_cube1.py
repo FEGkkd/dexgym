@@ -21,6 +21,7 @@ usage: host.sh scripts/bimanual_hoi_s0/teleop_sim_deploy_cube1.py ACTOR OUT --te
 """
 
 import argparse
+import hashlib
 import importlib.util
 import json
 import os
@@ -116,6 +117,13 @@ def main():
     ap.add_argument("--settle", type=float, default=1.5)
     ap.add_argument("--after-failure", type=float, default=1., help="seconds recorded after a failure")
     ap.add_argument("--video", action="store_true")
+    ap.add_argument("--model", type=Path,
+                    default=Path.home() / "teleop_ws/artifacts/cube1_response_v1/dual_arm_marvin_hand22_response.xml",
+                    help="dual-arm MJCF; default: the Hand 2.2 model with the nov12 finger gains (same hand as training)")
+    ap.add_argument("--hand-response", choices=("direct", "r17"), default="r17",
+                    help="r17: apply the trained finger driver response (10 ms first order, 0.02 rad deadband) in sim")
+    ap.add_argument("--compensation", choices=("full", "arm"), default="full",
+                    help="gravity compensation on arm+hand (training hand has it) or arm only")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(4)
@@ -128,14 +136,42 @@ def main():
     bridge = rp.Bridge(args.bridge_lib, args.out / "field_profile.txt")
     sim_cfg = yaml.safe_load((args.teleop_ws / "src/whole_body_mujoco_driver/config/sim.yaml").read_text())[
         "whole_body_mujoco_driver"]["ros__parameters"]
-    response = json.loads((rp.MODEL_DIR / "response_alignment.json").read_text())
-    plant = plant_with_cube(rp, rp.MODEL_DIR / "dual_arm_marvin_pedestal_100mm.xml", sim_cfg, response,
-                            args.hand_friction)
+    alignment = args.model.parent / "response_alignment.json"  # gain table that belongs to this model
+    response = json.loads((alignment if alignment.exists() else rp.MODEL_DIR / "response_alignment.json").read_text())
+    plant = plant_with_cube(rp, args.model, sim_cfg, response, args.hand_friction)
     m, d = plant.m, plant.d
     cube_body = m.body("cube1").id
     cube_qpos = m.jnt_qposadr[m.joint("cube1_free").id]
     cube_dof = m.jnt_dofadr[m.joint("cube1_free").id]
     hand_dof = np.array([m.jnt_dofadr[m.joint(n).id] for n in rp.HAND_JOINTS])
+    robot_dofs = np.concatenate([plant.arm_dof, hand_dof])
+
+    def advance_plant(self, t0, duration):  # the teleop plant's advance, with the chosen gravity compensation
+        n = int(round(duration / m.opt.timestep))
+        for k in range(n):
+            t = t0 + (k + 1) * m.opt.timestep
+            desired = np.empty(14)
+            for j in range(14):
+                cutoff, cmd = t - self.delay[j], self.history[0][1]
+                for stamp, c in reversed(self.history):
+                    if stamp <= cutoff:
+                        cmd = c
+                        break
+                desired[j] = cmd[j]
+            a = np.where(self.filt > 0, 1 - np.exp(-m.opt.timestep / np.maximum(self.filt, 1e-12)), 1.)
+            self.filtered += a * (desired - self.filtered)
+            d.ctrl[self.arm_act] = self.filtered
+            d.ctrl[self.hand_act] = self.hand_cmd
+            mujoco.mj_forward(m, d)
+            d.qfrc_applied[:] = 0
+            idx = robot_dofs if args.compensation == "full" else self.arm_dof
+            d.qfrc_applied[idx] = d.qfrc_bias[idx]
+            mujoco.mj_step(m, d)
+        keep = max(self.delay) + 0.05
+        while len(self.history) > 2 and self.history[1][0] < t0 + duration - keep:
+            self.history.pop(0)
+
+    plant.advance = advance_plant.__get__(plant)
 
     plant.reset(plant.home_arm, plant.home_hand)
     d.qpos[cube_qpos:cube_qpos + 3] = (0, 2, .5)
@@ -187,16 +223,17 @@ def main():
     R_ref_world = (ref_Lbase @ inv(W_Lbase))[:3, :3]
 
     def measured_state():
+        mujoco.mj_forward(m, d)
         q_arm = plant.arm_q()
         wr = wrists_in_ref(q_arm)
         twist = np.zeros((2, 6))
         vel = np.zeros(6)
         for s, body in enumerate(plant.wrist_ids):
-            mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_BODY, body, vel, 0)
+            mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_XBODY, body, vel, 0)
             twist[s] = np.concatenate([R_ref_world @ vel[3:], R_ref_world @ vel[:3]])
         cube_world = tf(d.xpos[cube_body].copy(), d.xmat[cube_body].reshape(3, 3).copy())
         cube_ref = ref_Lbase @ inv(W_Lbase) @ cube_world
-        mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_BODY, cube_body, vel, 0)
+        mujoco.mj_objectVelocity(m, d, mujoco.mjtObj.mjOBJ_XBODY, cube_body, vel, 0)
         cube_twist = np.concatenate([R_ref_world @ vel[3:], R_ref_world @ vel[:3]])
         return dict(finger_q=plant.hand_q(), finger_qd=d.qvel[hand_dof].copy(),
                     wrist=np.stack([pose7(w) for w in wr]), wrist_twist=twist,
@@ -287,6 +324,8 @@ def main():
     env.history = reset_history(state)
     env.perception_state = env.perception.reset(None, mask, torch.zeros(1, dtype=torch.long), state)
     obs = env._observation()
+    pending_q = torch.as_tensor(np.asarray(plant.hand_q(), np.float32))[None]
+    from dexgym.tasks.direct.bimanual_hoi_s0.perception import project_abd
     failure_at, stop_at, diag_rows = None, None, []
     with torch.inference_mode():
         for step in range(controls - 1):
@@ -298,6 +337,10 @@ def main():
                 raise RuntimeError(f"Infeasible wrist command at control {step}")
             finger_cmd = env.perception.sent_finger(env.perception_state, decoded.issued.finger_q)[0].numpy()
             issued = decoded.issued.wrist_pose[0].numpy().astype(float)
+            if args.hand_response == "r17":  # the driver response the training hand had, applied once, in sim
+                change = decoded.issued.finger_q - pending_q
+                pending_q = project_abd(pending_q + (2. / 3.) * torch.where(change.abs() < .02, 0., change), (.31, .2))
+                finger_cmd = pending_q[0].numpy()
             W_target = [W_ref @ matrix(issued[s]) for s in range(2)]
             p = np.stack([w[:3, 3] for w in W_target])
             R = np.stack([w[:3, :3] for w in W_target])
@@ -357,7 +400,9 @@ def main():
         cube_com_local_m=m.body_ipos[cube_body].tolist(),
         actor=str(args.actor), complete=failure_at is None and rows[-1]["frame"] == reference.num_states - 1,
         failure_frame=failure_at, last_frame=rows[-1]["frame"], frames=reference.num_states,
-        hand_friction=args.hand_friction or "model (1.0)",
+        hand_friction=args.hand_friction or "model (1.0)", model=str(args.model),
+        model_sha256=hashlib.sha256(args.model.read_bytes()).hexdigest(), hand_response=args.hand_response,
+        compensation=args.compensation,
         placement=dict(yaw_deg=180, world_from_reference_translation_m=W_ref[:3, 3].round(4).tolist(),
                        lbase_from_reference=Lbase_ref.round(5).tolist(),
                        lbase_from_rbase=Lbase_from_Rbase.round(5).tolist(),
