@@ -92,7 +92,15 @@ def restore_physical_checkpoint(wrapper, payload):
         env._state = env.batch.state()
         observation = env._observation()
         if not torch.equal(observation, payload["observation"].to(env.device)):
-            raise RuntimeError("Restored physical observation differs from its checkpoint witness")
+            from ..mdp import START_HOLD
+
+            # A warm start into a start hold changes the goal of worlds inside their first controls; only those differ.
+            if not START_HOLD:
+                raise RuntimeError("Restored physical observation differs from its checkpoint witness")
+            held = (observation != payload["observation"].to(env.device)).any(-1)
+            if bool((held & ~(env.progress.steps < START_HOLD)).any()):
+                raise RuntimeError("Restored physical observation differs outside the start hold")
+            print(f"start hold: {int(held.sum())} restored worlds inside the hold see the held goal", flush=True)
         env.rng.set_state(payload["rng"].cpu())
         env.reset_sampler.load_state_dict(payload["reset"])
         env.cycles = payload["cycles"]

@@ -3,7 +3,7 @@
 # usage: [SIM2SIM=1] watch.sh NAME TRAIN_PID ITER...   (SIM2SIM=1 adds the aligned teleop sim2sim suite)
 set -uo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-GT=1 source "$here/env.sh"
+GT=${GT:-1} source "$here/env.sh"
 cd "$here/../../.."
 name=$1; pid=$2; shift 2
 run=$PWD/artifacts/cube1_gt/runs/$name

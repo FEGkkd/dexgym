@@ -94,6 +94,8 @@ def run_case(case):
                     reward_config=REWARD_CONFIG, action_config=_STATE["action"])
     if env.perception is None:
         raise RuntimeError("Set DEXGYM_EVAL_ARM=1: the suite runs with the real-arm model")
+    # EVAL_PERCEPTION_SCALE: sensing noise, bias and object latency of the training perception model (0 = exact).
+    env.perception.scale = float(os.environ.get("EVAL_PERCEPTION_SCALE", 0.))
     # GT_SUITE_FRICTION: nominal hand-cube friction of every case (model 0.7; real palm 0.22); corners scale it.
     base = float(os.environ.get("GT_SUITE_FRICTION", .7)) / .7
     if case.get("domain") is not None or base != 1.:
@@ -323,6 +325,8 @@ def main():
     summary = summarize(rows)
     summary.update(actor=str(args.actor), migrate=args.migrate, ground_truth_observation=GT_OBS,
                    nominal_friction=float(os.environ.get("GT_SUITE_FRICTION", .7)),
+                   perception_scale=float(os.environ.get("EVAL_PERCEPTION_SCALE", 0.)),
+                   start_hold=int(os.environ.get("DEXGYM_START_HOLD", 0)),
                    wall_seconds=round(time.time() - began, 1))
     (args.output / "cases.json").write_text(json.dumps(rows))
     (args.output / "summary.json").write_text(json.dumps(summary, indent=1))

@@ -431,8 +431,15 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
 
     saved_perception = (payload["identity"].get("sim2real_robustness") or {}).get("perception") or {}
     to_ground_truth = GT_OBS and not saved_perception.get("ground_truth_observation", False)
-    if saved_perception.get("ground_truth_observation", False) and not GT_OBS:
-        raise ValueError("A ground-truth-observation learner needs DEXGYM_GT_OBS=1")
+    from ..mdp import OBJECT_TWIST_ESTIMATE
+
+    # Ground truth -> sensed observations: the same columns, now through the perception model (object velocity as
+    # its filtered estimate). A fresh replay is collected under the new sensing.
+    from_ground_truth = saved_perception.get("ground_truth_observation", False) and not GT_OBS
+    if from_ground_truth and not OBJECT_TWIST_ESTIMATE:
+        raise ValueError("A ground-truth learner moves to sensed observations only with DEXGYM_OBJECT_TWIST_ESTIMATE=1")
+    if from_ground_truth:
+        print(json.dumps({"event": "sensed_observation_migration"}), flush=True)
     if to_ground_truth:
         from .online_observation import enable_true_object_twist
 
@@ -445,7 +452,7 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     old_response = payload["identity"]["physical"].get("cube1_response")
     response_changed = old_response != identity["physical"].get("cube1_response")
     transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
-    learner_only = (widened or to_ground_truth or sensing_changed or response_changed or transfer_changed
+    learner_only = (widened or to_ground_truth or from_ground_truth or sensing_changed or response_changed or transfer_changed
                     or payload["physical"]["identity"]["reference_sha256"]
                     != engine.env.physical_env.reference.sha256)
     if learner_only:
@@ -466,7 +473,11 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     payload["engine"]["config"] = current
     engine.load_state_dict(payload["engine"])
     if not torch.equal(restored_observation, engine.obs):
-        raise RuntimeError("Restored learner and simulator observations differ")
+        from ..mdp import START_HOLD
+
+        if not START_HOLD:
+            raise RuntimeError("Restored learner and simulator observations differ")
+        engine.obs.copy_(restored_observation)  # warm start into a start hold: the simulator's held goals win
     restore_rng(payload["rng"])
     source = dict(checkpoint=str(args.warm_start.resolve()), sha256=hash_file(args.warm_start),
                   iteration=engine.iteration, replay="fresh, collected by the restored actor",

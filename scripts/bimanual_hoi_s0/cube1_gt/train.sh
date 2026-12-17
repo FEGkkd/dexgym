@@ -4,7 +4,7 @@
 #        WARM=checkpoint.pt warm-starts from another checkpoint (a ground-truth one needs no migration)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-GT=1 source "$here/env.sh"
+GT=${GT:-1} source "$here/env.sh"
 cd "$here/../../.."
 name=$1; end=$2; shift 2
 out=$PWD/artifacts/cube1_gt/runs/$name

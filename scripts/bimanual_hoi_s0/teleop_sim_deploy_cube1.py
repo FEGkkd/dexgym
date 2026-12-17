@@ -165,6 +165,8 @@ def main():
     ap.add_argument("--object-bias-deg", type=float, nargs=3, default=[0., 0., 0.],
                     help="constant bias of the observed cube orientation (rotation vector, reference frame)")
     ap.add_argument("--object-delay", type=int, default=0, help="observed cube pose and twist are this many controls old")
+    ap.add_argument("--perception-scale", type=float, default=float(os.environ.get("EVAL_PERCEPTION_SCALE", 0.)),
+                    help="training perception model on the policy's observation (0 exact, 1 full noise and latency)")
     ap.add_argument("--pregrasp", type=int, default=0,
                     help="controls the policy runs on the start frame with the cube pinned (a hand-over), before release")
     ap.add_argument("--passive-hold", action="store_true",
@@ -258,7 +260,9 @@ def main():
     env = _make_env(model, reference, starts, "cpu", controls, reward_config=REWARD_CONFIG,
                     action_config=action_config)
     env.perception = Perception()
-    env.perception.scale, env.perception.arm_scale = 0., 0.  # exact sensing; the real arm chain replaces the model
+    # Sensing: exact by default; --perception-scale 1 adds the training camera/proprioception noise and object latency.
+    # The real arm chain replaces the arm model either way.
+    env.perception.scale, env.perception.arm_scale = args.perception_scale, 0.
     env.reset(frames=0)
     dex_joints = [model.joint(int(j)).name for j in env.batch.layout.joint_ids]
     if dex_joints != rp.HAND_JOINTS:
