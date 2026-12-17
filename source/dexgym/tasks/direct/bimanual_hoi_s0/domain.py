@@ -1,6 +1,7 @@
 """Training-only per-world physics randomization, resampled at every episode start."""
 
 from dataclasses import asdict, dataclass
+import os
 
 import torch
 
@@ -9,7 +10,8 @@ import torch
 class DomainConfig:
     """Full-scale half ranges of the multiplicative factors; the curriculum scale multiplies them."""
 
-    friction: float = .3     # every hand and object geom, x[0.7, 1.3]
+    # every hand and object geom, x[0.7, 1.3]; DEXGYM_DOMAIN_FRICTION overrides the half range (training only)
+    friction: float = float(os.environ.get("DEXGYM_DOMAIN_FRICTION", .3))
     mass: float = .05        # object mass and inertia together, x[0.95, 1.05]
     stiffness: float = .15   # finger position-actuator kp, x[0.85, 1.15]
     damping: float = .2      # finger joint damping and actuator kv, x[0.8, 1.2]

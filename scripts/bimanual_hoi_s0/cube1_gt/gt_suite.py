@@ -152,7 +152,7 @@ def run_case(case):
     return row
 
 
-def offset_cases(scene, seed=20261217):
+def offset_cases(scene, seed=20261217, hard=False):
     asset, model, reference, starts = scene
     from types import SimpleNamespace
     from dexgym.tasks.direct.bimanual_hoi_s0.physics.contract import Layout
@@ -161,18 +161,24 @@ def offset_cases(scene, seed=20261217):
                             batch=SimpleNamespace(layout=Layout(model, object_asset=asset)))
     nominal = reference.object_pose_ref[0]
     proposals = []
-    for axis in range(3):
+    if hard:
+        rng = np.random.default_rng(seed + 100)
+        for _ in range(40):
+            d, a = rng.normal(size=(2, 3))
+            proposals.append(dict(group="offset_hard", offset_mm=(d / np.linalg.norm(d) * rng.uniform(4, 8)).tolist(),
+                                  rotvec_deg=(a / np.linalg.norm(a) * rng.uniform(4, 8)).tolist()))
+    for axis in (range(3) if not hard else ()):
         for sign in (-1, 1):
             for mm in (1., 2., 3.):
                 proposals.append(dict(group="offset_pos", offset_mm=[sign * mm * (axis == k) for k in range(3)],
                                       rotvec_deg=[0., 0., 0.]))
-    for axis in range(3):
+    for axis in (range(3) if not hard else ()):
         for sign in (-1, 1):
             for deg in (2., 4.):
                 proposals.append(dict(group="offset_rot", offset_mm=[0., 0., 0.],
                                       rotvec_deg=[sign * deg * (axis == k) for k in range(3)]))
     rng = np.random.default_rng(seed)
-    for _ in range(10):
+    for _ in range(10 if not hard else 0):
         d, a = rng.normal(size=(2, 3))
         proposals.append(dict(group="offset_mixed", offset_mm=(d / np.linalg.norm(d) * rng.uniform(2, 4)).tolist(),
                               rotvec_deg=(a / np.linalg.norm(a) * rng.uniform(2, 4)).tolist()))
@@ -187,17 +193,19 @@ def offset_cases(scene, seed=20261217):
     return cases
 
 
-def kick_cases(seed=20261218):
-    rng = np.random.default_rng(seed)
+def kick_cases(seed=20261218, hard=False):
+    rng = np.random.default_rng(seed + 100 * hard)
     cases = []
-    for step in KICK_STEPS:
-        for kind, size in (("linear", .05), ("linear", .10), ("angular", 1.), ("angular", 2.)):
+    sizes = ((("linear", .05), ("linear", .10), ("angular", 1.), ("angular", 2.)) if not hard else
+             (("linear", .2), ("angular", 4.)))
+    for step in (KICK_STEPS if not hard else (150, 300, 450, 519, 600, 710, 730, 800)):
+        for kind, size in sizes:
             for _ in range(2):
                 v = rng.normal(size=3)
                 v = v / np.linalg.norm(v) * size
                 kick = dict(step=step, linear_m_s=v.tolist() if kind == "linear" else [0., 0., 0.],
                             angular_rad_s=v.tolist() if kind == "angular" else [0., 0., 0.])
-                cases.append(dict(group=f"kick_{kind}", kick_step=step, kick_size=size, kicks=[kick]))
+                cases.append(dict(group=f"kick_{kind}" + "_hard" * hard, kick_step=step, kick_size=size, kicks=[kick]))
     return cases
 
 
@@ -214,8 +222,16 @@ def build_cases(scene, families):
         cases += [dict(group="corner", domain=c) for c in CORNERS]
     if "kick" in families:
         cases += kick_cases()
+    if "offset_hard" in families:
+        cases += [c for c in offset_cases(scene, hard=True)][:24]
+    if "kick_hard" in families:
+        cases += kick_cases(hard=True)
+    if "corner_wide" in families:
+        cases += [dict(group="corner_wide", domain=(f, m, k, d)) for f in (.6, .8, 1.2, 1.4) for m in (.95, 1.05)
+                  for k, d in ((1., 1.),)]
+        cases += [dict(group="corner_actuator", domain=(1., 1., k, d)) for k in (.85, 1.15) for d in (.8, 1.2)]
     if "multi" in families:
-        for target in range(50, reference.control_intervals - 100, 50):
+        for target in range(25, reference.control_intervals - 60, 25):
             start = int(starts[np.argmin(np.abs(starts - target))])
             cases.append(dict(group="multi_start", start=start))
     return cases
@@ -246,7 +262,8 @@ def main():
     parser.add_argument("--migrate", action="store_true", help="Camera-trained actor evaluated on ground truth")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=30)
-    parser.add_argument("--families", nargs="+", default=["nominal", "offset", "hold", "corner", "kick", "multi"])
+    parser.add_argument("--families", nargs="+", default=["nominal", "offset", "hold", "corner", "kick", "multi",
+                                                                "offset_hard", "kick_hard", "corner_wide"])
     args = parser.parse_args()
     if args.migrate and not GT_OBS:
         raise ValueError("--migrate evaluates on ground-truth observations: set DEXGYM_GT_OBS=1")
