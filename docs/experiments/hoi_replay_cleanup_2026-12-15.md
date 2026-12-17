@@ -113,3 +113,21 @@ zstd -dk -- d0_train/shard_*.pt.zst d1_extra/shard_*.pt.zst
 ```
 
 逐文件记录在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/cleanup_20261217_evening/`。其中 `delete.plan.json` 和 `deleted.jsonl` 记录清除范围与执行结果，`archive.plan.json` 和 `archive.done.jsonl` 记录压缩选择、原路径和校验值，`summary.json` 记录分类统计与清单哈希。没有修改训练进程或 GT8、R179 的文件。R179 与 old_cross 在清理前已处于 T 状态。
+
+## 2026 年 12 月 17 日 23 时 · 日志无损归档与系统盘读错
+
+本轮已暂停，等待健康的备份盘。23:13 至 23:18 以低优先级单线程执行 Zstandard 压缩。完成的 886 份日志原占 13.059 GiB，净释放 9.694 GiB。每份在移除原文件前均已核对解压流大小及 SHA-256，事后按清单复核了归档元数据。已抽取一份日志在临时目录实际还原并验证内容和修改时间。
+
+| 类别 | 已归档 | 保留原件 | 未归档 GiB |
+|---|---:|---:|---:|
+| DexGym 旧训练日志 | 77 | 0 | 0 |
+| Wholebody 历史评估日志 | 710 | 0 | 0 |
+| ROS 旧日志 | 99 | 36 | 0.895 |
+| 旧遥操作 MCAP | 0 | 15 | 81.182 |
+| 数据库历史备份 | 0 | 9 | 28.428 |
+
+23:18:35 读取 `~/.local/state/dex-runtime/startup-services/runs/viewer/20261028T121932-ea1b615c/console.log` 时返回 EIO，内核记录 NVMe critical medium error。该文件的原件保留，旁边 13 字节的 `.zst.partial-20261217` 是未完成片段，不能用于恢复。自本次开机以来至检查时，日志有 521 条此类读错，涉及 152 个不同报告起始扇区地址。UDisks 读取的 SMART 累计 media_errors 为 84674，计数不等于损坏文件数。未对盘做全盘测试或修复。未改动 GT8、R179 或其他训练进程。
+
+按用户决定保留未归档的全部 60 份原件，合计 110.504 GiB。只复核了这些文件的路径和元数据，未确认它们均可完整读取。正式数据库元数据未变。当前压缩包仍在同一块系统盘上，缺少异盘备份。优先在健康介质上保护重要数据，再考虑剩余归档，不自动续跑。
+
+归档清单在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/archive_20261217_logs_mcap_db/`。其中 `plan.json` 为原计划，`events.jsonl` 的 archived 事件记录已完成文件与原始内容 SHA-256。该事件文件 SHA-256 为 `6fe40a4bd4b2e12e2b58ae95f91132a2caa28070a4715bf3f9a5baf72ac69ed1`。同目录的 `restore.py` 默认只预览，支持 `--group dexgym`、`--group wholebody` 或 `--group ros`。加 `--restore` 会在原路径还原且不覆盖已有文件，当前暂停期间不执行。迁移时请将清单和旁存的 `.zst` 文件一并备份。
