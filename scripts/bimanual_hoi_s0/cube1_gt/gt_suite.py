@@ -87,7 +87,9 @@ def run_case(case):
     hold = case.get("hold", 0)
     ref = held_reference(reference, hold) if hold else reference
     start = case.get("start", 0)
-    controls = ref.control_intervals - start
+    # A start hold (DEXGYM_START_HOLD) spends its controls before the cursor moves.
+    # (the episode horizon is capped at the reference length, so a frame-0 case then stops START_HOLD frames short).
+    controls = min(ref.control_intervals - start + int(os.environ.get("DEXGYM_START_HOLD", 0)), ref.num_states - 1)
     model = deepcopy(model)
     env = _make_env(model, ref, np.asarray(sorted(set(starts.tolist()) | {0}), dtype=np.int64) if not hold
                     else np.asarray([0], dtype=np.int64), "cpu", controls,

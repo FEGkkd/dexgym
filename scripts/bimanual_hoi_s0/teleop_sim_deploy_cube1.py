@@ -425,7 +425,9 @@ def main():
     failure_at, stop_at, diag_rows = None, None, []
     finger_queue = [np.asarray(plant.hand_q())] * args.finger_delay
     with torch.inference_mode():
-        for step in range(-args.pregrasp, controls):
+        from dexgym.tasks.direct.bimanual_hoi_s0.mdp import START_HOLD
+
+        for step in range(-args.pregrasp, controls + START_HOLD):  # a start hold spends controls before the cursor moves
             pinned = step < 0
             action = actor.simulation_action(obs)
             goal = env._goal(next_goal_index(env.progress, env.num_states), held(env.progress))
