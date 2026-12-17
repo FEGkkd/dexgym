@@ -34,7 +34,7 @@ import torch
 import yaml
 from scipy.spatial.transform import Rotation as Rot, Slerp
 
-from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (advance, commit_history, decode_action, next_goal_index,
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import (advance, commit_history, decode_action, held, next_goal_index,
                                                     object_errors, reset_history, reset_progress)
 from dexgym.tasks.direct.bimanual_hoi_s0.perception import Perception
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
@@ -424,7 +424,7 @@ def main():
         for step in range(-args.pregrasp, controls):
             pinned = step < 0
             action = actor.simulation_action(obs)
-            goal = env._goal(next_goal_index(env.progress, env.num_states))
+            goal = env._goal(next_goal_index(env.progress, env.num_states), held(env.progress))
             decoded = decode_action(action, goal, env.history, env.lower, env.upper, env.config.action,
                                     progress=env.progress)
             if bool(decoded.command_infeasible[0]):

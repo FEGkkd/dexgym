@@ -98,6 +98,12 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
                                             args.object_kicks))
     if getattr(args, "static_starts", None) is not None:
         identity["static_starts"] = dict(probability_at_nonzero_frames=args.static_starts)
+    from ..mdp import OBJECT_TWIST_ESTIMATE, START_HOLD
+
+    if args.object == "cube1" and START_HOLD:
+        identity["start_hold"] = dict(controls=START_HOLD)
+    if args.object == "cube1" and OBJECT_TWIST_ESTIMATE:
+        identity["object_twist_estimate"] = True
     if args.robustness_ramp is not None:
         from ..domain import DomainConfig
         from ..perception import PerceptionConfig
@@ -229,7 +235,7 @@ def _run_settings(args, ledger):
 CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
                        "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty",
-                       "reset_focus_source", "penetration_penalty", "object_kicks", "static_starts")
+                       "reset_focus_source", "penetration_penalty", "object_kicks", "static_starts", "start_hold")
 
 
 def _extend_cube1_budget(args, engine, identity):

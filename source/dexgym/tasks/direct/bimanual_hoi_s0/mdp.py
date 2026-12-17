@@ -24,6 +24,12 @@ if GT_OBS and not CAMERA_OBS:
 # and appends the commanded reference rate (one signed column) and the per-episode physics randomization factors
 # (friction, mass, finger kp, finger damping). Both are inputs: the world model never predicts them.
 TEACHER_OBS = os.environ.get("DEXGYM_TEACHER_OBS") == "1"
+# Start hold (DEXGYM_START_HOLD=N): the first N controls of every episode keep the goal at the start frame, at rest,
+# so the policy first closes its grasp on the cube, then tracks. Counted on progress.steps, so the simulator and the
+# world-model imagination hold alike. DEXGYM_OBJECT_TWIST_ESTIMATE=1 (camera layout, not ground truth): the object
+# velocity columns carry the perception model's filtered estimate from the delayed measured poses instead of zeros.
+START_HOLD = int(os.environ.get("DEXGYM_START_HOLD", "0"))
+OBJECT_TWIST_ESTIMATE = os.environ.get("DEXGYM_OBJECT_TWIST_ESTIMATE") == "1"
 DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
@@ -628,7 +634,7 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
     object_twist = state.object_twist
     extra = ()
     if CAMERA_OBS:
-        if not GT_OBS:
+        if not GT_OBS and not OBJECT_TWIST_ESTIMATE:
             # The object twist columns stay in the layout as zeros; pose history replaces velocity.
             object_twist = torch.zeros_like(object_twist)
         measured = state.object_history
@@ -815,8 +821,15 @@ def reset_progress(start_frame: Tensor, prior: TaskProgress | None = None, mask:
     return TaskProgress(*counters)
 
 
+def held(progress: TaskProgress) -> Tensor | None:
+    """Worlds inside the start hold (their goal stays at the start frame, at rest); None without a hold."""
+    return progress.steps < START_HOLD if START_HOLD > 0 else None
+
+
 def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) -> Tensor:
-    return (progress.cursor + 1).clamp(max=num_states - 1)
+    following = (progress.cursor + 1).clamp(max=num_states - 1)
+    hold = held(progress)
+    return following if hold is None else torch.where(hold, progress.cursor, following)
 
 
 def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None,

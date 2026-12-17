@@ -10,7 +10,7 @@ from ..mdp import (
     ACTION_DIM, DOMAIN_FACTORS, OBSERVATION_DIM, TEACHER_OBS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
-    next_goal_index, object_errors, observation, reward, trajectory_twist,
+    held, next_goal_index, object_errors, observation, reward, trajectory_twist,
 )
 from ..ppo_train import PPOConfig, make_models, to_observation
 from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
@@ -228,10 +228,10 @@ class CubeTask:
 
     def current_goal(self, memory):
         progress = unpack_progress(memory)
-        return self.goal(next_goal_index(progress, self.physical.limit(progress.cursor)))
+        return self.goal(next_goal_index(progress, self.physical.limit(progress.cursor)), held(progress))
 
-    def goal(self, indices):
-        return self.physical._goal(indices)
+    def goal(self, indices, hold=None):
+        return self.physical._goal(indices, hold)
 
     @staticmethod
     def auxiliary(memory):

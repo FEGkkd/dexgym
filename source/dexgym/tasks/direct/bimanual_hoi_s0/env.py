@@ -10,7 +10,7 @@ import torch
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .mdp import (
     ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
-    advance, commit_history, decode_action, next_goal_index, object_errors, observation, reset_history,
+    advance, commit_history, decode_action, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
 )
 from .reference.loader import Reference
@@ -201,10 +201,13 @@ class TrackingEnv:
         with self.batch.stream():
             self.batch.set_gravity(gravity)
 
-    def _goal(self, indices):
+    def _goal(self, indices, hold=None):
         d = self.ref
+        twist = d["object_twist_ref"][indices]
+        if hold is not None:  # start hold: the goal is the start frame at rest
+            twist = torch.where(hold[:, None], 0., twist)
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
-                            d["object_twist_ref"][indices], d["hand_points_ref"][indices], d["command_rate"][indices])
+                            twist, d["hand_points_ref"][indices], d["command_rate"][indices])
 
     def _reset(self, mask, frames):
         if frames is None:
@@ -304,7 +307,8 @@ class TrackingEnv:
         state = self._state
         if self.perception is not None:
             state = self.perception.perceive(state, self.perception_state, self.progress.steps)
-        return observation(state, self._goal(next_goal_index(self.progress, self.limit(self.progress.cursor))),
+        return observation(state, self._goal(next_goal_index(self.progress, self.limit(self.progress.cursor)),
+                                             held(self.progress)),
                            self.history, self.batch.gravity(), domain=self.privileged_domain())
 
     @property
@@ -392,7 +396,7 @@ class TrackingEnv:
             progress, history = self.progress, self.history
             prior_state = self._state
             limit = self.limit(progress.cursor)
-            goal = self._goal(next_goal_index(progress, limit))
+            goal = self._goal(next_goal_index(progress, limit), held(progress))
             decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action,
                                     progress=progress)
             rejected = decoded.command_infeasible
