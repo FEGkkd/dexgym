@@ -19,7 +19,7 @@ for it in "$@"; do
   if [ "${SIM2SIM:-0}" = 1 ]; then  # aligned teleop sim2sim: rest starts mid-trajectory, friction, stress
     bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/cube1_gt/sim2sim_suite.py --actor "$run/checkpoint_$tag.actor.pt" \
       --output "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag" --workers ${WORKERS:-20} \
-      --families nominal multi corner corner_wide stress > /dev/null 2>&1
+      --families nominal multi corner corner_wide stress lowfriction > /dev/null 2>&1
     python3 -c "import json,sys; s=json.load(open(sys.argv[1])); print('sim2sim', json.dumps(s['total']))" \
       "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag/summary.json"
   fi

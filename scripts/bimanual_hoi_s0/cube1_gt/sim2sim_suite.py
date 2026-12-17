@@ -95,6 +95,10 @@ def build(families):
     cases = [c for c in gs.build_cases(scene, families) if c["group"] != "corner_actuator"]
     if "boundary" in families:
         cases += boundary_cases()
+    if "lowfriction" in families:  # measured real palm-cube friction 0.20-0.26 (tilt test, 2026-12-17)
+        for f in (.2, .25, .3):
+            for start in (0, 150, 325, 500, 625, 800):
+                cases.append(dict(group=f"low_friction={f:g}", start=start, args=["--hand-friction", str(f)]))
     for index, case in enumerate(cases):
         case["index"] = index
         case.pop("pose", None)
