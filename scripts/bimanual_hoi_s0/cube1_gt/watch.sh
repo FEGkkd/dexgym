@@ -16,7 +16,7 @@ for it in "$@"; do
   echo "eval $tag $(date -Is)"
   bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/cube1_gt/gt_suite.py --actor "$run/checkpoint_$tag.actor.pt" \
     --output "$PWD/artifacts/cube1_gt/evals/${name}_$tag" --workers ${WORKERS:-20} 2>&1 | grep -v -i "warp\|cuda\|devices\|kernel cache\|\.cache\|took" | tail -n 40
-  if [ "${SIM2SIM:-0}" = 1 ]; then  # aligned teleop sim2sim: rest starts mid-trajectory, friction, stress
+  if [ "${SIM2SIM:-0}" = 1 ]; then  # aligned teleop sim2sim (SIM2SIM_HAND_FRICTION sets its nominal friction)
     bash scripts/supermimic/host.sh scripts/bimanual_hoi_s0/cube1_gt/sim2sim_suite.py --actor "$run/checkpoint_$tag.actor.pt" \
       --output "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag" --workers ${WORKERS:-20} \
       --families nominal multi corner corner_wide stress lowfriction > /dev/null 2>&1

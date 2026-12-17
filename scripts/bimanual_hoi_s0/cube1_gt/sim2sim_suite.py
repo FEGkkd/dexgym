@@ -30,7 +30,7 @@ REPO = HERE.parents[2]
 DEPLOY = REPO / "scripts/bimanual_hoi_s0/teleop_sim_deploy_cube1.py"
 BRIDGE = Path("/home/ubuntu/dexgym/worktrees/cube1-single-traj/artifacts/cube1_v3/sim2sim_08500_20261212/build/"
               "libteleop_core_bridge.so")
-HAND_FRICTION = .7
+HAND_FRICTION = float(os.environ.get("SIM2SIM_HAND_FRICTION", .7))  # nominal hand-cube friction (real palm: 0.22)
 BANDS = {"loose": (20., 25.), "tight": (10., 15.)}
 TRAJECTORY = 934
 
