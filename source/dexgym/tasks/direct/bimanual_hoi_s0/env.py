@@ -3,6 +3,8 @@
 from functools import cached_property
 from dataclasses import dataclass, replace
 from pathlib import Path
+import math
+import os
 
 import numpy as np
 import torch
@@ -91,6 +93,13 @@ class TrackingEnv:
         # Optional training-only (probability per control, max linear m/s, max angular rad/s) object velocity kicks:
         # short slips added to the object velocity before a control's physics (Warp batches only).
         self.object_kicks = None
+        # Training-only execution errors (teacher robustness), per episode: DEXGYM_COMMAND_DELAY_PROB sends the
+        # previous control's command instead of the current one; DEXGYM_ARM_CALIBRATION="MM,DEG" moves the right
+        # wrist command by a fixed rigid error (an arm base calibration error) up to that size.
+        self.command_delay = float(os.environ.get("DEXGYM_COMMAND_DELAY_PROB", 0.))
+        calibration = os.environ.get("DEXGYM_ARM_CALIBRATION")
+        self.arm_calibration = tuple(float(x) for x in calibration.split(",")) if calibration else None
+        self.execution = None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
@@ -242,6 +251,7 @@ class TrackingEnv:
                 fields[key] = torch.where(rest.view(-1, *([1] * (x.ndim - 1))), 0., x)
         if self.domain is not None:
             self.domain.reset(self, mask)
+        self._sample_execution(mask)
         self.batch.reset(mask, *fields)
         self._state = self.batch.state()
         if self.perception is not None:
@@ -257,6 +267,40 @@ class TrackingEnv:
             self.progress = reset_progress(frames, self.progress, mask)
             self.history = reset_history(self._state, self.history, mask)
         return self._observation()
+
+    def _sample_execution(self, mask):
+        if not self.command_delay and self.arm_calibration is None:
+            return
+        n = self.num_envs
+        uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
+        normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
+        mm, deg = self.arm_calibration or (0., 0.)
+        fresh = dict(
+            delayed=uniform(n) < self.command_delay,
+            offset=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * mm * 1e-3,
+            turn=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * math.radians(deg))
+        if self.execution is None:
+            self.execution = fresh
+        else:
+            for key, value in fresh.items():
+                old = self.execution[key]
+                self.execution[key] = torch.where(mask.view(-1, *([1] * (old.ndim - 1))), value, old)
+
+    def _executed(self, sent, previous):
+        """The command the robot executes under this episode's execution errors (training only)."""
+        if not self.command_delay and self.arm_calibration is None:
+            return sent
+        if self.execution is None:  # restored simulator: draw for every world
+            self._sample_execution(torch.ones(self.num_envs, dtype=torch.bool, device=self.device))
+        e = self.execution
+        finger = torch.where(e["delayed"][:, None], previous.finger_q, sent.finger_q)
+        wrist = torch.where(e["delayed"][:, None, None], previous.wrist_pose, sent.wrist_pose)
+        if self.arm_calibration is not None:
+            from .perception import _rotated
+
+            right = torch.cat((wrist[:, 1, :3] + e["offset"], _rotated(e["turn"], wrist[:, 1, 3:])), dim=-1)
+            wrist = torch.stack((wrist[:, 0], right), dim=1)
+        return Command(finger, wrist)
 
     def _kick_object(self):
         """Training-only slips: add a random linear and angular velocity to the object of some worlds."""
@@ -409,7 +453,7 @@ class TrackingEnv:
                            torch.where(rejected[:, None, None], hold.wrist_pose, decoded.issued.wrist_pose))
             decoded = replace(decoded, issued=safe, issued_wrist_twist=torch.where(
                 rejected[:, None, None], 0., decoded.issued_wrist_twist))
-            sent = decoded.issued
+            sent = self._executed(decoded.issued, history.previous_command)
             if self.perception is not None:
                 sent = Command(self.perception.sent_finger(self.perception_state, sent.finger_q),
                                self.perception.sent_wrist(self.perception_state, self._state.wrist_pose,
