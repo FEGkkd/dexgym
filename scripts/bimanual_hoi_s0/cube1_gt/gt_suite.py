@@ -103,6 +103,8 @@ def run_case(case):
         domain[0] *= base
         env.domain = DomainRandomization(fixed=domain)
     env.rng.manual_seed(20261217)
+    if case.get("rest"):  # start at rest: zero finger, wrist and object velocity (as a real handover)
+        env.static_starts = 1.
     pose = None if case.get("pose") is None else np.asarray(case["pose"])
     obs = initialize_case(env, start, pose)
     kicks = {int(k["step"]): k for k in case.get("kicks", ())}
@@ -267,6 +269,10 @@ def build_cases(scene, families):
         for target in range(25, reference.control_intervals - 60, 25):
             start = int(starts[np.argmin(np.abs(starts - target))])
             cases.append(dict(group="multi_start", start=start))
+    if "multi_rest" in families:
+        for target in range(25, reference.control_intervals - 60, 25):
+            start = int(starts[np.argmin(np.abs(starts - target))])
+            cases.append(dict(group="multi_rest", start=start, rest=True))
     return cases
 
 
@@ -281,7 +287,7 @@ def summarize(rows):
             first_deviation_loose_median=float(np.median([r["first_deviation_loose"] if r["first_deviation_loose"]
                                                           is not None else 10_000 for r in g])),
             end_frame_median=float(np.median([r["end_frame"] for r in g])))
-    frame0 = [r for r in rows if r["group"] != "multi_start"]
+    frame0 = [r for r in rows if r["group"] not in ("multi_start", "multi_rest")]
     total = dict(cases=len(rows), complete=sum(r["complete"] for r in rows),
                  frame0_cases=len(frame0), frame0_complete=sum(r["complete"] for r in frame0),
                  ok_loose_fraction_mean=round(float(np.mean([r["ok_loose_fraction"] for r in rows])), 4),
