@@ -73,7 +73,7 @@ def _init(shared):
     actor, metadata = load_v1g_actor(Path(shared["actor"]))
     if shared["migrate"]:
         actor = V1GActor.from_state_dict(migrate_actor(actor.state_dict()))
-    _STATE.update(scene=scene, actor=actor.cpu().eval(),
+    _STATE.update(scene=scene, actor=actor.cpu().eval(), trace_dir=shared.get("trace_dir"),
                   action=action_scales_for_saved_contract(metadata["physical_identity"]["action"]))
 
 
@@ -103,7 +103,7 @@ def run_case(case):
     obs = initialize_case(env, start, pose)
     kicks = {int(k["step"]): k for k in case.get("kicks", ())}
     layout = env.batch.layout
-    frames, poses = [], []
+    frames, poses, states = [], [], []
     failure = None
     with torch.inference_mode():
         for offset in range(1, controls + 1):
@@ -115,6 +115,8 @@ def run_case(case):
                 break
             frames.append(int(step.transition.progress.cursor[0]))
             poses.append(step.state.object_pose[0].numpy().copy())
+            if _STATE.get("trace_dir"):
+                states.append((step.state.finger_q[0].numpy().copy(), step.state.wrist_pose[0].numpy().copy()))
             if bool(step.transition.failure[0]):
                 failure = dict(kind="dropped" if bool(step.dropped[0]) else "tracking", step=offset)
                 break
@@ -147,6 +149,11 @@ def run_case(case):
         row[f"ok_{name}"] = int((ok & counted).sum())
         row[f"ok_{name}_fraction"] = float((ok & counted).sum() / max(1, total))
         row[f"first_deviation_{name}"] = int(progress[bad[0]]) if len(bad) else None
+    if _STATE.get("trace_dir") and states:
+        np.savez_compressed(Path(_STATE["trace_dir"]) / f'{case["index"]:03d}.npz',
+                            frame_index=np.maximum(progress, 0), actual_finger_q=np.stack([a for a, _ in states]),
+                            actual_wrist_pose=np.stack([b for _, b in states]), actual_object_pose=poses,
+                            physical_time_s=np.arange(1, len(poses) + 1) * .02)
     row["trace"] = dict(frame=progress.tolist(), position_mm=position.round(2).tolist(),
                         rotation_deg=rotation.round(2).tolist())
     return row
@@ -209,6 +216,26 @@ def kick_cases(seed=20261218, hard=False):
     return cases
 
 
+def stress_cases(scene, seed=20261219, count=40):
+    """Combined perturbations: a qualified start offset, a friction x mass corner, a start hold and 2-4 kicks."""
+    rng = np.random.default_rng(seed)
+    poses = [c for c in offset_cases(scene) + offset_cases(scene, hard=True) if np.linalg.norm(c["offset_mm"]) >= 2
+             or np.linalg.norm(c["rotvec_deg"]) >= 2]
+    cases = []
+    for k in range(count):
+        offset = poses[rng.integers(len(poses))]
+        kicks = []
+        for step in sorted(rng.choice(np.arange(40, 900), size=rng.integers(2, 5), replace=False)):
+            v, w = rng.normal(size=(2, 3))
+            kicks.append(dict(step=int(step), linear_m_s=(v / np.linalg.norm(v) * rng.uniform(.05, .15)).tolist(),
+                              angular_rad_s=(w / np.linalg.norm(w) * rng.uniform(1., 3.)).tolist()))
+        cases.append(dict(group="stress", pose=offset["pose"], offset_mm=offset["offset_mm"],
+                          rotvec_deg=offset["rotvec_deg"], hold=int(rng.choice([0, 0, 10, 30])),
+                          domain=(float(rng.choice([.6, .8, 1.2, 1.4])), float(rng.choice([.95, 1.05])), 1., 1.),
+                          kicks=kicks))
+    return cases
+
+
 def build_cases(scene, families):
     reference, starts = scene[2], scene[3]
     cases = []
@@ -230,6 +257,8 @@ def build_cases(scene, families):
         cases += [dict(group="corner_wide", domain=(f, m, k, d)) for f in (.6, .8, 1.2, 1.4) for m in (.95, 1.05)
                   for k, d in ((1., 1.),)]
         cases += [dict(group="corner_actuator", domain=(1., 1., k, d)) for k in (.85, 1.15) for d in (.8, 1.2)]
+    if "stress" in families:
+        cases += stress_cases(scene)
     if "multi" in families:
         for target in range(25, reference.control_intervals - 60, 25):
             start = int(starts[np.argmin(np.abs(starts - target))])
@@ -263,14 +292,20 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=30)
     parser.add_argument("--families", nargs="+", default=["nominal", "offset", "hold", "corner", "kick", "multi",
-                                                                "offset_hard", "kick_hard", "corner_wide"])
+                                                                "offset_hard", "kick_hard", "corner_wide", "stress"])
+    parser.add_argument("--traces", action="store_true", help="Save per-case state traces for rendering")
     args = parser.parse_args()
     if args.migrate and not GT_OBS:
         raise ValueError("--migrate evaluates on ground-truth observations: set DEXGYM_GT_OBS=1")
     shared = dict(library=os.environ["LIBRARY"], clip=os.environ["CLIP"], qualification=os.environ["Q"],
-                  actor=str(args.actor), migrate=args.migrate)
+                  actor=str(args.actor), migrate=args.migrate,
+                  trace_dir=str(args.output / "traces") if args.traces else None)
+    if args.traces:
+        (args.output / "traces").mkdir(parents=True, exist_ok=True)
     _init(shared)
     cases = build_cases(_STATE["scene"], args.families)
+    for index, case in enumerate(cases):
+        case["index"] = index
     args.output.mkdir(parents=True, exist_ok=True)
     began = time.time()
     with ProcessPoolExecutor(args.workers, initializer=_init, initargs=(shared,)) as pool:
