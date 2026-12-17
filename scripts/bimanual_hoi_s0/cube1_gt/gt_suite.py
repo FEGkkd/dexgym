@@ -24,7 +24,7 @@ import numpy as np
 from scipy.spatial.transform import Rotation
 import torch
 
-from dexgym.tasks.direct.bimanual_hoi_s0.mdp import GT_OBS
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import GT_OBS, START_HOLD
 from dexgym.tasks.direct.bimanual_hoi_s0.ppo_evaluate import geometry_depth, initialize_case
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import (
@@ -87,9 +87,7 @@ def run_case(case):
     hold = case.get("hold", 0)
     ref = held_reference(reference, hold) if hold else reference
     start = case.get("start", 0)
-    # A start hold (DEXGYM_START_HOLD) spends its controls before the cursor moves.
-    # (the episode horizon is capped at the reference length, so a frame-0 case then stops START_HOLD frames short).
-    controls = min(ref.control_intervals - start + int(os.environ.get("DEXGYM_START_HOLD", 0)), ref.num_states - 1)
+    controls = ref.control_intervals - start
     model = deepcopy(model)
     env = _make_env(model, ref, np.asarray(sorted(set(starts.tolist()) | {0}), dtype=np.int64) if not hold
                     else np.asarray([0], dtype=np.int64), "cpu", controls,
@@ -116,7 +114,9 @@ def run_case(case):
     frames, poses, states = [], [], []
     failure = None
     with torch.inference_mode():
-        for offset in range(1, controls + 1):
+        # A start hold (DEXGYM_START_HOLD) spends its controls before the cursor moves: run that much longer
+        # (past the horizon's timeout flag, which this loop does not act on).
+        for offset in range(1, controls + START_HOLD + 1):
             action = actor.simulation_action(obs)
             try:
                 step = env.step(action, auto_reset=False)
@@ -147,7 +147,7 @@ def run_case(case):
     progress = frames - hold
     total = reference.control_intervals - max(start - hold, 0) if not hold else reference.control_intervals
     row = dict({k: v for k, v in case.items() if k != "pose"}, controls=int(controls), held=int(len(frames)),
-               complete=bool(failure is None and len(frames) == controls), failure=failure,
+               complete=bool(failure is None and len(frames) == controls + START_HOLD), failure=failure,
                end_frame=int(progress[-1]) if len(progress) else start,
                position_mm_rms=float(np.sqrt(np.mean(position ** 2))) if len(position) else None,
                rotation_deg_rms=float(np.sqrt(np.mean(rotation ** 2))) if len(rotation) else None,
