@@ -53,7 +53,7 @@ def load_replay_tool(ws):
     return module
 
 
-def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction):
+def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction, ghost=False):
     spec = mujoco.MjSpec.from_file(os.fspath(model_path))
     if hand_friction is not None:
         for geom in spec.geoms:
@@ -68,6 +68,10 @@ def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction):
     body.add_geom(name="cube1_collision", type=mujoco.mjtGeom.mjGEOM_BOX, size=[.025, .025, .05],
                   friction=[.6, .005, .0001], condim=3, solref=[.015, 1.], solimp=[.85, .85, .001, .5, 2],
                   contype=0xFFFF, conaffinity=0xFFFF, rgba=[.9, .55, .1, 1])
+    if ghost:  # video only: a contact-free translucent cube at the reference object pose
+        g = spec.worldbody.add_body(name="cube1_target", mocap=True, pos=[0, 2, .5])
+        g.add_geom(name="cube1_target", type=mujoco.mjtGeom.mjGEOM_BOX, size=[.025, .025, .05],
+                   contype=0, conaffinity=0, group=1, rgba=[.2, .9, .3, .35])
     compiled = spec.compile()
     cube = compiled.body("cube1").id
     if not np.allclose(compiled.body_ipos[cube], 0., rtol=0., atol=1e-12):
@@ -138,7 +142,7 @@ def main():
         "whole_body_mujoco_driver"]["ros__parameters"]
     alignment = args.model.parent / "response_alignment.json"  # gain table that belongs to this model
     response = json.loads((alignment if alignment.exists() else rp.MODEL_DIR / "response_alignment.json").read_text())
-    plant = plant_with_cube(rp, args.model, sim_cfg, response, args.hand_friction)
+    plant = plant_with_cube(rp, args.model, sim_cfg, response, args.hand_friction, ghost=args.video)
     m, d = plant.m, plant.d
     cube_body = m.body("cube1").id
     cube_qpos = m.jnt_qposadr[m.joint("cube1_free").id]
@@ -287,6 +291,14 @@ def main():
         t += TICK
         return diag, stopped
 
+    def show_target(pose_ref):
+        if renderer is not None:
+            T = W_ref @ matrix(np.asarray(pose_ref, float))
+            d.mocap_pos[0] = T[:3, 3]
+            d.mocap_quat[0] = np.roll(Rot.from_matrix(T[:3, :3]).as_quat(), 1)
+
+    show_target(reference.object_pose_ref[0])
+
     def snapshot(label):
         if renderer is not None:
             renderer.update_scene(d, cam)
@@ -349,6 +361,7 @@ def main():
                 diag_rows.append(diag.copy())
                 if stopped and stop_at is None:
                     stop_at = step
+            show_target(goal.object_pose[0].numpy())
             snapshot("policy")
             meas = measured_state()
             state = write_dexgym(meas)
@@ -422,9 +435,12 @@ def main():
     np.savez_compressed(args.out / "trace.npz", **{k: st(k) for k in ("frame", "object_position_mm",
                         "object_rotation_deg", "wrist_cmd", "wrist", "wrist_ref", "finger_cmd", "finger_q", "obj")})
     if frames:
-        import imageio
+        import subprocess  # system ffmpeg; imageio here has no video backend
 
-        imageio.mimsave(args.out / "teleop_sim.mp4", frames, fps=50, codec="libx264", quality=7)
+        h, w = frames[0].shape[:2]
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}",
+                        "-r", "50", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20",
+                        str(args.out / "teleop_sim.mp4")], input=np.stack(frames).tobytes(), check=True)
     print(json.dumps(summary, indent=2))
 
 
