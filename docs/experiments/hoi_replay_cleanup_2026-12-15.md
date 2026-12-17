@@ -84,3 +84,32 @@ Ubuntu 主工作树 `artifacts/bimanual_hoi_s0/` 下的 `cleanup_20261217_stage1
 删除前排查了 Git 跟踪、可见进程占用、链接和文件身份。删除后复查四个目录下其余 91,549 个文件条目的路径和元数据，含 896 个 Actor 文件条目，均与清理前一致。没有重新加载历史实验训练状态。R179 同一训练进程从 1725 轮推进至 1775 轮，期间记录了 1750 轮保存。未操作其训练目录或进程。
 
 Ubuntu 主工作树的 `artifacts/bimanual_hoi_s0/cleanup_20261217_stage3.plan.json` 记录删除范围、保留清单与重复模型的对应关系，`cleanup_20261217_stage3.removed.jsonl` 记录实际移除项。清单 SHA-256 为 `4e613f94c06007bcfeabc967084acb5a4c4795a9fa13eeb42622dde20d354559`。
+
+## 2026 年 12 月 17 日晚 · 三批历史文件清理
+
+22 时 27 分至 22 时 31 分，按用户确认范围直接移除 2,541 个旧文件，释放 76.691 GiB。另有 453 份文件经 Zstandard 无损压缩，净释放 8.975 GiB。按文件分配块共释放 **85.666 GiB**（91,983,499,264 字节）。复核时系统盘可用 142.51 GiB。GT8 期间独立写入了 30000 轮检查点，其训练与自动保留脚本引起的空间变化不计入此数字。
+
+| 范围 | 处理情况 | 净释放 GiB |
+|---|---|---:|
+| 旧 SDK 和控制器 | 只清理 6 个旧 build 中的单链接文件，保留安装、备份和 active-build | 3.091 |
+| 12 月 8 至 10 日临时性能测试 | 清除 11 份旧 Replay 和 2 份原始 Trace | 8.069 |
+| stage1_realrgb/cache | 清除 original.u8 和 prefix.f16，保留索引、模型、录制与结果 | 8.113 |
+| Wholebody S0-1 / S0-2 | 清除 25 和 82 个中间学习器，保留各组首末、筛选出的引用点及独立 Actor | 13.126 |
+| 相对位姿实验 | 只移除 relobs_a2 的 16500、20000，relobs_b2 的 15500、20000，relobs_scratch 的 12500 轮 Replay | 44.293 |
+| V1-E.3 | 无损压缩 57 个训练分片，保留模型、开发集、资格集、预测及验收记录 | 1.197 |
+| teleop_ws/.validation | 无损压缩 323 个 CSV、72 个 JSONL 和 1 个 NPZ。另 160 个文件未省足 10% 空间，原样保留 | 7.779 |
+
+删除前检查文件路径、链接、Git 跟踪状态及可见进程占用。复核 85,655 个保留条目的路径及元数据，包括 R27 15500 的模型、Actor 与 Replay。三个 relobs 目录共享的 7000 轮 Replay 硬链接仍在。五个已清理轮次的模型和 Actor 仍能用于评估，原 Replay 无法精确恢复，旧 latest_checkpoint.json 里的这些 Replay 路径已失效。旧 Wholebody 中间点仅保留 Actor，不能从那些被清理的学习器原样续训。没有做加载续训测试。
+
+### 数据恢复
+
+RGB 缓存生成入口为 `docs/experiments/s0_rgb_direct_20261216/ab_1217/stage1_realrgb/original.py`。清理前检查了 42 段对应的 6,270 帧源文件、前置数据和视觉权重路径。本次未重新生成缓存。
+
+V1-E.4 复核仍会读取 V1-E.3 的 d0_train 与 d1_extra。压缩件在原文件旁加 `.zst` 后缀，已验证解压数据流的 SHA-256 与原文件相同，训练分片还与采集清单比对。需要按原路径读取时，先确保空间充足，再用 `zstd -dk -- 文件路径.zst` 还原相应文件，保留压缩件。验证记录同样处理。按组还原示例为
+
+```bash
+cd ~/dexgym/artifacts/bimanual_hoi_s0/v1e3_seed49
+zstd -dk -- d0_train/shard_*.pt.zst d1_extra/shard_*.pt.zst
+```
+
+逐文件记录在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/cleanup_20261217_evening/`。其中 `delete.plan.json` 和 `deleted.jsonl` 记录清除范围与执行结果，`archive.plan.json` 和 `archive.done.jsonl` 记录压缩选择、原路径和校验值，`summary.json` 记录分类统计与清单哈希。没有修改训练进程或 GT8、R179 的文件。R179 与 old_cross 在清理前已处于 T 状态。
