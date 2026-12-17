@@ -165,6 +165,10 @@ def main():
     ap.add_argument("--object-bias-deg", type=float, nargs=3, default=[0., 0., 0.],
                     help="constant bias of the observed cube orientation (rotation vector, reference frame)")
     ap.add_argument("--object-delay", type=int, default=0, help="observed cube pose and twist are this many controls old")
+    ap.add_argument("--pregrasp", type=int, default=0,
+                    help="controls the policy runs on the start frame with the cube pinned (a hand-over), before release")
+    ap.add_argument("--passive-hold", action="store_true",
+                    help="ignore the policy and hold the start frame's wrists and fingers (static grasp check)")
     ap.add_argument("--start-frame", type=int, default=0,
                     help="hand over at this reference frame: lead-in to its wrists and finger shape, cube placed at rest")
     ap.add_argument("--compensation", choices=("full", "arm"), default="full",
@@ -417,7 +421,8 @@ def main():
     failure_at, stop_at, diag_rows = None, None, []
     finger_queue = [np.asarray(plant.hand_q())] * args.finger_delay
     with torch.inference_mode():
-        for step in range(controls):
+        for step in range(-args.pregrasp, controls):
+            pinned = step < 0
             action = actor.simulation_action(obs)
             goal = env._goal(next_goal_index(env.progress, env.num_states))
             decoded = decode_action(action, goal, env.history, env.lower, env.upper, env.config.action,
@@ -430,6 +435,8 @@ def main():
                 change = decoded.issued.finger_q - pending_q
                 pending_q = project_abd(pending_q + (2. / 3.) * torch.where(change.abs() < .02, 0., change), (.31, .2))
                 finger_cmd = pending_q[0].numpy()
+            if args.passive_hold:  # no policy: hold the start frame's wrists and finger shape (grasp stability check)
+                issued, finger_cmd = np.asarray(reference.wrist_pose_ref[K], float), np.asarray(reference.q_ref[K], float)
             W_target = [W_ref @ matrix(issued[s]) for s in range(2)]
             p = np.stack([w[:3, 3] for w in W_target])
             R = np.stack([w[:3, :3] for w in W_target])
@@ -437,6 +444,11 @@ def main():
             finger_cmd = finger_queue[max(0, len(finger_queue) - 1 - args.finger_delay)]
             for _ in range(int(round(CONTROL_DT / TICK))):
                 diag, stopped = tick(p, R, finger_cmd)
+                if pinned:  # the cube is held at its start pose while the hand closes on it
+                    d.qpos[cube_qpos:cube_qpos + 3] = cube0[:3, 3]
+                    d.qpos[cube_qpos + 3:cube_qpos + 7] = Rot.from_matrix(cube0[:3, :3]).as_quat(scalar_first=True)
+                    d.qvel[cube_dof:cube_dof + 6] = 0
+                    mujoco.mj_forward(m, d)
                 diag_rows.append(diag.copy())
                 if stopped and stop_at is None:
                     stop_at = step
@@ -451,13 +463,15 @@ def main():
             transition = advance(env.progress, state, goal, None, controls, dropped=dropped, raw_action=action,
                                  num_states=env.num_states, config=env.config.termination)
             p_err, r_err, _, _ = object_errors(state, goal)
-            env.progress = transition.progress
+            env.progress = reset_progress(torch.full((1,), K, dtype=torch.long)) if pinned else transition.progress
             env.history = commit_history(env.history, decoded)
             state = write_dexgym(observed(meas))  # scoring above used the truth; the policy sees this
             env._state = state
             env.perception_state = env.perception.advance(env.perception_state, state, env.progress.steps,
                                                           decoded.issued.finger_q)
             obs = env._observation()
+            if pinned:
+                continue
             frame = int(env.progress.cursor[0])
             ref_w = reference.wrist_pose_ref[frame]
             rows.append(dict(
