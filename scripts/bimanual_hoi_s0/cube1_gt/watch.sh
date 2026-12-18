@@ -24,9 +24,11 @@ for it in "$@"; do
       "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag/summary.json"
   fi
   if [ "${TAKEOVER:-0}" = 1 ]; then  # chris's F1 student prefixes, takeover at 645/650 (about 19-30 degrees)
-    bash "$here/takeover651.sh" "$run/checkpoint_$tag.actor.pt" "$PWD/artifacts/cube1_gt/takeover/${name}_$tag" 645,650 | sed 's/^/takeover /'
-    TAKEOVER_EXTRA="--object-delay 4" bash "$here/takeover651.sh" "$run/checkpoint_$tag.actor.pt" \
-      "$PWD/artifacts/cube1_gt/takeover/${name}_${tag}_delay4" 645,650 | sed 's/^/takeover_delay4 /'
+    for dl in ${TAKEOVER_DELAYS:-0 4}; do  # object observation delay in controls
+      if [ "$dl" = 0 ]; then sfx=""; extra=""; else sfx="_delay$dl"; extra="--object-delay $dl"; fi
+      TAKEOVER_EXTRA="$extra" bash "$here/takeover651.sh" "$run/checkpoint_$tag.actor.pt" \
+        "$PWD/artifacts/cube1_gt/takeover/${name}_${tag}$sfx" 645,650 | sed "s/^/takeover$sfx /"
+    done
   fi
   # Keep only the newest replay (enough to resume); older milestones keep actor and learner files.
   for f in "$run"/checkpoint_*.replay.pt.zst; do
