@@ -245,10 +245,10 @@ class TrackingEnv:
         preview = None
         if GOAL_PREVIEW:
             # Goal frames +2..+P: inside the goal's reference segment; a held goal previews its start frame.
-            stop = self.limit(indices)
-            stop = torch.as_tensor(stop, device=indices.device).expand_as(indices)
+            stop = self.limit(indices)  # an int, or a per-world tensor for a segmented reference (CUDA-graph safe)
             ahead = torch.arange(1, GOAL_PREVIEW, device=indices.device)
-            future = torch.minimum(indices[:, None] + ahead, stop[:, None] - 1)
+            future = indices[:, None] + ahead
+            future = future.clamp(max=stop - 1) if isinstance(stop, int) else torch.minimum(future, stop[:, None] - 1)
             if hold is not None:
                 future = torch.where(hold[:, None], indices[:, None], future)
             preview = (d["q_ref"][future], d["wrist_pose_ref"][future], d["object_pose_ref"][future])
