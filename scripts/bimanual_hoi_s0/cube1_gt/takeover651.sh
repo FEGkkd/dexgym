@@ -14,7 +14,7 @@ for t in f1_normal_1201 f1_busy_1201 f1_busy_1202 f1_busy_1203 f1_load_1203; do
      DEXGYM_START_HOLD=10 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
    unset DEXGYM_DOMAIN_FRICTION_FACTORS DEXGYM_TEACHER_OBS
    nice -n 7 bash "$repo/scripts/supermimic/host.sh" "$here/switch651_any.py" "$actor" "$out/$t" --model "$model" \
-     --bridge-lib "$bridge" --hand-friction .22 --after-failure 0 > "$out/$t.log" 2>&1) &
+     --bridge-lib "$bridge" --hand-friction .22 --after-failure 0 ${TAKEOVER_EXTRA:-} > "$out/$t.log" 2>&1) &
 done
 wait
 python3 - "$out" <<'P'

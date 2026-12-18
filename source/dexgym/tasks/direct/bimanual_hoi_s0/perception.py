@@ -129,6 +129,11 @@ class PerceptionConfig:
     # Ground-truth observation (DEXGYM_GT_OBS=1): the perceived state is the true state; the pose history is the
     # true object pose at t, t-1, ..., t-3. Only the actuation side (sent_finger, sent_wrist) stays modeled.
     ground_truth_observation: bool = GT_OBS
+    # Ground-truth object delay (DEXGYM_GT_OBJECT_DELAY="LO,HI,PROB", training only): with probability PROB an
+    # episode observes the true object pose history LO..HI controls late (uniform per episode) and an object twist
+    # differenced from that late history; otherwise it is observed without delay.
+    gt_object_delay: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_GT_OBJECT_DELAY"].split(","))
+                                     if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else None)
 
     def to_dict(self):
         return asdict(self)
@@ -136,7 +141,8 @@ class PerceptionConfig:
 
 # Running state columns (per world).
 _SEED, _SCALE, _AGE, _DROP = 0, 1, 2, 3
-_RING_POSES = 9 if CAMERA_OBS else 4
+_GT_DELAY_MAX = int(os.environ["DEXGYM_GT_OBJECT_DELAY"].split(",")[1]) if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else 0
+_RING_POSES = 9 if CAMERA_OBS else 4 + _GT_DELAY_MAX
 _R = 4 + 7 * _RING_POSES
 _RING = slice(4, _R)          # true object pose at t, t-1, ...
 _HELD = slice(_R, _R + 7)     # last delivered object pose measurement
@@ -225,8 +231,14 @@ class Perception:
         arm = 2. * hash_uniform(seed, constant, torch.arange(70, 82, device=state.device)) - 1.
         wrist_position_bias = (s * c.wrist_bias_position_m * arm[:, :6]).view(n, 2, 3)
         wrist_rotation_bias = (s * c.wrist_bias_rotation_rad / sqrt(3.) * arm[:, 6:]).view(n, 2, 3)
+        gt_delay = torch.zeros(n, dtype=torch.int64, device=state.device)
+        if c.gt_object_delay is not None:
+            lo, hi, probability = c.gt_object_delay
+            g = hash_uniform(seed, constant, torch.arange(90, 92, device=state.device))
+            draw = lo + (g[:, 1] * (hi - lo + 1)).floor().clamp_max(hi - lo)
+            gt_delay = torch.where(g[:, 0] < probability, draw, 0.).long()
         return dict(active=active, latency=latency, refresh=refresh, wrist_late=wrist_late, delayed=delayed,
-                    position_bias=position_bias, rotation_bias=rotation_bias, finger_bias=finger_bias,
+                    gt_delay=gt_delay, position_bias=position_bias, rotation_bias=rotation_bias, finger_bias=finger_bias,
                     wrist_position_bias=wrist_position_bias, wrist_rotation_bias=wrist_rotation_bias)
 
     def _measure(self, pose, state, step, params):
@@ -360,10 +372,23 @@ class Perception:
         """The state the deployed sensors would report; feeds the unchanged observation function."""
         c = self.config
         if c.ground_truth_observation:
-            ring = state[:, _RING].unflatten(-1, (_RING_POSES, 7))[:, :CAMERA_HISTORY]
+            ring = state[:, _RING].unflatten(-1, (_RING_POSES, 7))
+            if c.gt_object_delay is None:
+                return TrackingState(true_state.finger_q, true_state.finger_qd, true_state.wrist_pose,
+                                     true_state.wrist_twist, true_state.object_pose, true_state.object_twist,
+                                     true_state.hand_points, true_state.surface_distance, ring[:, :CAMERA_HISTORY])
+            delay = self.episode(state)["gt_delay"]
+            index = (delay[:, None] + torch.arange(CAMERA_HISTORY + 1, device=state.device)).clamp_max(_RING_POSES - 1)
+            late = ring.gather(1, index[..., None].expand(-1, -1, 7))
+            pose, before = late[:, 0], late[:, 1]
+            twist = torch.cat(((pose[:, :3] - before[:, :3]) / CONTROL_DT,
+                               log_so3(quaternion_product(pose[:, 3:], conjugate(before[:, 3:]))) / CONTROL_DT), dim=-1)
+            on = (delay > 0)[:, None]
             return TrackingState(true_state.finger_q, true_state.finger_qd, true_state.wrist_pose,
-                                 true_state.wrist_twist, true_state.object_pose, true_state.object_twist,
-                                 true_state.hand_points, true_state.surface_distance, ring)
+                                 true_state.wrist_twist, torch.where(on, pose, true_state.object_pose),
+                                 torch.where(on, twist, true_state.object_twist),
+                                 true_state.hand_points, true_state.surface_distance,
+                                 torch.where(on[..., None], late[:, :CAMERA_HISTORY], ring[:, :CAMERA_HISTORY]))
         params = self.episode(state)
         seed = state[:, _SEED].round()
         s = state[:, _SCALE, None]

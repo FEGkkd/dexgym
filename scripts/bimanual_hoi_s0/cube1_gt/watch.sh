@@ -23,6 +23,11 @@ for it in "$@"; do
     python3 -c "import json,sys; s=json.load(open(sys.argv[1])); print('sim2sim', json.dumps(s['total']))" \
       "$PWD/artifacts/cube1_gt/sim2sim_evals/${name}_$tag/summary.json"
   fi
+  if [ "${TAKEOVER:-0}" = 1 ]; then  # chris's F1 student prefixes, takeover at 645/650 (about 19-30 degrees)
+    bash "$here/takeover651.sh" "$run/checkpoint_$tag.actor.pt" "$PWD/artifacts/cube1_gt/takeover/${name}_$tag" 645,650 | sed 's/^/takeover /'
+    TAKEOVER_EXTRA="--object-delay 4" bash "$here/takeover651.sh" "$run/checkpoint_$tag.actor.pt" \
+      "$PWD/artifacts/cube1_gt/takeover/${name}_${tag}_delay4" 645,650 | sed 's/^/takeover_delay4 /'
+  fi
   # Keep only the newest replay (enough to resume); older milestones keep actor and learner files.
   for f in "$run"/checkpoint_*.replay.pt.zst; do
     [ -e "$f" ] || continue; n=$(basename "$f" | sed 's/checkpoint_0*\([0-9]*\)\.replay.*/\1/')

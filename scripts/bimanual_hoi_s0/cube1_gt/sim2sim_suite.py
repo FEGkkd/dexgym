@@ -82,7 +82,7 @@ def boundary_cases():
     for deg in (1., 2., 3., 5.):
         for d in directions(6):
             add("object_bias_deg", deg, ["--object-bias-deg", *(d * deg)])
-    for n in (1, 2, 3, 5):
+    for n in (1, 2, 3, 5, 8):
         add("object_delay_ms", 20 * n, ["--object-delay", n])
     return cases
 
@@ -103,6 +103,12 @@ def student_cases():
             cases.append(dict(group="push_deg", level=deg, args=["--push", json.dumps(
                 [dict(step=step, controls=10, rotvec_deg=list(d * deg))])]))
     return cases
+
+
+def takeover_delay_cases():
+    """The takeover cases at 20 and 30 degrees with the cube observed 4 controls (80 ms) late."""
+    return [dict(c, group="takeover_delay_deg", args=c["args"] + ["--object-delay", "4"])
+            for c in takeover_cases() if c["level"] >= 20]
 
 
 def takeover_cases(start=560):
@@ -132,6 +138,8 @@ def build(families):
         cases += student_cases()
     if "takeover" in families:
         cases += takeover_cases()
+    if "takeover_delay" in families:
+        cases += takeover_delay_cases()
     if "lowfriction" in families:  # measured real palm-cube friction 0.20-0.26 (tilt test, 2026-12-17)
         for f in (.2, .25, .3):
             for start in (0, 150, 325, 500, 625, 800):
