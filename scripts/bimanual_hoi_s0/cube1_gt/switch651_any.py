@@ -71,7 +71,7 @@ def held_reference(reference, hold):
 
 
 def plant_with_cube(rp, model_path, sim_cfg, response, hand_friction, ghost=False, extra_delay=0.):
-    assert not ghost
+    ghost = False  # video here renders without the reference ghost: the model must match the recorded prefix
     p=rp.Plant(model_path,sim_cfg,response,extra_delay)
     assert p.m.nq==61 and p.m.nu==54 and p.m.joint('cube1_free').qposadr[0]==54
     assert p.gain_mismatch is not None and p.gain_mismatch<1e-8
@@ -362,7 +362,7 @@ def main():
         return diag, stopped
 
     def show_target(pose_ref):
-        if renderer is not None:
+        if renderer is not None and m.nmocap > 0:
             T = W_ref @ matrix(np.asarray(pose_ref, float))
             d.mocap_pos[0] = T[:3, 3]
             d.mocap_quat[0] = np.roll(Rot.from_matrix(T[:3, :3]).as_quat(), 1)

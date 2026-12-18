@@ -5,7 +5,7 @@ set -eu
 actor=$(realpath "$1"); out=$(realpath -m "$2"); cuts=${3:-645,650,651,660}
 here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../../.." && pwd)"
 lab=$HOME/dexgym/tools/s0_gt12_d435_1218
-model=$lab/../s0_sim2sim_lab_20261218/lab.xml
+model=$lab/../s0_sim2sim_lab_20261218/lab.xml.pre_calib_20261218  # the model the F1 prefixes were recorded with (lab.xml was recalibrated 12-18 11:34 UTC)
 bridge=$HOME/dexgym/worktrees/cube1-single-traj/artifacts/cube1_v3/sim2sim_08500_20261212/build/libteleop_core_bridge.so
 mkdir -p "$out"
 for t in f1_normal_1201 f1_busy_1201 f1_busy_1202 f1_busy_1203 f1_load_1203; do
