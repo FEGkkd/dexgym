@@ -142,7 +142,7 @@ class PerceptionConfig:
 # Running state columns (per world).
 _SEED, _SCALE, _AGE, _DROP = 0, 1, 2, 3
 _GT_DELAY_MAX = int(os.environ["DEXGYM_GT_OBJECT_DELAY"].split(",")[1]) if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else 0
-_RING_POSES = 9 if CAMERA_OBS else 4 + _GT_DELAY_MAX
+_RING_POSES = max(9 if CAMERA_OBS else 4, _GT_DELAY_MAX + CAMERA_HISTORY + 1 if _GT_DELAY_MAX else 0)
 _R = 4 + 7 * _RING_POSES
 _RING = slice(4, _R)          # true object pose at t, t-1, ...
 _HELD = slice(_R, _R + 7)     # last delivered object pose measurement
