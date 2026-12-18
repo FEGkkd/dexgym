@@ -106,6 +106,11 @@ class TrackingEnv:
                                   if pivot else None)
         self.execution = None
         self.command_queue = None
+        # Training-only takeover starts: DEXGYM_RESET_RIGID="DEG,MM,PROB,FIRST,LAST" turns both wrists and the cube
+        # rigidly about the cube centre (angle uniform up to DEG, shift up to MM) at a reset in frames FIRST..LAST,
+        # at rest, so the policy learns to bring a whole grasp back that drifted off the reference (a student state).
+        rigid = os.environ.get("DEXGYM_RESET_RIGID")
+        self.reset_rigid = tuple(float(x) for x in rigid.split(",")) if rigid else None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
@@ -249,6 +254,8 @@ class TrackingEnv:
             fields[4] = torch.where((frames == 0)[:, None], start, other)
         elif self.reset_object_noise is not None:
             fields[4] = self._perturbed_object_pose(fields[4])
+        if self.reset_rigid is not None:
+            fields = self._rigid_excursion(fields, frames)
         if self.static_starts is not None:
             sample = torch.rand(frames.shape, generator=self.rng, device=self.device)
             rest = (frames != 0) & (sample < self.static_starts)
@@ -273,6 +280,42 @@ class TrackingEnv:
             self.progress = reset_progress(frames, self.progress, mask)
             self.history = reset_history(self._state, self.history, mask)
         return self._observation()
+
+    def _rigid_excursion(self, fields, frames):
+        degrees, millimetres, probability, first, last = self.reset_rigid
+        n = frames.shape[0]
+        uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
+        normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
+        chosen = (frames >= first) & (frames <= last) & (uniform(n) < probability)
+        axis = torch.nn.functional.normalize(normal(n, 3), dim=-1)
+        angle = uniform(n, 1) * math.radians(degrees)
+        shift = torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * millimetres * 1e-3
+        turn = torch.cat((axis * torch.sin(angle / 2), torch.cos(angle / 2)), dim=-1)  # XYZW
+
+        def spin(q, r):  # r * q for XYZW quaternions
+            x1, y1, z1, w1 = r.unbind(-1)
+            x2, y2, z2, w2 = q.unbind(-1)
+            return torch.stack((w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
+                                w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2), dim=-1)
+
+        def about(points, centre):  # Rodrigues rotation of points (n, ..., 3) about centre (n, 3)
+            shape = (n,) + (1,) * (points.ndim - 2) + (3,)
+            k, a, c = axis.view(shape), angle.view(shape[:-1] + (1,)), centre.view(shape)
+            v = points - c
+            return (c + v * a.cos() + torch.cross(k.expand_as(v), v, dim=-1) * a.sin()
+                    + k * (k * v).sum(-1, keepdim=True) * (1 - a.cos()) + shift.view(shape))
+
+        wrist, cube = fields[2], fields[4]
+        centre = cube[:, :3]
+        moved_cube = torch.cat((about(cube[:, :3], centre), spin(cube[:, 3:], turn)), dim=-1)
+        moved_wrist = torch.cat((about(wrist[..., :3], centre), spin(wrist[..., 3:], turn[:, None].expand(-1, wrist.shape[1], -1))), dim=-1)
+        fields = list(fields)
+        fields[4] = torch.where(chosen[:, None], moved_cube, cube)
+        fields[2] = torch.where(chosen[:, None, None], moved_wrist, wrist)
+        for key in (1, 3, 5):  # at rest
+            x = fields[key]
+            fields[key] = torch.where(chosen.view(-1, *([1] * (x.ndim - 1))), 0., x)
+        return fields
 
     def _sample_execution(self, mask):
         if not self.command_delay and self.arm_calibration is None:

@@ -454,12 +454,14 @@ def main():
                 issued, finger_cmd = last_command
             for push in pushes:
                 if push["step"] <= step < push["step"] + push["controls"]:
-                    turn = Rot.from_rotvec(np.radians(push.get("rotvec_deg", (0., 0., 0.))))
+                    # "ramp": the excursion grows linearly over the window (a student drifting off), else a step
+                    share = (step - push["step"] + 1) / push["controls"] if push.get("ramp") else 1.
+                    turn = Rot.from_rotvec(share * np.radians(push.get("rotvec_deg", (0., 0., 0.))))
                     centre = goal.object_pose[0, :3].numpy().astype(float)
                     issued = issued.copy()
                     for side in range(2):
                         issued[side, :3] = (centre + turn.apply(issued[side, :3] - centre)
-                                            + np.asarray(push.get("offset_mm", (0., 0., 0.))) / 1000)
+                                            + share * np.asarray(push.get("offset_mm", (0., 0., 0.))) / 1000)
                         issued[side, 3:] = (turn * Rot.from_quat(issued[side, 3:])).as_quat()
             last_command = (issued, finger_cmd)
             if args.passive_hold:  # no policy: hold the start frame's wrists and finger shape (grasp stability check)

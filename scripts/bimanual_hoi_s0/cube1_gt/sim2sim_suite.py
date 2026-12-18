@@ -105,6 +105,21 @@ def student_cases():
     return cases
 
 
+def takeover_cases(start=560):
+    """Teacher takeover from a student that drifted: both wrists (and with them the cube) turn away from the
+    reference about the goal cube, ramping over 15 controls up to "level" degrees and ending at the takeover frame;
+    the cube is grasped from frame 560 (pregrasp) at the nominal friction."""
+    cases = []
+    for frame in (615, 635, 655, 665):
+        for deg in (10., 20., 30.):
+            for i, d in enumerate(directions(frame + int(deg), 2)):
+                step = frame - start + 10 - 15  # the start hold spends 10 controls
+                cases.append(dict(group="takeover_deg", level=deg, takeover_frame=frame, start=start, args=[
+                    "--pregrasp", "10", "--push", json.dumps([dict(step=step, controls=15, ramp=True,
+                                                                  rotvec_deg=list(d * deg))])]))
+    return cases
+
+
 def build(families):
     gs = load_gt_suite()
     from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
@@ -115,6 +130,8 @@ def build(families):
         cases += boundary_cases()
     if "student" in families:
         cases += student_cases()
+    if "takeover" in families:
+        cases += takeover_cases()
     if "lowfriction" in families:  # measured real palm-cube friction 0.20-0.26 (tilt test, 2026-12-17)
         for f in (.2, .25, .3):
             for start in (0, 150, 325, 500, 625, 800):
