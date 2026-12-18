@@ -93,13 +93,19 @@ class TrackingEnv:
         # Optional training-only (probability per control, max linear m/s, max angular rad/s) object velocity kicks:
         # short slips added to the object velocity before a control's physics (Warp batches only).
         self.object_kicks = None
-        # Training-only execution errors (teacher robustness), per episode: DEXGYM_COMMAND_DELAY_PROB sends the
-        # previous control's command instead of the current one; DEXGYM_ARM_CALIBRATION="MM,DEG" moves the right
-        # wrist command by a fixed rigid error (an arm base calibration error) up to that size.
+        # Training-only execution errors (teacher robustness), per episode: with DEXGYM_COMMAND_DELAY_PROB the
+        # finger and the wrist commands each arrive 0..DEXGYM_COMMAND_DELAY_MAX controls late (default 1: always
+        # exactly one); DEXGYM_ARM_CALIBRATION="MM,DEG" moves the right wrist command by a fixed rigid error of the
+        # right arm base (rotation about DEXGYM_ARM_CALIBRATION_PIVOT, the right base in the reference frame).
         self.command_delay = float(os.environ.get("DEXGYM_COMMAND_DELAY_PROB", 0.))
+        self.command_delay_max = int(os.environ.get("DEXGYM_COMMAND_DELAY_MAX", 1))
         calibration = os.environ.get("DEXGYM_ARM_CALIBRATION")
         self.arm_calibration = tuple(float(x) for x in calibration.split(",")) if calibration else None
+        pivot = os.environ.get("DEXGYM_ARM_CALIBRATION_PIVOT")
+        self.calibration_pivot = (torch.tensor([float(x) for x in pivot.split(",")], device=self.device)
+                                  if pivot else None)
         self.execution = None
+        self.command_queue = None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
@@ -275,8 +281,14 @@ class TrackingEnv:
         uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
         mm, deg = self.arm_calibration or (0., 0.)
+        delayed = uniform(n) < self.command_delay
+        if self.command_delay_max <= 1:
+            finger_delay = wrist_delay = delayed.long()
+        else:
+            draw = lambda: torch.randint(self.command_delay_max + 1, (n,), generator=self.rng, device=self.device)
+            finger_delay, wrist_delay = torch.where(delayed, draw(), 0), torch.where(delayed, draw(), 0)
         fresh = dict(
-            delayed=uniform(n) < self.command_delay,
+            finger_delay=finger_delay, wrist_delay=wrist_delay, refill=torch.ones(n, dtype=torch.bool, device=self.device),
             offset=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * mm * 1e-3,
             turn=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * math.radians(deg))
         if self.execution is None:
@@ -293,12 +305,29 @@ class TrackingEnv:
         if self.execution is None:  # restored simulator: draw for every world
             self._sample_execution(torch.ones(self.num_envs, dtype=torch.bool, device=self.device))
         e = self.execution
-        finger = torch.where(e["delayed"][:, None], previous.finger_q, sent.finger_q)
-        wrist = torch.where(e["delayed"][:, None, None], previous.wrist_pose, sent.wrist_pose)
+        depth = max(self.command_delay_max, 1) + 1
+        if self.command_queue is None:
+            self.command_queue = [previous.finger_q[None].repeat(depth, 1, 1), previous.wrist_pose[None].repeat(depth, 1, 1, 1)]
+        fq, wq = self.command_queue
+        refill = e["refill"]  # new episodes start with a queue of the reset hold command
+        fq.copy_(torch.where(refill[None, :, None], previous.finger_q[None], fq))
+        wq.copy_(torch.where(refill[None, :, None, None], previous.wrist_pose[None], wq))
+        e["refill"] = torch.zeros_like(refill)
+        fq.copy_(torch.cat((sent.finger_q[None], fq[:-1])))
+        wq.copy_(torch.cat((sent.wrist_pose[None], wq[:-1])))
+        worlds = torch.arange(self.num_envs, device=self.device)
+        finger, wrist = fq[e["finger_delay"], worlds], wq[e["wrist_delay"], worlds]
         if self.arm_calibration is not None:
             from .perception import _rotated
 
-            right = torch.cat((wrist[:, 1, :3] + e["offset"], _rotated(e["turn"], wrist[:, 1, 3:])), dim=-1)
+            position = wrist[:, 1, :3]
+            if self.calibration_pivot is not None:  # Rodrigues rotation of the wrist about the right base
+                turn, arm = e["turn"], position - self.calibration_pivot
+                angle = turn.norm(dim=-1, keepdim=True)
+                axis = turn / angle.clamp_min(1e-9)
+                position = (self.calibration_pivot + arm * angle.cos() + torch.cross(axis, arm, dim=-1) * angle.sin()
+                            + axis * (axis * arm).sum(-1, keepdim=True) * (1 - angle.cos()))
+            right = torch.cat((position + e["offset"], _rotated(e["turn"], wrist[:, 1, 3:])), dim=-1)
             wrist = torch.stack((wrist[:, 0], right), dim=1)
         return Command(finger, wrist)
 
