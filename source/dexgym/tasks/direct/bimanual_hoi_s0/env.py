@@ -11,7 +11,7 @@ import torch
 
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .mdp import (
-    ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
+    GOAL_PREVIEW, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
     advance, commit_history, decode_action, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
 )
@@ -242,8 +242,18 @@ class TrackingEnv:
         twist = d["object_twist_ref"][indices]
         if hold is not None:  # start hold: the goal is the start frame at rest
             twist = torch.where(hold[:, None], 0., twist)
+        preview = None
+        if GOAL_PREVIEW:
+            # Goal frames +2..+P: inside the goal's reference segment; a held goal previews its start frame.
+            stop = self.limit(indices)
+            stop = torch.as_tensor(stop, device=indices.device).expand_as(indices)
+            ahead = torch.arange(1, GOAL_PREVIEW, device=indices.device)
+            future = torch.minimum(indices[:, None] + ahead, stop[:, None] - 1)
+            if hold is not None:
+                future = torch.where(hold[:, None], indices[:, None], future)
+            preview = (d["q_ref"][future], d["wrist_pose_ref"][future], d["object_pose_ref"][future])
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
-                            twist, d["hand_points_ref"][indices], d["command_rate"][indices])
+                            twist, d["hand_points_ref"][indices], d["command_rate"][indices], preview)
 
     def _reset(self, mask, frames):
         if frames is None:

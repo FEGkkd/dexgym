@@ -427,6 +427,11 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     widened = widen_for_camera(payload["engine"]["modules"], payload["engine"]["optimizers"])
     if widened:
         print(json.dumps({"event": "camera_observation_migration"}), flush=True)
+    from .online_observation import widen_for_preview
+
+    previewed = widen_for_preview(payload["engine"]["modules"], payload["engine"]["optimizers"])
+    if previewed:
+        print(json.dumps({"event": "goal_preview_migration"}), flush=True)
     from ..mdp import GT_OBS
 
     saved_perception = (payload["identity"].get("sim2real_robustness") or {}).get("perception") or {}
@@ -452,7 +457,7 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     old_response = payload["identity"]["physical"].get("cube1_response")
     response_changed = old_response != identity["physical"].get("cube1_response")
     transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
-    learner_only = (widened or to_ground_truth or from_ground_truth or sensing_changed or response_changed or transfer_changed
+    learner_only = (widened or previewed or to_ground_truth or from_ground_truth or sensing_changed or response_changed or transfer_changed
                     or payload["physical"]["identity"]["reference_sha256"]
                     != engine.env.physical_env.reference.sha256)
     if learner_only:

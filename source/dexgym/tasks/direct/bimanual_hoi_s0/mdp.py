@@ -29,6 +29,14 @@ TEACHER_OBS = os.environ.get("DEXGYM_TEACHER_OBS") == "1"
 # world-model imagination hold alike. DEXGYM_OBJECT_TWIST_ESTIMATE=1 (camera layout, not ground truth): the object
 # velocity columns carry the perception model's filtered estimate from the delayed measured poses instead of zeros.
 START_HOLD = int(os.environ.get("DEXGYM_START_HOLD", "0"))
+# Goal preview (DEXGYM_GOAL_PREVIEW=P, P >= 2): besides the next goal, the actor sees the reference P-1 controls
+# further ahead (goal frames +2..+P), each as the finger, wrist and object error from the observed state, laid out
+# like the tracking-error columns. The future stays inside the reference segment and at the start frame while held.
+GOAL_PREVIEW = int(os.environ.get("DEXGYM_GOAL_PREVIEW", "0"))
+if GOAL_PREVIEW == 1 or GOAL_PREVIEW < 0:
+    raise ValueError("DEXGYM_GOAL_PREVIEW counts the goal frames seen, the next one included: 0 (off) or at least 2")
+PREVIEW_FRAME_WIDTH = 58
+PREVIEW_WIDTH = max(GOAL_PREVIEW - 1, 0) * PREVIEW_FRAME_WIDTH
 OBJECT_TWIST_ESTIMATE = os.environ.get("DEXGYM_OBJECT_TWIST_ESTIMATE") == "1"
 DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233
@@ -63,6 +71,8 @@ class TrackingGoal:
     hand_points: Tensor
     # Signed reference rate (source frames per control) that produced this goal; None means the source rate 1.
     rate: Tensor | None = None
+    # Goal preview: (finger_q (W, P-1, 40), wrist_pose (W, P-1, 2, 7), object_pose (W, P-1, 7)) for frames +2..+P.
+    preview: tuple[Tensor, Tensor, Tensor] | None = None
 
 
 @dataclass(frozen=True)
@@ -603,6 +613,7 @@ OBSERVATION_GROUPS = (
     ("surface_geometry", 12), ("reference_goal", 226), ("tracking_error", 190), ("previous_control", 174),
     ("gravity", 3),
 ) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ()) + (
+    (("goal_preview", PREVIEW_WIDTH),) if PREVIEW_WIDTH else ()) + (
     (("command_rate", 1), ("privileged_domain", DOMAIN_FACTORS)) if TEACHER_OBS else ())
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
@@ -610,6 +621,18 @@ _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
 _surface_width = OBSERVATION_GROUPS[_surface_group][1]
 SURFACE_GEOMETRY_SLICE = slice(_surface_start, _surface_start + _surface_width)
 OBSERVATION_DIM_WITHOUT_SURFACE = OBSERVATION_DIM - _surface_width
+
+
+def preview_features(state: TrackingState, preview: tuple[Tensor, Tensor, Tensor]) -> Tensor:
+    """Per future goal frame: finger, wrist position, wrist orientation, object position and orientation error."""
+    finger, wrist, cube = preview
+    n, frames = finger.shape[:2]
+    own_wrist = state.wrist_pose[:, None].expand_as(wrist)
+    own_cube = state.object_pose[:, None].expand_as(cube)
+    parts = (finger - state.finger_q[:, None], wrist[..., :3] - own_wrist[..., :3],
+             orientation_error(own_wrist[..., 3:], wrist[..., 3:]), cube[..., :3] - own_cube[..., :3],
+             orientation_error(own_cube[..., 3:], cube[..., 3:]))
+    return torch.cat(tuple(part.reshape(n, frames, -1) for part in parts), dim=-1).reshape(n, -1)
 
 
 def without_surface_geometry(features: Tensor) -> Tensor:
@@ -661,6 +684,10 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
         past.finger_q, _pose6(past.wrist_pose), history.previous_wrist_twist, history.previous_action,
         history.previous_action - history.previous_previous_action, gravity, *extra,
     )
+    if PREVIEW_WIDTH:
+        if goal.preview is None:
+            raise ValueError("DEXGYM_GOAL_PREVIEW requires goals with their preview frames")
+        features = torch.cat((features, preview_features(state, goal.preview)), dim=-1)
     if TEACHER_OBS:
         n = len(state.finger_q)
         rate = goal.rate if goal.rate is not None else features.new_ones(n)

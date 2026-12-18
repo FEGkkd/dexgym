@@ -9,7 +9,7 @@ from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
 from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic
 
 from ..mdp import (ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE,
-                   TEACHER_OBS, without_surface_geometry)
+                   PREVIEW_FRAME_WIDTH, PREVIEW_WIDTH, TEACHER_OBS, without_surface_geometry)
 
 # The privileged Teacher keeps the surface distances; the deployable layout drops them.
 V1G_INPUT_DIM = OBSERVATION_DIM if TEACHER_OBS else OBSERVATION_DIM_WITHOUT_SURFACE
@@ -72,7 +72,7 @@ def migrate_actor_state(state):
 
 
 # Camera-only revision: object velocity inputs carry nothing and the measured pose history is appended.
-_LEGACY_WIDTH = OBSERVATION_DIM_WITHOUT_SURFACE - (CAMERA_HISTORY * 18 if CAMERA_OBS else 0)
+_LEGACY_WIDTH = OBSERVATION_DIM_WITHOUT_SURFACE - PREVIEW_WIDTH - (CAMERA_HISTORY * 18 if CAMERA_OBS else 0)
 _OBJECT_TWIST = slice(119, 125)
 _RELATIVE_OBJECT = slice(125, 143)
 
@@ -100,6 +100,34 @@ def widen_for_camera(modules, optimizers):
                 value = value.clone()
                 value[:, _OBJECT_TWIST] = 0.
                 slots[key] = torch.cat((value, value.new_zeros(len(value), extra)), dim=-1)
+    return True
+
+
+# Finger, wrist and object tracking-error columns of the surface-free layout: one preview frame mirrors them.
+_TRACKING_ERROR = slice(378, 378 + PREVIEW_FRAME_WIDTH)
+
+
+def widen_for_preview(modules, optimizers):
+    """Append the goal-preview inputs to a learner trained without them: zero weights (the same function at the
+    start), normalizers seeded from the matching tracking-error columns, widened by the look-ahead."""
+    if not PREVIEW_WIDTH or modules["actor"]["norm.mean"].numel() != OBSERVATION_DIM_WITHOUT_SURFACE - PREVIEW_WIDTH:
+        return False
+    if TEACHER_OBS:
+        raise ValueError("The preview migration covers the deployable (surface-free, non-Teacher) layout")
+    frames = PREVIEW_WIDTH // PREVIEW_FRAME_WIDTH
+    for name in ("actor", "critic"):
+        state = modules[name]
+        weight = state["net.0.weight"]
+        state["net.0.weight"] = torch.cat((weight, weight.new_zeros(len(weight), PREVIEW_WIDTH)), dim=-1)
+        mean, var = state["norm.mean"], state["norm.var"]
+        state["norm.mean"] = torch.cat((mean, *(mean[_TRACKING_ERROR] * (k + 2) for k in range(frames))))
+        state["norm.var"] = torch.cat((var, *(var[_TRACKING_ERROR] * (k + 2) ** 2 for k in range(frames))))
+        optimizer = optimizers[name]
+        first = optimizer["param_groups"][0]["params"][0]
+        slots = optimizer["state"].get(first, {})
+        for key, value in list(slots.items()):
+            if isinstance(value, torch.Tensor) and value.ndim == 2:
+                slots[key] = torch.cat((value, value.new_zeros(len(value), PREVIEW_WIDTH)), dim=-1)
     return True
 
 
