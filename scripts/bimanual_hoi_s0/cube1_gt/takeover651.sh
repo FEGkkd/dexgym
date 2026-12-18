@@ -3,12 +3,17 @@
 # usage: takeover651.sh ACTOR OUTDIR [CUTS=645,650,651,660]    -> OUTDIR/<prefix>/<cut>/summary.json + trace.npz
 set -eu
 actor=$(realpath "$1"); out=$(realpath -m "$2"); cuts=${3:-645,650,651,660}
+here="$(cd "$(dirname "$0")" && pwd)"; repo="$(cd "$here/../../.." && pwd)"
 lab=$HOME/dexgym/tools/s0_gt12_d435_1218
 model=$lab/../s0_sim2sim_lab_20261218/lab.xml
 bridge=$HOME/dexgym/worktrees/cube1-single-traj/artifacts/cube1_v3/sim2sim_08500_20261212/build/libteleop_core_bridge.so
 mkdir -p "$out"
 for t in f1_normal_1201 f1_busy_1201 f1_busy_1202 f1_busy_1203 f1_load_1203; do
-  (cd "$lab"; K=$lab MODE=teacher PREFIX651=$t CUTS=$cuts ./run.sh switch651.py "$actor" "$out/$t" --model "$model" \
+  (GT=1 source "$here/env.sh"; cd "$lab"
+   export K=$lab GT12ROOT=$lab MODE=teacher PREFIX651=$t CUTS=$cuts GT_SUITE_FRICTION=0.22 SIM2SIM_HAND_FRICTION=0.22 \
+     DEXGYM_START_HOLD=10 CUDA_VISIBLE_DEVICES= OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+   unset DEXGYM_DOMAIN_FRICTION_FACTORS DEXGYM_TEACHER_OBS
+   nice -n 7 bash "$repo/scripts/supermimic/host.sh" "$here/switch651_any.py" "$actor" "$out/$t" --model "$model" \
      --bridge-lib "$bridge" --hand-friction .22 --after-failure 0 > "$out/$t.log" 2>&1) &
 done
 wait
