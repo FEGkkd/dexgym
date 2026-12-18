@@ -111,6 +111,32 @@ def takeover_delay_cases():
             for c in takeover_cases() if c["level"] >= 20]
 
 
+def inhand_cases():
+    """The F1 failure pattern: the cube sits a few degrees off inside the grasp shortly before the 640-650 phase,
+    which turns it much further. Start at frame 620/630/640 (pregrasp) with the cube turned in the hand by "level"."""
+    cases = []
+    for start in (620, 630, 640):
+        for deg in (6., 10., 14.):
+            for i, d in enumerate(directions(start + int(deg), 2)):
+                cases.append(dict(group="inhand_deg", level=deg, start=start, args=[
+                    "--pregrasp", "10", "--cube-rotvec-deg", *map(str, d * deg)]))
+    return cases
+
+
+def slip_cases(start=560):
+    """In-hand slips like the F1 student drift at 645-650: from frame 560 (pregrasp) the cube gets "level" rad/s of
+    angular velocity about one axis at each of 5 controls ending at frame 625 or 645, then the policy recovers."""
+    cases = []
+    for frame in (625, 645):
+        for rad in (1., 2., 3.):
+            for i, d in enumerate(directions(frame + int(10 * rad), 2)):
+                steps = range(frame - start + 10 - 5, frame - start + 10)
+                cases.append(dict(group="slip_rad_s", level=rad, slip_frame=frame, start=start, args=[
+                    "--pregrasp", "10", "--kicks", json.dumps([dict(step=k, linear_m_s=[0., 0., 0.],
+                                                                    angular_rad_s=list(d * rad)) for k in steps])]))
+    return cases
+
+
 def takeover_cases(start=560):
     """Teacher takeover from a student that drifted: both wrists (and with them the cube) turn away from the
     reference about the goal cube, ramping over 15 controls up to "level" degrees and ending at the takeover frame;
@@ -138,6 +164,10 @@ def build(families):
         cases += student_cases()
     if "takeover" in families:
         cases += takeover_cases()
+    if "inhand" in families:
+        cases += inhand_cases()
+    if "slip" in families:
+        cases += slip_cases()
     if "takeover_delay" in families:
         cases += takeover_delay_cases()
     if "lowfriction" in families:  # measured real palm-cube friction 0.20-0.26 (tilt test, 2026-12-17)

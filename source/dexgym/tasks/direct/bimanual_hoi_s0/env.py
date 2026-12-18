@@ -109,6 +109,12 @@ class TrackingEnv:
         # Training-only takeover starts: DEXGYM_RESET_RIGID="DEG,MM,PROB,FIRST,LAST" turns both wrists and the cube
         # rigidly about the cube centre (angle uniform up to DEG, shift up to MM) at a reset in frames FIRST..LAST,
         # at rest, so the policy learns to bring a whole grasp back that drifted off the reference (a student state).
+        # Training-only in-hand slips: DEXGYM_SLIP="FIRST,LAST,PROB,RAD_S,CONTROLS" starts, with probability PROB per
+        # control while the cursor is in FIRST..LAST, a slip that adds up to RAD_S of cube angular velocity about
+        # one random axis at every control for CONTROLS controls (the cube turns in the grasp, like a student drift).
+        slip = os.environ.get("DEXGYM_SLIP")
+        self.slip = tuple(float(x) for x in slip.split(",")) if slip else None
+        self.slip_left = self.slip_spin = None
         rigid = os.environ.get("DEXGYM_RESET_RIGID")
         self.reset_rigid = tuple(float(x) for x in rigid.split(",")) if rigid else None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
@@ -265,6 +271,8 @@ class TrackingEnv:
         if self.domain is not None:
             self.domain.reset(self, mask)
         self._sample_execution(mask)
+        if self.slip_left is not None:
+            self.slip_left = torch.where(mask, 0, self.slip_left)
         self.batch.reset(mask, *fields)
         self._state = self.batch.state()
         if self.perception is not None:
@@ -373,6 +381,22 @@ class TrackingEnv:
             right = torch.cat((position + e["offset"], _rotated(e["turn"], wrist[:, 1, 3:])), dim=-1)
             wrist = torch.stack((wrist[:, 0], right), dim=1)
         return Command(finger, wrist)
+
+    def _slip_object(self, cursor):
+        first, last, probability, rad_s, controls = self.slip
+        n = self.num_envs
+        uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
+        if self.slip_left is None:
+            self.slip_left = torch.zeros(n, dtype=torch.long, device=self.device)
+            self.slip_spin = torch.zeros(n, 3, device=self.device)
+        start = (self.slip_left == 0) & (cursor >= first) & (cursor <= last) & (uniform(n) < probability)
+        axis = torch.nn.functional.normalize(torch.randn(n, 3, generator=self.rng, device=self.device), dim=-1)
+        self.slip_spin = torch.where(start[:, None], axis * uniform(n, 1) * rad_s, self.slip_spin)
+        self.slip_left = torch.where(start, int(controls), self.slip_left)
+        active = (self.slip_left > 0)[:, None]
+        columns = self.batch._object_qvel
+        self.batch.qvel[:, columns] += torch.where(active, torch.cat((torch.zeros_like(self.slip_spin), self.slip_spin), -1), 0.)
+        self.slip_left = (self.slip_left - 1).clamp_min(0)
 
     def _kick_object(self):
         """Training-only slips: add a random linear and angular velocity to the object of some worlds."""
@@ -533,6 +557,8 @@ class TrackingEnv:
             self.sent_command = sent
             if self.object_kicks is not None:
                 self._kick_object()
+            if self.slip is not None:
+                self._slip_object(progress.cursor)
             if self.assistance_scale is None:
                 contacts = self.batch.step(sent)
             else:
