@@ -115,6 +115,16 @@ class TrackingEnv:
         slip = os.environ.get("DEXGYM_SLIP")
         self.slip = tuple(float(x) for x in slip.split(",")) if slip else None
         self.slip_left = self.slip_spin = None
+        # Training-only student states: DEXGYM_RESET_BANK=bank.npz (scripts/.../student_bank.py) with
+        # DEXGYM_RESET_BANK_PROB starts that fraction of resets from a recorded student state (frame, fingers, wrists,
+        # cube and their rates), so the teacher learns to take over wherever a student drifted.
+        bank = os.environ.get("DEXGYM_RESET_BANK")
+        self.reset_bank, self.reset_bank_probability = None, float(os.environ.get("DEXGYM_RESET_BANK_PROB", 0.))
+        if bank:
+            z = np.load(bank)
+            self.reset_bank = {k: torch.as_tensor(z[k], device=self.device) for k in (
+                "frame", "q", "qd", "wrist", "wrist_twist", "obj", "obj_twist")}
+            self.reset_bank["frame"] = self.reset_bank["frame"].long()
         rigid = os.environ.get("DEXGYM_RESET_RIGID")
         self.reset_rigid = tuple(float(x) for x in rigid.split(",")) if rigid else None
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
@@ -262,6 +272,8 @@ class TrackingEnv:
             fields[4] = self._perturbed_object_pose(fields[4])
         if self.reset_rigid is not None:
             fields = self._rigid_excursion(fields, frames)
+        if self.reset_bank is not None and self.reset_bank_probability > 0:
+            frames, fields = self._bank_states(frames, fields)
         if self.static_starts is not None:
             sample = torch.rand(frames.shape, generator=self.rng, device=self.device)
             rest = (frames != 0) & (sample < self.static_starts)
@@ -288,6 +300,25 @@ class TrackingEnv:
             self.progress = reset_progress(frames, self.progress, mask)
             self.history = reset_history(self._state, self.history, mask)
         return self._observation()
+
+    def _bank_states(self, frames, fields):
+        b = self.reset_bank
+        if "qualified" not in b:  # keep bank states whose frame is a qualified start
+            allowed = torch.zeros(int(self.ref["q_ref"].shape[0]), dtype=torch.bool, device=self.device)
+            allowed[self.starts.long()] = True
+            ok = allowed[b["frame"].clamp(0, len(allowed) - 1)]
+            for k in list(b):
+                b[k] = b[k][ok]
+            b["qualified"] = True
+        n = frames.shape[0]
+        chosen = torch.rand(n, generator=self.rng, device=self.device) < self.reset_bank_probability
+        pick = torch.randint(len(b["frame"]), (n,), generator=self.rng, device=self.device)
+        frames = torch.where(chosen, b["frame"][pick], frames)
+        fields = list(fields)
+        for i, k in enumerate(("q", "qd", "wrist", "wrist_twist", "obj", "obj_twist")):
+            x = fields[i]
+            fields[i] = torch.where(chosen.view(-1, *([1] * (x.ndim - 1))), b[k][pick].to(x.dtype), x)
+        return frames, fields
 
     def _rigid_excursion(self, fields, frames):
         degrees, millimetres, probability, first, last = self.reset_rigid
