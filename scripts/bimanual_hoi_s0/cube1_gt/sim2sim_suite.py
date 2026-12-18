@@ -119,6 +119,10 @@ def build(families):
         for f in (.2, .25, .3):
             for start in (0, 150, 325, 500, 625, 800):
                 cases.append(dict(group=f"low_friction={f:g}", start=start, args=["--hand-friction", str(f)]))
+    if "lowfriction_dense" in families:  # low friction from every 50th frame; run with SIM2SIM_EXTRA="--pregrasp 10"
+        for f in (.2, .22):
+            for start in range(0, 900, 50):
+                cases.append(dict(group=f"low_friction_dense={f:g}", start=start, args=["--hand-friction", str(f)]))
     for index, case in enumerate(cases):
         case["index"] = index
         case.pop("pose", None)
@@ -147,7 +151,7 @@ def run(case, actor, output):
     if not (out / "summary.json").exists():
         command = ["bash", str(REPO / "scripts/supermimic/host.sh"), str(DEPLOY), str(actor), str(out),
                    "--bridge-lib", str(BRIDGE), "--qualification", os.environ["Q"], "--after-failure", "0",
-                   *arguments(case)]
+                   *arguments(case), *os.environ.get("SIM2SIM_EXTRA", "").split()]
         env = dict(os.environ, CUDA_VISIBLE_DEVICES="")
         out.mkdir(parents=True, exist_ok=True)
         with open(out / "run.log", "w") as log:
