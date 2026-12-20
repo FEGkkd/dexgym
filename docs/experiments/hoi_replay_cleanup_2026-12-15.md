@@ -186,3 +186,23 @@ Ubuntu 明细位于 `~/dexgym/artifacts/bimanual_hoi_s0/`，共同前缀为 `cle
 - `.plan.json` `bff2c4bc33447f3770672d232d7be80012ef6758a367f874c58cff0ac47f09cf`
 - `.removed.jsonl` `26def892fff67dcc5b39d9c8f89ec045d85ae5414a6dd12636f2287fcbd0c47a`
 - `.conda.json` `ebc674d4c4c67725de6248dbac8e672954506dbe2d5b19855d5c6df07fcc204f`
+
+## 2026-12-20 14:42 历史 A/B 测速和 Cube1 Replay 清理
+
+按确认清单删除 9 个路径，对应 7 份 Replay，按磁盘已分配块去重后释放 45,955,813,376 字节（42.800 GiB）。操作前后系统盘普通用户可用空间由 83.78 GiB 增至 126.58 GiB，使用率由 96% 降至 93%。
+
+| 实验 | 删除的 Replay 轮次 | 去重释放 GiB |
+| --- | --- | ---: |
+| 12 月 9 日 WM 加速 A/B 对照 | A、B 各 24000，包含 paired_h8 中各自的硬链接 | 7.968 |
+| R16 arm_x2 | 12000 | 6.208 |
+| R20 camera_ft、R21 camera_scratch | 16000、6000 | 14.313 |
+| R22 v3abd_scratch、R23 v3abd_smooth | 8000、12000 | 14.311 |
+
+保留同轮训练模型、Actor、日志、评估和实验结果。上述 9 个目录的原始 `latest_checkpoint.json` 保持原样，其 Replay 条目指向已移除文件。使用保留模型进行推理和评估时请直接指定模型或 Actor，以上轮次不能再用本地原 Replay 精确续训。未处理 R27、GT16、当前 M2 训练和其他 Replay。
+
+删除前核对过文件身份、所有硬链接、Git 跟踪和可见进程占用。删除后确认目标路径无残留，843 个保留文件的元数据无变化，M2 训练日志从 87805 推进到 87943 轮。未做大文件内容校验或恢复训练测试。
+
+Ubuntu 逐项记录位于 `~/dexgym/artifacts/bimanual_hoi_s0/`，文件前缀为 `cleanup_20261220_cube_replay_4280`。
+
+- `.plan.json` SHA-256 为 `4d908c066dd3989cac45f9f10697eb665cf6cf725df6289b104e12e374357fab`
+- `.removed.jsonl` SHA-256 为 `f43ce5799cb4ff369d3acf9578351dfee0459277e094750e7a9869f1e7ae11fc`
