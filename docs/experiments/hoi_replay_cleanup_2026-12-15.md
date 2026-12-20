@@ -507,3 +507,35 @@ print(json.dumps(dict(distinct_frames=len(sources), numpy=np.__version__, opencv
 ```
 
 </details>
+
+## 2026-12-20 18:18 · 临时轨迹、旧工作树与盘况复查（未删除）
+
+18:12–18:18（UTC+8），根分区可用 214.32 → 214.19 GiB，占用率 88%。m2_local2（PID 665607）从 106694 推进至 107320，未暂停训练。18:18:27，nvme0n1 在同一扇区 1906814632 再报两条 critical medium error（READ）。此前的介质故障仍需处理，已停止扩展扫描。无法据此定位损坏文件。建议优先将最新恢复点、Actor、唯一原始数据和实验成果备份到独立健康设备，验证可恢复后再做大清理。同盘的另一份文件不能防止整盘失效。
+
+### 经 SHA-256 复核的临时副本
+
+每组 23 段，左右两套文件树中的人手和机器人 NPZ 均逐文件校验，双方及正式清单三者摘要一致，临时文件为独立单链接普通文件。仅列举 NPZ，排除其他内容。正式库位于 ~/hoi_ws/hoi_mocap/outputs/。
+
+| 临时目录 | 保留的正式库 | 数量 | 分配字节 |
+| --- | --- | ---: | ---: |
+| /tmp/hoi_reference_publish.kT08BI/library | reference_trajectory_library | 46 | 686841856 |
+| /tmp/claude-1000/s/261790750665/scratchpad/trimtest | reference_trajectory_library_v3_20261209_inhand | 46 | 676929536 |
+
+两组合计 1.27 GiB。未见当前可检查的同用户进程占用，有 6 个进程部分信息不可读。若后续清理，应再次校验文件、使用情况与独立备份。另一个 /tmp/hoi-cube-publish.OFE1vcjD/run1 与 final 的 903 个普通文件中仅 641 个核实相同，排除整个目录，不计入建议。
+
+### 可评估退役的历史检出目录
+
+按单链接已跟踪文件实际分配块估算，不含 Git 公共对象库和缓存。下列工作树在本次检查中没有已跟踪改动、已暂存改动或缓存以外的未跟踪文件，未发现可见进程直接使用。仅凭 Git 索引中相同的对象 ID 和磁盘同尺寸文件判断其他检出位置存在对应版本，未对大模型做全盘复读。
+
+- ~/dexgym_worktrees/wholebody_s0_precision_2026-11-13 约 0.15 GiB，81a28ac9 在分支 codex/wholebody-s0-tip-precision 上，保留分支及提交。
+- 下表五份在 ~/dexgym/worktrees/ 下，合计 9.08 GiB。HEAD 均为游离状态，未找到包含相应提交的本地分支、标签或远端跟踪引用。对照主树和 5 份保留工作树，约 1.18 MiB 已跟踪内容未找到同 Git 对象和同尺寸副本。须先各自保留提交引用、验证独立备份与恢复能力，再评估是否用 Git 退役工作树。不能直接按目录删除。
+
+| 历史工作树 | HEAD | 分配字节 |
+| --- | --- | ---: |
+| bimanual-hoi-depth-perf.bXBaXn | 31fb7345e8eb16b979a955cbf22b334c61c3053a | 1953832960 |
+| bimanual-hoi-v1f | 3a3aac0fbde44c12a915fa0a67b2715e1ba5dc65 | 1903947776 |
+| bimanual-hoi-v1g-round3-e3a | fa84143db95b99d13826bf6ed3782e9d9273cb37 | 1963126784 |
+| bimanual-hoi-v1g-round3-series | d9969704fbfa04e1ebca2b4aa9e31ccadac46da1 | 1963192320 |
+| cube1-gemv-bf16-20261210 | 078d48113932f9e30717900472f92c03fdffc305 | 1963634688 |
+
+本轮候选上限约 10.50 GiB，实际清理 0。排除仍被进程使用的 v1g-campaign.xP3ll6、有本地改动的 v1f-reward-check 和 v1g-round3、全部训练恢复点和正式实验结果、待独立备份的原始录制及数据库。未改动训练或任何工作树的检出状态。
