@@ -270,3 +270,24 @@ Ubuntu 清单和逐文件日志存放于 `~/dexgym/artifacts/bimanual_hoi_s0/`�
 
 - `.plan.json` SHA-256 为 `6e6f09852014d2f469eb9f6f7d3f5996b3df544b161f7f10f21730df241f78c9`
 - `.removed.jsonl` SHA-256 为 `8a49113df246e58315e7ace24a119ad1db1134840bf098f76f9b3b9012068479`
+
+## 2026-12-20 17:44 · 恢复点轮换后复查（未删除）
+
+根分区普通用户可用约 200.58 GiB，使用率 89%。M2 进程 665607 从 103696 轮推进至 104107 轮。在 104000 轮保存期间，可用空间短暂降至约 191.41 GiB，随后恢复。m2_local2 的 latest_checkpoint.json 已指向 104000，目录仅一份 9.17 GiB Replay。该目录、m2_local 和 GT 系列都排除在候选范围外。17:35:43 至 17:44:43 内核日志没有新增匹配的介质或文件系统错误，仍需优先异盘备份。
+
+| 可选项目 | 文件数 | GiB | 保留范围及代价 |
+| --- | ---: | ---: | --- |
+| 用户 npm 下载缓存 `~/.npm/_cacache` | 1532 | 0.471 | 最近写入 10 月 20 日，清理后离线安装可能缺包 |
+| V1-G 五组 1 至 2 轮测试的第一轮学习器和配套 Replay | 10 | 0.596 | 保留各轮 Actor、指标和第 2 轮完整恢复文件 |
+| 早期视觉测试的旧恢复文件 | 7 | 0.275 | 保留各组最新完整恢复文件、Actor 和指标，排除 A13 工作目录 |
+| R29 相对位姿实验的低完成度中间学习器 | 12 | 3.196 | 均无配套 Replay，保留独立 Actor、评估、已标记选用的模型和现存恢复点 |
+
+前三项合计约 1.34 GiB。含 R29 合计 4,872,970,240 字节（4.54 GiB）。清除学习器会丢失对应轮次的优化器和训练状态。
+
+- V1-G 范围为 `v1g_next_steps_seed49` 下的 qualification_smoke_e2c、qualification_smoke_gravity_v2 以及 `v1g_round3_seed49` 下的 smoke_e3a、smoke_e3b_series、smoke_e3c_v2。只列 checkpoint_00001.pt 和 checkpoint_00001.replay.pt.zst。
+- 视觉测试位于 `tools/s0_rgb_qz_20261216/`。只列 simple_r23_1217/checks/mini 第 4 轮、relation_dino_v1/checks/verify 第 2 轮的 learner.pt 和 replay.pt，以及 checks 下 d1、r1、g1 第 2 轮的 replay.pt。另有进程工作目录在 full_a13_1217，未发现指向上述测试目录的进程。
+- R29 按首帧完成不足 400/934 拍、排除首轮、三份 rank.json 的 retain 记录和 retained 标记筛选，仅列 1000、1500、2000、3000、4000、4500、5000、6000、8500、9000、11500、14000 轮。12000 轮模型仍保留，原 Replay 已在前一批移除。14500 和 16000 轮模型及 Replay 不动。
+
+另有 stage1_dino_hi/geometry 的 13 份灰度裁剪缓存约 3.51 GiB。生成脚本和索引仍在，仅抽查每段首张源图路径，尚未验证全部帧可重建。临时发布库的 46 份 NPZ 约 0.64 GiB，清单与正式库相同且同名文件大小一致，未核对内容哈希。两项都暂留。旧 V3 的 rgb.u8 约 4.70 GiB，其直接依赖 cache/original.u8 已缺失，也暂留。
+
+按已分配块统计，四项候选均是单链接普通文件，未见候选被同用户可见进程打开或映射。7 个进程部分信息受限。若执行需复核文件身份、占用和恢复依赖。本轮仅更新记录。
