@@ -148,3 +148,20 @@ zstd -dk -- d0_train/shard_*.pt.zst d1_extra/shard_*.pt.zst
 删除前复核运行进程、可见文件占用、Git 跟踪、恢复记录和文件身份。删除后核对 43 项均已移除，185 项受保护文件的元数据不变，正在执行的评估进程仍在运行。未停止训练，未读遍大文件做内容校验。此前因介质读错暂停归档的 60 份原件未动。
 
 逐项清单和删除记录位于 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/`，文件为 `cleanup_20261220_gt_render.plan.json` 和 `cleanup_20261220_gt_render.removed.jsonl`。清单 SHA-256 为 `4d4d33a564f31dc24066fc2502b40d7335f7a6e4cd6985cc1c4ba222ef829434`，删除记录 SHA-256 为 `bb24b0302185bd9ad4a64ea5c12bf36a61022206b8393c63af0d3fa9264eff14`。
+
+## 2026-12-20 14:06 历史 Cube1 中间训练状态清理
+
+系统盘普通用户可用空间在本批操作前为 49.11 GiB，操作后为 81.63 GiB，使用率由 98% 降至 96%。本批按分配块计释放 34,915,598,336 字节（32.518 GiB），不含当天凌晨清理的 13.292 GiB。
+
+| 实验 | 删除的中间学习器 | 释放 GiB |
+| --- | ---: | ---: |
+| relobs_a2、relobs_b2、relobs_scratch | 57 | 15.183 |
+| Clip2 A 和 B | 10 | 2.690 |
+| Teacher02 至 Teacher04 | 18 | 4.686 |
+| GT12、GT13、GT14、GT16、GT17 | 37 | 9.959 |
+
+仅处理没有配套 Replay、另有同轮独立 Actor 的旧版 `checkpoint_NNNNN.pt`。排除了各组首末、最近恢复点、已知的恢复来源和选用点。relobs、Clip2 和 Teacher 额外保留了按现有回放完整性和跟踪误差筛出的优先轮次。GT 保留了已有独立评估目录对应的检查点。保留 R29 全组、R27 第 15500 轮、GT16 第 53000 轮、所有 Replay、实验结果和原始数据。被清理轮次仍可使用 Actor 做推理，无法从已删学习器恢复其完整训练状态。
+
+操作前核对了路径、链接、Git 跟踪、可见进程占用与选模记录。操作后确认 122 个目标路径均已移除，690 个保留文件的元数据均未变。未做大文件全盘读取、内容哈希或恢复训练测试。正在训练的 `m2_local2` 和它依赖的 `m2_local/checkpoint_84000.pt` 均在清理范围外，清理后训练日志已推进到 84620 轮。系统盘之前发生过介质读错，原定等待异盘备份的 60 份原件保持原状。
+
+Ubuntu 清单位于 `~/dexgym/artifacts/bimanual_hoi_s0/`。计划文件 `cleanup_20261220_cube_mid.plan.json` 的 SHA-256 为 `d460c8c63af03785d7eb9c7de3897c452fed3dae5b4a31c82e61d5ef2db26ebb`，删除记录 `cleanup_20261220_cube_mid.removed.jsonl` 的 SHA-256 为 `ee2258f22d89401987cc873c66f8c5bde2343524b9c495872cbcdce629436b87`。
