@@ -326,3 +326,184 @@ Ubuntu 逐项记录位于 `~/dexgym/artifacts/bimanual_hoi_s0/`，文件前缀�
 合计 5,313 份候选，按分配块统计为 1,409,781,760 字节（1.31 GiB）。可见同用户进程未发现打开或映射目标文件，8 个进程的部分信息受限。未发现指向候选的安装链接。排除全部 .a 文件，其中 5 个仍被安装目录引用。保留驱动、Wuji 和 MuJoCo 安装包、原始数据、系统日志、训练目录及全部实验成果。GRAB 下载包与 data/raw/grab 的编号不同，不能当作重复件。Docker 仅报告 20.48 kB 可回收构建缓存。
 
 另有 8.21 GiB 图像缓存待验证，不计入上述清单。13 个 DINO 灰度缓存占 3.51 GiB，按 geometry/data.py 复算需 5,886 张源图。V3 的 rgb.u8 占 4.70 GiB，8,384 行对应 6,896 张不同源图，前 6,270 行的片段、源帧和时间索引与 cache/index.npz 对应。两组合并去重后共 10,609 个源图路径，均存在且非空。未校验图片解码及重建内容，V3 原脚本仍依赖已清除的 original.u8。保留两组缓存，优先在健康介质备份后再验证。
+
+## 2026-12-20 18:09 · 旧构建文件与已验证可重建的视觉缓存
+
+清理上节四项与两组视觉缓存，共 5,327 个文件，分配块合计 10,225,328,128 字节（9.52 GiB）。根分区普通用户可用空间从 204.80 增至 214.32 GiB，使用率从 89% 降至 88%。
+
+| 项目 | 文件数 | 释放 GiB |
+| --- | ---: | ---: |
+| teleop_ws 的 CMake 编译中间文件、旧构建日志、三份安装包及 Chrome 崩溃转储 | 5313 | 1.313 |
+| DINO 灰度缓存 | 13 | 3.509 |
+| V3 RGB 缓存 | 1 | 4.701 |
+
+未动原始图像、索引、安装目录、静态库、训练目录或评估结果。下次重新编译需重建 .o 文件，重装三款软件可能需要重新下载。旧构建日志和该次崩溃转储已移除。
+
+18:06:48 至 18:09:09 使用单线程低优先级进程，从 10,609 个不同源图路径重建 14 份缓存。RGB 使用 v3/input.npz 的 8,384 行索引，前 6,270 行与 cache/index.npz 交叉核对，无需 original.u8。逐块比较 8,861,868,672 字节，含灰度文件的空白帧和 NPY 文件头，全部相同。保留源录制、索引和下方脚本即可重新生成，依赖 NumPy 1.26.4 和 OpenCV 4.11.0。
+
+删除前核对文件身份、链接与可见进程占用，6 个进程的部分信息受限。删除后确认目标均已移除，复核 9,354 个保留文件的元数据无变化，其中包括 137 个 .pt 文件。M2 进程 665607 持续运行，日志从 105971 推进至 106436。18:04:25 至 18:09:52 未发现新增内核介质或文件系统错误。仍建议对原始数据和模型进行异盘备份。
+
+Ubuntu 存档前缀为 `~/dexgym/artifacts/bimanual_hoi_s0/cleanup_20261220_build_visual_cache`。重建至新目录的命令如下。
+
+```bash
+cd ~/dexgym
+prefix=artifacts/bimanual_hoi_s0/cleanup_20261220_build_visual_cache
+ionice -c3 nice -n 19 ~/hoi_ws/hoi_mocap/envs/anyhand/bin/python -B "$prefix.restore.py" --out "$prefix.rebuilt"
+```
+
+输出的 HNN.npy 属于 stage1_dino_hi/geometry，rgb.u8 属于 stage1_realrgb/v3。原路径位于 docs/experiments/s0_rgb_direct_20261216/ab_1217。仅使用旧版读取器时需要把缓存放回对应位置。
+
+| 审计文件后缀 | SHA-256 |
+| --- | --- |
+| .plan.json | `f2e3a8118fe9d93a752effbd484abeb030b0679c8a551c8c7b4cfdd2d6e8b14d` |
+| .verify.jsonl | `aa54dbc88862614efc571efa235c727eb32c5edec0fe44388fa25f4661e07196` |
+| .removed.jsonl | `4bd7c217eaa3e7a0f88f4204c235722cbd401dfa384bcd467b690ef79d85f571` |
+| .restore.py | `38b8d9f2d2c187938966b08bddfed29a741b3680baa935c8dfda73edb95c77b5` |
+
+<details>
+<summary>14 份缓存的 SHA-256 校验清单</summary>
+
+```text
+6f576d061a5852cd0a06bc050299981d6ac8ec69805c0b95b1c40865efb150a7  H13.npy
+aff063746b24dbb86d79fb722f070746110766e33c3f4b9a53b45131e18c8bae  H14.npy
+0bfaf50bcec6a92df2064d36a2b4989784f36d0ded6584a499eec4a6952cb4ea  H15.npy
+fdb544fbaa617caabc09a987e667b2b25c0fd93a7a6d9589eaf063c35f9d253a  H16.npy
+cec8ff013946d055bdc467afc90804799d360750c44d272bbbab90427292fd9b  H17.npy
+ccf38240e7d3890316a8226907be5e26d957234c9abcc4932ef4a4b2a4c66422  H28.npy
+579c7b7482f824124af6dac40ea19901d0858b29a3bf4ab55b5432819d170cb9  H29.npy
+319cad56fc97e5e6ab24951d57eaecfa4fef46e7f5d08ca53a703f8e09143695  H30.npy
+3598bdc2379ef0d683ce724776436a8958274374bcef0416244d5d5cb343d65b  H31.npy
+d9eed456d0e9a9a0e0b724ee0b2655effdbe871ff89183db029a2fac09f44c67  H32.npy
+b33b56e2918fadecfa882047e9b28e28ad528b8997dfb05473aa5f3b11f6a436  H33.npy
+94ba94828b2e789326545b087513ddfa0f7c8f109ca0575bfc0bbceb6b819ba3  H39.npy
+be8c1a6c0a04e5a1ed82ddc059cf950e4876374b0fbe66576d2938f9a8e39ff7  H40.npy
+b037d2310df7e072b84f369b7daba72f65c72351cc234986b754b57de4691f59  rgb.u8
+```
+
+</details>
+
+<details>
+<summary>核验与重建脚本存档</summary>
+
+```python
+"""Verify or reconstruct only the derived Dec 17 DINO and RGB image caches."""
+import argparse
+import csv
+import hashlib
+import io
+import json
+import os
+import time
+from pathlib import Path
+
+for var in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
+    os.environ[var] = "1"
+import cv2
+import numpy as np
+
+cv2.setNumThreads(1)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--out", type=Path, help="New, empty output directory. Omit for byte comparison.")
+parser.add_argument("--only", choices=["gray", "rgb", "both"], default="both")
+args = parser.parse_args()
+root = Path.home() / "dexgym/docs/experiments/s0_rgb_direct_20261216/ab_1217"
+ws = Path.home() / "hoi_ws"
+db = ws / "hoi_mocap/outputs/cube_trajectory_db_20261209"
+clips = json.loads((db / "manifest.json").read_text())["clips"]
+v3 = root / "stage1_realrgb/v3"
+geo = root / "stage1_dino_hi/geometry"
+if args.out:
+    args.out.mkdir(exist_ok=False)
+records = {}
+sources = {}
+
+def source(i, k):
+    take = clips[i - 1]["take"].split("_")[-1]
+    if take not in records:
+        folder, = (ws / "recordings").glob("*-" + take)
+        with (folder / "frames.csv").open() as stream:
+            records[take] = [folder / r["rgb_path"] for r in csv.DictReader(stream)]
+    if not 0 <= k < len(records[take]):
+        raise ValueError("Invalid source index")
+    path = records[take][k]
+    s = path.stat()
+    sig = (s.st_ino, s.st_mtime_ns, s.st_size)
+    if sources.setdefault(path, sig) != sig:
+        raise ValueError("Source changed during verification")
+    return path
+
+def image(path, mode):
+    data = path.read_bytes()
+    frame = cv2.imdecode(np.frombuffer(data, np.uint8), mode)
+    if frame is None or frame.shape[:2] != (1080, 1920):
+        raise ValueError(f"Failed to decode {path}")
+    return frame[:800, 680:1480]
+
+def gray_rows(i):
+    with np.load(root / f"stage1_hve/cache/A{i:02}.npz", allow_pickle=False) as d:
+        tick = d["tick"]
+        idx = d["source"][:, -1]
+    # The original open_memmap left unassigned frames zeroed at cut boundaries.
+    shape = (int(idx[-1] - idx[0] + 1), 800, 800)
+    header = io.BytesIO()
+    np.lib.format.write_array_header_1_0(header, dict(descr="|u1", fortran_order=False, shape=shape))
+    yield header.getvalue()
+    used = set()
+    for j, k in enumerate(idx):
+        start = k if j == 0 or tick[j] != tick[j - 1] + 5 else idx[j - 1] + 1
+        used.update(range(int(start), int(k) + 1))
+    blank = bytes(800 * 800)
+    for k in range(int(idx[0]), int(idx[-1]) + 1):
+        if k in used:
+            yield image(source(i, k), cv2.IMREAD_GRAYSCALE).tobytes()
+        else:
+            yield blank
+
+def rgb_rows():
+    # v3/input.npz includes every row, so no dependency on original.u8 or DINO inference.
+    with np.load(v3 / "input.npz", allow_pickle=False) as d:
+        idx, ids, ticks = d["src"], d["i"], d["tick"]
+    with np.load(v3.parent / "cache/index.npz", allow_pickle=False) as old:
+        for name, arr in (("src", idx), ("i", ids), ("tick", ticks)):
+            np.testing.assert_array_equal(arr[:6270], old[name])
+    if not (len(idx) == len(ids) == 8384 and ids.min() == 1 and ids.max() == len(clips)):
+        raise ValueError("Unexpected segment index")
+    for i, k in zip(ids, idx):
+        crop = image(source(int(i), int(k)), cv2.IMREAD_COLOR)
+        small = cv2.resize(crop, (448, 448), interpolation=cv2.INTER_AREA)
+        yield cv2.cvtColor(small, cv2.COLOR_BGR2RGB).tobytes()
+
+def process(path, chunks):
+    dest = args.out / path.name if args.out else path
+    digest = hashlib.sha256()
+    length = 0
+    with dest.open("xb" if args.out else "rb") as stream:
+        for j, chunk in enumerate(chunks):
+            if args.out:
+                stream.write(chunk)
+            elif stream.read(len(chunk)) != chunk:
+                raise ValueError(f"{path.name} mismatch at chunk {j}")
+            digest.update(chunk)
+            length += len(chunk)
+            if j % 32 == 0:
+                time.sleep(0.04)
+            if j > 0 and j % 1200 == 0:
+                print(json.dumps(dict(progress=path.name, chunks=j)), flush=True)
+        if not args.out and stream.read(1):
+            raise ValueError(f"Extra data in {path.name}")
+    print(json.dumps(dict(file=path.name, bytes=length, sha256=digest.hexdigest(),
+                          mode="rebuild" if args.out else "verified")), flush=True)
+
+if args.only != "rgb":
+    for i in [13, 14, 15, 16, 17, 28, 29, 30, 31, 32, 33, 39, 40]:
+        process(geo / f"H{i:02}.npy", gray_rows(i))
+if args.only != "gray":
+    process(v3 / "rgb.u8", rgb_rows())
+for path, sig in sources.items():
+    s = path.stat()
+    if (s.st_ino, s.st_mtime_ns, s.st_size) != sig:
+        raise ValueError("Source metadata changed")
+print(json.dumps(dict(distinct_frames=len(sources), numpy=np.__version__, opencv=cv2.__version__)))
+```
+
+</details>
