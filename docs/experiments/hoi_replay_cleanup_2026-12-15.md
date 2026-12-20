@@ -226,3 +226,10 @@ Ubuntu 逐文件记录位于 `~/dexgym/artifacts/bimanual_hoi_s0/`，文件前�
 
 - `.plan.json` SHA-256 为 `47cd4056f56738c1463efecba4d3feae4024dcf783b529fb8ad15e468c8c59fc`
 - `.removed.jsonl` SHA-256 为 `62300bd81666f36dd2a6485bb295236e38ef5037c0ba2b205f9ed2fc82ac3204`
+
+## 2026-12-20 15:00 · R26、Clip2 和 R27 的 4 份旧 Replay
+
+- 仅清除 `r26_contact` 9500、10000，`clip2_b` 10000 和 `r27_pose` 16000 的 `checkpoint_*.replay.pt.zst`，实际占用合计 37,372,485,632 字节（34.81 GiB）。操作前后根分区可用空间从 148.22 增至 183.03 GiB，使用率降至 90%。
+- 上述轮次的模型、Actor 和实验记录保留，无法使用已清除的 Replay 精确续训。保留 R26 11500、12000，Clip2 9500，R27 13000、15500 的模型、Actor 和 Replay。Clip2 与 R27 原有 `latest_checkpoint.json` 仍指向 10000 与 16000，精确恢复时需显式选择保留轮次。
+- 删除前核对路径、文件身份、链接数、Git 跟踪状态以及可见的同用户进程占用，未发现冲突，有 6 个进程的部分信息受限。清理后核查 3,835 个保留文件，元数据无变化，未加载大文件。M2 `m2_local2` 进程 450380 持续运行，日志从 89355 推进至 89555。14:57:49 至 15:00:16 未查到新增的内核介质或文件系统报错，原有磁盘风险仍在。
+- Ubuntu 清单与操作日志位于 `artifacts/bimanual_hoi_s0/cleanup_20261220_r26_clip2_r27.{plan.json,removed.jsonl}`。清单 SHA-256 为 `a934e0229c705b103ef5ec6a63d71f559c500685ccc21b29f030750f8226834f`，操作日志 SHA-256 为 `faa7c8fd0d931754c61fec247001d6f33cca85d25b74d7917aacf5ec012c13ab`。
