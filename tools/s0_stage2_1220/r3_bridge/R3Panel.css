@@ -1,0 +1,99 @@
+.r3-panel {
+  container-type: inline-size;
+  min-width: 0;
+  grid-column: 1 / -1;
+  padding: 14px 16px;
+  border: 1px solid var(--line, #233347);
+  border-radius: 10px;
+  background: var(--card, #111b27);
+  color: var(--text, #e7eef6);
+  font-size: 13px;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.r3-head, .r3-lock {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.r3-head h2 {
+  margin: 0;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.r3-lock {
+  gap: 5px;
+  color: var(--warn, #fbbf24);
+}
+
+.r3-head button {
+  margin-left: auto;
+  border: 1px solid #53728e;
+  border-radius: 6px;
+  background: var(--card-2, #162232);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 5px 14px;
+  cursor: pointer;
+}
+
+.r3-head button:hover { background: #24415b; }
+.r3-head button:focus-visible { outline: 2px solid #94cafd; outline-offset: 3px; }
+.r3-note, .r3-values dt, .r3-plot figcaption, .r3-empty {
+  color: var(--muted, #93a6ba);
+}
+
+.r3-note { margin-top: 4px; }
+.r3-source, .r3-warning {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line, #233347);
+}
+.r3-source strong { color: #94cafd; }
+.r3-warning { color: var(--warn, #fbbf24); }
+.r3-warning[role="alert"] { color: var(--bad, #f87171); }
+
+.r3-body {
+  display: grid;
+  grid-template-columns: minmax(230px, 350px) minmax(320px, 1fr);
+  gap: 12px 22px;
+  margin-top: 12px;
+}
+
+.r3-plot, .r3-empty {
+  margin: 0;
+  min-width: 0;
+  background: #080f17;
+  border-radius: 6px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+}
+.r3-empty { padding: 16px; }
+.r3-plot svg { width: 100%; display: block; height: auto; }
+.r3-plot figcaption { padding: 4px 8px 10px; font-size: 12px; }
+.r3-values {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px 18px;
+  margin: 0;
+  align-content: space-evenly;
+}
+.r3-values dd { margin: 0; }
+
+@container (max-width: 610px) {
+  .r3-body { grid-template-columns: minmax(0, 1fr); }
+  .r3-plot svg { max-width: 350px; margin: auto; }
+}
+@container (max-width: 410px) {
+  .r3-head h2 { flex-basis: 100%; }
+  .r3-values { column-gap: 12px; }
+}

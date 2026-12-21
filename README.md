@@ -6,6 +6,10 @@ physical transitions in Isaac Lab 3.0 with Newton. The cube environment is
 registered with Gymnasium. The Marvin S0 task uses a dedicated Motion Library
 training entry point.
 
+## S0 Teacher and Student
+
+[gt16, S1-D and D435 L4](docs/experiments/s0_teacher_student_gt16/README.md) covers single-trajectory training, closed-loop simulation, point-cloud ablations and read-only replay. The branch includes results and policy checksums. Checkpoints and raw captures remain offline.
+
 ## Cube SuperMimic
 
 - Task ID: `DexGym-Wuji-Hand2-Cube-Reorientation-SuperMimic-Direct-v0`.
