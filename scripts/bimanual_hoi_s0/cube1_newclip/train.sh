@@ -52,6 +52,10 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
 if [ -n "${PRECISION:-}" ]; then p=($PRECISION); args+=(--position-precision ${p[0]} ${p[1]} --rotation-precision ${p[2]} ${p[3]}); fi
 # WM_WARMUP: world-model-only iterations at the start of a from-scratch run (default 500).
 [ -z "${WM_WARMUP:-}" ] || export DEXGYM_WM_WARMUP_ITERS=$WM_WARMUP
+# LIGHT=1: actor-only saves (no 10 GB replay; learner .pt only at the end), no timed recovery saves.
+if [ "${LIGHT:-0}" = 1 ]; then export DEXGYM_LIGHT_CKPT=1; args+=(--recovery-seconds 1e9); fi
+# STAGES='[{"at":2500,"rot_term_deg":30,...}]': in-process stage switches (supermimic/stages.py).
+[ -z "${STAGES:-}" ] || export DEXGYM_STAGES="$STAGES"
 if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
   test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
   if [ "$WARM" = none ]; then start=(); else start=(--warm-start "$WARM"); fi

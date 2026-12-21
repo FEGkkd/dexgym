@@ -224,7 +224,38 @@ def initialize_from_checkpoint(engine, path, identity):
                 restored_modules=["actor", "wm"], fresh_modules=["critic", "fail_head"], optimizer="fresh")
 
 
+def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
+    """DEXGYM_LIGHT_CKPT=1: no replay sidecar (not resumable, warm-startable); learner state only at the last
+    iteration, actor bundle at every save. Saves take seconds instead of minutes and ~6 MB instead of ~10 GB."""
+    iteration = engine.iteration
+    stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
+    final = iteration >= engine.cfg.max_iterations
+    actor_bundle = output / (stem + ".actor.pt")
+    if "actor_architecture" in identity:
+        metadata = v1g_actor_metadata(identity, iteration)
+        actor_state = {name: tensor.detach().cpu().clone()
+                       for name, tensor in engine.state_dict()["modules"]["actor"].items()}
+        torch.save({"metadata": metadata, "actor_state_dict": actor_state}, actor_bundle)
+    checkpoint = output / (stem + ".pt")
+    if final:
+        state = dict(
+            schema=1, identity=identity, reward_config=asdict(engine.task.reward_config),
+            task_version=engine.task_version,
+            engine=cpu_tree(engine.state_dict()), physical=capture_physical_checkpoint(engine.env),
+            rng=get_rng(), prefill=prefill, totals=totals, replay=None,
+            evaluation_pending=False, watchdog=list(watchdog), watchdog_hold=hold,
+        )
+        torch.save(state, checkpoint)
+    write_json(pointers(output), dict(iteration=iteration, checkpoint=checkpoint.name if final else None,
+                                      replay=None, milestone=milestone, light=True,
+                                      actor={"file": actor_bundle.name}))
+    return actor_bundle if not final else checkpoint
+
+
 def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
+    if os.environ.get("DEXGYM_LIGHT_CKPT") == "1":
+        return save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, hold,
+                                     milestone=milestone, evaluation_pending=evaluation_pending)
     iteration = engine.iteration
     stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
     checkpoint = output / (stem + ".pt")
@@ -534,9 +565,19 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     pending = None
     if frozen_for_study:
         engine.freeze_policy_normalizers = True
+    from .stages import apply_stage, load_stages
+
+    stages = load_stages()
+    for at in sorted(stages):
+        if at <= engine.iteration:  # a resumed run re-applies stages it already passed
+            apply_stage(engine, stages[at])
     for step in range(engine.iteration + 1, max_iteration + 1):
         t0 = perf_counter()
         engine.iteration = step
+        if step in stages:
+            applied = apply_stage(engine, stages[step])
+            print(json.dumps(dict(event="stage", iteration=step, applied=applied)), flush=True)
+            append_log(ledger, dict(event="stage", iteration=step, applied=applied))
         if getattr(engine.buffer, "gravity_ramp", None) is not None:
             engine.set_study_gravity(step)
         relaxation = getattr(engine.task.physical, "orientation_relaxation", None)
@@ -550,7 +591,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         t_collect = perf_counter()
         if wm_breakdown is not None:
             wm_breakdown.reset()
-        wm_metrics = metrics(average([fit_world_model() for _ in range(cfg.wm_batches)]))
+        wm_metrics = metrics(average([fit_world_model() for _ in range(getattr(engine, "wm_batches_override", None) or cfg.wm_batches)]))
         t_wm = perf_counter()
         if wm_breakdown is not None:
             wm_breakdown_wall_unix_s = time()
