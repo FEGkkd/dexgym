@@ -39,10 +39,15 @@ if [ "$WARM" = none ]; then unset DEXGYM_WM_ONLY_UNTIL; lr=(${ACTOR_LR_SCALE:+--
 else export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-53200}; lr=(--actor-lr-scale ${ACTOR_LR_SCALE:-0.5}); fi
 args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
  --rotation-recovery 0.20 45 --smoothness-scale 12000 --action-ema-alpha 0.3 --wrist-ema-alpha 0.2
- --tf32-matmul --adaptive-reset-fraction 0.5 --object-smoothness 0.25 1.0 0.03
+ --tf32-matmul --adaptive-reset-fraction ${ADAPTIVE_FRACTION:-0.5} --object-smoothness 0.25 1.0 0.03
  --wm-cuda-graph --wm-small-matmul --robustness-ramp ${RAMP:-2000 4000} --arm-ramp ${ARM_RAMP:-3000 5000} --abd-penalty 1.0
  --training-rotation-termination-deg 60 --cube1-contact-transfer --cube1-start-jitter 2 1 0.8
- --reset-focus ${RESET_FOCUS:-0 100 0.25} --static-starts 0.5 "${lr[@]}" "${heavy[@]}")
+ --static-starts 0.5 "${lr[@]}" "${heavy[@]}")
+# RESET_FOCUS="FIRST LAST PROB" fixed phase window (default 0 100 0.25); RESET_FOCUS=none turns it off.
+[ "${RESET_FOCUS:-}" = none ] || args+=(--reset-focus ${RESET_FOCUS:-0 100 0.25})
+# ADAPTIVE_FIRST: frame-zero reset share; ADAPTIVE_BOUNDS="CAP FLOOR": how hard the sampler leans on difficult phases.
+[ -z "${ADAPTIVE_FIRST:-}" ] || args+=(--adaptive-reset-first-fraction $ADAPTIVE_FIRST)
+[ -z "${ADAPTIVE_BOUNDS:-}" ] || args+=(--adaptive-reset-bounds $ADAPTIVE_BOUNDS)
 # PRECISION="W_POS SIGMA_MM W_ROT SIGMA_DEG": narrow object position/rotation bonuses (from the M2 multi-clip run).
 if [ -n "${PRECISION:-}" ]; then p=($PRECISION); args+=(--position-precision ${p[0]} ${p[1]} --rotation-precision ${p[2]} ${p[3]}); fi
 # WM_WARMUP: world-model-only iterations at the start of a from-scratch run (default 500).

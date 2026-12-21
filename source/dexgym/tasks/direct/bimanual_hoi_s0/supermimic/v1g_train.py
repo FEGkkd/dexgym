@@ -764,8 +764,15 @@ def train(args):
     if args.adaptive_reset_fraction is not None:
         # Cube1: more failure-adaptive starts, fewer uniform ones; the first-frame share is unchanged.
         adaptive = args.adaptive_reset_fraction
-        reset_config = replace(reset_config, adaptive_rsi_fraction=adaptive,
-                               uniform_rsi_fraction=1. - reset_config.first_frame_fraction - adaptive)
+        first = (args.adaptive_reset_first_fraction if args.adaptive_reset_first_fraction is not None
+                 else reset_config.first_frame_fraction)
+        reset_config = replace(reset_config, adaptive_rsi_fraction=adaptive, first_frame_fraction=first,
+                               uniform_rsi_fraction=1. - first - adaptive)
+    if args.adaptive_reset_bounds is not None:
+        # Sharper difficulty focus: the hardest phase bin may take up to CAP of the adaptive share and the
+        # easiest keeps FLOOR x uniform.
+        cap, floor = args.adaptive_reset_bounds
+        reset_config = replace(reset_config, max_adaptive_bin_probability=cap, uniform_floor_fraction=floor)
     sampler = enable_full_reference(physical, adaptive=True, config=reset_config)
     wm = OnlineDynamics(
         model, device, geometry=physical.hand_object_geometry, mlp_bf16=performance["wm_mlp_bf16"],
@@ -930,6 +937,11 @@ def main():
                              "precision on both the reference and solver contacts)")
     parser.add_argument("--adaptive-reset-fraction", type=float,
                         help="Cube1 training-only share of failure-adaptive reset starts (default .25)")
+    parser.add_argument("--adaptive-reset-first-fraction", type=float,
+                        help="Cube1 training-only share of frame-zero resets with --adaptive-reset-fraction (default .25)")
+    parser.add_argument("--adaptive-reset-bounds", type=float, nargs=2, metavar=("CAP", "FLOOR"),
+                        help="Cube1 training-only adaptive bin probability cap (default .12) and uniform floor "
+                             "fraction (default .5)")
     parser.add_argument("--arm-ramp", type=int, nargs=2, metavar=("FIRST", "LAST"),
                         help="Cube1 training-only real-arm wrist model (lag and speed caps), tightened over iterations "
                              "FIRST..LAST to the PerceptionConfig limits")
