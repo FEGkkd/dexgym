@@ -202,6 +202,11 @@ class OnlineReplay:
         if self.device.type == "cuda" and self.device.index is None:
             self.device = torch.device("cuda", torch.cuda.current_device())
         self.generator = torch.Generator(device="cpu").manual_seed(seed)
+        # Difficulty-adaptive replay: per-phase-bin acceptance weights in [0, 1] (CPU) and the prioritized share
+        # for imagination starts (actor/critic) and world-model windows. None keeps uniform sampling.
+        self.phase_weights = None
+        self.phase_bin_width = 32
+        self.phase_alpha = {True: 0., False: 0.}
         self.steps_added = 0
         self.sampled_wm_sequences = 0
         self.sampled_wm_positions = 0
@@ -331,11 +336,20 @@ class OnlineReplay:
         remaining = batch
         for _ in range(4):
             draw_count = min(max(remaining, 2 * remaining * population // eligible_count), 32 * batch)
+            if self.phase_alpha[imagination] > 0 and self.phase_weights is not None:
+                draw_count = min(2 * draw_count, 64 * batch)
             ids = torch.randint(population, (draw_count,), generator=self.generator)
             indices = self._indices(ids)
             valid = self._take("valid", indices)
             if imagination:
                 valid &= self._take("imagination_valid", indices)
+            alpha = self.phase_alpha[imagination]
+            if alpha > 0 and self.phase_weights is not None:
+                # Rejection-sample toward difficult reference phases: accept with (1 - a) + a * w(phase).
+                cursor = self._take("reference_cursor", indices).long()
+                bins = cursor.div(self.phase_bin_width, rounding_mode="floor").clamp(0, len(self.phase_weights) - 1)
+                accept = (1. - alpha) + alpha * self.phase_weights[bins]
+                valid &= torch.rand(len(ids), generator=self.generator) < accept
             take = ids[valid][:remaining]
             accepted.append(take)
             remaining -= len(take)

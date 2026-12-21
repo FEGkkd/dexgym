@@ -8,6 +8,7 @@ Keys (all optional):
   reset               AdaptiveResetConfig field overrides
   reset_focus         null turns the fixed phase window off
   wm_batches          world-model updates per iteration
+  replay_priority     [alpha_imagination, alpha_world_model]: phase-difficulty prioritized replay starts
 """
 
 from dataclasses import asdict, replace
@@ -15,6 +16,7 @@ import json
 import os
 
 import numpy as np
+import torch
 
 
 def load_stages():
@@ -56,8 +58,31 @@ def apply_stage(engine, stage):
     if "wm_batches" in stage:
         engine.wm_batches_override = int(stage["wm_batches"])
         applied["wm_batches"] = engine.wm_batches_override
+    if "replay_priority" in stage:
+        set_replay_priority(engine, *stage["replay_priority"])
+        applied["replay_priority"] = stage["replay_priority"]
     tolerance = getattr(physical, "phase_tolerance", None)
     if "tolerance" in stage and tolerance is not None:
         tolerance.configure(**stage["tolerance"])
         applied["tolerance"] = stage["tolerance"]
     return applied
+
+
+def set_replay_priority(engine, alpha_imagination, alpha_world_model):
+    """Prioritize replay starts by the adaptive reset sampler's phase difficulty (same statistics)."""
+    buffer = engine.buffer
+    buffer.phase_alpha = {True: float(alpha_imagination), False: float(alpha_world_model)}
+    buffer.phase_bin_width = engine.task.physical.reset_sampler.config.bin_width
+    refresh_replay_priority(engine)
+
+
+def refresh_replay_priority(engine):
+    buffer = engine.buffer
+    if max(buffer.phase_alpha.values()) <= 0:
+        return None
+    sampler = engine.task.physical.reset_sampler
+    probabilities = sampler.probabilities.detach().float().cpu()
+    weights = torch.full((len(sampler.totals),), float(probabilities.mean()))
+    weights[sampler.valid_bins.cpu()] = probabilities
+    buffer.phase_weights = weights / weights.max()
+    return buffer.phase_weights

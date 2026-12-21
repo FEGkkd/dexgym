@@ -565,7 +565,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     pending = None
     if frozen_for_study:
         engine.freeze_policy_normalizers = True
-    from .stages import apply_stage, load_stages
+    from .stages import apply_stage, load_stages, refresh_replay_priority
 
     stages = load_stages()
     for at in sorted(stages):
@@ -574,6 +574,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     for step in range(engine.iteration + 1, max_iteration + 1):
         t0 = perf_counter()
         engine.iteration = step
+        if step % 16 == 0 and getattr(engine.buffer, "phase_weights", None) is not None:
+            refresh_replay_priority(engine)
         if step in stages:
             applied = apply_stage(engine, stages[step])
             print(json.dumps(dict(event="stage", iteration=step, applied=applied)), flush=True)
