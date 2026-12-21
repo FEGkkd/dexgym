@@ -127,6 +127,10 @@ class TrackingEnv:
             self.reset_bank["frame"] = self.reset_bank["frame"].long()
         rigid = os.environ.get("DEXGYM_RESET_RIGID")
         self.reset_rigid = tuple(float(x) for x in rigid.split(",")) if rigid else None
+        # DEXGYM_DISTURBANCE_RAMP=1: the training disturbances (command delay, arm calibration, rigid resets, object
+        # kicks, reset object noise, ground-truth object delay) follow the sensing curriculum (--robustness-ramp):
+        # their probabilities (calibration: magnitude) are multiplied by the current perception scale.
+        self.disturbance_ramp = os.environ.get("DEXGYM_DISTURBANCE_RAMP", "0") == "1"
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
@@ -330,8 +334,14 @@ class TrackingEnv:
             fields[i] = torch.where(chosen.view(-1, *([1] * (x.ndim - 1))), b[k][pick].to(x.dtype), x)
         return frames, fields
 
+    def _disturbance_scale(self):
+        if not self.disturbance_ramp or self.perception is None:
+            return 1.
+        return float(self.perception.scale)
+
     def _rigid_excursion(self, fields, frames):
         degrees, millimetres, probability, first, last = self.reset_rigid
+        probability = probability * self._disturbance_scale()
         n = frames.shape[0]
         uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
@@ -373,7 +383,9 @@ class TrackingEnv:
         uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
         mm, deg = self.arm_calibration or (0., 0.)
-        delayed = uniform(n) < self.command_delay
+        ramp = self._disturbance_scale()
+        mm, deg = mm * ramp, deg * ramp
+        delayed = uniform(n) < self.command_delay * ramp
         if self.command_delay_max <= 1:
             finger_delay = wrist_delay = delayed.long()
         else:
@@ -442,6 +454,7 @@ class TrackingEnv:
     def _kick_object(self):
         """Training-only slips: add a random linear and angular velocity to the object of some worlds."""
         probability, linear, angular = self.object_kicks
+        probability = probability * self._disturbance_scale()
         n = self.num_envs
         uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
@@ -454,6 +467,8 @@ class TrackingEnv:
     def _perturbed_object_pose(self, pose, noise=None):
         """Uniform-magnitude random translation and rotation of the reset object pose (XYZW)."""
         position_m, rotation_rad, probability = self.reset_object_noise if noise is None else noise
+        if noise is None:
+            probability = probability * self._disturbance_scale()
         n = pose.shape[0]
         uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)

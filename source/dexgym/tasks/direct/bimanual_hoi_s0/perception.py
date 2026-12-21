@@ -236,6 +236,8 @@ class Perception:
             lo, hi, probability = c.gt_object_delay
             g = hash_uniform(seed, constant, torch.arange(90, 92, device=state.device))
             draw = lo + (g[:, 1] * (hi - lo + 1)).floor().clamp_max(hi - lo)
+            if os.environ.get("DEXGYM_DISTURBANCE_RAMP", "0") == "1":  # follows the episode's curriculum scale
+                probability = probability * scale
             gt_delay = torch.where(g[:, 0] < probability, draw, 0.).long()
         return dict(active=active, latency=latency, refresh=refresh, wrist_late=wrist_late, delayed=delayed,
                     gt_delay=gt_delay, position_bias=position_bias, rotation_bias=rotation_bias, finger_bias=finger_bias,

@@ -4,7 +4,9 @@
 # usage: NEWCLIP=take/clip train.sh NAME END_ITER [extra v1g_train args...]
 #        RESUME=1 ... resumes; WARM=checkpoint.pt warm-starts (default gt16@53000, learner only); WARM=none trains
 #        from iteration 0; HEAVY=0 leaves out the takeover-style disturbances (command delay, arm calibration,
-#        rigid resets, object delay, kicks, 10 mm/10 deg reset noise) for a from-scratch first stage.
+#        rigid resets, object delay, kicks, 10 mm/10 deg reset noise) for a from-scratch first stage; HEAVY=mid uses
+#        about half of them and ramps them in with the sensing curriculum RAMP="FIRST LAST" (DEXGYM_DISTURBANCE_RAMP).
+#        Dynamics randomization (friction, mass, stiffness, damping, finger lag, arm spread) is always on.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 GT=1 source "$here/env.sh"
@@ -22,6 +24,11 @@ export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.38 DEXGYM_FI
   DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8 \
   DEXGYM_RESET_RIGID=${RESET_RIGID:-40,20,0.45,100,$((steps - 30))}
 heavy=(--reset-object-noise 10 10 0.5 --object-kicks 0.015 0.15 2.5)
+if [ "${HEAVY:-1}" = mid ]; then  # medium disturbances, ramped in with the sensing curriculum (RAMP)
+  export DEXGYM_COMMAND_DELAY_PROB=0.25 DEXGYM_COMMAND_DELAY_MAX=2 DEXGYM_ARM_CALIBRATION=2,0.75 \
+    DEXGYM_GT_OBJECT_DELAY=2,5,0.5 DEXGYM_RESET_RIGID=${RESET_RIGID:-20,10,0.25,100,$((steps - 30))} \
+    DEXGYM_DISTURBANCE_RAMP=1
+  heavy=(--reset-object-noise 6 6 0.5 --object-kicks 0.01 0.1 1.5); fi
 if [ "${HEAVY:-1}" = 0 ]; then
   unset DEXGYM_COMMAND_DELAY_PROB DEXGYM_COMMAND_DELAY_MAX DEXGYM_ARM_CALIBRATION DEXGYM_ARM_CALIBRATION_PIVOT \
     DEXGYM_GT_OBJECT_DELAY DEXGYM_RESET_RIGID
@@ -33,7 +40,7 @@ else export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-53200}; lr=(--actor-lr-scale $
 args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
  --rotation-recovery 0.20 45 --smoothness-scale 12000 --action-ema-alpha 0.3 --wrist-ema-alpha 0.2
  --tf32-matmul --adaptive-reset-fraction 0.5 --object-smoothness 0.25 1.0 0.03
- --wm-cuda-graph --wm-small-matmul --robustness-ramp 2000 4000 --arm-ramp 3000 5000 --abd-penalty 1.0
+ --wm-cuda-graph --wm-small-matmul --robustness-ramp ${RAMP:-2000 4000} --arm-ramp ${ARM_RAMP:-3000 5000} --abd-penalty 1.0
  --training-rotation-termination-deg 60 --cube1-contact-transfer --cube1-start-jitter 2 1 0.8
  --reset-focus ${RESET_FOCUS:-0 100 0.25} --static-starts 0.5 "${lr[@]}" "${heavy[@]}")
 if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
