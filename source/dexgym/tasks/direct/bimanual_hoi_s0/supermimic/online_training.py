@@ -35,7 +35,7 @@ from .train import LIBRARY, module_hash
 from .wm_breakdown import WorldModelBreakdown
 
 FORMAL_ITERATIONS = tuple(range(5000, 50001, 1500))
-WARMUP_ITERATION = 500
+WARMUP_ITERATION = int(os.environ.get("DEXGYM_WM_WARMUP_ITERS", 500))  # world-model-only iterations from scratch
 TASK_VERSION = "Task-R0"
 WATCHDOG_REFRESH = 25
 WATCHDOG_REPAIR_LIMIT = 150

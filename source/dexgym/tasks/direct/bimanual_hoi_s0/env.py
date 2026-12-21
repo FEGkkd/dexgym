@@ -133,6 +133,8 @@ class TrackingEnv:
         self.disturbance_ramp = os.environ.get("DEXGYM_DISTURBANCE_RAMP", "0") == "1"
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
+        self.position_precision = None  # (weight, sigma_m) narrow object-position bonus (training-only, from M2)
+        self.rotation_precision = None  # (weight, sigma_rad) narrow object-rotation bonus (training-only, from M2)
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
         self.object_smoothness = None
         self.inhand_smoothness = None
@@ -534,6 +536,20 @@ class TrackingEnv:
             error = torch.linalg.vector_norm(orientation_error(state.object_pose[..., 3:], target), dim=-1)
             recovery = weight * torch.exp(-error / sigma)
             bonus = recovery if bonus is None else bonus + recovery
+        if self.position_precision is not None:
+            weight, sigma = self.position_precision
+            target = self.ref["object_pose_ref"][cursor][..., :3]
+            error = torch.linalg.vector_norm(state.object_pose[..., :3] - target, dim=-1)
+            precision = weight * torch.exp(-error / sigma)
+            bonus = precision if bonus is None else bonus + precision
+        if self.rotation_precision is not None:
+            from .mdp import orientation_error
+
+            weight, sigma = self.rotation_precision
+            target = self.ref["object_pose_ref"][cursor][..., 3:]
+            error = torch.linalg.vector_norm(orientation_error(state.object_pose[..., 3:], target), dim=-1)
+            precision = weight * torch.exp(-error / sigma)
+            bonus = precision if bonus is None else bonus + precision
         if self.object_smoothness is not None and previous is not None:
             # Object acceleration tracking: the per-control change of the object twist should match the reference's.
             weight, sigma_angular, sigma_linear = self.object_smoothness

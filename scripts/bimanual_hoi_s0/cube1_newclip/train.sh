@@ -43,6 +43,10 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
  --wm-cuda-graph --wm-small-matmul --robustness-ramp ${RAMP:-2000 4000} --arm-ramp ${ARM_RAMP:-3000 5000} --abd-penalty 1.0
  --training-rotation-termination-deg 60 --cube1-contact-transfer --cube1-start-jitter 2 1 0.8
  --reset-focus ${RESET_FOCUS:-0 100 0.25} --static-starts 0.5 "${lr[@]}" "${heavy[@]}")
+# PRECISION="W_POS SIGMA_MM W_ROT SIGMA_DEG": narrow object position/rotation bonuses (from the M2 multi-clip run).
+if [ -n "${PRECISION:-}" ]; then p=($PRECISION); args+=(--position-precision ${p[0]} ${p[1]} --rotation-precision ${p[2]} ${p[3]}); fi
+# WM_WARMUP: world-model-only iterations at the start of a from-scratch run (default 500).
+[ -z "${WM_WARMUP:-}" ] || export DEXGYM_WM_WARMUP_ITERS=$WM_WARMUP
 if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
   test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
   if [ "$WARM" = none ]; then start=(); else start=(--warm-start "$WARM"); fi
@@ -50,4 +54,4 @@ if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
 date -Is
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" \
-  --evaluation-interval ${EVAL_INTERVAL:-500} --external-evaluation --wm-updates 5 --wm-batch 1024 "${start[@]}" "${args[@]}" "$@"
+  --evaluation-interval ${EVAL_INTERVAL:-500} --external-evaluation --wm-updates ${WM_UPDATES:-5} --wm-batch ${WM_BATCH:-1024} "${start[@]}" "${args[@]}" "$@"

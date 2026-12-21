@@ -160,6 +160,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["training_rotation_termination_deg"] = args.training_rotation_termination_deg
     if args.rotation_recovery is not None:
         identity["rotation_recovery"] = dict(zip(("weight", "sigma_deg"), args.rotation_recovery))
+    if args.position_precision is not None:
+        identity["position_precision"] = dict(zip(("weight", "sigma_mm"), args.position_precision))
+    if args.rotation_precision is not None:
+        identity["rotation_precision"] = dict(zip(("weight", "sigma_deg"), args.rotation_precision))
     if args.finger_contact_weight is not None:
         identity["finger_contact"] = engine.task.physical.finger_contact.config.to_dict()
     if os.environ.get("DEXGYM_WM_ONLY_UNTIL"):
@@ -234,7 +238,7 @@ def _run_settings(args, ledger):
 
 
 # Cube1 identity keys that change training only (reward, resets, termination, step size), never observations.
-CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery",
+CUBE1_TRAINING_ONLY = ("finger_contact", "reset_object_noise", "rotation_recovery", "position_precision", "rotation_precision",
                        "training_rotation_termination_deg", "actor_lr_scale", "smoothness_scale",
                        "reset_focus", "contact_boost", "object_smoothness", "inhand_smoothness", "abd_penalty",
                        "reset_focus_source", "penetration_penalty", "object_kicks", "static_starts", "start_hold")
@@ -722,6 +726,12 @@ def train(args):
     if args.rotation_recovery is not None:
         weight, sigma_deg = args.rotation_recovery
         physical.rotation_recovery = (weight, float(np.radians(sigma_deg)))
+    if args.position_precision is not None:
+        weight, sigma_mm = args.position_precision
+        physical.position_precision = (weight, sigma_mm / 1000.)
+    if args.rotation_precision is not None:
+        weight, sigma_deg = args.rotation_precision
+        physical.rotation_precision = (weight, float(np.radians(sigma_deg)))
     if args.static_starts is not None:
         if args.object != "cube1":
             raise ValueError("Static starts are a Cube1 training option")
@@ -955,6 +965,10 @@ def main():
                         help="Cube1 training-only multiplier on the registered actor learning rate")
     parser.add_argument("--training-rotation-termination-deg", type=float,
                         help="Cube1 training-only sustained rotation termination limit (evaluation keeps 90 deg)")
+    parser.add_argument("--position-precision", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_MM"),
+                        help="Training-only bonus WEIGHT*exp(-|object position error|/SIGMA_MM)")
+    parser.add_argument("--rotation-precision", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_DEG"),
+                        help="Training-only bonus WEIGHT*exp(-|object rotation error|/SIGMA_DEG)")
     parser.add_argument("--rotation-recovery", type=float, nargs=2, metavar=("WEIGHT", "SIGMA_DEG"),
                         help="Cube1 training-only wide-kernel object rotation bonus (reward only)")
     parser.add_argument("--cube1-start-jitter", type=float, nargs=3, metavar=("MM", "DEG", "PROB"),
