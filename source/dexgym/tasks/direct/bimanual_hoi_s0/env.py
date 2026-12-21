@@ -274,6 +274,8 @@ class TrackingEnv:
             frames = torch.where(chosen, pick, frames)
         if self.reset_sampler is not None:
             self.reset_sampler.clear_contact(mask)
+            if hasattr(self.reset_sampler, "begin"):
+                self.reset_sampler.begin(mask, frames)
         d = self.ref
         fields = [d[key][frames] for key in (
             "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")]

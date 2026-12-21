@@ -20,6 +20,9 @@ class AdaptiveResetConfig:
     max_adaptive_bin_probability: float = .12
     refresh_every: int = 16
     forget_every: int = 256
+    # Start-conditioned credit: share of the difficulty score from the failure rate of whole episodes that
+    # STARTED in a phase (failures caused upstream by drift), instead of only where the failure happened.
+    start_credit: float = 0.
 
     def __post_init__(self):
         fractions = self.first_frame_fraction, self.uniform_rsi_fraction, self.adaptive_rsi_fraction
@@ -67,6 +70,21 @@ class AdaptiveReset:
         self.contact_known = torch.zeros(count, dtype=torch.bool, device=self.device)
         # A segmented reference (command-sequence pool) draws its "first frame" share across segment starts.
         self.first_frames = None
+        self.episode_start = torch.full((count,), -1, dtype=torch.long, device=self.device)
+        self.episode_failed = torch.zeros(count, dtype=torch.bool, device=self.device)
+        self.start_outcomes = torch.zeros((bins, 2), dtype=torch.long, device=self.device)  # episodes, failures
+        self.start_recent = torch.zeros_like(self.start_outcomes)
+
+    @torch.no_grad()
+    def begin(self, mask, frames):
+        """Close the episodes of the reset worlds (credited to their start phase) and open new ones."""
+        ended = mask & (self.episode_start >= 0)
+        outcome = torch.stack((ended, ended & self.episode_failed), dim=-1).long()
+        counts = torch.zeros_like(self.start_outcomes).index_add_(0, self._bins(self.episode_start.clamp_min(0)), outcome)
+        self.start_outcomes += counts
+        self.start_recent += counts
+        self.episode_start = torch.where(mask, frames.long(), self.episode_start)
+        self.episode_failed &= ~mask
 
     def _bins(self, cursor):
         return cursor.div(self.config.bin_width, rounding_mode="floor").clamp(max=len(self.totals) - 1)
@@ -79,6 +97,7 @@ class AdaptiveReset:
     def observe(self, *, cursor, active, failure, dropped, feasible, valid, error, reward, loaded):
         """Attribute every outcome to the reference phase actually executed."""
         keep = active & valid
+        self.episode_failed |= (failure | dropped) & keep
         contact_valid = keep & feasible
         contact_pair = contact_valid & self.contact_known
         switched = contact_pair & (loaded != self.loaded).any(-1)
@@ -97,6 +116,7 @@ class AdaptiveReset:
         self.ticks += 1
         if self.ticks % self.config.forget_every == 0:
             self.recent.sub_((self.recent + 3).div(4, rounding_mode="floor"))
+            self.start_recent.sub_((self.start_recent + 3).div(4, rounding_mode="floor"))
         if self.ticks % self.config.refresh_every == 0:
             self._refresh()
 
@@ -111,6 +131,11 @@ class AdaptiveReset:
                  + .5 * switches / (contact_pairs + config.prior_visits))
         prior = (score * supported).sum() / supported.sum().clamp_min(1)
         score = torch.where(supported, score, prior)
+        if config.start_credit > 0:
+            episodes, failed = self.start_recent[self.valid_bins].float().unbind(-1)
+            rate = (failed + 1.) / (episodes + 2.)
+            score = ((1. - config.start_credit) * score / score.mean().clamp_min(1.e-8)
+                     + config.start_credit * rate / rate.mean().clamp_min(1.e-8))
         center = score - score.mean()
         uniform = 1. / len(self.valid_bins)
         floor = uniform * config.uniform_floor_fraction
@@ -144,7 +169,8 @@ class AdaptiveReset:
         return frames
 
     def state_dict(self):
-        fields = ("totals", "recent", "mixture_counts", "reset_counts", "probabilities", "ready", "loaded", "contact_known")
+        fields = ("totals", "recent", "mixture_counts", "reset_counts", "probabilities", "ready", "loaded", "contact_known",
+                  "start_outcomes", "start_recent")
         return {"config": asdict(self.config), "rng": self.generator.get_state(), "ticks": self.ticks,
                 "starts": self.starts.cpu().clone(), "num_states": self.num_states,
                 **{name: getattr(self, name).cpu().clone() for name in fields}}
@@ -153,7 +179,10 @@ class AdaptiveReset:
         if (state["config"] != asdict(self.config) or state["num_states"] != self.num_states
                 or not torch.equal(state["starts"].cpu(), self.starts.cpu())):
             raise ValueError("Adaptive reset checkpoint has different phase support")
-        for name in ("totals", "recent", "mixture_counts", "reset_counts", "probabilities", "ready", "loaded", "contact_known"):
+        for name in ("totals", "recent", "mixture_counts", "reset_counts", "probabilities", "ready", "loaded", "contact_known",
+                     "start_outcomes", "start_recent"):
+            if name not in state:
+                continue
             target = getattr(self, name)
             if state[name].shape != target.shape or state[name].dtype != target.dtype:
                 raise ValueError(f"Invalid reset checkpoint field {name}")
