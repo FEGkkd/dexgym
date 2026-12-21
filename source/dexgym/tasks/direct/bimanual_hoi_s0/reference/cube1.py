@@ -31,6 +31,9 @@ V3_SCHEMA = "v3_20261208"
 # Built by scripts/data/build_cube_trajectory_db.py, which also writes these pins.
 DB_SCHEMA = "cube_db_20261209"
 DB_PINS = Path(__file__).with_name("cube_db_20261209_pins.json")
+# Held-out cube database (2026-12-20): same layout, takes never used for the 2026-12-09 database.
+HELDOUT_DB_SCHEMA = "cube_db_heldout_20261220"
+HELDOUT_DB_PINS = Path(__file__).with_name("cube_db_heldout_20261220_pins.json")
 
 
 def _pinned_clips(schema):
@@ -38,9 +41,9 @@ def _pinned_clips(schema):
         return V3_CLIPS
     if schema == V3ABD_SCHEMA:
         return V3ABD_CLIPS
-    if schema == DB_SCHEMA:
-        pins = json.loads(DB_PINS.read_text())
-        if pins["schema_version"] != DB_SCHEMA:
+    if schema in (DB_SCHEMA, HELDOUT_DB_SCHEMA):
+        pins = json.loads((DB_PINS if schema == DB_SCHEMA else HELDOUT_DB_PINS).read_text())
+        if pins["schema_version"] != schema:
             raise ValueError("The cube database pin file belongs to another schema")
         return {clip: tuple(values) for clip, values in pins["clips"].items()}
     return None

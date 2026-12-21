@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# New single-trajectory teacher: warm start gt16@53000 (learner only, fresh simulator) on the clip NEWCLIP with the
+# gt16 recipe minus its clip-specific windows (reset focus 560-720, rigid-reset frames 100-900, F1 takeover).
+# usage: NEWCLIP=take/clip train.sh NAME END_ITER [extra v1g_train args...]
+#        RESUME=1 ... resumes; WARM=checkpoint.pt warm-starts from another checkpoint.
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+GT=1 source "$here/env.sh"
+cd "$here/../../.."
+name=$1; end=$2; shift 2
+out=$PWD/artifacts/cube1_newclip/runs/$name
+mkdir -p "$(dirname "$out")"
+scratch=/dev/shm/cube1new.$name; mkdir -p "$scratch"; chmod 700 "$scratch"
+export DEXGYM_REPLAY_SCRATCH=$scratch
+steps=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-1)" "$Q")
+# gt16 dynamics/observation robustness (ground-truth obs, delayed object pose, start hold 10 controls).
+export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.38 DEXGYM_FINGER_LAG=0.005,0.025 \
+  DEXGYM_ARM_SPREAD=0.4 DEXGYM_DOMAIN_MASS=0.2 DEXGYM_DOMAIN_STIFFNESS=0.25 DEXGYM_DOMAIN_DAMPING=0.3 \
+  DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
+  DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8 \
+  DEXGYM_RESET_RIGID=${RESET_RIGID:-40,20,0.45,100,$((steps - 30))}
+# The gt16 world model has only seen the old clip: fit it alone on fresh new-clip data first (absolute iteration).
+export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-53200}
+args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
+ --rotation-recovery 0.20 45 --smoothness-scale 12000 --action-ema-alpha 0.3 --wrist-ema-alpha 0.2
+ --tf32-matmul --adaptive-reset-fraction 0.5 --object-smoothness 0.25 1.0 0.03
+ --wm-cuda-graph --wm-small-matmul --robustness-ramp 2000 4000 --arm-ramp 3000 5000 --abd-penalty 1.0
+ --training-rotation-termination-deg 60 --cube1-contact-transfer --cube1-start-jitter 2 1 0.8
+ --reset-focus ${RESET_FOCUS:-0 100 0.25} --static-starts 0.5 --actor-lr-scale ${ACTOR_LR_SCALE:-0.5}
+ --reset-object-noise 10 10 0.5 --object-kicks 0.015 0.15 2.5)
+if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
+  test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
+  start=(--warm-start "${WARM:-$GT16/checkpoint_53000.pt}")
+  { echo "NEWCLIP=$CLIP RESET_RIGID=$DEXGYM_RESET_RIGID WM_ONLY_UNTIL=$DEXGYM_WM_ONLY_UNTIL"; printf '%s\n' "${args[*]} $*"; } > "$out.args"; fi
+date -Is
+exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
+  --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" \
+  --evaluation-interval ${EVAL_INTERVAL:-500} --external-evaluation --wm-updates 5 --wm-batch 1024 "${start[@]}" "${args[@]}" "$@"

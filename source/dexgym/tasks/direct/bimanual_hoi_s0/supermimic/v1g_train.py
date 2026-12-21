@@ -162,6 +162,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["rotation_recovery"] = dict(zip(("weight", "sigma_deg"), args.rotation_recovery))
     if args.finger_contact_weight is not None:
         identity["finger_contact"] = engine.task.physical.finger_contact.config.to_dict()
+    if os.environ.get("DEXGYM_WM_ONLY_UNTIL"):
+        identity["wm_only_until"] = int(os.environ["DEXGYM_WM_ONLY_UNTIL"])
     if args.object == "cube1":
         identity["cube1_reference"] = dict(library=str(args.library), clip=args.clip, window=args.window,
                                            recording=reference.recording)

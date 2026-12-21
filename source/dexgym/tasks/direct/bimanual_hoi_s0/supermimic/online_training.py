@@ -59,6 +59,10 @@ def hash_file(path):
         return sha256_stream(stream)
 
 
+# After a warm start onto a new clip, adapt the world model alone until DEXGYM_WM_ONLY_UNTIL (absolute iteration).
+_WM_ONLY_UNTIL = int(os.environ.get("DEXGYM_WM_ONLY_UNTIL", 0))
+
+
 def sha256_stream(stream):
     digest = sha256()
     for chunk in iter(lambda: stream.read(8 << 20), b""):
@@ -550,7 +554,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         t_wm = perf_counter()
         if wm_breakdown is not None:
             wm_breakdown_wall_unix_s = time()
-        if step > cfg.wm_only_iters and not args.smoke and not frozen_for_study and (hold or watch_state(watchdog)):
+        if (step > max(cfg.wm_only_iters, _WM_ONLY_UNTIL) and not args.smoke and not frozen_for_study
+                and (hold or watch_state(watchdog))):
             from .evaluation_manager import matched_watchdog
 
             if hold is None:
@@ -562,7 +567,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                 append_log(output / "watchdog.jsonl", dict(iteration=step, event="matched_physical_probe", **check))
                 if check["compatible"]:
                     hold = None
-        if step > cfg.wm_only_iters and hold is None and not frozen_for_study:
+        if step > cfg.wm_only_iters and hold is None and not frozen_for_study and step > _WM_ONLY_UNTIL:
             policy_metrics = metrics(engine.policy_update())
         else:
             policy_metrics = {}
