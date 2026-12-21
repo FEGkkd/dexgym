@@ -618,3 +618,28 @@ A_r1 和 B_r1 的参数与运行清单显示从零启动，使用轻量保存，
 执行前复查文件身份、链接、可见进程、Git 跟踪、最新恢复指针和续训记录。7 个同用户进程的部分信息无法访问。清理后确认 5 个目标路径均不存在，121 个保留文件的元数据与清理前一致，包括 15 份模型、15 份 Actor、8 份 Replay 及 51 个评估文件。8 份 Replay 覆盖五组训练的最新恢复点及三个实际续训起点。未做大文件全量读取或恢复测试。A_r1 和 B_r1 的日志在两次检查中分别从 2103、2076 推进到 2158、2130，原有训练进程未暂停。该时段查询没有新增介质读错，仍建议独立备份关键恢复点。
 
 Ubuntu 主工作树中的核对记录为 `artifacts/bimanual_hoi_s0/cleanup_20261222_0224_cube1_newclip_replay.jsonl`，SHA-256 为 `1bb46719a7d35a4bd2bf9023ae096eb52a6629d96b1e3bf8dd462f183020e7b2`，仅含操作与文件元数据。
+
+## 2026-12-22 02:42 · 9 月至 12 月初旧文件复查（仅检查）
+
+截至 02:42:49（UTC+8），根分区可用 72,060,395,520 字节，使用率 97%。A_r1 和 B_r1 日志分别推进至 3218、3191 轮。未删除、压缩、移动任何训练或历史文件，释放量为 0。02:34:14 起至上述时刻未查到新增的 NVMe 介质读错或 EXT4 错误，历史故障风险仍在。
+
+以下按 st_blocks × 512 统计单链接普通文件。单目实验目录为 ~/hoi_ws/hoi_mocap/outputs/dual_mocap_9879f462/monocular_rgb_compare。检查可见的同用户进程未发现打开候选文件，7 个进程部分信息不可见，实际清理前需重新核对占用。
+
+| 优先检查的旧文件 | 数量 | 分配字节 | 后续影响 |
+| --- | ---: | ---: | --- |
+| 9–10 月 15 个构建目录的 CMakeFiles 下 .o | 1384 | 784719872 | 对应 CMake 源码入口均在，下次编译需重建 |
+| 12 月 3 日单目实验 build 下的 .o | 100 | 582098944 | 保留 .so、源码与运行环境 |
+| 9 月 Downloads 下两份 Wuji 安装包及 NVM 的 Node 22.23.2 下载包 | 3 | 161886208 | HMI 1.5.1、Studio 2026.8.17 已安装，Node 对应目录在，重装需另取安装包 |
+| 12 月 2 日 ~/.cache/mathlib 的 .ltar | 8690 | 460926976 | 之后可能重新下载或构建 |
+| 12 月 3 日单目实验 wheels 的 .whl | 68 | 367677440 | 重装时需要重新取得对应版本，依赖离线安装时先保留 |
+
+以上约 2.20 GiB。前两项合计 1.27 GiB。15 个旧构建目录分别是家目录下 wujihand2、openvr_manus_osc、head_driver、tianji_tele、librealsense、ros2_ws、manus_openvr_bridge、manus_wuji_real、tianji_tele/ros2_ws、real_tianji/ros2_ws、roboapi/ros2_ws、roboapi-verify/ros2_ws、workspace/pico_driver、workspace/head_retargeting_review_20261009、workspace/head_range_video_tools 的 build 子目录。
+
+### 需要额外核实的旧数据
+
+- 单目实验 weights/sam3d_transfer 的 92 份 model-*.bin 占 6,134,267,904 字节（5.71 GiB）。全部文件尺寸匹配 manifest.json。logs/sam3d_deduplicated_retry.log 中两次还原的 SHA-256 均与清单一致，ss_generator.ckpt 和 slat_generator.ckpt 现有尺寸分别为 6,690,136,964 和 4,906,537,684 字节。当前只查了历史校验记录与文件元数据，未大范围重读故障盘。清理前应确认完整权重仍可从健康副本恢复或通过当前校验，保留清单及完整模型。单独的 slat_encoder.ckpt.part 不计入。
+- 单目实验 do_as_i_do/rgb_pointmaps 的 96 份 *_pointmap.npy 占 2,389,180,416 字节（2.23 GiB）。run_rgb_depth.py 提供生成流程，96 帧 1920×1080 输入、帧映射、MoGe 权重及相关源码仍在。未实际重算，需接受重算成本与可能的差异，保留内参和实验结果。
+- ~/.ros/log 中 12 月以前的 12,471 份非空 .log 占 311,029,760 字节（0.29 GiB），删除将失去旧调试记录。以上三项与表格合计 10.42 GiB。
+- 复核上文 6 份旧工作树，已跟踪文件约 9.23 GiB，未发现本地改动或缓存外未跟踪项。5 份游离提交仍没有包含它们的引用，先保留，退役前另做提交保护及独立备份。此项不含在 10.42 GiB 中。
+
+继续保留旧训练的恢复点、Actor、训练和评测数据、双视角共享图像、原始录制及数据库备份。未把双硬链接 Snap 旧版本、系统故障日志及 DOPER 合成训练集计入建议。
