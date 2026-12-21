@@ -82,6 +82,22 @@ def _rot_deg(a, b):
 
 
 def run_case(case):
+    # A multi-start frame whose reference fingers sit just outside the joint range: use the next qualified frame.
+    starts = _STATE["scene"][3]
+    for _ in range(20):
+        try:
+            return _run_case(case)
+        except ValueError as error:
+            if "joint range" not in str(error) or not case.get("start"):
+                raise
+            later = starts[starts > case["start"]]
+            if not len(later):
+                raise
+            case = dict(case, start=int(later.min()), start_shifted=True)
+    raise RuntimeError("No usable start")
+
+
+def _run_case(case):
     asset, model, reference, starts = _STATE["scene"]
     actor = _STATE["actor"]
     hold = case.get("hold", 0)
