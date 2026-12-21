@@ -667,3 +667,27 @@ Ubuntu 主工作树中的核对记录为 `artifacts/bimanual_hoi_s0/cleanup_2026
 - slat_generator.ckpt `91529bde8e7daa12d09618a66c319e3a5a6398db6b23b958cedcb1c3f28faabb`
 
 清理后确认清单内文件均已移除，117 份保留项元数据一致，包括模型、96 帧原视频、内参、重建结果及动态库。MoGe 点图未重算，后续复用需重新推理。旧 ROS 日志已移除，重装时可能需要重新下载安装包。未改动第三批工作树、训练目录、Actor、恢复点、实验结果或待异盘备份的原始数据。A_r1 从 3397 推进至 3583 轮，B_r1 从 3372 推进至 3559 轮，训练 PID 1394558 和 1395886 保持不变。
+
+## 2026-12-22 02:55 · 旧环境缓存与工作树重复文件核对（仅检查）
+
+02:55:12（UTC+8），根分区可用 83,147,759,616 字节（77.44 GiB），使用率 96%。A_r1 和 B_r1 从本次检查初期 3717、3693 轮推进至 3967、3944 轮。02:49:57 至此次测量未见新增匹配的介质读错或 EXT4 错误。保留现有 8 份 Cube1 历史 Replay（70.472 GiB），未删除、移动或压缩任何文件，未修改训练和工作树设置。
+
+### 可重建缓存
+
+| 范围 | 文件数 | 单链接文件占用字节 |
+| --- | ---: | ---: |
+| 9 个旧 Conda 环境、5 个 .venv 和 WiLoR 环境下的 Python 字节码 | 68,385 | 1,324,904,448 |
+| 11 月无头 Chrome 及预对齐可视化的网页、代码、组件和图形缓存 | 1,773 | 207,400,960 |
+| 11 月两份旧控制器构建中的 CMakeFiles 下 .o | 114 | 52,879,360 |
+
+合计 70,272 份，按分配块约 1.48 GiB。仅统计有非空对应 .py 源文件的 __pycache__/*.pyc，排除多链接、缺源、12 月 15 日以来更新过相关缓存的环境和可见进程占用。环境为 ~/miniconda3/envs 下的 tianji、dexgym-isaaclab、allo_track、wuji、hilserl、hilserl_ros、manus_wuji_real、dex-data-platform、teleop，家目录中 mocap_ws、d435-depth-benchmark、h2o3d_bimanual_rl、manus_wuji_real、zed_camera 下的 .venv 和 hoi_ws/hoi_mocap/envs/wilor。未计入当前训练的 Isaac Sim、DexGym .venv、FoundationPose、AnyHand 或活跃的 GPU 缓存。
+
+浏览器范围限 ~/.cache/google-chrome-headless 和 ~/.cache/dex-prealign-guide-20261102/visual/chrome-profile 内的指定缓存子目录，不含浏览器其余用户资料。构建目录为 ~/.cache 下 dex-flange-wrist-5i01dm 与 dex-start-precision-oThE3I 的 build，均确认对应 CMake 源码入口存在。清理前需再次核对，7 个同用户进程的部分信息不可读。清理后首次导入、编译或加载时会重新生成部分内容。
+
+### Git 历史副本的可选处理
+
+保留 ~/dexgym/worktrees/cube1-gt（99f68e50）为对照。检查 7 份旧工作树 docs/bimanual_hoi_s0 与 models/bimanual_hoi_s0 内每份至少 1 MiB 的单链接普通文件，要求同相对路径在双方 HEAD 与索引中的 Git 对象一致，git diff-files 未标出改动，文件大小相符且 inode 不同。排除路径中含 actor 或 replay 的文件。共 91 个不同相对路径、562 份冗余检出文件，文档或证据 4.22 GiB，模型文件 5.51 GiB。仅按 Git 和元数据估算，尚未逐文件复读校验故障盘。
+
+- 上次列出的 5 份游离工作树中涉及 434 份，约 7.16 GiB，已计入原 6 份工作树 9.23 GiB 的退役方案，不能重复累加。5 个提交仍需单独保护。
+- 新识别的 bimanual-hoi-v1e3（55cddd43）和 bimanual-hoi-v1e4（01e6dce2）涉及 128 份，合计 2,762,043,392 字节（2.57 GiB）。两处另有 38 和 58 个未跟踪的非缓存文件，包含本地实验清单、实测梯度和视频，应原位保留。
+- 7 处合计约 9.73 GiB 是历史副本的空间上限。若后续决定处理，先验证保留副本、提交引用及恢复能力，优先只在旧工作树用可逆的稀疏检出排除逐个核准的重复路径。不得直接删除工作树、唯一模型或实验记录。对含未提交代码更改、近期任务或正在使用的工作树未提出清理建议。
