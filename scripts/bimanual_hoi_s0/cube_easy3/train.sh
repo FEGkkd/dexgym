@@ -2,7 +2,7 @@
 # Teacher for candidate 3 (adjusted start): the gt16 recipe plus sustained pushes and twists, stronger hits and
 # hand-placed starts with a large placement error.
 # usage (training machine, inside remote.sh): WARM=none|checkpoint.pt train.sh NAME END_ITER [extra v1g_train args...]
-#   WARM=none trains from iteration 0; a checkpoint continues at its own iteration (gt16: 53000, so END=103000 is 50000 more).
+#   WARM=none trains from iteration 0; a checkpoint continues at its own iteration (gt16: 53000, so END=83000 is 30000 more).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../.."
 GT=1 source "$here/env.sh"
@@ -21,7 +21,7 @@ export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.38 DEXGYM_FI
 # 4 rad/s, hand-placed starts (25 mm / 40 deg asked), hands and cube displaced together, cube displaced in the hands.
 export DEXGYM_DISTURBANCE_RAMP=1 DEXGYM_OBJECT_PUSH=0.01,1.0,0.020,5,25 DEXGYM_RESET_RIGID=15,15,0.3,0,$last \
   DEXGYM_RESET_BANK=$PWD/artifacts/cube_easy3/banks/train_a.npz DEXGYM_RESET_BANK_PROB=0.2
-export DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=5000
+export DEXGYM_CAPTURE_ARENA_GB=${ARENA_GB:-24} DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=1000
 if [ "${WARM:?set WARM=none or a checkpoint}" = none ]; then
   ramp=(${RAMP:-500 4000}); arm=(${ARM_RAMP:-1500 4000}); start=(); export DEXGYM_WM_WARMUP_ITERS=250
 else
@@ -37,4 +37,4 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" --evaluation-interval 1000 \
   --external-evaluation --wm-updates ${WM_UPDATES:-10} --wm-batch ${WM_BATCH:-2048} \
-  --horizon ${HORIZON:-32} --num-envs ${ENVS:-8192} --buffer-steps ${BUFFER:-1000} "${start[@]}" "${args[@]}" "$@"
+  --horizon ${HORIZON:-32} --num-envs ${ENVS:-12288} --buffer-steps ${BUFFER:-1000} "${start[@]}" "${args[@]}" "$@"
