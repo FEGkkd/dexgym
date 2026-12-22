@@ -33,6 +33,7 @@ from ..assets.object_assets import REMOTE_COLLISION_ENV, remote_collision_varian
 from .remote_online import QUALIFICATION_PATH, REFERENCE_PATH, open_scene
 from .v1g_contract import (
     ACTION_SCALES, ASSISTED_VARIANTS, E3D_ACTION_SCALES, EXPLORATION_ACTION_NOISE, R018_REWARD_CONFIG,
+    WIDE_WRIST_ACTION_SCALES,
     REWARD_CONFIG, ROUND3_VARIANTS, STUDY_VARIANTS, TASK_VERSION,
     TERMINATION_CONFIG, action_scales_for_saved_contract, study_exploration,
 )
@@ -234,6 +235,10 @@ def _run_settings(args, ledger):
         return identity["run_id"], action_scales_for_saved_contract(identity["physical"]["action"])
     if any(path.exists() for path in (manifest, pointers(args.output), ledger)):
         raise FileExistsError("Choose a fresh V1-G output directory or resume the original run")
+    if os.environ.get("DEXGYM_WIDE_WRIST") == "1":
+        if args.warm_start is not None or args.study_variant == "e3d":
+            raise ValueError("DEXGYM_WIDE_WRIST needs a from-scratch run with the standard action range")
+        return uuid4().hex, WIDE_WRIST_ACTION_SCALES
     return uuid4().hex, E3D_ACTION_SCALES if args.study_variant == "e3d" else ACTION_SCALES
 
 
