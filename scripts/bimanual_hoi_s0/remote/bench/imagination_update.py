@@ -35,7 +35,7 @@ def policy_update(self):
     # Where one control step of the environment goes (every part synchronised, so the sum is a little pessimistic).
     import collections, importlib
     physical = self.task.physical; env_module = importlib.import_module(type(physical).__module__)
-    spent = collections.Counter()
+    spent, wrapped = collections.Counter(), []
     for owner, names in ((physical, ("step", "_reset", "_observation", "contact_guidance", "_executed", "_kick_object", "_slip_object")),
                          (physical.batch, ("step", "_solve", "_contacts", "reset")), (env_module, ("reward", "advance", "decode_action", "object_errors")),
                          (physical.perception, ("sent_finger", "sent_wrist", "advance", "reset")), (physical.reset_sampler, ("observe", "sample")),
@@ -48,10 +48,12 @@ def policy_update(self):
                     torch.cuda.synchronize(); t = time.perf_counter(); out = _f(*a, **k)
                     torch.cuda.synchronize(); spent[_l] += time.perf_counter() - t; return out
                 setattr(owner, name, run)
+                wrapped.append((owner, name, original))
     self.collect(2); spent.clear()
     torch.cuda.synchronize(); t = time.perf_counter(); self.collect(10); torch.cuda.synchronize()
     print(f"RESULT collect {(time.perf_counter() - t) * 100:.1f} ms per control step; parts", {k: round(v * 100, 1) for k, v in spent.most_common()}, "ms", flush=True)
     if os.environ.get("ONLY_ENV"): raise SystemExit
+    for owner, name, original in wrapped: setattr(owner, name, original)  # a captured graph may not synchronise
     for label, n, size, horizon in (("5 poses", 5, 5120, 32), ("no depth", 0, 0, 32), ("5 poses again", 5, 5120, 32)):
         C.DEPTH_POSES, g.warp_batch_size = max(n, 1), size or 2048
         self.actor_gradient_graph.reset(); torch.cuda.empty_cache()
