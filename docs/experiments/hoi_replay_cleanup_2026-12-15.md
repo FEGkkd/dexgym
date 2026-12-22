@@ -691,3 +691,37 @@ Ubuntu 主工作树中的核对记录为 `artifacts/bimanual_hoi_s0/cleanup_2026
 - 上次列出的 5 份游离工作树中涉及 434 份，约 7.16 GiB，已计入原 6 份工作树 9.23 GiB 的退役方案，不能重复累加。5 个提交仍需单独保护。
 - 新识别的 bimanual-hoi-v1e3（55cddd43）和 bimanual-hoi-v1e4（01e6dce2）涉及 128 份，合计 2,762,043,392 字节（2.57 GiB）。两处另有 38 和 58 个未跟踪的非缓存文件，包含本地实验清单、实测梯度和视频，应原位保留。
 - 7 处合计约 9.73 GiB 是历史副本的空间上限。若后续决定处理，先验证保留副本、提交引用及恢复能力，优先只在旧工作树用可逆的稀疏检出排除逐个核准的重复路径。不得直接删除工作树、唯一模型或实验记录。对含未提交代码更改、近期任务或正在使用的工作树未提出清理建议。
+
+## 2026-12-22 09:28 · 200 GiB 历史数据候选清单（只读盘点）
+
+本次选出 401,405 份单链接普通文件，分配块合计 215,270,424,576 字节，即 **200.49 GiB**。全部为待审核候选，实际删除量为 0。09:28:11（UTC+8）根分区可用 79,520,313,344 字节（74.06 GiB），使用率 96%。仅见一块 NVMe，未挂载异盘备份。03:03:15 起到复查时未见新增匹配的内核介质读错或 EXT4 错误，既有介质故障风险仍需考虑。
+
+Ubuntu 唯一有效清单为 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_only_200g_v2.tsv.gz`。SHA-256 为 `c95a2379fb722bba831cacac9260a6d79fdc5035833e27a691e7ddd6a27583ae`。草稿已单独存放，其中一份包含后续排除的正式训练集，另一份在路径保护检查处中止，均不得用于操作。明细只留在工作机。表格路径以 Ubuntu 家目录为基准。
+
+| 组 | 内容 | 数量 | 分配字节 | GiB | 处理前提 |
+|---|---|---:|---:|---:|---|
+| A | 旧审计下载与构建、浏览器缓存 | 29,614 | 5,676,109,824 | 5.29 | 先确认不再需要离线安装和复核 |
+| B | 旧视觉特征、仿真图像、像素及轨迹衍生缓存 | 473 | 50,511,781,888 | 47.04 | 核验源文件并抽样重建，无法复算的先归档 |
+| C | 旧视觉训练分片、仿真快照和合成图 | 15,857 | 33,619,439,616 | 31.31 | 先异盘归档，保留索引和生成配置 |
+| D | 11 月 Wholebody 派生数据和实验场景网格 | 53,671 | 32,823,554,048 | 30.57 | 先异盘归档，核对旧加载路径 |
+| E | V1-E 系列离线动力学训练数据 | 64 | 13,227,921,408 | 12.32 | 先归档，旧 WM 训练和复核依赖它们 |
+| F | 9 个闲置环境的独占文件 | 280,112 | 52,144,160,768 | 48.56 | 按环境确认退役，先备份并试恢复 |
+| H | 3 份旧版或派生的 LeRobot 数据集 | 110 | 14,592,884,736 | 13.59 | 先异盘归档，保留原始录制和严格同步版 |
+| I | 6 份旧 Git 工作树的已跟踪文件 | 21,376 | 9,912,528,896 | 9.23 | 保留游离提交、验证独立备份后再退役 |
+| J | 两份旧工作树内重复检出的实验资料 | 128 | 2,762,043,392 | 2.57 | 逐项核验保留副本，保留全部独有文件 |
+
+### 选取范围与恢复影响
+
+- A1、A2 为 openwbi_ws/practice_ground_bundle/.runtime/original-zip-audit-ZauNpi 下的 uv-cache 和 download/*.deb。A3、A4 与 02:55 清单中的旧 CMake、无头浏览器缓存重合，已排除数据库。未加入活跃图形驱动、TorchInductor、Warp 或桌面浏览器缓存。
+- B1–B3 来自 dexgym/docs/experiments/s0_rgb_direct_20261216/ab_1217 下的 stage1_dino_hi 和 stage1_notag 数据与对照输入。B4 是 hoi_ws/hoi_mocap/outputs/notag23_20261213T142344/pixels 下的 46 份 data.npy。按 inputs.py 和 pixel.py 核对 23 段、双相机共 38,830 行，RGB、Depth 文件非空，索引与标定路径存在。未在 GPU 重算。B5 是 s0_live_20261216/artifacts/experience 的 6 份 .npy，fusion/experience.py 从仍保留的 Teacher04 第 8500 轮 Replay 导出。B6–B8 包括灰度合成数据、human_crops 和 stage1_realrgb 的标签缓存。未验证全部上游依赖仍齐备。
+- C1–C3 为 dexgym/tools 下的 s0_e2e_gt16_s1_1218/data、s0_fixed_1219/runs/S1-D_s1000_r8、s0_wide_gt14_1218 的分片或样本。C4 为 DOPER 合成训练 PNG，验证集保留。不能把训练分片当作普通缓存删除。
+- D1–D4 分别取 dexgym/data/processed 下 wholebody_s0-1、wholebody_s0、wholebody-s04 的部分 NPZ 和 wholebody_s0-2/refinement 相关的 STL。排除 recordings 路径。E1 是历史 initial_replay 和两份 wrench_replay，E2 是训练分片，涉及 V1-E.3 到 E.4 的数据依赖。保留正式策略恢复 Replay、Actor 和模型。
+- F1–F9 依次是 Conda 的 allo_track、wuji、manus_wuji_real，object_scanner_runtime 的 .bundlesdf 和 .bundlesdf-fast，hoi_mocap/envs/wilor，h2o3d_bimanual_rl/.venv、manus_wuji_real/.venv、d435-depth-benchmark/.pose-venv。仅按独占块估算，清单不能作为逐文件卸载指令。环境需连同软链接、共享依赖、工具链配置一并备份，在可用机器上验证再考虑整体退役。未将当前 Isaac Sim 和 FoundationPose 环境列入。
+- H1、H3、H4 是 MANUS_STEAMVR_ws/data_process/datasets 下的 lerobot_bag_batter、lerobot_bag_batter_head_stereo_640、lerobot_whole_body。查阅 collection_summary、bag_batter_strict_summary、bag_batter_head_stereo_640_summary 报告，明确排除正式训练集 lerobot_bag_batter_strict。原始 MCAP 与数据库备份继续按原决定保留。
+- I1–I6 为上文 6 份旧工作树，复查未见已跟踪改动及缓存之外的未跟踪文件。前 5 份仍没有包含 HEAD 的本地引用。J3、J4 为 bimanual-hoi-v1e3 和 v1e4 中与保留的 cube1-gt 对照的部分检出副本。仅有 Git 标识和文件元数据层面的核对，未重新散列全部副本。I 和 J 是空间估算，需在保护模型、Actor、实验数据与历史提交的前提下用 Git 管理，不能照清单直接移除文件。
+
+### 核查结论
+
+初查和 SSH 重连后复查均未见可见同用户进程正使用清单中的文件。复查逐条核对设备、inode、链接数、大小、修改时间、占用块并去重，401,405 条一致。仍有 4 个进程的部分信息受限，执行前需重查。未读取所有数据内容，也未证明全部可重建。A_r1、B_r1、B_r2、C_r1、D_r1、E_r1、F_r1 日志均到 5000 轮。排除整个 cube1-newclip、cube1-single-traj、cube1-gt 训练区以及上次保留的 8 份历史 Replay。此次未操作任何训练进程。
+
+上述 200.49 GiB 与早先盘点有重叠，不可另加此前候选数字。优先复核 A 组。没有独立健康副本时，不建议为凑满目标而移除归档类数据。若后续迁移，需先核验源端可读性和目标端内容一致性，并验证恢复路径，保留所有失败项的原件。
