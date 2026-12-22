@@ -7,6 +7,7 @@ from pathlib import Path
 import mujoco
 import numpy as np
 import pytest
+import torch
 
 from dexgym.tasks.direct.bimanual_hoi_s0.assets.build_assets import load_model
 from dexgym.tasks.direct.bimanual_hoi_s0.physics.contract import Layout
@@ -92,3 +93,16 @@ def test_reset_disturbances_keep_the_object_on_or_above_the_table(opened):
     # The hands follow a rigid excursion with the object.
     before = (wrist[..., :3] - pose[frames][:, None, :3]).norm(dim=-1)
     assert torch.allclose((rigid[2][..., :3] - rigid[4][:, None, :3]).norm(dim=-1), before, atol=1e-4)
+
+
+def test_depth_query_scene_drops_only_pairs_the_query_ignores(opened):
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.compound_depth import CompoundDepth, depth_query_model
+
+    _, model, ref, _ = opened
+    frames = np.linspace(0, len(ref.q_ref) - 1, 60).astype(int)
+    q, wrist, obj = (torch.as_tensor(np.array(x)[frames], dtype=torch.float32)
+                     for x in (ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref))
+    q = q + .05 * torch.randn(q.shape, generator=torch.Generator().manual_seed(0))
+    full, query = (CompoundDepth(m, torch.nn.Identity())(q, wrist, obj) for m in (model, depth_query_model(model)))
+    assert (full > 0).any()
+    assert torch.equal(full, query)

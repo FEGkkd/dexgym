@@ -28,11 +28,15 @@ def _pose_lerp(a, b, times):
 
 
 def depth_query_model(model):
-    """The scene reduced to the hand-object depth query: no table, and one deepest contact per geom pair."""
+    """The scene reduced to the hand-object depth query: hand-object pairs only, one deepest contact per pair."""
     query = deepcopy(model)
     query.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_MULTICCD)
-    plane = query.geom_type == mujoco.mjtGeom.mjGEOM_PLANE
-    query.geom_contype[plane] = query.geom_conaffinity[plane] = 0
+    layout = Layout(model)
+    collides = (model.geom_contype | model.geom_conaffinity) != 0
+    hand, part = np.asarray(layout.hand_side) >= 0, np.zeros(model.ngeom, dtype=bool)
+    part[list(layout.object_geom_ids)] = True
+    query.geom_contype[:] = hand & collides
+    query.geom_conaffinity[:] = part & collides
     return query
 
 
