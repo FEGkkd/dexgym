@@ -429,7 +429,7 @@ class OnlineReplay:
             raise ValueError("Initial replay prefills must remain in the ring until normalization")
         for start in range(0, self.size * self.num_envs, batch_size):
             stop = min(start + batch_size, self.size * self.num_envs)
-            indices = torch.arange(start, stop)
+            indices = torch.arange(start, stop, device=self.storage_device)
             batch = {name: self._take(name, indices) for name in (*_DYNAMICS_FIELDS, "safety_failure")}
             if self.assisted:
                 batch["support_wrench"] = self._take("support_wrench", indices)
@@ -446,8 +446,9 @@ class OnlineReplay:
         temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
         # torch.save writes the whole underlying storage. The packer owns copies of
         # active partial-ring base slices, so unused storage is never serialized.
-        records = {name: tensor[:self.size] for name, tensor in self._storage.items()}
-        storage, aliases = _pack_archive(records, self.steps_added, owns_storage=self.size == self.capacity)
+        records = {name: tensor[:self.size].cpu() for name, tensor in self._storage.items()}
+        owned = self.size == self.capacity or self.storage_device.type != "cpu"
+        storage, aliases = _pack_archive(records, self.steps_added, owns_storage=owned)
         payload = dict(format_version=_FORMAT_VERSION, identity=identity, capacity=self.capacity,
                        num_envs=self.num_envs, steps_added=self.steps_added, sampler_state=self.generator.get_state(),
                        sampled_wm_sequences=self.sampled_wm_sequences, sampled_wm_positions=self.sampled_wm_positions,

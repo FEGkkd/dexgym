@@ -259,3 +259,22 @@ def test_gpu_ring_samples_the_same_transitions_as_the_host_ring(monkeypatch):
         assert a.keys() == b.keys()
         for name in a:
             assert torch.equal(a[name], b[name].to(a[name].device)), name
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+def test_gpu_ring_visits_the_prefill_like_the_host_ring(monkeypatch):
+    def batches():
+        replay = OnlineReplay(6, 16, "cuda", seed=3)
+        g = torch.Generator(device="cuda").manual_seed(0)
+        for _ in range(4):
+            replay.add({name: (torch.rand((16, width) if width else (16,), generator=g, device="cuda") * 2).to(dtype)
+                        for name, (width, dtype) in replay._fields.items()})
+        return list(replay.prefill_batches(24))
+
+    host = batches()
+    monkeypatch.setenv("DEXGYM_REPLAY_DEVICE", "cuda")
+    ring = batches()
+    assert len(host) == len(ring) == 3
+    for a, b in zip(host, ring):
+        for name in a:
+            assert torch.equal(a[name], b[name]), name
