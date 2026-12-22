@@ -22,6 +22,36 @@ def policy_update(self):
         d = (depth(n, 1024 * n) - full) * 1000
         print(f"RESULT depth {n} poses instead of 10: mm error mean {d.abs().mean():.4f} p99 {d.abs().quantile(.99):.3f} max {d.abs().max():.3f}; "
               f"depth itself mean {full.mean()*1000:.2f} max {full.max()*1000:.1f}", flush=True)
+    def clock(name, f, n=20):
+        f(); torch.cuda.synchronize(); t = time.perf_counter()
+        for _ in range(n): f()
+        torch.cuda.synchronize(); print(f"RESULT {name}: {(time.perf_counter() - t) / n * 1000:.2f} ms", flush=True)
+    clock("one world-model update", self.fit_world_model)
+    clock("  its replay sample", lambda: self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window))
+    batch = self.buffer.sample(self.cfg.wm_batch, self.cfg.wm_window)
+    clock("  its gradient and optimizer step", lambda: self._fit_world_model_batch(batch))
+    clock("  of which the captured graph", self._wm_update_graph.graph.replay)
+    clock("one control step of the environment", lambda: self.collect(1))
+    # Where one control step of the environment goes (every part synchronised, so the sum is a little pessimistic).
+    import collections, importlib
+    physical = self.task.physical; env_module = importlib.import_module(type(physical).__module__)
+    spent = collections.Counter()
+    for owner, names in ((physical, ("step", "_reset", "_observation", "contact_guidance", "_executed", "_kick_object", "_slip_object")),
+                         (physical.batch, ("step", "_solve", "_contacts", "reset")), (env_module, ("reward", "advance", "decode_action", "object_errors")),
+                         (physical.perception, ("sent_finger", "sent_wrist", "advance", "reset")), (physical.reset_sampler, ("observe", "sample")),
+                         (self.task, ("read", "encode_memory")), (self.env, ("step",)), (self.buffer, ("append", "add", "push", "write"))):
+        for name in names:
+            if owner is not None and callable(getattr(owner, name, None)):
+                label = f"{type(owner).__name__}.{name}"
+                original = getattr(owner, name)
+                def run(*a, _f=original, _l=label, **k):
+                    torch.cuda.synchronize(); t = time.perf_counter(); out = _f(*a, **k)
+                    torch.cuda.synchronize(); spent[_l] += time.perf_counter() - t; return out
+                setattr(owner, name, run)
+    self.collect(2); spent.clear()
+    torch.cuda.synchronize(); t = time.perf_counter(); self.collect(10); torch.cuda.synchronize()
+    print(f"RESULT collect {(time.perf_counter() - t) * 100:.1f} ms per control step; parts", {k: round(v * 100, 1) for k, v in spent.most_common()}, "ms", flush=True)
+    if os.environ.get("ONLY_ENV"): raise SystemExit
     for label, n, size, horizon in (("5 poses", 5, 5120, 32), ("no depth", 0, 0, 32), ("5 poses again", 5, 5120, 32)):
         C.DEPTH_POSES, g.warp_batch_size = max(n, 1), size or 2048
         self.actor_gradient_graph.reset(); torch.cuda.empty_cache()
