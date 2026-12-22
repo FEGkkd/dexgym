@@ -70,6 +70,7 @@ class AdaptiveReset:
         self.contact_known = torch.zeros(count, dtype=torch.bool, device=self.device)
         # A segmented reference (command-sequence pool) draws its "first frame" share across segment starts.
         self.first_frames = None
+        self.competence = None  # supermimic/competence.py: failures credited to where tracking was first lost
         self.episode_start = torch.full((count,), -1, dtype=torch.long, device=self.device)
         self.episode_failed = torch.zeros(count, dtype=torch.bool, device=self.device)
         self.start_outcomes = torch.zeros((bins, 2), dtype=torch.long, device=self.device)  # episodes, failures
@@ -85,6 +86,8 @@ class AdaptiveReset:
         self.start_recent += counts
         self.episode_start = torch.where(mask, frames.long(), self.episode_start)
         self.episode_failed &= ~mask
+        if self.competence is not None:
+            self.competence.begin(mask)
 
     def _bins(self, cursor):
         return cursor.div(self.config.bin_width, rounding_mode="floor").clamp(max=len(self.totals) - 1)
@@ -98,6 +101,8 @@ class AdaptiveReset:
         """Attribute every outcome to the reference phase actually executed."""
         keep = active & valid
         self.episode_failed |= (failure | dropped) & keep
+        if self.competence is not None:
+            self.competence.observe(cursor, keep, (failure | dropped) & keep, error)
         contact_valid = keep & feasible
         contact_pair = contact_valid & self.contact_known
         switched = contact_pair & (loaded != self.loaded).any(-1)
@@ -136,6 +141,10 @@ class AdaptiveReset:
             rate = (failed + 1.) / (episodes + 2.)
             score = ((1. - config.start_credit) * score / score.mean().clamp_min(1.e-8)
                      + config.start_credit * rate / rate.mean().clamp_min(1.e-8))
+        if self.competence is not None and self.competence.config.hazard_credit > 0:
+            share = self.competence.config.hazard_credit
+            hazard = self.competence.hazard()[self.valid_bins] + 1.e-3
+            score = (1. - share) * score / score.mean().clamp_min(1.e-8) + share * hazard / hazard.mean()
         center = score - score.mean()
         uniform = 1. / len(self.valid_bins)
         floor = uniform * config.uniform_floor_fraction

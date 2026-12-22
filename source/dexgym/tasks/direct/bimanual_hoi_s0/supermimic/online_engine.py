@@ -224,6 +224,11 @@ class OnlineCubeEngine(SuperMimicEngine):
             first, last = arm
             # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
             physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
+        competence = getattr(self, "competence", None)
+        if competence is not None and competence.config.gate_disturbance and physical.perception is not None:
+            physical.perception.scale, physical.perception.arm_scale = competence.advance_level(self.iteration)
+            if competence.level >= 1. and competence.config.late_wm_batches:
+                self.wm_batches_override = competence.config.late_wm_batches
         for _ in range(steps):
             x, memory, aux = self.task.read()
             context = physical.sim_context

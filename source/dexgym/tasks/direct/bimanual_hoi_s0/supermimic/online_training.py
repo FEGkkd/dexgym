@@ -568,6 +568,9 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     from .stages import apply_stage, load_stages, refresh_replay_priority
 
     stages = load_stages()
+    from .competence import attach
+
+    competence = attach(engine.task.physical, engine)
     for at in sorted(stages):
         if at <= engine.iteration:  # a resumed run re-applies stages it already passed
             apply_stage(engine, stages[at])
@@ -646,6 +649,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
             from ..perception import _ARM_SCALE
 
             # Curriculum levels for new episodes, and the arm scale the running episodes actually carry.
+            if competence is not None:
+                row["competence"] = competence.metrics()
             row["sim2real"] = dict(perception_scale=float(perception.scale), arm_scale=float(perception.arm_scale),
                                    episode_arm_scale_mean=float(
                                        engine.task.physical.perception_state[:, _ARM_SCALE].mean()))
