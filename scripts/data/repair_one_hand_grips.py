@@ -128,7 +128,9 @@ def main():
             touching[20 * h:20 * h + 20] = closed + ease * (opened - closed)
             both = np.stack([held_wrist[0], held_wrist[1]])
             both[1 - h, :3] += 1.  # the other hand does not count
-            if _fk(layout, touching[None], both[None], held_obj[None])[1][0, 0] <= TOUCH_DEPTH_M:
+            raised = np.r_[0., 0., .5]  # nor does the table, which a grip found near it may push the object into
+            both[:, :3] += raised
+            if _fk(layout, touching[None], both[None], (held_obj + np.r_[raised, 0., 0., 0., 0.])[None])[1][0, 0] <= TOUCH_DEPTH_M:
                 break
         else:
             raise ValueError(f"The {side} grip cannot be eased to {TOUCH_DEPTH_M * 1000:.1f} mm contact depth")
