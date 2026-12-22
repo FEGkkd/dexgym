@@ -1,7 +1,7 @@
 """Robustness test of one teacher on the easy-start clip (Native MuJoCo on CPU, real-arm model on, exact cube pose).
 
-Families (every case runs to the end of the clip; hand-cube friction 0.20-0.286 unless given):
-  nominal   frame-0 start at friction 0.20 / 0.22 / 0.26
+Families (every case runs to the end of the clip; hand-cube friction 0.20-0.40 unless given):
+  nominal   frame-0 start at friction 0.20 / 0.22 / 0.26 / 0.30 / 0.40
   place     start from a hand-placed cube with a large placement error (placement_bank.py, test seeds)
   force     pushes: a constant force (0.3 / 0.6 / 1.0 N; the cube weighs about 0.67 N) for 0.3 s at three random times
   torque    twists: a constant torque (5 / 10 / 20 mN m) for 0.3 s at three random times
@@ -48,7 +48,7 @@ def cases(families, per, controls, bank_size, seed=20261223):
     def add(family, size, k):
         rng = np.random.default_rng([seed, list(SIZES).index(family) if family in SIZES else 9, k,
                                      0 if size is None else size])
-        case = dict(family=family, size=size, k=k, friction=float(rng.uniform(.20, .286)), start=0, events=[])
+        case = dict(family=family, size=size, k=k, friction=float(rng.uniform(.20, .40)), start=0, events=[])
         times = sorted(int(t) for t in rng.integers(20, controls - 40, 3))
         if family in ("place", "mixed"):
             case["bank"] = int(rng.integers(bank_size))
@@ -72,7 +72,7 @@ def cases(families, per, controls, bank_size, seed=20261223):
                               dict(at=times[2], twist=[*(unit(rng) * .2), *(unit(rng) * 4.)])]
         out.append(case)
     if "nominal" in families:
-        out += [dict(family="nominal", size=None, k=i, friction=f, start=0, events=[]) for i, f in enumerate((.20, .22, .26))]
+        out += [dict(family="nominal", size=None, k=i, friction=f, start=0, events=[]) for i, f in enumerate((.20, .22, .26, .30, .40))]
     for family in families:
         if family == "nominal":
             continue

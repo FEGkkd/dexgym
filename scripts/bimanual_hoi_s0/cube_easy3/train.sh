@@ -11,9 +11,9 @@ runs=$PWD/artifacts/cube_easy3/runs; out=$runs/$name; mkdir -p "$runs"
 test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
 export DEXGYM_REPLAY_SCRATCH=${DEXGYM_SCRATCH_ROOT:-/dev/shm}/easy3.$name; mkdir -p "$DEXGYM_REPLAY_SCRATCH"
 last=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-31)" "$Q")
-# Domain randomization, every episode: hand-cube friction 0.20-0.266, cube mass, finger stiffness and damping, finger lag,
+# Domain randomization, every episode: hand-cube friction 0.20-0.40, cube mass, finger stiffness and damping, finger lag,
 # arm lag and speed, late commands, right-arm calibration, late cube pose.
-export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.38 DEXGYM_FINGER_LAG=0.005,0.025 DEXGYM_ARM_SPREAD=0.4 \
+export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.5715 DEXGYM_FINGER_LAG=0.005,0.025 DEXGYM_ARM_SPREAD=0.4 \
   DEXGYM_DOMAIN_MASS=0.2 DEXGYM_DOMAIN_STIFFNESS=0.25 DEXGYM_DOMAIN_DAMPING=0.3 \
   DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
   DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8
