@@ -1,5 +1,6 @@
 """Use Isaac Sim's working binaries, appending pure Python venv dependencies."""
 
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -9,6 +10,15 @@ import torch
 
 sys.path.append("/home/ubuntu/dexgym/.venv/lib/python3.12/site-packages")
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+if os.environ.get("DEXGYM_GPU_CLOCKS_MHZ"):
+    # A virtualised GPU reports no clocks, and torch.compile then asks nvidia-smi again for every fusion candidate.
+    # The two numbers (core, memory) only feed its run-time estimates.
+    import triton.testing
+
+    clocks = dict(zip(("clocks.max.sm", "clocks.max.memory"), map(int, os.environ["DEXGYM_GPU_CLOCKS_MHZ"].split())))
+    query = triton.testing.nvsmi
+    triton.testing.nvsmi = lambda names: [clocks[name] if name in clocks else query([name])[0] for name in names]
 
 if sys.argv[1:2] == ["--pytest"]:
     import pytest
