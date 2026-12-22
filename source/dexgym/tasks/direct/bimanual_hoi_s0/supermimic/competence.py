@@ -39,6 +39,11 @@ class CompetenceConfig:
     phase_step: float = .1
     phase_horizon: int = 6          # an episode takes the mean level of the phases it meets first
     phase_deadline: tuple = (2500, 4000)
+    friction_easy: tuple | None = None  # friction-factor range a phase starts from; it slides to the training
+                                        # range of DomainConfig.friction_factors as that phase is learned
+    friction_gate: float = .15
+    friction_step: float = .05
+    friction_deadline: tuple = (2500, 4000)
     minimum_passes: int = 20
     update_every: int = 64          # physical control steps
 
@@ -57,6 +62,7 @@ class Competence:
         self.persistence = persistence
         self.level, self.ticks, self.iteration = 0., 0, 0
         self.levels = torch.zeros(self.bins, device=dev)
+        self.grip = torch.zeros(self.bins, device=dev)  # 0: easy friction, 1: the training range
 
     # --- statistics -------------------------------------------------------------------------------------
     @torch.no_grad()
@@ -96,6 +102,11 @@ class Competence:
             first, last = c.phase_deadline
             floor = min(1., max(0., (self.iteration - first) / (last - first)))
             self.levels = (self.levels + c.phase_step * learned).clamp(min=floor, max=1.)
+        if c.friction_easy is not None:
+            learned = (self.hazard() < c.friction_gate) & (self.passes() >= c.minimum_passes)
+            first, last = c.friction_deadline
+            floor = min(1., max(0., (self.iteration - first) / (last - first)))
+            self.grip = (self.grip + c.friction_step * learned).clamp(min=floor, max=1.)
         if not c.tolerance:
             return
         ending = self.recent[:, 2] / self.passes().clamp_min(1.)
@@ -120,6 +131,12 @@ class Competence:
         level = self.levels[ahead].mean(-1)
         return level, ((level - .25) / .75).clamp(.05, 1.)
 
+    def episode_grip(self, frames):
+        """Difficulty of the friction an episode starting at `frames` gets: the least learned phase it meets first."""
+        first = self.sampler._bins(frames)
+        ahead = (first[:, None] + torch.arange(self.config.phase_horizon, device=self.device)).clamp(max=self.bins - 1)
+        return self.grip[ahead].amin(-1)
+
     def advance_level(self, iteration):
         c = self.config
         if iteration > c.deadline[0] // 4 and self.survival() >= c.survival_gate:
@@ -132,6 +149,7 @@ class Competence:
         degrees = torch.rad2deg(self.radians)
         first = torch.arange(self.bins, device=self.device) * self.width
         return dict(survival=self.survival(), level=float(self.levels.mean()) if self.config.phase_levels else self.level,
+                    grip_levels=[round(x, 2) for x in self.grip.tolist()],
                     phase_levels=[round(x, 2) for x in self.levels.tolist()], hazard=[round(x, 4) for x in self.hazard().tolist()],
                     tolerance_deg=[round(x, 1) for x in degrees[first.clamp(max=len(degrees) - 1)].tolist()],
                     reset_probability=[round(x, 4) for x in self.sampler.probabilities.tolist()])
@@ -143,8 +161,8 @@ def attach(physical, engine):
     if not text:
         return None
     settings = json.loads(text)
-    for key in ("deadline", "phase_deadline"):
-        if key in settings:
+    for key in ("deadline", "phase_deadline", "friction_deadline", "friction_easy"):
+        if settings.get(key) is not None:
             settings[key] = tuple(settings[key])
     config = CompetenceConfig(**settings)
     if physical.orientation_relaxation is not None:
@@ -154,6 +172,10 @@ def attach(physical, engine):
     sampler.competence = controller
     if config.tolerance:
         physical.orientation_relaxation = controller
+    if config.friction_easy is not None:
+        if physical.domain is None or physical.domain.config.friction_factors is None:
+            raise ValueError("The friction curriculum needs DEXGYM_DOMAIN_FRICTION_FACTORS as its target range")
+        physical.domain.friction_curriculum = controller
     engine.competence = controller
     print(json.dumps(dict(event="competence", config=asdict(config))), flush=True)
     return controller

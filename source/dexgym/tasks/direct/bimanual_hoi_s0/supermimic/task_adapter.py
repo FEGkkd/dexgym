@@ -6,6 +6,7 @@ from dataclasses import dataclass, replace
 import torch
 from torch import nn
 
+from ..assets.object_assets import graph_object
 from ..mdp import (
     ACTION_DIM, DOMAIN_FACTORS, OBSERVATION_DIM, TEACHER_OBS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
@@ -15,7 +16,7 @@ from ..mdp import (
 from ..ppo_train import PPOConfig, make_models, to_observation
 from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
 from .geometry import CollisionClearance, HandObjectGeometry
-from .compound_depth import CompoundDepth
+from .compound_depth import CompoundDepth, depth_query_model
 
 
 PROGRESS_KEYS = ("cursor", "steps", "position_failure_steps", "rotation_failure_steps")
@@ -194,7 +195,10 @@ class CubeTask:
             if geometry.mesh_distance is None:
                 self._penetration_geometry = CollisionClearance(physical_env.model).to(self.device)
             else:
-                self._penetration_geometry = CompoundDepth(physical_env.model, geometry).to(self.device)
+                library = graph_object(physical_env.reference.object_asset_id)
+                self._penetration_geometry = (
+                    CompoundDepth(depth_query_model(physical_env.model), geometry, contacts_per_world=96) if library
+                    else CompoundDepth(physical_env.model, geometry)).to(self.device)
         self.commands = CommandCodec()
         self.simulator_context = physics_context(physical_env)
         self.encoder_bias = self.simulator_context.new_empty((physical_env.num_envs, 0))

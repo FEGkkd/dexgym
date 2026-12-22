@@ -23,12 +23,15 @@ from dexgym.tasks.direct.bimanual_hoi_s0.contact_reduce import WarpContactReduct
 from dexgym.tasks.direct.bimanual_hoi_s0.hand_engagement import HandEngagement
 from dexgym.tasks.direct.bimanual_hoi_s0.mdp import Command, exp_so3, orientation_error, quaternion_product
 from dexgym.tasks.direct.bimanual_hoi_s0.sim_batch import WarpBatch
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.codec import quat_to_matrix
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_reference
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.mesh_distance import MeshSignedDistance
+from dexgym.tasks.direct.bimanual_hoi_s0.support import TableSupport
 
 CLOSE, HOLD = 15, 25
 MODEL_FRICTION = .7  # sliding friction of the hand colliders in the scene
+FINGER_RADIUS_M = .009
 
 
 def main():
@@ -44,6 +47,7 @@ def main():
     p.add_argument("--samples", type=int, default=128)
     p.add_argument("--iterations", type=int, default=10)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--only", choices=("left", "right"), help="search with this hand alone; the other one is moved away")
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
     began = time.time()
@@ -64,12 +68,32 @@ def main():
         batch.set_domain(torch.tensor([[a.friction / MODEL_FRICTION, a.mass_scale, 1., 1.]], device=dev).expand(n, 4))
         geometry = HandObjectGeometry(model, mesh_distance=MeshSignedDistance(batch.surface)).to(dev)
         engaged = HandEngagement(geometry, ref, dev).weight[torch.tensor(a.frames, device=dev)] > .5  # (F, 2)
+        if a.only:
+            engaged = torch.tensor([[a.only == "left", a.only == "right"]], device=dev).expand(F, 2)
+            wrist = wrist.clone()
+            wrist[:, 1 if a.only == "left" else 0, 2] += 1.
         side = torch.cat((engaged.repeat_interleave(20, 1), engaged.repeat_interleave(3, 1),
                           engaged.repeat_interleave(3, 1)), 1).float()  # a free hand stays on the reference
         weight = float(model.body_mass[batch.layout.object_body_id]) * a.mass_scale * 9.81
         generator = torch.Generator(device=dev).manual_seed(a.seed)
         mean, std = torch.zeros(F, 52, device=dev), torch.full((F, 52), .5, device=dev)
         best = dict(cost=torch.full((F,), 1e9, device=dev), action=torch.zeros(F, 52, device=dev))
+        # A grip that lifts the object from the table must also fit there: with the object in its resting pose (the
+        # nearer end of the clip) no landmark may lie closer to the table than a finger radius.
+        support = TableSupport(model, batch.layout, ref, dev) if a.only else None
+        end = 0 if min(a.frames) < ref.num_states - 1 - max(a.frames) else -1
+        rest_pose = None if support is None or not bool(support.resting[end]) else torch.as_tensor(
+            np.array(ref.object_pose_ref[end]), dtype=torch.float32, device=dev)
+        hand = 0 if a.only == "left" else 1
+
+        def below_table(state):  # metres that the hand would have to reach below the table to use this grip there
+            if rest_pose is None:
+                return torch.zeros(n, device=dev)
+            points = geometry.landmarks(state.finger_q, state.wrist_pose)[:, hand] - state.object_pose[:, None, :3]
+            local = points @ quat_to_matrix(state.object_pose[:, 3:])
+            height = local @ quat_to_matrix(rest_pose[None, 3:])[0, 2] + rest_pose[2]
+            return (FINGER_RADIUS_M - height.amin(-1)).clamp_min(0)
+
         everyone, zero = torch.ones(n, dtype=torch.bool, device=dev), torch.zeros_like
         report, holding = {}, {}
 
@@ -87,9 +111,9 @@ def main():
             for k in range(CLOSE + HOLD):
                 f = min(1., (k + 1) / (CLOSE * .7))
                 r = quaternion_product(exp_so3(f * delta[:, 46:].reshape(n, 2, 3)), wrist[..., 3:]) if f < 1 else goal_r
-                support = weight * max(0., 1. - k / CLOSE)
+                carried = weight * max(0., 1. - k / CLOSE)
                 batch.training_object_wrench.zero_()
-                batch.training_object_wrench[:, 2] = support
+                batch.training_object_wrench[:, 2] = carried
                 summary = batch.step(Command(torch.lerp(q, goal_q, f),
                                              torch.cat((torch.lerp(wrist[..., :3], goal_p, f), r), -1)))
                 now = batch.state().object_pose
@@ -106,7 +130,7 @@ def main():
             final = batch.state()
             holding.update(q=final.finger_q.clone(), wrist=final.wrist_pose.clone(), object=final.object_pose.clone())
             shape = lambda x: x.reshape(F, S)
-            return shape(peak_position), shape(peak_rotation), shape(drift), shape(force), shape(path)
+            return shape(peak_position), shape(peak_rotation), shape(drift), shape(force), shape(path), shape(below_table(final))
 
         for iteration in range(a.iterations + 1):
             # Continuation: find a grip at the model friction first, then lower friction to the requested value.
@@ -121,11 +145,12 @@ def main():
                 action[:, 0] = 0.  # the reference itself
             else:
                 action[:, 0] = best["action"]
-            position, rotation, drift, force, path = rollout(action)
+            position, rotation, drift, force, path, below = rollout(action)
             cost = 3 * path + position.clamp_max(300) / 30 + rotation / 30 + drift.clamp_max(2000) / 100 + .05 * (action * side[:, None]).square().mean(-1)
             if iteration == 0:
                 report["reference"] = [dict(position_mm=round(float(position[f, 0]), 1),
                                             rotation_deg=round(float(rotation[f, 0]), 1)) for f in range(F)]
+            cost = cost + 1000 * below  # 1 per millimetre
             order = cost.argsort(1)[:, :max(8, S // 10)]
             elite = action.gather(1, order[..., None].expand(-1, -1, 52))
             mean = .2 * mean + .8 * elite.mean(1)
@@ -136,9 +161,10 @@ def main():
             best["cost"] = torch.where(better, cost[row, top], best["cost"])
             best["action"] = torch.where(better[:, None], action[row, top], best["action"])
             last = [dict(position_mm=round(float(position[f, top[f]]), 1), rotation_deg=round(float(rotation[f, top[f]]), 1),
-                         drift_mm_s=round(float(drift[f, top[f]]), 1), peak_force_n=round(float(force[f, top[f]]), 1))
+                         drift_mm_s=round(float(drift[f, top[f]]), 1), peak_force_n=round(float(force[f, top[f]]), 1),
+                         below_table_mm=round(float(below[f, top[f]]) * 1000, 1))
                     for f in range(F)]
-            held = ((position < 20) & (rotation < 25) & (drift < 50)).float().mean(1)
+            held = ((position < 20) & (rotation < 25) & (drift < 50) & (below < .003)).float().mean(1)
         # The pose the hand settles in while it holds, relative to the object: a physically verified grasp.
         pick = torch.arange(F, device=dev) * S + top
         holding = {k: v[pick].cpu().numpy() for k, v in holding.items()}
@@ -146,7 +172,7 @@ def main():
     for f, frame in enumerate(a.frames):
         hands = "".join("LR"[h] for h in range(2) if bool(engaged[f, h]))
         act = best["action"][f] * side[f]
-        ok = last[f]["position_mm"] < 20 and last[f]["rotation_deg"] < 25 and last[f]["drift_mm_s"] < 50
+        ok = last[f]["position_mm"] < 20 and last[f]["rotation_deg"] < 25 and last[f]["drift_mm_s"] < 50 and last[f]["below_table_mm"] < 3
         rows.append(dict(frame=frame, hands=hands, holds=ok, reference=report["reference"][f], best=last[f],
                          share_of_final_samples_holding=round(float(held[f]), 2),
                          limit_use=dict(finger=round(float(act[:40].abs().max()), 2), wrist=round(float(act[40:].abs().max()), 2)),

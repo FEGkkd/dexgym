@@ -4,6 +4,7 @@ Only geometry is queried. Local witness points supply the rigid-motion derivativ
 on a fixed contact feature. Changes of feature or deepest pair are nonsmooth.
 """
 
+from copy import deepcopy
 from threading import local
 
 import mujoco
@@ -23,15 +24,25 @@ def _pose_lerp(a, b, times):
     return torch.cat((xyz, quaternion_product(turn, a[..., 3:])), dim=-1)
 
 
+def depth_query_model(model):
+    """The scene reduced to the hand-object depth query: no table, and one deepest contact per geom pair."""
+    query = deepcopy(model)
+    query.opt.disableflags |= int(mujoco.mjtDisableBit.mjDSBL_MULTICCD)
+    plane = query.geom_type == mujoco.mjtGeom.mjGEOM_PLANE
+    query.geom_contype[plane] = query.geom_conaffinity[plane] = 0
+    return query
+
+
 class CompoundDepth(nn.Module):
     """Private collision scratch, shared with neither the solver nor the WM weights."""
 
-    def __init__(self, model, geometry, *, warp_batch_size=None):
+    def __init__(self, model, geometry, *, warp_batch_size=None, contacts_per_world=512):
         super().__init__()
         if warp_batch_size is not None and warp_batch_size < 1:
             raise ValueError("warp_batch_size must be positive")
         self.warp_batch_size = warp_batch_size
         self.model = model
+        self.contacts_per_world = contacts_per_world
         self.geometry = geometry
         layout = Layout(model)
         bodies = np.column_stack((layout.wrist_ids, model.jnt_bodyid[layout.joint_ids].reshape(2, 20)))
@@ -99,7 +110,7 @@ class CompoundDepth(nn.Module):
         with wp.ScopedStream(stream, sync_enter=False, sync_exit=False):
             if key not in self.gpu_scratch:
                 sim = mjw.put_model(self.model)
-                d = mjw.make_data(self.model, nworld=n, nconmax=512, njmax=1)
+                d = mjw.make_data(self.model, nworld=n, nconmax=self.contacts_per_world, njmax=1)
                 c = d.contact
                 views = tuple(
                     wp.to_torch(a) for a in (d.qpos, d.nacon, d.ncollision, c.dist, c.geom, c.worldid, c.pos, c.frame)

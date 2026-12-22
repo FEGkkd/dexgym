@@ -1,0 +1,114 @@
+"""Support graph of a demonstration: what carries the object at each frame, read from the reference alone.
+
+A frame's supporters are the table (lowest object point near it) and every hand in contact with the object. Edges of
+the graph are the frames where that set changes: a pick-up, a second hand joining, a hand leaving, a hand-to-hand
+transfer, a put-down. The same graph decides which hand needs a grip that holds the object alone, when that grip is
+reached and released, which hand is rewarded for contact, and how a reset may displace the object.
+"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+TABLE, LEFT, RIGHT = 1, 2, 4
+NAMES = {0: "none", 1: "table", 2: "left", 3: "table+left", 4: "right", 5: "table+right", 6: "both", 7: "table+both"}
+
+
+@dataclass(frozen=True)
+class Segment:
+    support: int
+    first: int
+    last: int  # inclusive
+
+    @property
+    def name(self):
+        return NAMES[self.support]
+
+
+def _runs(values):
+    edges = np.flatnonzero(np.diff(values)) + 1
+    return list(zip(np.r_[0, edges], np.r_[edges, len(values)] - 1))
+
+
+def support_labels(engagement, resting, minimum=5):
+    """engagement (frames, 2) in [0, 1]; resting (frames,) bool. Runs shorter than `minimum` join their neighbour."""
+    label = (np.asarray(resting, bool) * TABLE + (np.asarray(engagement)[:, 0] > .5) * LEFT
+             + (np.asarray(engagement)[:, 1] > .5) * RIGHT).astype(int)
+    while True:
+        runs = _runs(label)
+        short = [(last - first, first, last) for first, last in runs if last - first + 1 < minimum]
+        if not short or len(runs) == 1:
+            return label
+        _, first, last = min(short)
+        label[first:last + 1] = label[first - 1] if first else label[last + 1]
+
+
+def segments(label):
+    return [Segment(int(label[first]), int(first), int(last)) for first, last in _runs(label)]
+
+
+@dataclass(frozen=True)
+class GripTiming:
+    approach: int = 36   # frames (50 Hz) from the recorded path to the grip pose
+    settle: int = 2
+    close: int = 18
+    lead: int = 4        # closing starts this many frames before the recorded touch
+    open: int = 8
+    leave: int = 28
+    before_lift: int = 8  # the grip is closed this long before the object leaves the table
+
+
+def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
+    """Timing of the one grip per hand that carries the object alone at some point. lowest: object height (frames,).
+
+    Returns {"left"/"right": dict(carry=(first, last), reach=, close=, open=, leave=)}; a hand that never carries the
+    object alone keeps its recorded motion.
+    """
+    label, n, plan = np.asarray(label), len(label), {}
+    for bit, side in ((LEFT, "left"), (RIGHT, "right")):
+        alone = np.flatnonzero(label == bit)
+        if not len(alone):
+            continue
+        hold = next((a, b) for a, b in _runs(label & bit > 0) if label[a] & bit and a <= alone[0] <= b)
+        if (alone > hold[1]).any():
+            raise ValueError(f"The {side} hand carries the object alone in two separate holds: split the clip")
+        touch, release = hold
+        lift = int(alone[0]) if label[:alone[0]].size and (label[touch:alone[0]] & TABLE).any() else None
+        start = max(0, touch - timing.lead - timing.settle - timing.approach)
+        reach = (start, max(touch - timing.lead - timing.settle, min(start + timing.approach - 4, touch + 16)))
+        close = [reach[1] + timing.settle, reach[1] + timing.settle + timing.close]
+        if lift is not None and close[1] > lift - timing.before_lift:  # little time on the table: approach faster
+            shift = close[1] - (lift - timing.before_lift)
+            reach = (start, max(start + 8, reach[1] - shift))
+            close = [reach[1] + timing.settle, max(reach[1] + timing.settle + 6, lift - timing.before_lift)]
+        entry = dict(carry=(int(alone[0]), int(alone[-1])), reach=tuple(int(x) for x in reach),
+                     close=tuple(int(x) for x in close))
+        low = np.flatnonzero(np.asarray(lowest[:release + 1]) > near_table_m)
+        put_down = int(low[-1]) + 1 if len(low) and (label[low[-1]:release + 1] & TABLE).any() else None
+        if put_down is not None:  # set down by this hand: follow the recorded fingers as soon as the table takes over
+            entry["leave"] = (put_down, min(n - 1, put_down + timing.leave - 4))
+        elif release < n - 1:
+            entry["open"] = (int(release) - timing.open - 2, int(release) - 2)
+            entry["leave"] = (int(release) - 6, min(n - 1, int(release) + timing.leave - 6))
+        else:
+            entry["leave"] = (n - 1, n)  # held to the end of the clip
+        plan[side] = entry
+    return plan
+
+
+def rest_intervals(label, pose, minimum=10, position_m=.004, rotation_rad=.06):
+    """Intervals in which the object lies still on the table (pose: XYZW object poses), not while it tips or slides."""
+    on = (np.asarray(label) & TABLE).astype(int)
+    out = []
+    for first, last in _runs(on):
+        if not on[first]:
+            continue
+        # The still part of a table interval touches the clip start (before a lift) or its end (after a put-down).
+        anchor = first + 2 if first == 0 else last - 2
+        dot = np.abs((pose[first:last + 1, 3:] * pose[anchor, 3:]).sum(-1)).clip(0, 1)
+        still = ((np.linalg.norm(pose[first:last + 1, :3] - pose[anchor, :3], axis=-1) < position_m)
+                 & (2 * np.arccos(dot) < rotation_rad))
+        for a, b in _runs(still.astype(int)):
+            if still[a] and a <= anchor - first <= b and b - a >= minimum:
+                out.append([int(first + a), int(first + b)])
+    return out

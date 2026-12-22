@@ -39,8 +39,9 @@ class DomainRandomization:
         self.fixed = None if fixed is None else tuple(float(x) for x in fixed)
         self.factors = None
         self._base_context = None
+        self.friction_curriculum = None  # competence controller: easy friction where a phase is not learned yet
 
-    def reset(self, env, mask):
+    def reset(self, env, mask, frames=None):
         n = env.num_envs
         if self.factors is None:
             self.factors = torch.ones((n, 4), device=env.device)
@@ -53,6 +54,10 @@ class DomainRandomization:
             if self.config.friction_factors is not None:
                 lo, hi = self.config.friction_factors
                 fresh[:, 0] = lo + (hi - lo) * .5 * (u[:, 0] + 1.)
+                if self.friction_curriculum is not None and frames is not None:
+                    easy_lo, easy_hi = self.friction_curriculum.config.friction_easy
+                    easy = easy_lo + (easy_hi - easy_lo) * .5 * (u[:, 0] + 1.)
+                    fresh[:, 0] = torch.lerp(easy, fresh[:, 0], self.friction_curriculum.episode_grip(frames))
             elif self.config.friction_up != self.config.friction:
                 up = torch.where(u[:, 0] > 0, self.config.friction_up, self.config.friction)
                 fresh[:, 0] = 1. + float(self.scale) * up * u[:, 0]

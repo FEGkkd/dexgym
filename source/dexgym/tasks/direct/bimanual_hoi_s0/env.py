@@ -308,7 +308,7 @@ class TrackingEnv:
                 x = fields[key]
                 fields[key] = torch.where(rest.view(-1, *([1] * (x.ndim - 1))), 0., x)
         if self.domain is not None:
-            self.domain.reset(self, mask)
+            self.domain.reset(self, mask, frames)
         self._sample_execution(mask)
         if self.slip_left is not None:
             self.slip_left = torch.where(mask, 0, self.slip_left)
