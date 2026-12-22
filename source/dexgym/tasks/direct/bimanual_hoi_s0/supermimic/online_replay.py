@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import deque
 from itertools import accumulate, pairwise
 from pathlib import Path
+import os
 from time import perf_counter_ns
 from typing import TYPE_CHECKING, NamedTuple
 from uuid import uuid4
@@ -214,15 +215,18 @@ class OnlineReplay:
         self._valid_transitions = 0
         self._imagination_starts = 0
         self._row_counts = [(0, 0)] * capacity
-        self._storage = self._allocate(capacity, num_envs)
+        # DEXGYM_REPLAY_DEVICE=cuda keeps the ring in GPU memory (about 20 GB for 1000 x 4096) instead of host RAM.
+        on_gpu = os.environ.get("DEXGYM_REPLAY_DEVICE") == "cuda" and self.device.type == "cuda"
+        self.storage_device = self.device if on_gpu else torch.device("cpu")
+        self._storage = self._allocate(capacity, num_envs, device=self.storage_device)
         self._free_staging = deque()
         self._pending = deque()
-        if self.device.type == "cuda":
+        if self.device.type == "cuda" and not on_gpu:
             self._free_staging.extend((self._allocate(num_envs, pin_memory=True), torch.cuda.Event())
                                       for _ in range(2))
 
-    def _allocate(self, *batch, pin_memory=False):
-        return {name: torch.empty(_row_shape(width, *batch), device="cpu", dtype=dtype, pin_memory=pin_memory)
+    def _allocate(self, *batch, pin_memory=False, device="cpu"):
+        return {name: torch.empty(_row_shape(width, *batch), device=device, dtype=dtype, pin_memory=pin_memory)
                 for name, (width, dtype) in self._fields.items()}
 
     @property
@@ -284,7 +288,7 @@ class OnlineReplay:
                 raise ValueError(f"Replay field {name} must have dtype {dtype}")
             if name in ("reference_cursor", "next_reference_cursor") and value.dtype not in (torch.int32, torch.int64):
                 raise ValueError(f"Replay field {name} must contain integer cursor indices")
-        if self.device.type == "cuda":
+        if self.device.type == "cuda" and self.storage_device.type == "cpu":
             if not self._free_staging:
                 self._flush_one()
             staging, event = self._free_staging.popleft()
@@ -309,7 +313,7 @@ class OnlineReplay:
         return flat.reshape(*ids.shape, *storage.shape[1:])
 
     def _transfer(self, batch):
-        if self.device.type == "cpu":
+        if self.device == self.storage_device:
             return batch
         return {name: value.pin_memory().to(self.device, non_blocking=True) for name, value in batch.items()}
 
@@ -338,7 +342,7 @@ class OnlineReplay:
             draw_count = min(max(remaining, 2 * remaining * population // eligible_count), 32 * batch)
             if self.phase_alpha[imagination] > 0 and self.phase_weights is not None:
                 draw_count = min(2 * draw_count, 64 * batch)
-            ids = torch.randint(population, (draw_count,), generator=self.generator)
+            ids = torch.randint(population, (draw_count,), generator=self.generator).to(self.storage_device)
             indices = self._indices(ids)
             valid = self._take("valid", indices)
             if imagination:
@@ -348,8 +352,8 @@ class OnlineReplay:
                 # Rejection-sample toward difficult reference phases: accept with (1 - a) + a * w(phase).
                 cursor = self._take("reference_cursor", indices).long()
                 bins = cursor.div(self.phase_bin_width, rounding_mode="floor").clamp(0, len(self.phase_weights) - 1)
-                accept = (1. - alpha) + alpha * self.phase_weights[bins]
-                valid &= torch.rand(len(ids), generator=self.generator) < accept
+                accept = (1. - alpha) + alpha * self.phase_weights.to(bins.device)[bins]
+                valid &= torch.rand(len(ids), generator=self.generator).to(accept.device) < accept
             take = ids[valid][:remaining]
             accepted.append(take)
             remaining -= len(take)
@@ -363,7 +367,7 @@ class OnlineReplay:
         ring_row, env = valid.nonzero(as_tuple=True)
         first = max(self.steps_added - self.capacity, 0)
         ids = (ring_row - first).remainder(self.capacity) * self.num_envs + env
-        accepted.append(ids[torch.randint(len(ids), (remaining,), generator=self.generator)])
+        accepted.append(ids[torch.randint(len(ids), (remaining,), generator=self.generator).to(ids.device)])
         return torch.cat(accepted)
 
     def sample(self, batch, window, *, timing: WorldModelBreakdown | None = None):
@@ -376,7 +380,7 @@ class OnlineReplay:
         if timing is not None:
             started_ns = perf_counter_ns()
         anchors = self._starts(batch)
-        timeline = anchors[:, None] + torch.arange(window) * self.num_envs
+        timeline = anchors[:, None] + torch.arange(window, device=anchors.device) * self.num_envs
         available = timeline < self.size * self.num_envs
         chronological = torch.where(available, timeline, anchors[:, None])
         indices = self._indices(chronological)
