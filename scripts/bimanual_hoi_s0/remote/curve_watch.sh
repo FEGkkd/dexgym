@@ -7,5 +7,5 @@ for it in $(seq 1000 1000 $END); do
   f=$R/checkpoint_$(printf %05d $it).actor.pt
   while [ ! -s $f ]; do sleep 30; ps -eo args | grep -q "[r]uns/$RUN " || [ -s $f ] || break 2; done
   sleep 5
-  echo "$RUN $it $(WORKERS=21 bash scripts/bimanual_hoi_s0/cube1_newclip/eval.sh $f $E/${RUN}_$it nominal multi)" >> $E/curves.log
+  echo "$RUN $it $(WORKERS=${WORKERS:-10} bash scripts/bimanual_hoi_s0/cube1_newclip/eval.sh $f $E/${RUN}_$it nominal multi)" >> $E/curves.log
 done
