@@ -34,6 +34,11 @@ class CompetenceConfig:
     level_iterations: int = 1000
     deadline: tuple = (1000, 3000)
     late_wm_batches: int = 5        # world-model updates per iteration once the full level is reached (0: unchanged)
+    phase_levels: bool = False      # True: every phase has its own disturbance / arm level, raised once learned
+    phase_gate: float = .1          # raise a phase's level while its hazard stays below this
+    phase_step: float = .1
+    phase_horizon: int = 6          # an episode takes the mean level of the phases it meets first
+    phase_deadline: tuple = (2500, 4000)
     minimum_passes: int = 20
     update_every: int = 64          # physical control steps
 
@@ -50,7 +55,8 @@ class Competence:
         self.frame_bin = (torch.arange(num_states, device=dev) // self.width).clamp(max=self.bins - 1)
         self.radians = torch.full((num_states,), float(np.radians(config.tolerance_start_deg)), device=dev)
         self.persistence = persistence
-        self.level, self.ticks = 0., 0
+        self.level, self.ticks, self.iteration = 0., 0, 0
+        self.levels = torch.zeros(self.bins, device=dev)
 
     # --- statistics -------------------------------------------------------------------------------------
     @torch.no_grad()
@@ -85,6 +91,11 @@ class Competence:
     @torch.no_grad()
     def _update(self):
         c = self.config
+        if c.phase_levels:
+            learned = (self.hazard() < c.phase_gate) & (self.passes() >= c.minimum_passes)
+            first, last = c.phase_deadline
+            floor = min(1., max(0., (self.iteration - first) / (last - first)))
+            self.levels = (self.levels + c.phase_step * learned).clamp(min=floor, max=1.)
         if not c.tolerance:
             return
         ending = self.recent[:, 2] / self.passes().clamp_min(1.)
@@ -103,6 +114,12 @@ class Competence:
         degrees = torch.rad2deg(self.radians)
         return float(degrees.mean()), self.persistence
 
+    def episode_levels(self, frames):
+        first = self.sampler._bins(frames)
+        ahead = (first[:, None] + torch.arange(self.config.phase_horizon, device=self.device)).clamp(max=self.bins - 1)
+        level = self.levels[ahead].mean(-1)
+        return level, ((level - .25) / .75).clamp(.05, 1.)
+
     def advance_level(self, iteration):
         c = self.config
         if iteration > c.deadline[0] // 4 and self.survival() >= c.survival_gate:
@@ -114,7 +131,8 @@ class Competence:
     def metrics(self):
         degrees = torch.rad2deg(self.radians)
         first = torch.arange(self.bins, device=self.device) * self.width
-        return dict(survival=self.survival(), level=self.level, hazard=[round(x, 4) for x in self.hazard().tolist()],
+        return dict(survival=self.survival(), level=float(self.levels.mean()) if self.config.phase_levels else self.level,
+                    phase_levels=[round(x, 2) for x in self.levels.tolist()], hazard=[round(x, 4) for x in self.hazard().tolist()],
                     tolerance_deg=[round(x, 1) for x in degrees[first.clamp(max=len(degrees) - 1)].tolist()],
                     reset_probability=[round(x, 4) for x in self.sampler.probabilities.tolist()])
 
@@ -125,8 +143,9 @@ def attach(physical, engine):
     if not text:
         return None
     settings = json.loads(text)
-    if "deadline" in settings:
-        settings["deadline"] = tuple(settings["deadline"])
+    for key in ("deadline", "phase_deadline"):
+        if key in settings:
+            settings[key] = tuple(settings[key])
     config = CompetenceConfig(**settings)
     if physical.orientation_relaxation is not None:
         raise ValueError("The competence tolerance replaces the orientation relaxation schedule")

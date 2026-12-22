@@ -210,7 +210,9 @@ class OnlineCubeEngine(SuperMimicEngine):
         stats = []
         real_critic_rows = deque(maxlen=self.cfg.wm_window)
         physical = self.task.physical
-        ramp = getattr(self, "robustness_ramp", None)
+        competence = getattr(self, "competence", None)
+        phased = competence is not None and competence.config.phase_levels
+        ramp = None if phased else getattr(self, "robustness_ramp", None)
         if ramp is not None:
             # New episodes start with the curriculum's current noise and randomization level.
             first, last = ramp
@@ -219,13 +221,16 @@ class OnlineCubeEngine(SuperMimicEngine):
             # normalizers see its context spread; only the sensing perturbations follow the ramp.
             if physical.perception is not None:
                 physical.perception.scale = level
-        arm = getattr(self, "arm_ramp", None)
+        arm = None if phased else getattr(self, "arm_ramp", None)
         if arm is not None and physical.perception is not None:
             first, last = arm
             # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
             physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
-        competence = getattr(self, "competence", None)
-        if competence is not None and competence.config.gate_disturbance and physical.perception is not None:
+        if phased:
+            competence.iteration = self.iteration
+            if competence.config.late_wm_batches and float(competence.levels.mean()) >= .95:
+                self.wm_batches_override = competence.config.late_wm_batches
+        elif competence is not None and competence.config.gate_disturbance and physical.perception is not None:
             physical.perception.scale, physical.perception.arm_scale = competence.advance_level(self.iteration)
             if competence.level >= 1. and competence.config.late_wm_batches:
                 self.wm_batches_override = competence.config.late_wm_batches

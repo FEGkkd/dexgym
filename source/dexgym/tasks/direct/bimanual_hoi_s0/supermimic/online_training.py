@@ -651,7 +651,8 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
             # Curriculum levels for new episodes, and the arm scale the running episodes actually carry.
             if competence is not None:
                 row["competence"] = competence.metrics()
-            row["sim2real"] = dict(perception_scale=float(perception.scale), arm_scale=float(perception.arm_scale),
+            row["sim2real"] = dict(perception_scale=float(torch.as_tensor(perception.scale).float().mean()),
+                                   arm_scale=float(torch.as_tensor(perception.arm_scale).float().mean()),
                                    episode_arm_scale_mean=float(
                                        engine.task.physical.perception_state[:, _ARM_SCALE].mean()))
         if wm_breakdown is not None:

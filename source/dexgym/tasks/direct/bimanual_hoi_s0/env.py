@@ -134,6 +134,7 @@ class TrackingEnv:
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
         self.position_precision = None  # (weight, sigma_m) narrow object-position bonus (training-only, from M2)
+        self.world_level = None  # (num_envs,) disturbance level of each running episode (competence controller)
         self.rotation_precision = None  # (weight, sigma_rad) narrow object-rotation bonus (training-only, from M2)
         # Optional training-only (weight, sigma rad/s per control, sigma m/s per control) object acceleration term.
         self.object_smoothness = None
@@ -276,6 +277,12 @@ class TrackingEnv:
             self.reset_sampler.clear_contact(mask)
             if hasattr(self.reset_sampler, "begin"):
                 self.reset_sampler.begin(mask, frames)
+            competence = self.reset_sampler.competence if hasattr(self.reset_sampler, "competence") else None
+            if competence is not None and competence.config.phase_levels and self.perception is not None:
+                level, arm = competence.episode_levels(frames)
+                self.world_level = level if self.world_level is None else torch.where(mask, level, self.world_level)
+                # Read by perception.reset for the masked worlds only.
+                self.perception.scale, self.perception.arm_scale = level, arm
         d = self.ref
         fields = [d[key][frames] for key in (
             "q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref", "object_twist_ref")]
@@ -341,6 +348,8 @@ class TrackingEnv:
     def _disturbance_scale(self):
         if not self.disturbance_ramp or self.perception is None:
             return 1.
+        if self.world_level is not None:  # per-episode level of the competence controller
+            return self.world_level
         return float(self.perception.scale)
 
     def _rigid_excursion(self, fields, frames):
@@ -388,7 +397,7 @@ class TrackingEnv:
         normal = lambda *shape: torch.randn(*shape, generator=self.rng, device=self.device)
         mm, deg = self.arm_calibration or (0., 0.)
         ramp = self._disturbance_scale()
-        mm, deg = mm * ramp, deg * ramp
+        size = ramp[:, None] if isinstance(ramp, torch.Tensor) else ramp
         delayed = uniform(n) < self.command_delay * ramp
         if self.command_delay_max <= 1:
             finger_delay = wrist_delay = delayed.long()
@@ -397,8 +406,8 @@ class TrackingEnv:
             finger_delay, wrist_delay = torch.where(delayed, draw(), 0), torch.where(delayed, draw(), 0)
         fresh = dict(
             finger_delay=finger_delay, wrist_delay=wrist_delay, refill=torch.ones(n, dtype=torch.bool, device=self.device),
-            offset=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * mm * 1e-3,
-            turn=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * math.radians(deg))
+            offset=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * size * mm * 1e-3,
+            turn=torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * size * math.radians(deg))
         if self.execution is None:
             self.execution = fresh
         else:

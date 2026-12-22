@@ -257,8 +257,8 @@ class Perception:
         n = len(mask)
         fresh = true_state.object_pose.new_zeros((n, PERCEPTION_WIDTH))
         fresh[:, _SEED] = seeds.to(fresh.dtype)
-        fresh[:, _SCALE] = float(self.scale)
-        fresh[:, _ARM_SCALE] = float(self.arm_scale)
+        fresh[:, _SCALE] = self.scale  # a number, or one level per world
+        fresh[:, _ARM_SCALE] = self.arm_scale
         fresh[:, _RING] = true_state.object_pose.repeat(1, _RING_POSES)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
         fresh[:, _HELD] = self._measure(true_state.object_pose, fresh, step, self.episode(fresh))
