@@ -23,7 +23,7 @@ def test_pose_scope():
     pose = torch.zeros(n, 7)
     pose[:, 6] = 1.
     def draw(cfg):
-        env = SimpleNamespace(rng=torch.Generator().manual_seed(49), device="cpu")
+        env = SimpleNamespace(rng=torch.Generator().manual_seed(49), device="cpu", table_support=None)
         q = TrackingEnv._perturbed_object_pose(env, pose, (
             cfg.start_translation_m, math.radians(cfg.start_rotation_deg), cfg.start_noise_probability))
         other = TrackingEnv._perturbed_object_pose(env, pose, (.003, math.radians(3.), .5))

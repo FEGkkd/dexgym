@@ -86,6 +86,7 @@ class TrackingEnv:
         self.orientation_relaxation = None
         self.contact_schedule = None
         self.finger_contact = None
+        self.table_support = None  # TableSupport: reset disturbances of an object that rests on the table
         self.hand_engagement = None  # HandEngagement: which hand works on the object at each reference frame
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
         self.contact_transfer = None
@@ -291,11 +292,11 @@ class TrackingEnv:
             cfg = self.contact_transfer
             fields = cfg.reset_fields(fields, frames, self.rng)
             start = self._perturbed_object_pose(fields[4], (
-                cfg.start_translation_m, np.radians(cfg.start_rotation_deg), cfg.start_noise_probability))
-            other = self._perturbed_object_pose(fields[4]) if self.reset_object_noise is not None else fields[4]
+                cfg.start_translation_m, np.radians(cfg.start_rotation_deg), cfg.start_noise_probability), frames=frames)
+            other = self._perturbed_object_pose(fields[4], frames=frames) if self.reset_object_noise is not None else fields[4]
             fields[4] = torch.where((frames == 0)[:, None], start, other)
         elif self.reset_object_noise is not None:
-            fields[4] = self._perturbed_object_pose(fields[4])
+            fields[4] = self._perturbed_object_pose(fields[4], frames=frames)
         if self.reset_rigid is not None:
             fields = self._rigid_excursion(fields, frames)
         if self.reset_bank is not None and self.reset_bank_probability > 0:
@@ -362,7 +363,11 @@ class TrackingEnv:
         chosen = (frames >= first) & (frames <= last) & (uniform(n) < probability)
         axis = torch.nn.functional.normalize(normal(n, 3), dim=-1)
         angle = uniform(n, 1) * math.radians(degrees)
-        shift = torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * millimetres * 1e-3
+        direction = torch.nn.functional.normalize(normal(n, 3), dim=-1)
+        if self.table_support is not None:
+            resting = self.table_support.resting[frames]
+            direction, axis = self.table_support.direction(direction, resting), self.table_support.axis(axis, resting)
+        shift = direction * uniform(n, 1) * millimetres * 1e-3
         turn = torch.cat((axis * torch.sin(angle / 2), torch.cos(angle / 2)), dim=-1)  # XYZW
 
         def spin(q, r):  # r * q for XYZW quaternions
@@ -382,6 +387,10 @@ class TrackingEnv:
         centre = cube[:, :3]
         moved_cube = torch.cat((about(cube[:, :3], centre), spin(cube[:, 3:], turn)), dim=-1)
         moved_wrist = torch.cat((about(wrist[..., :3], centre), spin(wrist[..., 3:], turn[:, None].expand(-1, wrist.shape[1], -1))), dim=-1)
+        if self.table_support is not None:
+            lift = self.table_support.lift(moved_cube, self.table_support.lowest_ref[frames])
+            moved_cube[:, 2] += lift
+            moved_wrist[..., 2] += lift[:, None]
         fields = list(fields)
         fields[4] = torch.where(chosen[:, None], moved_cube, cube)
         fields[2] = torch.where(chosen[:, None, None], moved_wrist, wrist)
@@ -478,7 +487,7 @@ class TrackingEnv:
         columns = self.batch._object_qvel
         self.batch.qvel[:, columns] += torch.where(hit, delta, 0.)
 
-    def _perturbed_object_pose(self, pose, noise=None):
+    def _perturbed_object_pose(self, pose, noise=None, frames=None):
         """Uniform-magnitude random translation and rotation of the reset object pose (XYZW)."""
         position_m, rotation_rad, probability = self.reset_object_noise if noise is None else noise
         if noise is None:
@@ -489,6 +498,9 @@ class TrackingEnv:
         selected = (uniform(n) < probability)[:, None]
         direction = torch.nn.functional.normalize(normal(n, 3), dim=-1)
         axis = torch.nn.functional.normalize(normal(n, 3), dim=-1)
+        if self.table_support is not None:
+            resting = self.table_support.resting[frames]
+            direction, axis = self.table_support.direction(direction, resting), self.table_support.axis(axis, resting)
         angle = uniform(n, 1) * rotation_rad
         dq = torch.cat((axis * torch.sin(angle / 2), torch.cos(angle / 2)), dim=-1)
         q = pose[:, 3:]
@@ -497,6 +509,8 @@ class TrackingEnv:
         rotated = torch.stack((w1 * x2 + x1 * w2 + y1 * z2 - z1 * y2, w1 * y2 - x1 * z2 + y1 * w2 + z1 * x2,
                                w1 * z2 + x1 * y2 - y1 * x2 + z1 * w2, w1 * w2 - x1 * x2 - y1 * y2 - z1 * z2), dim=-1)
         moved = torch.cat((pose[:, :3] + direction * uniform(n, 1) * position_m, rotated), dim=-1)
+        if self.table_support is not None:
+            moved[:, 2] += self.table_support.lift(moved, self.table_support.lowest_ref[frames])
         return torch.where(selected, moved, pose)
 
     def reset(self, frames=None, mask=None):

@@ -23,7 +23,7 @@ def test_static_fraction_no_leak():
         assert (out[k][stopped] == 0).all() and (out[k][~stopped] == 1).all()
     pose = torch.zeros(n,7)
     pose[:,6]=1.
-    env = SimpleNamespace(rng=g, device='cpu')
+    env = SimpleNamespace(rng=g, device='cpu', table_support=None)
     p = TrackingEnv._perturbed_object_pose(env,pose,(cfg.start_translation_m,
               math.radians(cfg.start_rotation_deg),cfg.start_noise_probability))
     dist = p[:,:3].norm(dim=-1)

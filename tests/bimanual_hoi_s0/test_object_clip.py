@@ -63,3 +63,32 @@ def test_repaired_grip_does_not_slide_while_one_hand_carries(opened):
 
 def test_cube_scene_has_no_table():
     assert not (load_model().geom_type == mujoco.mjtGeom.mjGEOM_PLANE).any()
+
+
+def test_reset_disturbances_keep_the_object_on_or_above_the_table(opened):
+    import torch
+    from types import SimpleNamespace
+    from dexgym.tasks.direct.bimanual_hoi_s0.env import TrackingEnv
+    from dexgym.tasks.direct.bimanual_hoi_s0.support import TableSupport
+
+    asset, model, reference, _ = opened
+    support = TableSupport(model, Layout(model, object_asset=asset), reference, torch.device("cpu"))
+    pose = torch.as_tensor(np.array(reference.object_pose_ref), dtype=torch.float32)
+    frames = torch.arange(len(pose)).repeat(8)
+    env = SimpleNamespace(num_envs=len(frames), rng=torch.Generator().manual_seed(0), device=torch.device("cpu"),
+                          table_support=support, reset_object_noise=None, _disturbance_scale=lambda: 1.,
+                          reset_rigid=(20., 10., 1., 0, len(pose)))
+    moved = TrackingEnv._perturbed_object_pose(env, pose[frames], (.006, .1, 1.), frames=frames)
+    wrist = torch.as_tensor(np.array(reference.wrist_pose_ref), dtype=torch.float32)[frames]
+    zero = torch.zeros(len(frames), 1)
+    rigid = TrackingEnv._rigid_excursion(env, [zero, zero, wrist, zero, pose[frames], zero], frames)
+    allowed = support.lowest_ref[frames].clamp_max(0.)
+    resting = support.resting[frames]
+    assert resting.any() and (~resting).any()
+    for result in (moved, rigid[4]):
+        assert (result[:, :3] - pose[frames][:, :3]).norm(dim=-1).max() > .004
+        assert (support.lowest(result) >= allowed - 1e-5).all()
+        assert (result[resting, 2] - pose[frames][resting, 2]).abs().max() < 2e-3
+    # The hands follow a rigid excursion with the object.
+    before = (wrist[..., :3] - pose[frames][:, None, :3]).norm(dim=-1)
+    assert torch.allclose((rigid[2][..., :3] - rigid[4][:, None, :3]).norm(dim=-1), before, atol=1e-4)

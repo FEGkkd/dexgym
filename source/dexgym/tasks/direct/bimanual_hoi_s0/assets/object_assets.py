@@ -161,3 +161,8 @@ def load_remote_control_asset(reference_asset_id=REMOTE_CONTROL_ASSET_ID):
     if asset.tracks_reference_asset_id != reference_asset_id:
         raise ValueError("The selected collision variant does not belong to the reference object")
     return asset
+
+
+def graph_object(asset_id):
+    """Objects whose learner may capture the world-model update as one CUDA graph: the cube and clip library objects."""
+    return asset_id == "cube1" or asset_id in _LIBRARY_ASSETS

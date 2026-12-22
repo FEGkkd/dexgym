@@ -12,6 +12,7 @@ from dexgym.algorithms.supermimic.dex_reference.engine import SuperMimicEngine
 from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradientGraph
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
+from ..assets.object_assets import graph_object
 from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, Command, observation
 from .online_observation import (
     V1G_ACTOR_LR, V1G_INPUT_DIM, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
@@ -189,7 +190,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         if self._wm_update_graph is not None:
             return
         if (self.device.type != "cuda" or not self.compiled_world_model
-                or not self.v1g or self.task.physical.reference.object_asset_id != "cube1"
+                or not self.v1g or not graph_object(self.task.physical.reference.object_asset_id)
                 or self.wm_update_names != ("wm",)):
             raise ValueError("The WM update graph requires the CUDA Cube1 learner with a single compiled WM loss")
         (optimizer,) = self.optimizers_for("wm")
@@ -708,7 +709,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             optimizer.load_state_dict(optimizers[name])
         # Fused Adam keeps its step and moments on CUDA in either mode. The
         # saved capturable bit is an execution detail of the source run.
-        if self.v1g and self.task.physical.reference.object_asset_id == "cube1":
+        if self.v1g and graph_object(self.task.physical.reference.object_asset_id):
             for group in self.optimizers["wm"].param_groups:
                 if group.get("fused"):
                     group["capturable"] = self._wm_update_graph is not None

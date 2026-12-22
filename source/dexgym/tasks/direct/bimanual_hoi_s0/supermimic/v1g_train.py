@@ -167,6 +167,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["rotation_precision"] = dict(zip(("weight", "sigma_deg"), args.rotation_precision))
     if args.finger_contact_weight is not None:
         identity["finger_contact"] = engine.task.physical.finger_contact.config.to_dict()
+    if engine.task.physical.hand_engagement is not None:
+        identity["hand_engagement"] = engine.task.physical.hand_engagement.config.to_dict()
+    if engine.task.physical.table_support is not None:
+        identity["table_support_resets"] = True
     if os.environ.get("DEXGYM_WM_ONLY_UNTIL"):
         identity["wm_only_until"] = int(os.environ["DEXGYM_WM_ONLY_UNTIL"])
     if args.object == "cube1":
@@ -683,6 +687,10 @@ def train(args):
             physical.finger_contact.engagement = engagement
         print(json.dumps(dict(event="hand_engagement", frames=engagement.summary(),
                               config=engagement.config.to_dict())), flush=True)
+    if getattr(asset, "table", False) and os.environ.get("DEXGYM_TABLE_SUPPORT", "1") == "1":
+        from ..support import TableSupport
+
+        physical.table_support = TableSupport(model, physical.batch.layout, reference, device)
     if args.smoothness_scale is not None:
         # Training-only: scale the action-rate and action-acceleration costs (physical and imagined reward).
         physical.base_reward = physical.config.reward

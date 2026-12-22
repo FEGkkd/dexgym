@@ -18,7 +18,7 @@ scratch=/dev/shm/cube1new.$name; mkdir -p "$scratch"; chmod 700 "$scratch"
 export DEXGYM_REPLAY_SCRATCH=$scratch
 steps=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-1)" "$Q")
 # gt16 dynamics/observation robustness (ground-truth obs, delayed object pose, start hold 10 controls).
-export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.38 DEXGYM_FINGER_LAG=0.005,0.025 \
+export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=${FRICTION_FACTORS:-0.2857,0.38} DEXGYM_FINGER_LAG=0.005,0.025 \
   DEXGYM_ARM_SPREAD=0.4 DEXGYM_DOMAIN_MASS=0.2 DEXGYM_DOMAIN_STIFFNESS=0.25 DEXGYM_DOMAIN_DAMPING=0.3 \
   DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
   DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8 \
