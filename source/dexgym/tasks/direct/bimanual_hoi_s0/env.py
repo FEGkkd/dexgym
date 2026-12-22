@@ -527,6 +527,7 @@ class TrackingEnv:
         self.push_wrench = torch.where(start[:, None], fresh, self.push_wrench)
         self.push_left = torch.where(start, length, self.push_left)
         self.batch.training_object_wrench.copy_(torch.where((self.push_left > 0)[:, None], self.push_wrench, 0.))
+        self.unmodelled = self.unmodelled | (self.push_left > 0)
         self.push_left = (self.push_left - 1).clamp_min(0)
 
     def _kick_object(self):
@@ -541,6 +542,7 @@ class TrackingEnv:
                            torch.nn.functional.normalize(normal(n, 3), dim=-1) * uniform(n, 1) * angular), dim=-1)
         columns = self.batch._object_qvel
         self.batch.qvel[:, columns] += torch.where(hit, delta, 0.)
+        self.unmodelled = self.unmodelled | hit[:, 0]
 
     def _perturbed_object_pose(self, pose, noise=None, frames=None):
         """Uniform-magnitude random translation and rotation of the reset object pose (XYZW)."""
@@ -713,6 +715,8 @@ class TrackingEnv:
                                self.perception.sent_wrist(self.perception_state, self._state.wrist_pose,
                                                           sent.wrist_pose, tracking=self._state))
             self.sent_command = sent
+            # Transitions moved by something the world model cannot see (kicks and pushes): kept out of its training data.
+            self.unmodelled = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
             if self.object_kicks is not None:
                 self._kick_object()
             if self.slip is not None:

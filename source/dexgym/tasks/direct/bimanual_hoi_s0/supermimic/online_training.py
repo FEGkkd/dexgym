@@ -230,6 +230,8 @@ def applied_disturbances(env):
     if getattr(env, "domain", None) is not None:
         friction = .7 * env.domain.factors[:, 0]  # the hand geoms have contact priority
         out["friction_min_mean_max"] = [float(x) for x in (friction.min(), friction.mean(), friction.max())]
+    if getattr(env, "unmodelled", None) is not None:
+        out["left_out_of_world_model"] = float(env.unmodelled.float().mean())
     wrench = getattr(env.batch, "training_object_wrench", None)
     if wrench is not None:
         force, torque = wrench[:, :3].norm(dim=-1), wrench[:, 3:].norm(dim=-1)

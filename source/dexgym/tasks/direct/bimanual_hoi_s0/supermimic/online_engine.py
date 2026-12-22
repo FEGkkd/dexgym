@@ -267,12 +267,15 @@ class OnlineCubeEngine(SuperMimicEngine):
                        if getattr(self.buffer, "assisted", False) else {})
             if getattr(self.buffer, "domain", False):
                 applied["sim"] = context
+            # The critic still learns from the real returns of pushed steps; the world model would only learn noise.
+            unmodelled = getattr(self.task.physical, "unmodelled", None)
+            predictable = valid if unmodelled is None else valid & ~unmodelled
             self.buffer.add(dict(
                 x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
-                done=done, terminated=terminated, truncated=truncated, valid=valid,
+                done=done, terminated=terminated, truncated=truncated, valid=predictable,
                 safety_failure=cap["safety_failure"], episode_id=fields["episode_id"],
                 reference_cursor=fields["reference_cursor"], next_reference_cursor=fields["next_reference_cursor"],
-                imagination_valid=valid & ~fields["command_infeasible"] & ~cap["safety_failure"],
+                imagination_valid=predictable & ~fields["command_infeasible"] & ~cap["safety_failure"],
                 **applied,
             ))
             terminal = info["terminal_observation"]
