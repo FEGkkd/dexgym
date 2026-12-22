@@ -61,7 +61,7 @@ class GripTiming:
 def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
     """Timing of the one grip per hand that carries the object alone at some point. lowest: object height (frames,).
 
-    Returns {"left"/"right": dict(carry=(first, last), reach=, close=, open=, leave=)}; a hand that never carries the
+    Returns {"left"/"right": dict(carry=(first, last), reach=, close=, open=, leave=, table_frame=)}; a hand that never carries the
     object alone keeps its recorded motion.
     """
     label, n, plan = np.asarray(label), len(label), {}
@@ -72,7 +72,7 @@ def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
         hold = next((a, b) for a, b in _runs(label & bit > 0) if label[a] & bit and a <= alone[0] <= b)
         if (alone > hold[1]).any():
             raise ValueError(f"The {side} hand carries the object alone in two separate holds: split the clip")
-        touch, release = hold
+        touch, release = (int(x) for x in hold)
         lift = int(alone[0]) if label[:alone[0]].size and (label[touch:alone[0]] & TABLE).any() else None
         start = max(0, touch - timing.lead - timing.settle - timing.approach)
         reach = (start, max(touch - timing.lead - timing.settle, min(start + timing.approach - 4, touch + 16)))
@@ -85,6 +85,8 @@ def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
                      close=tuple(int(x) for x in close))
         low = np.flatnonzero(np.asarray(lowest[:release + 1]) > near_table_m)
         put_down = int(low[-1]) + 1 if len(low) and (label[low[-1]:release + 1] & TABLE).any() else None
+        # The lowest place at which this grip still holds: at the lift, else where the object meets the table again.
+        entry["table_frame"] = touch if lift is not None else put_down
         if put_down is not None:  # set down by this hand: follow the recorded fingers as soon as the table takes over
             entry["leave"] = (put_down, min(n - 1, put_down + timing.leave - 4))
         elif release < n - 1:

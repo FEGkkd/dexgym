@@ -17,7 +17,7 @@ LIBRARY = Path(os.environ.get("DEXGYM_OBJECT_CLIPS", Path(__file__).parents[2] /
 pytestmark = pytest.mark.skipif(not (LIBRARY / "manifest.json").is_file(), reason="no local object clip library")
 
 
-@pytest.fixture(scope="module", params=["hocap_bottle", "hocap_bottle_grip"])
+@pytest.fixture(scope="module", params=["hocap_bottle", "hocap_bottle_grip", "hocap_bottle_auto"])
 def opened(request):
     ids = [clip["id"] for clip in json.loads((LIBRARY / "manifest.json").read_text())["clips"]]
     if request.param not in ids:

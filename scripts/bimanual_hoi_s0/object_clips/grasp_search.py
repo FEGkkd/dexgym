@@ -27,7 +27,6 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.codec import quat_to_matrix
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_reference
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.mesh_distance import MeshSignedDistance
-from dexgym.tasks.direct.bimanual_hoi_s0.support import TableSupport
 
 CLOSE, HOLD = 15, 25
 MODEL_FRICTION = .7  # sliding friction of the hand colliders in the scene
@@ -47,6 +46,7 @@ def main():
     p.add_argument("--samples", type=int, default=128)
     p.add_argument("--iterations", type=int, default=10)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--table-frame", type=int, help="frame at which this grip must clear the table")
     p.add_argument("--only", choices=("left", "right"), help="search with this hand alone; the other one is moved away")
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
@@ -78,12 +78,10 @@ def main():
         generator = torch.Generator(device=dev).manual_seed(a.seed)
         mean, std = torch.zeros(F, 52, device=dev), torch.full((F, 52), .5, device=dev)
         best = dict(cost=torch.full((F,), 1e9, device=dev), action=torch.zeros(F, 52, device=dev))
-        # A grip that lifts the object from the table must also fit there: with the object in its resting pose (the
-        # nearer end of the clip) no landmark may lie closer to the table than a finger radius.
-        support = TableSupport(model, batch.layout, ref, dev) if a.only else None
-        end = 0 if min(a.frames) < ref.num_states - 1 - max(a.frames) else -1
-        rest_pose = None if support is None or not bool(support.resting[end]) else torch.as_tensor(
-            np.array(ref.object_pose_ref[end]), dtype=torch.float32, device=dev)
+        # A grip that lifts the object from the table or sets it down must also fit there: with the object as it is at
+        # the --table-frame, no landmark may lie closer to the table than a finger radius.
+        rest_pose = None if a.table_frame is None else torch.as_tensor(
+            np.array(ref.object_pose_ref[a.table_frame]), dtype=torch.float32, device=dev)
         hand = 0 if a.only == "left" else 1
 
         def below_table(state):  # metres that the hand would have to reach below the table to use this grip there
@@ -95,7 +93,7 @@ def main():
             return (FINGER_RADIUS_M - height.amin(-1)).clamp_min(0)
 
         everyone, zero = torch.ones(n, dtype=torch.bool, device=dev), torch.zeros_like
-        report, holding = {}, {}
+        report, holding, kept = {}, {}, {}
 
         def rollout(action):  # (F, S, 52) in [-1, 1]
             delta = (action * side[:, None]).reshape(n, 52) * limit
@@ -164,19 +162,23 @@ def main():
                          drift_mm_s=round(float(drift[f, top[f]]), 1), peak_force_n=round(float(force[f, top[f]]), 1),
                          below_table_mm=round(float(below[f, top[f]]) * 1000, 1))
                     for f in range(F)]
+            # Every frame keeps its grip at the lowest friction that still held during the descent.
+            ok = (position[row, top] < 20) & (rotation[row, top] < 25) & (drift[row, top] < 50) & (below[row, top] < .003)
+            pick = torch.arange(F, device=dev) * S + top
+            for f in torch.nonzero(ok).flatten().tolist():
+                kept[f] = dict(friction=round(friction, 3), best=last[f], action=(action[f, top[f]] * side[f]).cpu().tolist(),
+                               **{f"held_{k}": v[pick[f]].cpu().numpy().tolist() for k, v in holding.items()})
             held = ((position < 20) & (rotation < 25) & (drift < 50) & (below < .003)).float().mean(1)
-        # The pose the hand settles in while it holds, relative to the object: a physically verified grasp.
-        pick = torch.arange(F, device=dev) * S + top
-        holding = {k: v[pick].cpu().numpy() for k, v in holding.items()}
     rows = []
     for f, frame in enumerate(a.frames):
         hands = "".join("LR"[h] for h in range(2) if bool(engaged[f, h]))
-        act = best["action"][f] * side[f]
-        ok = last[f]["position_mm"] < 20 and last[f]["rotation_deg"] < 25 and last[f]["drift_mm_s"] < 50 and last[f]["below_table_mm"] < 3
-        rows.append(dict(frame=frame, hands=hands, holds=ok, reference=report["reference"][f], best=last[f],
+        grip = kept.get(f, dict(friction=None, best=last[f], action=(best["action"][f] * side[f]).cpu().tolist()))
+        act = torch.tensor(grip["action"])
+        rows.append(dict(frame=frame, hands=hands, holds=f in kept and kept[f]["friction"] <= a.friction + 1e-3,
+                         holds_at_some_friction=f in kept, reference=report["reference"][f],
                          share_of_final_samples_holding=round(float(held[f]), 2),
                          limit_use=dict(finger=round(float(act[:40].abs().max()), 2), wrist=round(float(act[40:].abs().max()), 2)),
-                         action=act.cpu().tolist(), **{f"held_{k}": v[f].tolist() for k, v in holding.items()}))
+                         **grip))
         print({k: v for k, v in rows[-1].items() if k != "action" and not k.startswith("held_")}, flush=True)
     settings = {k: str(v) if isinstance(v, Path) else v for k, v in vars(a).items()}
     print(f"friction {a.friction} mass x{a.mass_scale}: {sum(r['holds'] for r in rows)}/{F} hold, {time.time() - began:.0f} s")

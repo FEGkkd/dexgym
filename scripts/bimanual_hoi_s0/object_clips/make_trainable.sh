@@ -13,23 +13,27 @@ import json, sys
 import numpy as np
 for side, entry in json.load(open(sys.argv[1]))["hands"].items():
     first, last = entry["carry"]
-    print(side, *sorted({int(round(x)) for x in np.linspace(first + 5, last - 5, 8)}))
+    print(side, -1 if entry["table_frame"] is None else entry["table_frame"], *sorted({int(round(x)) for x in np.linspace(first + 5, last - 5, 8)}))
 PY
-while read -r side frames; do
-  $run $here/grasp_search.py --library "$library" --clip "$clip" --frames $frames --friction "$friction" --iterations 30 \
-    --samples ${SAMPLES:-160} --output "$work/$side.json" --only $side < /dev/null
+while read -r side table frames; do  # both hands at the same time
+  [ "$table" -ge 0 ] && clear="--table-frame $table" || clear=""
+  $run $here/grasp_search.py --library "$library" --clip "$clip" --frames $frames --friction "$friction" \
+    --iterations ${ITERATIONS:-30} --samples ${SAMPLES:-160} --output "$work/$side.json" --only $side $clear \
+    < /dev/null > "$work/$side.log" 2>&1 &
 done < "$work/frames.txt"
+wait
+tail -qn 1 "$work"/{left,right}.log 2>/dev/null || true
 python3 - "$work" <<'PY'
 import json, sys
 from pathlib import Path
 work = Path(sys.argv[1]); plan = json.loads((work / "plan.json").read_text())
 for side, entry in plan["hands"].items():
-    rows = [r for r in json.loads((work / f"{side}.json").read_text())["rows"] if r["holds"]]
+    rows = [r for r in json.loads((work / f"{side}.json").read_text())["rows"] if r["holds_at_some_friction"]]
     if not rows:
         sys.exit(f"No {side}-hand grip holds the object alone: lighter object, higher friction or another grasp is needed")
-    best = max(rows, key=lambda r: (r["share_of_final_samples_holding"], -r["best"]["position_mm"]))
-    entry.update(grip=f"{side}.json", frame=best["frame"])
-    print(side, "grip from frame", best["frame"], "holds in", best["share_of_final_samples_holding"], "of the samples;",
+    best = min(rows, key=lambda r: (r["friction"], -r["share_of_final_samples_holding"], r["best"]["position_mm"]))
+    entry.update(grip=f"{side}.json", frame=best["frame"], holds_at_friction=best["friction"])
+    print(side, "grip from frame", best["frame"], "holds down to friction", best["friction"], ";",
           len(rows), "candidate frames hold")
 (work / "plan.json").write_text(json.dumps(plan, indent=1))
 PY
