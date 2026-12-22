@@ -58,8 +58,9 @@ class GripTiming:
     before_lift: int = 8  # the grip is closed this long before the object leaves the table
 
 
-def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
-    """Timing of the one grip per hand that carries the object alone at some point. lowest: object height (frames,).
+def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010, rest=()):
+    """Timing of the one grip per hand that carries the object alone at some point. lowest: object height (frames,);
+    rest: intervals in which the object lies still on the table (`rest_intervals`).
 
     Returns {"left"/"right": dict(carry=(first, last), reach=, close=, open=, leave=, table_frame=)}; a hand that never carries the
     object alone keeps its recorded motion.
@@ -87,8 +88,12 @@ def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
         put_down = int(low[-1]) + 1 if len(low) and (label[low[-1]:release + 1] & TABLE).any() else None
         # The lowest place at which this grip still holds: at the lift, else where the object meets the table again.
         entry["table_frame"] = touch if lift is not None else put_down
-        if put_down is not None:  # set down by this hand: follow the recorded fingers as soon as the table takes over
-            entry["leave"] = (put_down, min(n - 1, put_down + timing.leave - 4))
+        if put_down is not None:
+            # Set down by this hand: touching the table is not standing on it. An object that arrives tilted is still
+            # turned upright on its edge by the grip, so follow the recorded fingers only once it lies still.
+            still = next((int(first) for first, last in rest if last >= put_down), put_down)
+            begin = min(max(put_down, still), n - 2)
+            entry["leave"] = (begin, min(n - 1, begin + timing.leave - 4))
         elif release < n - 1:
             # The other hand has the object: open completely while the wrist still moves with the object, and only then
             # leave. Fingers that lag, or sit elsewhere on the object than planned, would otherwise drag it along.

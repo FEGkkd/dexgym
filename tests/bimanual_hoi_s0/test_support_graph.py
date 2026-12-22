@@ -38,6 +38,14 @@ def test_one_hand_pick_and_place():
     assert list(plan) == ["right"] and plan["right"]["leave"][0] == 230
 
 
+def test_an_object_set_down_tilted_is_held_until_it_stands():
+    engaged, resting, low = scene(300, [], [(50, 300)], [(0, 80), (200, 300)])
+    label = support_labels(engaged, resting)
+    plan = grip_plan(label, low, rest=[[0, 79], [240, 299]])["right"]
+    assert plan["leave"] == (240, 264) and plan["table_frame"] == 50
+    assert grip_plan(label, low, rest=[[0, 79]])["right"]["leave"][0] == 200
+
+
 def test_two_separate_holds_are_reported():
     engaged, resting, low = scene(400, [(20, 100), (250, 380)], [(80, 270)], [])
     with pytest.raises(ValueError, match="two separate holds"):

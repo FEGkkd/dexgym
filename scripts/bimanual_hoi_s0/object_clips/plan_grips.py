@@ -24,7 +24,8 @@ table = TableSupport(model, layout, ref, cpu)
 label = support_labels(engaged, table.resting.numpy())
 for s in segments(label):
     print(f"SEGMENT {s.first:4d}-{s.last:4d} {s.name}")
-plan = dict(rest=rest_intervals(label, ref.object_pose_ref), hands=grip_plan(label, table.lowest_ref.numpy()))
+rest = rest_intervals(label, ref.object_pose_ref)
+plan = dict(rest=rest, hands=grip_plan(label, table.lowest_ref.numpy(), rest=rest))
 for side, entry in plan["hands"].items():
     entry["loads"] = load_frames(ref.object_pose_ref, range(entry["carry"][0], entry["carry"][1] + 1))
     print("PLAN", side, entry)
