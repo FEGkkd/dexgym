@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Recorded clip -> trainable clip, without hand-set frames: support graph -> grip timing -> simulated grip search in the
 # frames where one hand carries the object alone -> one grip per hand that holds in every tilt of its carry -> start-state qualification.
-# usage: make_trainable.sh LIBRARY CLIP NEW_CLIP [grip friction, default .22]     (needs ~4 GB of GPU memory)
+# usage: make_trainable.sh LIBRARY CLIP NEW_CLIP [grip friction, default .22]     (needs ~8 GB of GPU memory, more in the second search)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; library=$(realpath "$1"); clip=$2; new=$3; friction=${4:-.22}
 export LIBRARY=$library NEWCLIP=$new GT=1; source "$here/../cube1_newclip/env.sh"
@@ -22,6 +22,7 @@ search() {  # NAME SIDE TABLE_FRAME FRAMES... -- EXTRA ARGUMENTS
   $run $here/grasp_search.py --library "$library" --clip "$clip" --frames "${frames[@]}" --friction "$friction" \
     --only "$side" --output "$work/$name.json" "$@" < /dev/null > "$work/$name.log" 2>&1
 }
+if [ -z "${GRIPS_READY:-}" ]; then  # GRIPS_READY=1: use the left.json and right.json that are already there
 # 1. Any grip at single frames; both hands at the same time.
 while read -r side table frames; do
   search "${side}_single" "$side" "$table" $frames -- --iterations ${ITERATIONS:-30} --samples ${SAMPLES:-160} &
@@ -42,9 +43,10 @@ cat "$work/refine.txt"
 # 2. The best of them, refined until one grip holds in all orientations the hand has to carry the object through.
 while read -r side table rest; do
   search "$side" "$side" "$table" ${rest%% --*} -- --loads ${rest##*-- } --start "$work/${side}_single.json" \
-    --iterations ${REFINE_ITERATIONS:-60} --samples ${REFINE_SAMPLES:-256} --finger .4 --wrist-mm 40 --wrist-deg 25 &
+    --iterations ${REFINE_ITERATIONS:-80} --samples ${REFINE_SAMPLES:-512} --finger .5 --wrist-mm 40 --wrist-deg 25 &
 done < "$work/refine.txt"
 wait
+fi
 tail -qn 1 "$work"/{left,right}.log 2>/dev/null || true
 python3 - "$work" <<'PY'
 import json, sys
