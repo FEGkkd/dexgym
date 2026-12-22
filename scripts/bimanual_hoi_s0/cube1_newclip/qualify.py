@@ -7,8 +7,7 @@ from pathlib import Path
 import argparse, json, time
 import multiprocessing as mp
 import numpy as np
-from dexgym.tasks.direct.bimanual_hoi_s0.assets import load_object_asset
-from dexgym.tasks.direct.bimanual_hoi_s0.reference.cube1 import load_cube1_reference
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_reference
 from dexgym.tasks.direct.bimanual_hoi_s0.reference.rsi import qualify_rsi
 
 _REF = {}
@@ -18,12 +17,11 @@ def _work(job):
     backend, frames = job
     import torch
     torch.set_num_threads(1)
-    asset = load_object_asset('cube1')
     if backend == 'native':
         from dexgym.tasks.direct.bimanual_hoi_s0.physics.native import NativePhysics as Physics
     else:
         from dexgym.tasks.direct.bimanual_hoi_s0.physics.warp import WarpPhysics as Physics
-    result = qualify_rsi(_REF['ref'], Physics(asset.load_model()), frames=frames)
+    result = qualify_rsi(_REF['ref'], Physics(_REF['asset'].load_model()), frames=frames)
     keep = set(frames)
     return [dict(index=row['index'], eligible=row['eligible'], reasons=row['reasons'])
             for row in result.rows if row['index'] in keep]
@@ -39,9 +37,9 @@ def main():
     p.add_argument('--warp-workers', type=int, default=6)
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    ref, audit = load_cube1_reference(args.library, load_object_asset('cube1').load_model(), args.clip, args.window)
+    asset, _, ref, audit = open_reference(args.library, args.clip, args.window)
     (args.output / 'reference_audit.json').write_text(json.dumps(audit, indent=1, default=str))
-    _REF['ref'] = ref
+    _REF.update(ref=ref, asset=asset)
     probe = np.arange(ref.control_intervals)
     print(args.clip, 'states', ref.num_states, 'probed', len(probe), flush=True)
     ctx = mp.get_context('fork')

@@ -11,6 +11,7 @@ import numpy as np
 
 from ..assets import load_object_asset
 from ..reference.cube1 import load_cube1_reference
+from ..reference.object_clip import clip_asset, is_object_library, load_object_reference
 from ..reference.rsi import qualify_rsi
 
 
@@ -19,10 +20,19 @@ DEFAULT_LIBRARY = Path("/home/ubuntu/hoi_ws/hoi_mocap/outputs/reference_trajecto
 DEFAULT_CLIP = "3456ebf3/002030_002401"
 
 
-def open_cube1_scene(library, clip, window, qualification_path):
+def open_reference(library, clip, window=None):
+    """(asset, model, reference, audit) of a pinned cube clip or of any clip in an object clip library."""
+    if is_object_library(library):
+        asset = clip_asset(library, clip)
+        model = asset.load_model()
+        return asset, model, *load_object_reference(library, model, clip, window)
     asset = load_object_asset("cube1")
     model = asset.load_model()
-    reference, _ = load_cube1_reference(library, model, clip, window)
+    return asset, model, *load_cube1_reference(library, model, clip, window)
+
+
+def open_cube1_scene(library, clip, window, qualification_path):
+    asset, model, reference, _ = open_reference(library, clip, window)
     archive = json.loads(Path(qualification_path).read_text())
     sets = []
     for backend in ("native", "warp"):
@@ -43,8 +53,7 @@ def prepare(args):
     from ..physics.warp import WarpPhysics
 
     args.output.mkdir(parents=True, exist_ok=True)
-    asset = load_object_asset("cube1")
-    reference, audit = load_cube1_reference(args.library, asset.load_model(), args.clip, args.window)
+    asset, _, reference, audit = open_reference(args.library, args.clip, args.window)
     (args.output / "reference_audit.json").write_text(json.dumps(audit, indent=2) + "\n")
     reports = {}
     for name, backend in (("native", NativePhysics), ("warp", WarpPhysics)):

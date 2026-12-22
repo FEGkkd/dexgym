@@ -196,7 +196,44 @@ def apply_hand_response(root, *, compensate):
                 body.set("gravcomp", "1")
 
 
-def _assemble(*, ground):
+def _add_library_object(world, assets, meshes, config, directory):
+    """A registered rigid object: visual mesh, convex collision parts and asset.json mass properties.
+
+    The free body and geom names stay those of the cube slot, so every consumer of the scene layout is unchanged.
+    """
+    record = json.loads((directory / "asset.json").read_text(encoding="utf-8"))
+    parts = json.loads((directory / "collision.json").read_text(encoding="utf-8"))["geoms"]
+    files = [("cube1_mesh", record["mesh"])]
+    if not parts or any(part["type"] != "mesh" for part in parts):
+        raise ValueError(f"{directory} needs convex mesh collision parts")
+    files += [(f"object_part_{i:02d}", part["file"]) for i, part in enumerate(parts)]
+    for name, relative in files:
+        payload = (directory / relative).read_bytes()
+        if name == "cube1_mesh" and _sha256(payload) != record["mesh_sha256"]:
+            raise ValueError(f"{directory / relative} differs from the registered mesh")
+        meshes[f"object_{Path(relative).name}"] = payload
+        ET.SubElement(assets, "mesh", dict(name=name, file=f"object_{Path(relative).name}"))
+    mass = float(record["mass_kg"])
+    inertia = [[value * mass for value in row] for row in record["inertia_per_kg_m2"]]
+    body = ET.SubElement(world, "body", {"name": "cube1", "pos": "0 0 0.82"})
+    ET.SubElement(body, "freejoint", {"name": "cube1_free", "align": "false"})
+    ET.SubElement(body, "inertial", dict(
+        pos=numbers(record["center_of_mass_m"]), mass=str(mass),
+        fullinertia=numbers([inertia[0][0], inertia[1][1], inertia[2][2], inertia[0][1], inertia[0][2],
+                             inertia[1][2]])))
+    ET.SubElement(body, "geom", dict(name="cube1_visual", type="mesh", mesh="cube1_mesh", contype="0", conaffinity="0",
+                                     mass="0", group="1", rgba="0.34 0.54 0.79 1"))
+    contact = config["contact"]  # same solver and friction settings as the cube
+    for i in range(len(parts)):
+        ET.SubElement(body, "geom", dict(
+            name="cube1_collision" if i == 0 else f"object_collision_{i:02d}", type="mesh", mesh=f"object_part_{i:02d}",
+            mass="0", rgba="0.34 0.54 0.79 0.25", group="2", friction=numbers(contact["friction"]),
+            solref=numbers(contact["solref"]), solimp=numbers(contact["solimp"]), condim=str(contact["condim"]),
+            priority=str(contact["priority"]), margin=str(contact["margin_m"]), gap=str(contact["gap_m"]),
+            contype=str(contact["contype"]), conaffinity=str(contact["conaffinity"])))
+
+
+def _assemble(*, ground, object_directory=None):
     template, config, provenance, stl, _ = _inputs()
     root = ET.Element("mujoco", {"model": "bimanual_hoi_s0_v1a"})
     compiler = deepcopy(_get(template, "compiler"))
@@ -224,8 +261,11 @@ def _assemble(*, ground):
             referenced.remove(ident)
     if referenced:
         raise ValueError(f"Missing referenced Hand2.2 assets: {sorted(referenced)}")
-    _add_cube(world, assets, config)
-    meshes[config["stl"]["path"]] = stl
+    if object_directory is None:
+        _add_cube(world, assets, config)
+        meshes[config["stl"]["path"]] = stl
+    else:
+        _add_library_object(world, assets, meshes, config, Path(object_directory))
     if ground:
         ET.SubElement(world, "geom", dict(
             name="ground", type="plane", pos="0 0 0", size="2 2 0.02", rgba="0.24 0.28 0.33 1",
@@ -254,11 +294,15 @@ def _assemble(*, ground):
     return ET.tostring(root, encoding="unicode") + "\n", meshes
 
 
-def load_model(*, ground=False):
-    """Compile the shared scene from an in-memory MuJoCo virtual filesystem."""
+def load_model(*, ground=False, object_directory=None):
+    """Compile the shared scene from an in-memory MuJoCo virtual filesystem.
+
+    ``object_directory`` puts a registered object (asset.json, mesh, convex parts) in place of the cube and
+    ``ground`` adds the table: a plane at world z = 0.
+    """
     import mujoco
 
-    xml, payloads = _assemble(ground=ground)
+    xml, payloads = _assemble(ground=ground, object_directory=object_directory)
     return mujoco.MjModel.from_xml_string(xml, dict(payloads))
 
 

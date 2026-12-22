@@ -126,6 +126,48 @@ def _resample_pose(poses, source, target):
     return _pose(position, np.stack(rotations, axis=1).reshape(len(target), *shape, 4))
 
 
+def assemble_reference(layout, *, q, wrist, obj, tips, human_points, nearest, source_joint_names, joint_names, path, sha,
+                       recording, asset_id, stage):
+    """Check the wrist conversion by fingertip FK, apply the time stretch and build the 50 Hz reference."""
+    n, reference_sha = len(q), sha
+    frame_ids = np.arange(n)
+    timestamps = frame_ids * CONTROL_DT
+    points, depth = _fk(layout, q, wrist, obj)
+    tip_error = float(np.linalg.norm(points[:, :, 4::4] - tips, axis=-1).max())
+    if tip_error > 2e-5:
+        raise ValueError(f"Wrist conversion disagrees with source fingertip FK: {tip_error:.6f} m")
+    stretch = time_stretch()
+    if stretch != 1.:
+        # Slow motion: the same path over stretch times the duration, sampled at the same 50 Hz control clock.
+        source = np.arange(n, dtype=np.float64)
+        n = int(round((n - 1) * stretch)) + 1
+        target = np.minimum(np.arange(n) / stretch, n and source[-1])
+        q = _resample(q, source, target).astype(q.dtype)
+        wrist = _resample_pose(wrist, source, target)
+        obj = _resample_pose(obj[:, None], source, target)[:, 0]
+        human_points = _resample(human_points, source, target)
+        nearest = np.rint(_resample(nearest.astype(np.float64), source, target)).astype(nearest.dtype)
+        frame_ids = np.arange(n)
+        timestamps = frame_ids * CONTROL_DT
+        points, depth = _fk(layout, q, wrist, obj)
+        reference_sha = sha256(f"{reference_sha}:stretch:{stretch:g}".encode()).hexdigest()
+        recording = f"{recording}@x{stretch:g}"
+
+    reference = Reference(
+        path=path, sha256=reference_sha, object_asset_id=asset_id, reference_stage=stage,
+        joint_names=joint_names, source_joint_names=source_joint_names, hand_order=("left", "right"),
+        hand_point_names=POINT_NAMES, q_ref=_immutable(q), qd_ref=_immutable(np.gradient(q, timestamps, axis=0)),
+        wrist_pose_ref=_immutable(wrist), wrist_twist_ref=_immutable(world_twist(wrist, timestamps)),
+        object_pose_ref=_immutable(obj), object_twist_ref=_immutable(world_twist(obj, timestamps)),
+        hand_points_ref=_immutable(points), hand_points_human=_immutable(human_points), contact_mask=None,
+        contact_valid=None, native_geometry_peak_depth_m=_immutable(depth), timestamps=_immutable(timestamps),
+        frame_ids=_immutable(frame_ids), actual_mesh_peak_depth_m=None, object_to_hand_peak_depth_m=None,
+        geometry_valid_mask=_immutable((depth <= .002).all(axis=-1)), archived_twist_max_error=None,
+        archived_qd_max_error=None, fps=50., recording=recording,
+    )
+    return reference, dict(stretch=stretch, tip_error_m=tip_error)
+
+
 def load_cube1_reference(library_root, model, clip_id=None, window=None):
     """Load the original library clip, or a pinned v3 clip when ``clip_id`` is given.
 
@@ -221,39 +263,12 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
                                      - CAMERA_TO_WORLD @ human_box[:, :3, :3]).max())
     if max(position_error, orientation_error) > 2e-6:
         raise ValueError("The archived block pose disagrees with the synchronized human object motion")
-    points, depth = _fk(layout, q, wrist, obj)
-    tip_error = float(np.linalg.norm(points[:, :, 4::4] - tips, axis=-1).max())
-    if tip_error > 2e-5:
-        raise ValueError(f"Cube1 wrist conversion disagrees with source fingertip FK: {tip_error:.6f} m")
-    stretch = time_stretch()
-    if stretch != 1.:
-        # Slow motion: the same path over stretch times the duration, sampled at the same 50 Hz control clock.
-        source = np.arange(n, dtype=np.float64)
-        n = int(round((n - 1) * stretch)) + 1
-        target = np.minimum(np.arange(n) / stretch, n and source[-1])
-        q = _resample(q, source, target).astype(q.dtype)
-        wrist = _resample_pose(wrist, source, target)
-        obj = _resample_pose(obj[:, None], source, target)[:, 0]
-        human_points = _resample(human_points, source, target)
-        nearest = np.rint(_resample(nearest.astype(np.float64), source, target)).astype(nearest.dtype)
-        frame_ids = np.arange(n)
-        timestamps = frame_ids * CONTROL_DT
-        points, depth = _fk(layout, q, wrist, obj)
-        reference_sha = sha256(f"{reference_sha}:stretch:{stretch:g}".encode()).hexdigest()
-        recording = f"{recording}@x{stretch:g}"
-
-    reference = Reference(
-        path=path, sha256=reference_sha, object_asset_id="cube1", reference_stage="toporetarget_library_50hz",
-        joint_names=joint_names, source_joint_names=names, hand_order=("left", "right"),
-        hand_point_names=POINT_NAMES, q_ref=_immutable(q), qd_ref=_immutable(np.gradient(q, timestamps, axis=0)),
-        wrist_pose_ref=_immutable(wrist), wrist_twist_ref=_immutable(world_twist(wrist, timestamps)),
-        object_pose_ref=_immutable(obj), object_twist_ref=_immutable(world_twist(obj, timestamps)),
-        hand_points_ref=_immutable(points), hand_points_human=_immutable(human_points), contact_mask=None,
-        contact_valid=None, native_geometry_peak_depth_m=_immutable(depth), timestamps=_immutable(timestamps),
-        frame_ids=_immutable(frame_ids), actual_mesh_peak_depth_m=None, object_to_hand_peak_depth_m=None,
-        geometry_valid_mask=_immutable((depth <= .002).all(axis=-1)), archived_twist_max_error=None,
-        archived_qd_max_error=None, fps=50., recording=recording,
-    )
+    reference, facts = assemble_reference(
+        layout, q=q, wrist=wrist, obj=obj, tips=tips, human_points=human_points, nearest=nearest,
+        source_joint_names=names, joint_names=joint_names, path=path, sha=reference_sha, recording=recording,
+        asset_id="cube1", stage="toporetarget_library_50hz")
+    reference_sha, n = reference.sha256, reference.num_states
+    stretch, tip_error, depth = facts["stretch"], facts["tip_error_m"], reference.native_geometry_peak_depth_m
     return reference, dict(
         clip=clip_id, library_schema=manifest.get("schema_version", "original"),
         library_manifest_sha256=sha256(manifest_bytes).hexdigest(), robot_sha256=robot_sha,
