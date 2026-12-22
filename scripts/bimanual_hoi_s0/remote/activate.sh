@@ -6,6 +6,8 @@ export DEXGYM_RUNTIME_OVERLAY=$DEXGYM_ROOT/none  # numpy and scipy come from the
 export DEXGYM_SCRATCH_ROOT=$DEXGYM_ROOT/scratch TMPDIR=$DEXGYM_ROOT/tmp XDG_CACHE_HOME=$DEXGYM_ROOT/cache
 export WARP_CACHE_PATH=$DEXGYM_ROOT/cache/warp PIP_CACHE_DIR=$DEXGYM_ROOT/cache/pip UV_CACHE_DIR=$DEXGYM_ROOT/cache/uv
 export UV_PYTHON_INSTALL_DIR=$DEXGYM_ROOT/python CUDA_CACHE_PATH=$DEXGYM_ROOT/cache/cuda MPLCONFIGDIR=$DEXGYM_ROOT/cache/mpl
+export PATH=$DEXGYM_ROOT/venv/bin:$PATH
+export DEXGYM_CAPTURE_ARENA_GB=${DEXGYM_CAPTURE_ARENA_GB:-16}  # the card has no CUDA memory pools
 export DEXGYM_REPLAY_DEVICE=cuda  # the machine has less RAM than the replay ring needs
 # The shared file system maps file owners, which git refuses by default; no global git configuration is written.
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=$DEXGYM_ROOT/code

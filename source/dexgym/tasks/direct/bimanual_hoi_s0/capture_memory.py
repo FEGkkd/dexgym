@@ -36,7 +36,7 @@ class CaptureArena:
         if pieces:
             return pieces.pop()
         if self.used + size > self.size:
-            raise RuntimeError(f"Capture arena is full ({self.size >> 20} MiB); raise DEXGYM_CAPTURE_ARENA_GB")
+            raise RuntimeError(f"Capture arena is full ({self.size >> 20} MiB); raise DEXGYM_CAPTURE_ARENA_GB; {self.summary()}")
         ptr = self.ptr + self.used
         self.used += size
         self.owner[ptr] = capture, size
@@ -52,6 +52,16 @@ class CaptureArena:
             self.base.deallocate(ptr, size_in_bytes)
         else:
             self.deferred.append((ptr, size_in_bytes))
+
+    def summary(self):
+        """MiB handed out per capture, and what of it is free again, to size the arena."""
+        total = {}
+        for capture, size in self.owner.values():
+            total[capture] = total.get(capture, 0) + size
+        free = {}
+        for (capture, size), pieces in self.free.items():
+            free[capture] = free.get(capture, 0) + size * len(pieces)
+        return {str(k): (v >> 20, free.get(k, 0) >> 20) for k, v in total.items()}
 
     def _flush(self):
         while self.deferred:
