@@ -86,15 +86,16 @@ def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010, rest=()):
                      close=tuple(int(x) for x in close))
         low = np.flatnonzero(np.asarray(lowest[:release + 1]) > near_table_m)
         put_down = int(low[-1]) + 1 if len(low) and (label[low[-1]:release + 1] & TABLE).any() else None
-        # The lowest place at which this grip still holds: at the lift, else where the object meets the table again.
-        entry["table_frame"] = touch if lift is not None else put_down
+        still = put_down
         if put_down is not None:
             # Set down by this hand: touching the table is not standing on it. An object that arrives tilted is still
             # turned upright on its edge by the grip, so follow the recorded fingers only once it lies still.
-            still = next((int(first) for first, last in rest if last >= put_down), put_down)
-            begin = min(max(put_down, still), n - 2)
-            entry["leave"] = (begin, min(n - 1, begin + timing.leave - 4))
-        elif release < n - 1:
+            still = min(max(put_down, next((int(first) for first, last in rest if last >= put_down), put_down)), n - 2)
+            entry["leave"] = (still, min(n - 1, still + timing.leave - 4))
+            entry["stand"] = still
+        # The lowest place at which this grip still holds: at the lift, else where the object finally stands.
+        entry["table_frame"] = touch if lift is not None else still
+        if put_down is None and release < n - 1:
             # The other hand has the object: open completely while the wrist still moves with the object, and only then
             # leave. Fingers that lag, or sit elsewhere on the object than planned, would otherwise drag it along.
             other = np.flatnonzero(label[touch:release + 1] & (LEFT | RIGHT) == (LEFT | RIGHT))
@@ -102,7 +103,7 @@ def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010, rest=()):
             opened = int(release) - 2
             entry["open"] = (int(min(max(opened - timing.open, earliest), opened - 8)), opened)
             entry["leave"] = (opened, min(n - 1, opened + timing.leave))
-        else:
+        elif put_down is None:
             entry["leave"] = (n - 1, n)  # held to the end of the clip
         plan[side] = entry
     return plan

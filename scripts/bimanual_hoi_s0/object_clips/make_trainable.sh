@@ -13,7 +13,10 @@ import json, sys
 import numpy as np
 for side, entry in json.load(open(sys.argv[1]))["hands"].items():
     first, last = entry["carry"]
-    print(side, -1 if entry["table_frame"] is None else entry["table_frame"], *sorted({int(round(x)) for x in np.linspace(first + 5, last - 5, 8)}))
+    # People often move their fingers up an object while they stand it on the table: look at those hand poses as well.
+    late = [min(entry["stand"] + k, entry["leave"][1]) for k in (0, 6, 14)] if "stand" in entry else []
+    frames = {int(round(x)) for x in np.linspace(first + 5, last - 5, 8 - len(late))} | set(late)
+    print(side, -1 if entry["table_frame"] is None else entry["table_frame"], *sorted(frames))
 PY
 search() {  # NAME SIDE TABLE_FRAME FRAMES... -- EXTRA ARGUMENTS
   local name=$1 side=$2 table=$3 frames=(); shift 3
@@ -22,9 +25,10 @@ search() {  # NAME SIDE TABLE_FRAME FRAMES... -- EXTRA ARGUMENTS
   $run $here/grasp_search.py --library "$library" --clip "$clip" --frames "${frames[@]}" --friction "$friction" \
     --only "$side" --output "$work/$name.json" "$@" < /dev/null > "$work/$name.log" 2>&1
 }
-if [ -z "${GRIPS_READY:-}" ]; then  # GRIPS_READY=1: use the left.json and right.json that are already there
+if [ -z "${GRIPS_READY:-}" ]; then  # GRIPS_READY=1: no search. A left.json or right.json that is already there is kept.
 # 1. Any grip at single frames; both hands at the same time.
 while read -r side table frames; do
+  [ ! -s "$work/$side.json" ] || continue
   search "${side}_single" "$side" "$table" $frames -- --iterations ${ITERATIONS:-30} --samples ${SAMPLES:-160} &
 done < "$work/frames.txt"
 wait
@@ -33,6 +37,8 @@ import json, sys
 from pathlib import Path
 work = Path(sys.argv[1])
 for side, entry in json.loads((work / "plan.json").read_text())["hands"].items():
+    if (work / f"{side}.json").exists():
+        continue
     rows = [r for r in json.loads((work / f"{side}_single.json").read_text())["rows"] if r["holds_at_some_friction"]]
     if not rows:
         sys.exit(f"No {side}-hand grip holds the object alone: lighter object, higher friction or another grasp is needed")

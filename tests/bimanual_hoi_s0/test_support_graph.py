@@ -42,7 +42,7 @@ def test_an_object_set_down_tilted_is_held_until_it_stands():
     engaged, resting, low = scene(300, [], [(50, 300)], [(0, 80), (200, 300)])
     label = support_labels(engaged, resting)
     plan = grip_plan(label, low, rest=[[0, 79], [240, 299]])["right"]
-    assert plan["leave"] == (240, 264) and plan["table_frame"] == 50
+    assert plan["leave"] == (240, 264) and plan["table_frame"] == 50 and plan["stand"] == 240
     assert grip_plan(label, low, rest=[[0, 79]])["right"]["leave"][0] == 200
 
 
