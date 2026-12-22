@@ -162,39 +162,45 @@ class CompoundDepth(nn.Module):
             raw = torch.cat((peaks[:, None], hand[:, None], point[ids], frame[ids, 0, :] * sign[:, None]), dim=-1)
             return torch.where((winners < cap)[:, None], raw, 0.0).reshape(n, 2, 8)
 
-    def forward(self, q, wrist, obj):
-        shape = q.shape[:-1]
-        q, wrist, obj = q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)
-        with torch.no_grad():
-            positions = self.initial_qpos.to(q).expand(len(q), -1).clone()
-            positions[:, self.finger_slots] = q
-            positions[:, self.wrist_slots] = wrist.index_select(-1, self.wxyz).flatten(1)
-            positions[:, self.object_slots] = obj.index_select(-1, self.wxyz)
-            if q.is_cuda:
-                batch_size = self.warp_batch_size or int(os.environ.get("DEXGYM_DEPTH_BATCH", 0)) or None
-                if batch_size is None:
-                    # The larger query pool has been qualified on a 32 GB RTX 5090.
-                    memory = torch.cuda.get_device_properties(q.device).total_memory
-                    batch_size = 2048 if memory >= 30 * 2**30 else 128
-                records = torch.cat([self._warp(chunk) for chunk in positions.split(batch_size)])
-            else:
-                records = self._native(positions)
+    @torch.no_grad()
+    def query(self, q, wrist, obj):
+        """Deepest hand-object contact of each hand: depth, hand carrier, midpoint, normal (n, 2, 8)."""
+        positions = self.initial_qpos.to(q).expand(len(q), -1).clone()
+        positions[:, self.finger_slots] = q
+        positions[:, self.wrist_slots] = wrist.index_select(-1, self.wxyz).flatten(1)
+        positions[:, self.object_slots] = obj.index_select(-1, self.wxyz)
+        if not q.is_cuda:
+            return self._native(positions)
+        batch_size = self.warp_batch_size or int(os.environ.get("DEXGYM_DEPTH_BATCH", 0)) or None
+        if batch_size is None:
+            # The larger query pool has been qualified on a 32 GB RTX 5090.
+            memory = torch.cuda.get_device_properties(q.device).total_memory
+            batch_size = 2048 if memory >= 30 * 2**30 else 128
+        return torch.cat([self._warp(chunk) for chunk in positions.split(batch_size)])
+
+    def _attach(self, records, q, wrist, obj):
+        """Give the queried depths their derivative by rigid motion; `obj` is (n, 2, 7), one object pose per hand."""
         depth, carrier, mid, normal = records.split((1, 1, 3, 3), dim=-1)
         if not torch.is_grad_enabled() or not any(x.requires_grad for x in (q, wrist, obj)):
-            return depth.reshape(*shape, 2)
+            return depth.squeeze(-1)
         pos, rot = self.geometry.body_frames(q, wrist)
         row = torch.arange(len(q), device=q.device)[:, None]
         hand = carrier.squeeze(-1).long()
         hp = pos.flatten(1, 2)[row, hand]
         hr = rot.flatten(1, 2)[row, hand]
-        op = obj[:, None, :3]
-        ort = quat_to_matrix(obj[:, None, 3:])
+        op = obj[..., :3]
+        ort = quat_to_matrix(obj[..., 3:])
         # With normal hand -> object, hand and object witnesses straddle the midpoint.
         with torch.no_grad():
             local_h = hr.mT @ (mid + 0.5 * depth * normal - hp).unsqueeze(-1)
             local_o = ort.mT @ (mid - 0.5 * depth * normal - op).unsqueeze(-1)
         separation = hp - op + (hr @ local_h - ort @ local_o).squeeze(-1)
-        return (separation * normal).sum(-1).clamp_min(0.0).reshape(*shape, 2)
+        return (separation * normal).sum(-1).clamp_min(0.0)
+
+    def forward(self, q, wrist, obj):
+        shape = q.shape[:-1]
+        q, wrist, obj = q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)
+        return self._attach(self.query(q, wrist, obj), q, wrist, obj[:, None].expand(-1, 2, -1)).reshape(*shape, 2)
 
     def interval(self, previous, current, previous_command, issued):
         """Estimate the pre-solve configurations of the real interval: all ten, or DEXGYM_DEPTH_POSES evenly spaced ones.
@@ -204,11 +210,19 @@ class CompoundDepth(nn.Module):
         Fingers and object are interpolated between 50 Hz WM predictions. Wrist
         poses at each solve use the controller's prescribed command trajectory.
         """
-        t = (
-            torch.arange(DEPTH_POSES, device=current.finger_q.device, dtype=current.finger_q.dtype)[None, :, None]
-            / DEPTH_POSES
-        )
-        q = torch.lerp(previous.finger_q[:, None], current.finger_q[:, None], t)
-        obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t)
-        wrist = _pose_lerp(previous_command[:, None], issued[:, None], t.unsqueeze(-1))
-        return self(q, wrist, obj).amax(dim=1)
+        n = len(current.finger_q)
+        with torch.no_grad():
+            t = torch.arange(DEPTH_POSES, device=current.finger_q.device,
+                             dtype=current.finger_q.dtype)[None, :, None] / DEPTH_POSES
+            q = torch.lerp(previous.finger_q[:, None], current.finger_q[:, None], t)
+            obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t)
+            wrist = _pose_lerp(previous_command[:, None], issued[:, None], t.unsqueeze(-1))
+            records = self.query(q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)).reshape(n, -1, 2, 8)
+            # Only the deepest pose of each hand carries a derivative, so only that one needs forward kinematics.
+            deepest = records[..., 0].argmax(1)
+            records = records.gather(1, deepest[:, None, :, None].expand(-1, -1, -1, 8)).squeeze(1)
+            t = deepest.to(t.dtype) / DEPTH_POSES
+        q = torch.lerp(previous.finger_q, current.finger_q, t.repeat_interleave(20, dim=1, output_size=40))
+        obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t[..., None])
+        wrist = _pose_lerp(previous_command, issued, t[..., None])
+        return self._attach(records, q, wrist, obj)

@@ -106,3 +106,40 @@ def test_depth_query_scene_drops_only_pairs_the_query_ignores(opened):
     full, query = (CompoundDepth(m, torch.nn.Identity())(q, wrist, obj) for m in (model, depth_query_model(model)))
     assert (full > 0).any()
     assert torch.equal(full, query)
+
+
+@pytest.mark.parametrize("poses", [10, 5])
+def test_interval_depth_and_gradient_equal_the_maximum_over_every_pose(opened, poses, monkeypatch):
+    from types import SimpleNamespace
+
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import compound_depth
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry
+
+    monkeypatch.setattr(compound_depth, "DEPTH_POSES", poses)
+    _, model, ref, _ = opened
+    frames = np.linspace(0, len(ref.q_ref) - 2, 80).astype(int)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    load = lambda x, k: torch.as_tensor(np.array(x)[frames + k], dtype=torch.float32, device=device)
+    noise = .05 * torch.randn(80, 40, generator=torch.Generator().manual_seed(1)).to(device)
+    before = [load(ref.q_ref, 0) + noise, load(ref.object_pose_ref, 0), load(ref.wrist_pose_ref, 0)]
+    after = [load(ref.q_ref, 1) + noise.flip(0), load(ref.object_pose_ref, 1), load(ref.wrist_pose_ref, 1)]
+    query = compound_depth.CompoundDepth(compound_depth.depth_query_model(model),
+                                         HandObjectGeometry(model, mesh_distance=torch.nn.Identity())).to(device)
+
+    def every_pose(a, b, wrist_a, wrist_b):
+        t = torch.arange(poses, device=device, dtype=torch.float32)[None, :, None] / poses
+        lerp = compound_depth._pose_lerp
+        return query(torch.lerp(a.finger_q[:, None], b.finger_q[:, None], t), lerp(wrist_a[:, None], wrist_b[:, None], t[..., None]),
+                     lerp(a.object_pose[:, None], b.object_pose[:, None], t)).amax(1)
+
+    results = []
+    for compute in (query.interval, every_pose):
+        leaves = [x.clone().requires_grad_() for x in before + after]
+        a, b = (SimpleNamespace(finger_q=x[0], object_pose=x[1]) for x in (leaves[:3], leaves[3:]))
+        depth = compute(a, b, leaves[2], leaves[5])
+        weight = torch.linspace(1, 2, depth.numel(), device=device).reshape(depth.shape)
+        results.append((depth.detach(), torch.autograd.grad((depth * weight).sum(), leaves)))
+    assert (results[0][0] > 0).sum() > 40
+    torch.testing.assert_close(results[0][0], results[1][0], rtol=0, atol=2e-6)
+    for fast, full in zip(results[0][1], results[1][1]):
+        torch.testing.assert_close(fast, full, rtol=2e-3, atol=2e-4)
