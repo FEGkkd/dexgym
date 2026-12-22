@@ -11,7 +11,7 @@ import torch
 
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .mdp import (
-    HAND_BRANCHES, HAND_ROLE_AHEAD,
+    HAND_BRANCHES, HAND_ROLE_AHEAD, ROLE_CREDIT,
     GOAL_PREVIEW, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
     advance, commit_history, decode_action, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
@@ -173,6 +173,11 @@ class TrackingEnv:
                                     torch.as_tensor(np.array(rate, copy=True), device=self.device, dtype=torch.float32))
         if HAND_BRANCHES:
             self.ref["hand_role"] = self._hand_roles()
+        if ROLE_CREDIT:
+            from .hand_engagement import object_credit
+
+            self._hand_roles()
+            self.ref["object_credit"] = object_credit(_ENGAGEMENT[self.reference.sha256, self.num_states]).to(self.device)
         # A command-sequence pool concatenates independent references; every episode ends at its segment's end.
         ends = getattr(self.reference, "segment_end", None)
         self.segment_stop = None

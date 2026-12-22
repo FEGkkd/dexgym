@@ -71,3 +71,15 @@ def test_reward_is_unchanged_with_both_hands_engaged_and_ignores_the_object_for_
                              hand_engagement=(both * torch.tensor(e, dtype=both.dtype), .3)).hand_tracking
     assert (score([0., 1.]) < base).all() and torch.allclose(score([0., 0.]), base)
     assert (score([1., 1.]) < score([0., 0.])).all()
+
+
+def test_object_credit_reaches_around_the_work_of_each_hand():
+    from dexgym.tasks.direct.bimanual_hoi_s0.hand_engagement import object_credit
+
+    engagement = torch.zeros(200, 2)
+    engagement[60:100, 0] = 1.
+    engagement[90:, 1] = 1.
+    credit = object_credit(engagement, reach=25)
+    assert credit.shape == engagement.shape
+    assert credit[:35, 0].eq(0).all() and credit[35:125, 0].eq(1).all() and credit[125:, 0].eq(0).all()
+    assert credit[:65, 1].eq(0).all() and credit[65:, 1].eq(1).all()

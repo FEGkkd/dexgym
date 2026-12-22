@@ -43,6 +43,14 @@ def engagement_from_distance(nearest, config=EngagementConfig()):
     return out
 
 
+
+def object_credit(engagement, reach=25):
+    """(frames, 2): share of the object's result that teaches each hand = its largest engagement within `reach` frames
+    before or after, so approach and departure count: a hand that knocks the object over while leaving is told."""
+    pooled = torch.nn.functional.max_pool1d(engagement.T[None], 2 * reach + 1, stride=1, padding=reach)[0]
+    return pooled.T
+
+
 class HandEngagement:
     def __init__(self, geometry, reference, device, config=EngagementConfig()):
         points = torch.as_tensor(reference.hand_points_ref, dtype=torch.float32, device=device)

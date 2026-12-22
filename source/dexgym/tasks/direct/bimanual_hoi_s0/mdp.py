@@ -42,6 +42,9 @@ OBJECT_TWIST_ESTIMATE = os.environ.get("DEXGYM_OBJECT_TWIST_ESTIMATE") == "1"
 # engages it with the object at the goal frame and this many controls later, and the actor has one branch per hand.
 HAND_BRANCHES = os.environ.get("DEXGYM_HAND_BRANCHES") == "1"
 HAND_ROLE_AHEAD = (0, 10, 25)
+# Role credit (DEXGYM_ROLE_CREDIT=1): only hands that work on the object, or are about to or just did, are taught by the
+# object's result; a free hand is taught by its own motion and penalties alone.
+ROLE_CREDIT = os.environ.get("DEXGYM_ROLE_CREDIT") == "1"
 HAND_ROLE_WIDTH = 2 * len(HAND_ROLE_AHEAD) if HAND_BRANCHES else 0
 DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233

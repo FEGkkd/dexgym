@@ -13,7 +13,8 @@ from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradi
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
 from ..assets.object_assets import graph_object
-from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, Command, observation
+from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, ROLE_CREDIT, Command, observation
+from .hand_branches import ACTION_OWNERS
 from .online_observation import (
     V1G_ACTOR_LR, V1G_INPUT_DIM, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
     migrate_actor_state, module_digest,
@@ -117,6 +118,7 @@ class OnlineCubeEngine(SuperMimicEngine):
                 raise ValueError("V1-G requires its fixed actor learning rate and collection exploration")
             self.task_version = STUDY_TASKS.get(study_variant, TASK_VERSION)
             self.actor = V1GActor().to(self.device)
+            self.action_owners = ACTION_OWNERS.to(self.device)
             action_scale = physical_env.config.action
             std = study_exploration(study_variant)
             self.grouped_exploration = self.actor.net[-1].bias.new_tensor(
@@ -385,6 +387,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         cfg, task = self.cfg, self.task
         memory = task.decode_memory(encoded_memory)
         features, actions, rewards = [], [], []
+        own_rewards, credits = [], []  # role credit: rewards of the hands' own motion, object credit of each hand
         masks, discounts, truncations, starts = [], [], [], []
         alive = memory["cursor"] < task.physical.limit(memory["cursor"]) - 1
         survival = alive.to(x.dtype)
@@ -422,6 +425,11 @@ class OnlineCubeEngine(SuperMimicEngine):
             features.append(obs)
             actions.append(action)
             rewards.append(torch.where(alive, outcome.scores.total, 0.))
+            if ROLE_CREDIT:
+                own = task.reward_config.hand_weight * outcome.scores.hand_tracking - outcome.scores.regularization
+                own_rewards.append(torch.where(alive, own, 0.))
+                following = (memory["cursor"] + 1).clamp_max(task.physical.limit(memory["cursor"]) - 1)
+                credits.append(task.physical.ref["object_credit"][following])
             masks.append(alive)
             discounts.append(discount)
             truncations.append(truncated)
@@ -440,7 +448,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             survival = survival * discount * (~truncated)
         features.append(observation(sensed(state, memory), task.current_goal(memory), unpack_history(memory),
                                     sim[:, :3], domain=domain))
-        features = torch.stack(features)
+        features = seen = torch.stack(features)
         if isinstance(self.critic, V1GCritic):
             features = self.critic.simulation_input(features)
         values = self.limit_value(self.critic(features)) * recalibration
@@ -456,7 +464,16 @@ class OnlineCubeEngine(SuperMimicEngine):
             action_l2 = (torch.stack(actions).square().mean(-1) * alive_mask).sum() / alive_mask.sum().clamp_min(1)
             loss = loss + zero_action_weight * action_l2
         params = tuple(self.actor.parameters())
-        gradients = torch.autograd.grad(loss, (*params, *actions))
+        if ROLE_CREDIT:
+            own_loss = -(gamma * starts.detach() * torch.stack(own_rewards)).sum(0).mean()
+            everything = torch.stack(torch.autograd.grad(loss, actions, retain_graph=True))
+            own = torch.stack(torch.autograd.grad(own_loss, actions))
+            credit = torch.stack(credits)[..., self.action_owners]
+            routed = credit * everything + (1. - credit) * own
+            again = self.actor.simulation_action(seen[:-1].detach().flatten(0, 1))
+            gradients = (*torch.autograd.grad(again, params, routed.flatten(0, 1)), *routed)
+        else:
+            gradients = torch.autograd.grad(loss, (*params, *actions))
         act_grad = torch.stack(gradients[len(params):]).detach()
         act_denom = alive_mask.sum().clamp_min(1) * act_grad.shape[-1]
         stats = dict(
@@ -471,6 +488,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             wrist_action_gradient_norm=act_grad[..., 40:].norm(),
             actor_bootstrap_weight=bootstrap_weight.detach(),
         )
+        if ROLE_CREDIT:  # how hard the object's result pulled at hands that have no part in it, before the routing
+            idle = (credit == 0) & alive_mask[..., None]
+            stats["idle_hand_object_pull"] = ((everything - own).square() * idle).sum().sqrt()
+            stats["idle_hand_own_pull"] = (own.square() * idle).sum().sqrt()
         if zero_action_weight is not None:
             stats.update(zero_action_l2=action_l2.detach(), zero_action_weight=zero_action_weight.detach())
         targets = lambda_targets(
