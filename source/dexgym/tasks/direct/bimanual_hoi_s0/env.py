@@ -86,6 +86,7 @@ class TrackingEnv:
         self.orientation_relaxation = None
         self.contact_schedule = None
         self.finger_contact = None
+        self.hand_engagement = None  # HandEngagement: which hand works on the object at each reference frame
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
         self.contact_transfer = None
         self.reset_object_noise = None
@@ -527,6 +528,11 @@ class TrackingEnv:
             return self.domain.context(self)
         return None
 
+    def engagement_at(self, cursor):
+        if self.hand_engagement is None:
+            return None
+        return self.hand_engagement.at(cursor), self.hand_engagement.config.free_share
+
     def contact_guidance(self, state, cursor, previous=None, issued_finger=None):
         guidance = self._contact_guidance(state, cursor)
         bonus = None
@@ -661,7 +667,8 @@ class TrackingEnv:
                             termination_config=self.config.termination,
                             contact_guidance=self.contact_guidance(solved, next_goal_index(progress, limit),
                                                                   previous=prior_state,
-                                                                  issued_finger=decoded.issued.finger_q))
+                                                                  issued_finger=decoded.issued.finger_q),
+                            hand_engagement=self.engagement_at(next_goal_index(progress, limit)))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=limit, config=self.config.termination)

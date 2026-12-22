@@ -65,7 +65,7 @@ def test_combined_spinning_and_recovery():
     pose = torch.tensor([[0., 0., 0., 0., 0., 0., 1.]])
     twist = torch.tensor([[0.,0,0,0,0,2.]])
     cfg = ContactTransfer()
-    env = SimpleNamespace(perception=Perception(),hand_object_geometry=None,config=EnvConfig(reward=REWARD_CONFIG),
+    env = SimpleNamespace(perception=Perception(),hand_object_geometry=None,position_precision=None,rotation_precision=None,config=EnvConfig(reward=REWARD_CONFIG),
             ref={'object_twist_ref':twist,'object_pose_ref':pose}, abd_penalty=None,
             rotation_recovery=(.2, math.pi/4), object_smoothness=None, inhand_smoothness=None,
             _contact_guidance=lambda *args:(torch.tensor([False]), torch.tensor([.09])))

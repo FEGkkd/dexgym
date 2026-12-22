@@ -674,6 +674,15 @@ def train(args):
             physical.hand_object_geometry, reference, device,
             FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min,
                                 threshold_m=args.finger_contact_threshold_mm / 1000))
+    if os.environ.get("DEXGYM_HAND_ENGAGEMENT") == "1":
+        from ..hand_engagement import HandEngagement
+
+        engagement = HandEngagement(physical.hand_object_geometry, reference, device)
+        physical.hand_engagement = engagement
+        if physical.finger_contact is not None:
+            physical.finger_contact.engagement = engagement
+        print(json.dumps(dict(event="hand_engagement", frames=engagement.summary(),
+                              config=engagement.config.to_dict())), flush=True)
     if args.smoothness_scale is not None:
         # Training-only: scale the action-rate and action-acceleration costs (physical and imagined reward).
         physical.base_reward = physical.config.reward

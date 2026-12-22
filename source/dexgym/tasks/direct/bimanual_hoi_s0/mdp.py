@@ -763,7 +763,8 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
            history: ActionHistory, config: RewardConfig = RewardConfig(), *,
            termination_config: TerminationConfig | None = None,
            modeled_object_penetration: Tensor | None = None,
-           contact_guidance: tuple[Tensor, Tensor] | None = None) -> RewardBreakdown:
+           contact_guidance: tuple[Tensor, Tensor] | None = None,
+           hand_engagement: tuple[Tensor, float] | None = None) -> RewardBreakdown:
     p, r, v, w = object_errors(state, goal)
     errors = (p / config.position_m, r / config.rotation_rad,
               v / config.linear_velocity_m_s, w / config.angular_velocity_rad_s)
@@ -786,11 +787,21 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
     wp, wr = _pose_errors(state.wrist_pose, goal.wrist_pose)
     op, ort = _pose_errors(_relative(state.wrist_pose, state.object_pose[:, None]),
                            _relative(goal.wrist_pose, goal.object_pose[:, None]))
+    wrist_score = torch.exp(-wp / config.wrist_position_m - wr / config.wrist_rotation_rad)
+    relative_score = torch.exp(-op / config.relative_position_m - ort / config.relative_rotation_rad)
+    if hand_engagement is not None:  # a free hand follows its own reference, not the object
+        engaged, free_share = hand_engagement
+        relative_score = engaged * relative_score + (1. - engaged) * wrist_score
     hand_per_side = (.25 * torch.exp(-q_error / config.finger_rad)
                      + .40 * torch.exp(-key_error / config.keypoint_m)
-                     + .20 * torch.exp(-wp / config.wrist_position_m - wr / config.wrist_rotation_rad)
-                     + .15 * torch.exp(-op / config.relative_position_m - ort / config.relative_rotation_rad))
-    hand_score = hand_per_side.mean(dim=-1)
+                     + .20 * wrist_score
+                     + .15 * relative_score)
+    if hand_engagement is None:
+        hand_score = hand_per_side.mean(dim=-1)
+    else:
+        from .hand_engagement import hand_shares
+
+        hand_score = (hand_shares(engaged, free_share) * hand_per_side).sum(dim=-1)
     action = decoded.bounded_action
     first = action - history.previous_action
     second = first - (history.previous_action - history.previous_previous_action)
