@@ -772,3 +772,19 @@ Ubuntu 证据目录为 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_202612
 清单原占 5,778,587,648 字节（5.38 GiB）。68,618 条目标路径均已移除，跳过 0 条。根分区可用空间由 121.82 增至 127.19 GiB，净增 5.37 GiB，同期仍有写入。1,662 项保护记录的元数据一致，含 138 份 Actor、8 份 Replay。C_m2 从 4968 推进到 4986 轮，F_m2 从 4861 推进到 4880 轮。未动其他批次。K2 与旧 F 组有重叠，后续需重新计量。12:43 曾发生 NVMe 介质读错，12:57 至清理后核验期间未查到新增匹配的错误。
 
 工作机记录位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_1022/cleanup_1257/`，包含 verified_k1.tsv、preserve.json、removed.tsv、summary.json。removed.tsv 的 SHA-256 为 `9215519bc94f75e55f87f06ed4485ba6ce286147bc465184593937585af86985`。
+
+## 2026-12-22 13:03 起 · 补查重复下载、旧日志及工作树
+
+13:07:50 根分区可用约 126.61 GiB，使用率 93%。C_r1_s50、C_m1_s50 均在训练，未调整进程。本轮只盘点，候选移除量为零。家目录大文件统计仅含同一文件系统、单链接、超过 8 MiB 的普通文件，Kit/shared/screenshots 无权读取。部分同用户进程信息不可见。前次的 74 份 Replay 类大文件仍合计约 346.30 GiB，未新增此类大文件，不列为优先清理项。
+
+|组|候选|数量|预计节省|条件|
+|---|---|---:|---:|---|
+|L1|Downloads 下 mano_v1_2.zip、OneDrive_1_9-3-2026.zip|2|0.320 GiB|与 dexgym/data/raw/mano、dexgym/data 对应原包逐字节比对相同，仅考虑下载目录里的重复副本。|
+|L2|dexgym/artifacts/cube_reorient 的 11 月历史日志|16|1.705 GiB|有保留价值，考虑无损压缩。|
+|L3|Isaac Sim Kit 12 月前的独立历史日志|30|0.729 GiB|只考虑关闭的旧日志，不碰当前日志、驱动或训练环境。|
+
+合计约 2.75 GiB。日志用单线程低优先级流式 gzip 级别 1 在内存试压，只计算输出字节数并按每份 4 KiB 向上取整。没有落盘压缩或删除原件。考虑到 NVMe 既往介质读错，按用户原有要求，先保留唯一原件，等可靠异盘备份后再替换。届时重查占用、校验解压摘要及保留路径依赖。
+
+另外，14 份旧 bimanual-hoi 工作树相对 cube1-gt 的 662 份文档和实验资料共约 6.65 GiB，其中 3.59 GiB 与先前的 I、J 盘点重合。仅核对对应路径的 Git 对象、索引、工作区差异及文件元数据，没有逐文件复读全部内容。排除 Actor 和 Replay。若以后需要，可逐工作树复核本地改动、独有提交及副本后，考虑可逆的稀疏检出。模型项另列，不建议删除。另有 280 份旧筛选 NPZ 在 results 和 verified 内容相同，保留两边实验路径。两个各约 1.31 GiB 的 26a53b51 单目缓存内容不同。Chrome 离线缓存约 10.00 GiB，浏览器在用，排除。
+
+重查原 200 GiB 清单，未清项目中 319,550 条仍匹配，共约 147.18 GiB，含软件环境和训练数据，不能视为可立即释放的空间。只读明细留在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_1303/`，SHA256SUMS 的 SHA-256 为 `cb3832999ebbb37f8a7173f3ffa1f5c92a0f9089ca634aa8293e743a9f6aa518`。matches.tsv 与 logs.tsv 对应 L1–L3。work.tsv、screen.tsv 仅作复核。
