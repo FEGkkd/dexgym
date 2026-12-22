@@ -53,3 +53,17 @@ def test_flicker_is_ignored_and_a_tipping_object_is_not_at_rest():
     pose[70:, 0] = np.linspace(0, .2, 130)
     first, last = rest_intervals(label, pose)[0]
     assert first == 0 and 69 <= last < 76
+
+
+def test_load_frames_cover_the_tilts_of_the_carry():
+    from scipy.spatial.transform import Rotation
+
+    from dexgym.tasks.direct.bimanual_hoi_s0.support_graph import load_frames
+
+    angle = np.r_[np.zeros(40), np.linspace(0, 90, 41), np.full(19, 45)]
+    pose = np.c_[np.zeros((100, 3)), Rotation.from_euler("x", angle[:, None], degrees=True).as_quat()]
+    picked = load_frames(pose, range(100), 3)
+    assert picked[0] == 0 and 80 in picked and any(abs(angle[f] - 45) < 2 for f in picked)
+    turned = pose.copy()  # turning about the vertical does not change the load
+    turned[:, 3:] = Rotation.from_euler("z", np.linspace(0, 180, 100)[:, None], degrees=True).as_quat()
+    assert load_frames(turned, range(100), 2)

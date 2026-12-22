@@ -13,7 +13,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_ref
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.mesh_distance import MeshSignedDistance
 from dexgym.tasks.direct.bimanual_hoi_s0.support import TableSupport
-from dexgym.tasks.direct.bimanual_hoi_s0.support_graph import grip_plan, rest_intervals, segments, support_labels
+from dexgym.tasks.direct.bimanual_hoi_s0.support_graph import grip_plan, load_frames, rest_intervals, segments, support_labels
 
 library, clip = Path(sys.argv[1]).resolve(), sys.argv[2]
 asset, model, ref, _ = open_reference(library, clip)
@@ -26,6 +26,7 @@ for s in segments(label):
     print(f"SEGMENT {s.first:4d}-{s.last:4d} {s.name}")
 plan = dict(rest=rest_intervals(label, ref.object_pose_ref), hands=grip_plan(label, table.lowest_ref.numpy()))
 for side, entry in plan["hands"].items():
+    entry["loads"] = load_frames(ref.object_pose_ref, range(entry["carry"][0], entry["carry"][1] + 1))
     print("PLAN", side, entry)
 print("PLAN rest", plan["rest"])
 if len(sys.argv) > 3:

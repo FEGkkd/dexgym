@@ -114,3 +114,14 @@ def rest_intervals(label, pose, minimum=10, position_m=.004, rotation_rad=.06):
             if still[a] and a <= anchor - first <= b and b - a >= minimum:
                 out.append([int(first + a), int(first + b)])
     return out
+
+
+def load_frames(pose, candidates, count=3):
+    """Frames whose gravity directions, seen from the object, spread widest: a fixed grip must hold in all of them."""
+    candidates = np.asarray(candidates)
+    x, y, z, w = np.asarray(pose, float)[candidates, 3:].T
+    down = -np.stack((2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)), -1)
+    chosen = [0]
+    while len(chosen) < min(count, len(candidates)):
+        chosen.append(int((down @ down[chosen].T).max(-1).argmin()))
+    return sorted(int(candidates[i]) for i in dict.fromkeys(chosen))

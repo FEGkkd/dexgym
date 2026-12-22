@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Recorded clip -> trainable clip, without hand-set frames: support graph -> grip timing -> simulated grip search in the
-# frames where one hand carries the object alone -> one fixed grip per hand -> start-state qualification.
+# frames where one hand carries the object alone -> one grip per hand that holds in every tilt of its carry -> start-state qualification.
 # usage: make_trainable.sh LIBRARY CLIP NEW_CLIP [grip friction, default .22]     (needs ~4 GB of GPU memory)
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; library=$(realpath "$1"); clip=$2; new=$3; friction=${4:-.22}
@@ -15,12 +15,35 @@ for side, entry in json.load(open(sys.argv[1]))["hands"].items():
     first, last = entry["carry"]
     print(side, -1 if entry["table_frame"] is None else entry["table_frame"], *sorted({int(round(x)) for x in np.linspace(first + 5, last - 5, 8)}))
 PY
-while read -r side table frames; do  # both hands at the same time
-  [ "$table" -ge 0 ] && clear="--table-frame $table" || clear=""
-  $run $here/grasp_search.py --library "$library" --clip "$clip" --frames $frames --friction "$friction" \
-    --iterations ${ITERATIONS:-30} --samples ${SAMPLES:-160} --output "$work/$side.json" --only $side $clear \
-    < /dev/null > "$work/$side.log" 2>&1 &
+search() {  # NAME SIDE TABLE_FRAME FRAMES... -- EXTRA ARGUMENTS
+  local name=$1 side=$2 table=$3 frames=(); shift 3
+  while [ "$1" != -- ]; do frames+=("$1"); shift; done; shift
+  [ "$table" -lt 0 ] || set -- "$@" --table-frame "$table"
+  $run $here/grasp_search.py --library "$library" --clip "$clip" --frames "${frames[@]}" --friction "$friction" \
+    --only "$side" --output "$work/$name.json" "$@" < /dev/null > "$work/$name.log" 2>&1
+}
+# 1. Any grip at single frames; both hands at the same time.
+while read -r side table frames; do
+  search "${side}_single" "$side" "$table" $frames -- --iterations ${ITERATIONS:-30} --samples ${SAMPLES:-160} &
 done < "$work/frames.txt"
+wait
+python3 - "$work" <<'PY' > "$work/refine.txt"
+import json, sys
+from pathlib import Path
+work = Path(sys.argv[1])
+for side, entry in json.loads((work / "plan.json").read_text())["hands"].items():
+    rows = [r for r in json.loads((work / f"{side}_single.json").read_text())["rows"] if r["holds_at_some_friction"]]
+    if not rows:
+        sys.exit(f"No {side}-hand grip holds the object alone: lighter object, higher friction or another grasp is needed")
+    rows = sorted(rows, key=lambda r: r["friction"])[:4]
+    print(side, -1 if entry["table_frame"] is None else entry["table_frame"], *(r["frame"] for r in rows), "--", *entry["loads"])
+PY
+cat "$work/refine.txt"
+# 2. The best of them, refined until one grip holds in all orientations the hand has to carry the object through.
+while read -r side table rest; do
+  search "$side" "$side" "$table" ${rest%% --*} -- --loads ${rest##*-- } --start "$work/${side}_single.json" \
+    --iterations ${REFINE_ITERATIONS:-60} --samples ${REFINE_SAMPLES:-256} --finger .4 --wrist-mm 40 --wrist-deg 25 &
+done < "$work/refine.txt"
 wait
 tail -qn 1 "$work"/{left,right}.log 2>/dev/null || true
 python3 - "$work" <<'PY'
