@@ -63,4 +63,4 @@ if [ "${RESUME:-0}" = 1 ]; then start=(--resume latest); else
 date -Is
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" \
-  --evaluation-interval ${EVAL_INTERVAL:-500} --external-evaluation --wm-updates ${WM_UPDATES:-5} --wm-batch ${WM_BATCH:-1024} "${start[@]}" "${args[@]}" "$@"
+  --evaluation-interval ${EVAL_INTERVAL:-500} --external-evaluation --wm-updates ${WM_UPDATES:-5} --wm-batch ${WM_BATCH:-1024} ${HORIZON:+--horizon $HORIZON} "${start[@]}" "${args[@]}" "$@"

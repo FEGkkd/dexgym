@@ -604,6 +604,8 @@ def train(args):
         cfg = replace(cfg, wm_batches=args.wm_updates)
     if args.wm_batch is not None:
         cfg = replace(cfg, wm_batch=args.wm_batch)
+    if args.horizon is not None:
+        cfg = replace(cfg, horizon=args.horizon)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     if args.remote_collision is None and args.resume and args.object == "remote":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
@@ -950,6 +952,7 @@ def main():
     add_reference_arguments(parser)
 
     parser.add_argument("--wm-updates", type=int, help="World-model updates per iteration (default 5)")
+    parser.add_argument("--horizon", type=int, help="imagination steps of the actor update (default 16)")
     parser.add_argument("--wm-batch", type=int, help="World-model batch size in sequences (default 1024)")
     parser.add_argument("--finger-contact-weight", type=float,
                         help="Add a bonus of this weight for at least --finger-contact-min fingers per hand on the object")
