@@ -45,6 +45,8 @@ def main():
     p.add_argument("--horizon", type=int, default=40)
     p.add_argument("--execute", type=int, default=20)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--depth-cost", type=float, default=.05, help="cost per millimetre of hand-object overlap beyond --depth-mm")
+    p.add_argument("--depth-mm", type=float, default=2.)
     p.add_argument("--grips", type=Path, nargs="*", default=[], help="grasp_search.py results that seed the search")
     p.add_argument("--output", type=Path, required=True)
     a = p.parse_args()
@@ -88,7 +90,7 @@ def main():
                torch.zeros(6, device=dev)]
         current = torch.zeros(52, device=dev)
         guess = torch.zeros(2, 52, device=dev)
-        log = dict(cursor=[], command_q=[], command_wrist=[], q=[], wrist=[], object=[], position_mm=[], rotation_deg=[],
+        log = dict(cursor=[], command_q=[], command_wrist=[], q=[], wrist=[], object=[], position_mm=[], rotation_deg=[], depth_mm=[],
                    correction=[], force=[])
         lost = None
         # Holding grips found at single frames: the sampler rarely discovers a multi-finger squeeze by chance.
@@ -131,7 +133,7 @@ def main():
                     position = torch.where(bad, 500., position).clamp_max(500)
                     rotation = torch.where(bad, 180., rotation)
                     cost += (position / 10 + rotation / 10) * (1 + 2 * (k + 1 == steps) * steps / 4) / steps
-                    cost += .05 * (summary.object_penetration * 1000 - 2).clamp_min(0).nan_to_num(10.) / steps
+                    cost += a.depth_cost * (summary.object_penetration * 1000 - a.depth_mm).clamp_min(0).nan_to_num(50.) / steps
                 free = 1 - .9 * engaged[min(c + steps, last)]  # a free hand is held close to the reference
                 weight = torch.cat((free.repeat_interleave(20), free.repeat_interleave(3), free.repeat_interleave(3)))
                 cost += .3 * (weight * knots.square()).mean((-1, -2)) + .1 * (knots[:, 0] - current).square().mean(-1)
@@ -155,7 +157,7 @@ def main():
                                    ("command_wrist", sent.wrist_pose[0]), ("q", state.finger_q[0]),
                                    ("wrist", state.wrist_pose[0]), ("object", state.object_pose[0]),
                                    ("position_mm", position[0]), ("rotation_deg", rotation[0]),
-                                   ("correction", correction[0]), ("force", summary.peak_normal_force[0])):
+                                   ("correction", correction[0]), ("depth_mm", summary.object_penetration[0] * 1000), ("force", summary.peak_normal_force[0])):
                     log[key].append(value.detach().cpu().numpy().copy())
             now = [x[0].clone() for x in (state.finger_q, state.finger_qd, state.wrist_pose, state.wrist_twist,
                                           state.object_pose, state.object_twist)]
@@ -164,7 +166,8 @@ def main():
             guess = torch.stack((best[1], best[1]))
             c += count
             print(f"{c:4d} position {float(position[0]):6.1f} mm rotation {float(rotation[0]):5.1f} deg "
-                  f"cost {float(best_cost):.2f} force {float(summary.peak_normal_force[0].amax()):.1f} N", flush=True)
+                  f"cost {float(best_cost):.2f} force {float(summary.peak_normal_force[0].amax()):.1f} N "
+                  f"overlap {max(float(x) for x in log['depth_mm'][-count:]):.1f} mm", flush=True)
             if float(position[0]) > 150:
                 lost = c
                 break
