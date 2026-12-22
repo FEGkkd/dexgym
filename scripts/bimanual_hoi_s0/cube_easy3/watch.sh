@@ -13,7 +13,15 @@ for it in "$@"; do
     [ $code != 1 ] || { echo "$(date +%H:%M) trainer of $run is gone before $it" | tee -a artifacts/cube_easy3/evals/$run.log; exit 2; }
     sleep 45
   done
-  line=$(nice -n 19 ionice -c 3 bash scripts/supermimic/host.sh "$here/robust_suite.py" --actor "artifacts/cube_easy3/runs/$run/$f" \
-    --bank artifacts/cube_easy3/banks/test.npz --output "artifacts/cube_easy3/evals/${run}_$it.json" --workers ${WORKERS:-10} --per ${PER:-4} 2>&1 | grep "^complete")
-  echo "$(date +%H:%M) $run $it ${line:-evaluation failed}" | tee -a artifacts/cube_easy3/evals/$run.log
+  # std: the whole suite; x2: pushes, twists and hits twice as strong as in training; err: late cube pose, late commands
+  # and a miscalibrated right arm on top.
+  test_() { local tag=$1 workers=$2; shift 2; local line
+    line=$(nice -n 19 ionice -c 3 bash scripts/supermimic/host.sh "$here/robust_suite.py" --actor "artifacts/cube_easy3/runs/$run/$f" \
+      --bank artifacts/cube_easy3/banks/test.npz --output "artifacts/cube_easy3/evals/${run}_$it$tag.json" --workers $workers --per ${PER:-4} "$@" 2>&1 | grep "^complete")
+    echo "$(date +%H:%M) $run $it${tag:-_std} ${line:-evaluation failed}" | tee -a artifacts/cube_easy3/evals/$run.log; }
+  test_ "" 6 &
+  SUITE_SCALE=2 test_ _x2 5 --families force torque hit mixed &
+  DEXGYM_GT_OBJECT_DELAY=2,8,1 DEXGYM_COMMAND_DELAY_PROB=.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
+    DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 test_ _err 5 --families nominal place force torque mixed &
+  wait
 done

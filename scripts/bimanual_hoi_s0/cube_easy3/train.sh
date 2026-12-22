@@ -28,10 +28,10 @@ else
   ramp=(${RAMP:-53500 57000}); arm=(3000 5000); start=(--warm-start "$WARM" --actor-lr-scale ${ACTOR_LR_SCALE:-1.0})
   export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-53200}; fi
 args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
- --rotation-recovery 0.20 45 --position-precision 0.15 10 --rotation-precision 0.15 10 --smoothness-scale 12000
+ --rotation-recovery 0.20 45 --position-precision 0.15 10 --rotation-precision ${ROT_PRECISION:-0.15 10} --smoothness-scale 12000
  --action-ema-alpha 0.3 --wrist-ema-alpha 0.2 --tf32-matmul --wm-cuda-graph --wm-small-matmul
  --adaptive-reset-fraction 0.5 --object-smoothness 0.25 1.0 0.03 --robustness-ramp "${ramp[@]}" --arm-ramp "${arm[@]}"
- --abd-penalty 1.0 --training-rotation-termination-deg 60 --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
+ --abd-penalty 1.0 --training-rotation-termination-deg ${ROT_LIMIT:-60} --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
  --static-starts 0.5 --reset-object-noise 12 20 0.5 --object-kicks 0.015 0.25 4.0 --recovery-seconds 1e9)
 { echo "WARM=$WARM END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \

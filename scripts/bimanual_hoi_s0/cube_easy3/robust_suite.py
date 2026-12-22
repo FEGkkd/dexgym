@@ -37,6 +37,10 @@ SIZES = dict(force=(.3, .6, 1.), torque=(.005, .010, .020), hit=((.1, 2.), (.2, 
              offset=((8., 8.), (12., 12.), (15., 15.)), inhand=((10., 5.), (20., 8.), (30., 10.)))
 
 
+# SUITE_SCALE multiplies the pushes, twists and hits (also those of "mixed"): 2 = twice as strong as the training range.
+SCALE = float(os.environ.get("SUITE_SCALE", 1.))
+
+
 def unit(rng):
     v = rng.normal(size=3)
     return v / np.linalg.norm(v)
@@ -84,6 +88,8 @@ def cases(families, per, controls, bank_size, seed=20261223):
 
 def run(case):
     torch.set_num_threads(1)
+    case = dict(case, events=[{k: [SCALE * x for x in v] if k in ("wrench", "twist") else v for k, v in e.items()}
+                              for e in case["events"]])
     asset, model, ref, starts = S["scene"]
     start = int(starts[np.argmin(np.abs(starts - case["start"]))])
     controls = ref.control_intervals - start
@@ -185,6 +191,9 @@ def main():
     todo = cases(a.families, a.per, scene[2].control_intervals, len(S["bank"]["frame"]))
     with mp.get_context("fork").Pool(a.workers) as pool:
         rows = list(pool.imap_unordered(run, todo))
+    # A start whose very first command is outside the wrist range is not a test of the policy: leave it out, but say so.
+    impossible = [r for r in rows if r["ran"] == 0 and r["failure"] == "CommandInfeasible"]
+    rows = [r for r in rows if r not in impossible]
     rows.sort(key=lambda r: (r["family"], -1 if r["size"] is None else r["size"], r["k"]))
     groups = {}
     for r in rows:
@@ -193,12 +202,12 @@ def main():
     summary = {k: dict(complete=sum(r["complete"] for r in g), cases=len(g), tight=mean(g, "tight"), pos_rms=mean(g, "pos_rms"),
                        rot_rms=mean(g, "rot_rms"), gap_max=round(float(np.nanmax([r["gap_max"] for r in g])), 2)) for k, g in groups.items()}
     a.output.parent.mkdir(parents=True, exist_ok=True)
-    a.output.write_text(json.dumps(dict(actor=str(a.actor), summary=summary, rows=rows)) + "\n")
+    a.output.write_text(json.dumps(dict(actor=str(a.actor), summary=summary, rows=rows, impossible=impossible)) + "\n")
     done, total = sum(r["complete"] for r in rows), len(rows)
     print(f"complete {done}/{total} tight {mean(rows, 'tight')} | " + " ".join(
         f"{k} {v['complete']}/{v['cases']}" for k, v in summary.items()) +
         f" | nominal {summary.get('nominal', {}).get('pos_rms')} mm {summary.get('nominal', {}).get('rot_rms')} deg"
-        f" gap {max(v['gap_max'] for v in summary.values())} | {round(time.time() - began)} s", flush=True)
+        f" gap {max(v['gap_max'] for v in summary.values())} | left out {len(impossible)} | {round(time.time() - began)} s", flush=True)
 
 
 if __name__ == "__main__":
