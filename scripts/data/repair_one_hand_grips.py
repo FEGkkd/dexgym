@@ -160,7 +160,8 @@ def main():
         ids = slice(20 * h, 20 * h + 20)
         target = ref.q_ref[spec["frame"]][ids] + np.asarray(grip["action"])[ids] * search["settings"]["finger"]
         press = np.clip(target, layout.lower[ids], layout.upper[ids]) - closed
-        end = spec["open"][0] if spec.get("open") else spec["leave"][0]
+        # A transfer ends the press before the fingers open; a put-down keeps it until the object stands.
+        end = spec["open"][0] if spec.get("open") else min(spec["leave"][0] + 6, n)
         squeeze[:, ids] = (smooth(t, spec["close"][1] - 6, spec["close"][1] + 2) * (1 - smooth(t, end - 6, end)))[:, None] * press
         print(f"  squeeze max {np.abs(press).max():.2f} rad, mean {np.abs(press).mean():.2f} rad")
         print(side, "grip frame", spec["frame"], "relative position mm", (grip_p * 1000).round())
