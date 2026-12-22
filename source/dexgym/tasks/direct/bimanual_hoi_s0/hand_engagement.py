@@ -7,6 +7,7 @@ manipulation, one hand leaving, one-hand manipulation and hand-to-hand transfer.
 """
 
 from dataclasses import asdict, dataclass
+import os
 
 import numpy as np
 import torch
@@ -51,6 +52,12 @@ def object_credit(engagement, reach=25):
     return pooled.T
 
 
+def near_work_share(engagement, free_share, reach=25):
+    """(frames, 2): share of a free hand's own motion in the reward. Next to its work (`reach` frames before a touch or
+    after a release) it counts in full, because a hand that opens late or arrives closed spoils what the other one holds."""
+    return free_share + (1. - free_share) * object_credit(engagement, reach)
+
+
 class HandEngagement:
     def __init__(self, geometry, reference, device, config=EngagementConfig()):
         points = torch.as_tensor(reference.hand_points_ref, dtype=torch.float32, device=device)
@@ -59,9 +66,15 @@ class HandEngagement:
             nearest = geometry.landmark_distances(points, pose)[..., 1:].amin(-1).reshape(len(pose), 2)
         self.config = config
         self.weight = torch.as_tensor(engagement_from_distance(nearest.cpu().numpy(), config), device=device)
+        # DEXGYM_NEAR_WORK_SHARE=1: arriving and leaving hands keep their full tracking share.
+        self.free_share = (near_work_share(self.weight, config.free_share)
+                           if os.environ.get("DEXGYM_NEAR_WORK_SHARE") == "1" else None)
 
     def at(self, cursor):
         return self.weight[cursor]
+
+    def share_at(self, cursor):
+        return self.config.free_share if self.free_share is None else self.free_share[cursor]
 
     def summary(self):
         w = self.weight > .5

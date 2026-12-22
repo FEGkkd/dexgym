@@ -83,3 +83,15 @@ def test_object_credit_reaches_around_the_work_of_each_hand():
     assert credit.shape == engagement.shape
     assert credit[:35, 0].eq(0).all() and credit[35:125, 0].eq(1).all() and credit[125:, 0].eq(0).all()
     assert credit[:65, 1].eq(0).all() and credit[65:, 1].eq(1).all()
+
+
+def test_leaving_hand_keeps_its_full_share_until_it_is_away():
+    from dexgym.tasks.direct.bimanual_hoi_s0.hand_engagement import hand_shares, near_work_share
+
+    engagement = torch.zeros(200, 2)
+    engagement[:100, 0] = 1.
+    engagement[50:, 1] = 1.
+    share = near_work_share(engagement, .3, reach=25)
+    assert torch.allclose(share[110], torch.ones(2)) and torch.allclose(share[150], torch.tensor([.3, 1.]))
+    assert torch.allclose(hand_shares(engagement[110], share[110]), torch.tensor([.5, .5]))
+    assert torch.allclose(hand_shares(engagement[150], share[150]), hand_shares(engagement[150], .3))

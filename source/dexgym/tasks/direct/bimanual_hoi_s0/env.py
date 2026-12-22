@@ -573,7 +573,7 @@ class TrackingEnv:
     def engagement_at(self, cursor):
         if self.hand_engagement is None:
             return None
-        return self.hand_engagement.at(cursor), self.hand_engagement.config.free_share
+        return self.hand_engagement.at(cursor), self.hand_engagement.share_at(cursor)
 
     def contact_guidance(self, state, cursor, previous=None, issued_finger=None):
         guidance = self._contact_guidance(state, cursor)
