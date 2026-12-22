@@ -4,6 +4,7 @@ Only geometry is queried. Local witness points supply the rigid-motion derivativ
 on a fixed contact feature. Changes of feature or deepest pair are nonsmooth.
 """
 
+import os
 from copy import deepcopy
 from threading import local
 
@@ -16,6 +17,8 @@ from ..mdp import exp_so3, orientation_error, quaternion_product
 from ..physics.contract import Layout
 from ..physics.wrist_control import SUBSTEPS
 from .codec import quat_to_matrix
+
+DEPTH_POSES = int(os.environ.get("DEXGYM_DEPTH_POSES", SUBSTEPS))
 
 
 def _pose_lerp(a, b, times):
@@ -164,7 +167,7 @@ class CompoundDepth(nn.Module):
             positions[:, self.wrist_slots] = wrist.index_select(-1, self.wxyz).flatten(1)
             positions[:, self.object_slots] = obj.index_select(-1, self.wxyz)
             if q.is_cuda:
-                batch_size = self.warp_batch_size
+                batch_size = self.warp_batch_size or int(os.environ.get("DEXGYM_DEPTH_BATCH", 0)) or None
                 if batch_size is None:
                     # The larger query pool has been qualified on a 32 GB RTX 5090.
                     memory = torch.cuda.get_device_properties(q.device).total_memory
@@ -190,14 +193,16 @@ class CompoundDepth(nn.Module):
         return (separation * normal).sum(-1).clamp_min(0.0).reshape(*shape, 2)
 
     def interval(self, previous, current, previous_command, issued):
-        """Estimate the same ten pre-solve configurations as the real interval.
+        """Estimate the pre-solve configurations of the real interval: all ten, or DEXGYM_DEPTH_POSES evenly spaced ones.
+
+        On the bottle, five instead of ten change the depth by .012 mm on average (p99 .18 mm).
 
         Fingers and object are interpolated between 50 Hz WM predictions. Wrist
         poses at each solve use the controller's prescribed command trajectory.
         """
         t = (
-            torch.arange(SUBSTEPS, device=current.finger_q.device, dtype=current.finger_q.dtype)[None, :, None]
-            / SUBSTEPS
+            torch.arange(DEPTH_POSES, device=current.finger_q.device, dtype=current.finger_q.dtype)[None, :, None]
+            / DEPTH_POSES
         )
         q = torch.lerp(previous.finger_q[:, None], current.finger_q[:, None], t)
         obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t)
