@@ -7,6 +7,7 @@ scripts/data/build_object_clip_library.py from the outputs of the single RGB-D c
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -70,7 +71,9 @@ def load_object_reference(library_root, model, clip_id, window=None):
         joint_names = layout_joint_names(layout)
         if len(set(names)) != 40 or set(names) != set(joint_names):
             raise ValueError("Expected a named 40/40 hinge mapping")
-        q = _read(robot, "q_ref", (n, 40), "f")[:, [names.index(name) for name in joint_names]]
+        order = [names.index(name) for name in joint_names]
+        q = _read(robot, "q_ref", (n, 40), "f")[:, order]
+        squeeze = _read(robot, "finger_squeeze", (n, 40), "f")[:, order] if "finger_squeeze" in robot else None
         mount = _read(robot, "wrist_pose_ref", (n, 2, 7), "f")
         object_pose = _read(robot, "object_pose_ref", (n, 7), "f")
         tips = _read(robot, "robot_tip_positions_w", (n, 2, 5, 3), "f")
@@ -89,6 +92,8 @@ def load_object_reference(library_root, model, clip_id, window=None):
             or rotation_error > 1e-4 + entry.get("object_edit_max_rad", 0.)):
         raise ValueError(f"Object pose disagrees with the recording ({position_error:.2e} m, {rotation_error:.2e} rad)")
 
+    if squeeze is not None and os.environ.get("DEXGYM_GRIP_SQUEEZE", "1") == "0":
+        squeeze = None
     first, last = (0, n - 1) if window is None else (int(value) for value in window)
     if not 0 <= first < last < n:
         raise ValueError(f"Window {window} leaves the {n}-frame clip")
@@ -96,7 +101,8 @@ def load_object_reference(library_root, model, clip_id, window=None):
     q, mount, object_pose, tips, human_points, nearest = (
         a[keep] for a in (q, mount, object_pose, tips, human_points, nearest))
     digest = library_asset_digest(asset)
-    sha = sha256(f"{entry['robot_sha256']}:{digest}:{asset.table}:{first}:{last}".encode()).hexdigest()
+    sha = sha256(f"{entry['robot_sha256']}:{digest}:{asset.table}:{first}:{last}"
+                 f"{'' if squeeze is None else ':squeeze'}".encode()).hexdigest()
     frames = len(q)
     basis = Rotation.from_quat(mount[..., 3:].reshape(-1, 4), scalar_first=True)
     offset = Rotation.from_quat(np.tile(MOUNT_TO_WRIST_WXYZ, (frames, 1)), scalar_first=True)
@@ -109,7 +115,7 @@ def load_object_reference(library_root, model, clip_id, window=None):
         layout, q=q, wrist=wrist, obj=obj, tips=tips, human_points=human_points, nearest=nearest,
         source_joint_names=names, joint_names=joint_names, path=path, sha=sha,
         recording=clip_id if window is None else f"{clip_id}@{first}-{last}", asset_id=asset.asset_id,
-        stage="single_rgbd_object_50hz")
+        stage="single_rgbd_object_50hz", finger_squeeze=None if squeeze is None else squeeze[keep])
     depth = reference.native_geometry_peak_depth_m
     return reference, dict(
         clip=clip_id, library_schema=SCHEMA, robot_sha256=entry["robot_sha256"], human_sha256=entry["human_sha256"],

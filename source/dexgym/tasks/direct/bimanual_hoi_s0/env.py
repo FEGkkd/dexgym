@@ -160,6 +160,9 @@ class TrackingEnv:
                                          device=self.device, dtype=torch.float32)
                     for name in ("q_ref", "qd_ref", "wrist_pose_ref", "wrist_twist_ref", "object_pose_ref",
                                  "object_twist_ref", "hand_points_ref")}
+        squeeze = getattr(self.reference, "finger_squeeze", None)
+        if squeeze is not None:
+            self.ref["finger_squeeze"] = torch.as_tensor(np.array(squeeze, copy=True), device=self.device, dtype=torch.float32)
         # A clocked reference records the signed rate that produced each frame; a plain one moves at rate 1.
         rate = getattr(self.reference, "command_rate", None)
         self.ref["command_rate"] = (torch.ones(self.num_states, device=self.device) if rate is None else
@@ -262,7 +265,8 @@ class TrackingEnv:
                 future = torch.where(hold[:, None], indices[:, None], future)
             preview = (d["q_ref"][future], d["wrist_pose_ref"][future], d["object_pose_ref"][future])
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
-                            twist, d["hand_points_ref"][indices], d["command_rate"][indices], preview)
+                            twist, d["hand_points_ref"][indices], d["command_rate"][indices], preview,
+                            d["finger_squeeze"][indices] if "finger_squeeze" in d else None)
 
     def _reset(self, mask, frames):
         if frames is None:

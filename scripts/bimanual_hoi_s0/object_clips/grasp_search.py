@@ -2,7 +2,8 @@
 
 At each probed frame the wrists stay at the reference pose, the object starts at its reference pose, and a
 cross-entropy search looks for constant finger and wrist corrections (inside the residual limits of the action
-contract) that keep the object there. Gravity is compensated while the grip closes (CLOSE controls), then the object
+contract) that keep the object there. With --loads, one grip must hold in several poses of the carry at once: hand and
+object are moved together to those poses, which changes only the direction of gravity. Gravity is compensated while the grip closes (CLOSE controls), then the object
 is released for HOLD controls. Friction and mass are set per run, so the answer separates "the reference hand pose is
 not a grasp" from "no grasp within the policy's reach". No learning is involved.
 
@@ -46,6 +47,9 @@ def main():
     p.add_argument("--samples", type=int, default=128)
     p.add_argument("--iterations", type=int, default=10)
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--friction-from", type=float, default=MODEL_FRICTION, help="the search descends from this friction")
+    p.add_argument("--loads", type=int, nargs="*", default=[], help="frames whose object pose every grip must also hold in")
+    p.add_argument("--start", type=Path, help="earlier output of this script whose grips start the search")
     p.add_argument("--table-frame", type=int, help="frame at which this grip must clear the table")
     p.add_argument("--only", choices=("left", "right"), help="search with this hand alone; the other one is moved away")
     p.add_argument("--output", type=Path, required=True)
@@ -55,10 +59,11 @@ def main():
     asset, _, ref, _ = open_reference(a.library, a.clip)
     model = replace(asset, table=False).load_model()  # a table close below would catch the object and fake a hold
     F, S = len(a.frames), a.samples
-    n = F * S
+    P = 1 + len(a.loads)
+    n = F * S * P
     batch = WarpBatch(model, n, dev, contacts_per_world=192, constraints_per_world=1024)
     T = lambda x: torch.as_tensor(np.array(x), dtype=torch.float32, device=dev)
-    frames = torch.tensor(a.frames, device=dev).repeat_interleave(S)
+    frames = torch.tensor(a.frames, device=dev).repeat_interleave(S * P)
     q, wrist, obj = (T(x)[frames] for x in (ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref))
     lower, upper = T(batch.layout.lower), T(batch.layout.upper)
     limit = torch.cat((torch.full((40,), a.finger), torch.full((6,), a.wrist_mm / 1000),
@@ -92,15 +97,35 @@ def main():
             height = local @ quat_to_matrix(rest_pose[None, 3:])[0, 2] + rest_pose[2]
             return (FINGER_RADIUS_M - height.amin(-1)).clamp_min(0)
 
+        goal_obj, turn, shift = obj.clone(), torch.zeros(n, 4, device=dev), torch.zeros(n, 3, device=dev)
+        turn[:, 3] = 1.
+        for k, load in enumerate(a.loads, 1):  # rigid motion that takes the object from its frame to the load pose
+            pose, here = T(ref.object_pose_ref)[load], obj[k::P]
+            inverse = here[:, 3:] * torch.tensor([-1., -1., -1., 1.], device=dev)
+            turn[k::P] = quaternion_product(pose[None, 3:].expand(len(here), 4), inverse)
+            goal_obj[k::P] = pose
+        shift = goal_obj[:, :3] - (quat_to_matrix(turn) @ obj[:, :3, None]).squeeze(-1)
+
+        def moved(pose):
+            position = (quat_to_matrix(turn)[:, None] @ pose[..., :3, None]).squeeze(-1) + shift[:, None]
+            return torch.cat((position, quaternion_product(turn[:, None].expand(-1, 2, -1), pose[..., 3:])), -1)
+
+        if a.start is not None:
+            before = json.loads(a.start.read_text())
+            scale = torch.tensor([before["settings"]["finger"] / a.finger] * 40
+                                 + [before["settings"]["wrist_mm"] / a.wrist_mm] * 6
+                                 + [before["settings"]["wrist_deg"] / a.wrist_deg] * 6, device=dev)
+            before = {r["frame"]: r["action"] for r in before["rows"]}
+            mean = torch.tensor([before[f] for f in a.frames], device=dev, dtype=torch.float32) * scale
+            std.fill_(.25)
         everyone, zero = torch.ones(n, dtype=torch.bool, device=dev), torch.zeros_like
         report, holding, kept = {}, {}, {}
 
         def rollout(action):  # (F, S, 52) in [-1, 1]
-            delta = (action * side[:, None]).reshape(n, 52) * limit
+            delta = (action * side[:, None]).repeat_interleave(P, 1).reshape(n, 52) * limit
             goal_q = (q + delta[:, :40]).clamp(lower, upper)
             goal_p = wrist[..., :3] + delta[:, 40:46].reshape(n, 2, 3)
-            goal_r = quaternion_product(exp_so3(delta[:, 46:].reshape(n, 2, 3)), wrist[..., 3:])
-            batch.reset(everyone, q, zero(q), wrist, torch.zeros(n, 2, 6, device=dev), obj,
+            batch.reset(everyone, q, zero(q), moved(wrist), torch.zeros(n, 2, 6, device=dev), goal_obj,
                         torch.zeros(n, 6, device=dev))
             peak_position = torch.zeros(n, device=dev)
             peak_rotation = torch.zeros(n, device=dev)
@@ -108,15 +133,15 @@ def main():
             path = torch.zeros(n, device=dev)  # mean error over the episode: still informative when every sample drops
             for k in range(CLOSE + HOLD):
                 f = min(1., (k + 1) / (CLOSE * .7))
-                r = quaternion_product(exp_so3(f * delta[:, 46:].reshape(n, 2, 3)), wrist[..., 3:]) if f < 1 else goal_r
+                r = quaternion_product(exp_so3(f * delta[:, 46:].reshape(n, 2, 3)), wrist[..., 3:])
                 carried = weight * max(0., 1. - k / CLOSE)
                 batch.training_object_wrench.zero_()
                 batch.training_object_wrench[:, 2] = carried
                 summary = batch.step(Command(torch.lerp(q, goal_q, f),
-                                             torch.cat((torch.lerp(wrist[..., :3], goal_p, f), r), -1)))
+                                             moved(torch.cat((torch.lerp(wrist[..., :3], goal_p, f), r), -1))))
                 now = batch.state().object_pose
-                position = torch.linalg.vector_norm(now[:, :3] - obj[:, :3], dim=-1) * 1000
-                rotation = torch.rad2deg(torch.linalg.vector_norm(orientation_error(now[:, 3:], obj[:, 3:]), dim=-1))
+                position = torch.linalg.vector_norm(now[:, :3] - goal_obj[:, :3], dim=-1) * 1000
+                rotation = torch.rad2deg(torch.linalg.vector_norm(orientation_error(now[:, 3:], goal_obj[:, 3:]), dim=-1))
                 bad = ~torch.isfinite(position) | summary.solver_failure | summary.overflow
                 peak_position = torch.maximum(peak_position, torch.where(bad, 1e4, position))
                 peak_rotation = torch.maximum(peak_rotation, torch.where(bad, 180., rotation))
@@ -127,20 +152,21 @@ def main():
             drift = torch.linalg.vector_norm(batch.state().object_twist[:, :3], dim=-1).nan_to_num(1e3) * 1000
             final = batch.state()
             holding.update(q=final.finger_q.clone(), wrist=final.wrist_pose.clone(), object=final.object_pose.clone())
-            shape = lambda x: x.reshape(F, S)
-            return shape(peak_position), shape(peak_rotation), shape(drift), shape(force), shape(path), shape(below_table(final))
+            worst = lambda x: x.reshape(F, S, P).amax(-1)  # a grip is as good as in its hardest pose
+            return (worst(peak_position), worst(peak_rotation), worst(drift), worst(force),
+                    path.reshape(F, S, P).mean(-1), worst(below_table(final)))
 
         for iteration in range(a.iterations + 1):
             # Continuation: find a grip at the model friction first, then lower friction to the requested value.
             progress = min(1., iteration / max(1, .6 * a.iterations))
-            friction = a.friction + (max(a.friction, MODEL_FRICTION) - a.friction) * (1. - progress)
+            friction = a.friction + (max(a.friction, a.friction_from) - a.friction) * (1. - progress)
             batch.set_domain(torch.tensor([[friction / MODEL_FRICTION, a.mass_scale, 1., 1.]], device=dev).expand(n, 4))
             if progress < 1. or iteration <= .6 * a.iterations + 1:
                 best["cost"].fill_(1e9)  # costs at another friction do not compare
             noise = torch.randn(F, S, 52, generator=generator, device=dev)
             action = (mean[:, None] + std[:, None] * noise).clamp(-1, 1)
             if iteration == 0:
-                action[:, 0] = 0.  # the reference itself
+                action[:, 0] = mean  # the reference itself, or the grip to start from
             else:
                 action[:, 0] = best["action"]
             position, rotation, drift, force, path, below = rollout(action)
@@ -164,7 +190,7 @@ def main():
                     for f in range(F)]
             # Every frame keeps its grip at the lowest friction that still held during the descent.
             ok = (position[row, top] < 20) & (rotation[row, top] < 25) & (drift[row, top] < 50) & (below[row, top] < .003)
-            pick = torch.arange(F, device=dev) * S + top
+            pick = (torch.arange(F, device=dev) * S + top) * P
             for f in torch.nonzero(ok).flatten().tolist():
                 kept[f] = dict(friction=round(friction, 3), best=last[f], action=(action[f, top[f]] * side[f]).cpu().tolist(),
                                **{f"held_{k}": v[pick[f]].cpu().numpy().tolist() for k, v in holding.items()})

@@ -139,7 +139,10 @@ def coverage_report(replay, *, effect_floor=.02, row_chunk=64):
             "contact_fraction", "penetration_m", "truncated", "reference_end", "episode_id", "generation_id"
         )}
         index = d["next_reference_cursor"]
-        executed = executed_residual(d["u"], env.ref["q_ref"][index], env.ref["wrist_pose_ref"][index], env.config.action)
+        finger_base = env.ref["q_ref"][index]
+        if "finger_squeeze" in env.ref:
+            finger_base = finger_base + env.ref["finger_squeeze"][index]
+        executed = executed_residual(d["u"], finger_base, env.ref["wrist_pose_ref"][index], env.config.action)
         loaded = (d["contact_fraction"].unflatten(-1, (2, 6)) > 0).any(-1)
         ncontacts = loaded.sum(-1)
         prior = (replay.data["contact_fraction"][previous].to(device).unflatten(-1, (2, 6)) > 0).any(-1)

@@ -127,7 +127,7 @@ def _resample_pose(poses, source, target):
 
 
 def assemble_reference(layout, *, q, wrist, obj, tips, human_points, nearest, source_joint_names, joint_names, path, sha,
-                       recording, asset_id, stage):
+                       recording, asset_id, stage, finger_squeeze=None):
     """Check the wrist conversion by fingertip FK, apply the time stretch and build the 50 Hz reference."""
     n, reference_sha = len(q), sha
     frame_ids = np.arange(n)
@@ -143,6 +143,8 @@ def assemble_reference(layout, *, q, wrist, obj, tips, human_points, nearest, so
         n = int(round((n - 1) * stretch)) + 1
         target = np.minimum(np.arange(n) / stretch, n and source[-1])
         q = _resample(q, source, target).astype(q.dtype)
+        if finger_squeeze is not None:
+            finger_squeeze = _resample(finger_squeeze, source, target)
         wrist = _resample_pose(wrist, source, target)
         obj = _resample_pose(obj[:, None], source, target)[:, 0]
         human_points = _resample(human_points, source, target)
@@ -164,6 +166,7 @@ def assemble_reference(layout, *, q, wrist, obj, tips, human_points, nearest, so
         frame_ids=_immutable(frame_ids), actual_mesh_peak_depth_m=None, object_to_hand_peak_depth_m=None,
         geometry_valid_mask=_immutable((depth <= .002).all(axis=-1)), archived_twist_max_error=None,
         archived_qd_max_error=None, fps=50., recording=recording,
+        finger_squeeze=None if finger_squeeze is None else _immutable(finger_squeeze),
     )
     return reference, dict(stretch=stretch, tip_error_m=tip_error)
 

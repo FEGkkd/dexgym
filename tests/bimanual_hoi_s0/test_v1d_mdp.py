@@ -487,3 +487,14 @@ def test_round3_contact_guidance_changes_only_audited_reward_rows():
     torch.testing.assert_close(guided.regularization, baseline.regularization)
     guided.total.sum().backward()
     torch.testing.assert_close(bonus.grad, torch.ones_like(bonus))
+
+
+def test_grip_squeeze_moves_the_command_but_not_the_tracking_target():
+    import torch
+    from dexgym.tasks.direct.bimanual_hoi_s0.mdp import TrackingGoal
+
+    q = torch.zeros(2, 40)
+    plain = TrackingGoal(q, None, None, None, None)
+    pressed = TrackingGoal(q, None, None, None, None, finger_squeeze=torch.full((2, 40), .1))
+    assert torch.equal(plain.finger_command, q)
+    assert torch.equal(pressed.finger_command, q + .1) and torch.equal(pressed.finger_q, q)

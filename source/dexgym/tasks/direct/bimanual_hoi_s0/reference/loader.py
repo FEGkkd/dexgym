@@ -143,6 +143,8 @@ class Reference:
     # concatenated command-sequence pool the last frame of each frame's segment (None: one segment).
     command_rate: np.ndarray | None = None
     segment_end: np.ndarray | None = None
+    # Squeeze of a verified grip: finger command minus finger pose (frames, 40) while a hand carries the object.
+    finger_squeeze: np.ndarray | None = None
 
     @classmethod
     def load(cls, path=REFERENCE_PATH, *, model_joint_names=None):

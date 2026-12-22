@@ -73,6 +73,12 @@ class TrackingGoal:
     rate: Tensor | None = None
     # Goal preview: (finger_q (W, P-1, 40), wrist_pose (W, P-1, 2, 7), object_pose (W, P-1, 7)) for frames +2..+P.
     preview: tuple[Tensor, Tensor, Tensor] | None = None
+    # Finger command offset of the verified grip; the policy's residual acts around finger_q + finger_squeeze.
+    finger_squeeze: Tensor | None = None
+
+    @property
+    def finger_command(self):
+        return self.finger_q if self.finger_squeeze is None else self.finger_q + self.finger_squeeze
 
 
 @dataclass(frozen=True)
@@ -562,7 +568,7 @@ def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower
         translation = translation * factor[:, None, None]
         rotation = rotation * factor[:, None, None]
     bounded = torch.cat((bounded[:, :40], translation.flatten(1), rotation.flatten(1)), dim=-1)
-    q = goal.finger_q + scales.finger_rad * bounded[:, :40]
+    q = goal.finger_command + scales.finger_rad * bounded[:, :40]
     ref_q = goal.wrist_pose[..., 3:]
     p = goal.wrist_pose[..., :3] + rotate(ref_q, scales.translation_m * translation)
     r = _unit(quaternion_product(ref_q, exp_so3(scales.rotation_rad * rotation)))

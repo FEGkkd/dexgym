@@ -55,6 +55,7 @@ def main():
     batch = WarpBatch(model, n, dev, contacts_per_world=192, constraints_per_world=1024)
     T = lambda x: torch.as_tensor(np.array(x), dtype=torch.float32, device=dev)
     q_ref, wrist_ref, obj_ref = T(ref.q_ref), T(ref.wrist_pose_ref), T(ref.object_pose_ref)
+    q_command = q_ref if ref.finger_squeeze is None else q_ref + T(ref.finger_squeeze)
     lower, upper = T(batch.layout.lower), T(batch.layout.upper)
     limit = torch.cat((torch.full((40,), a.finger), torch.full((6,), a.wrist_mm / 1000),
                        torch.full((6,), np.radians(a.wrist_deg)))).to(dev)
@@ -64,7 +65,7 @@ def main():
         delta = correction * limit
         rotation = quaternion_product(exp_so3(delta[:, 46:].reshape(n, 2, 3)),
                                       wrist_ref[cursor, :, 3:].expand(n, 2, 4))
-        return Command((q_ref[cursor] + delta[:, :40]).clamp(lower, upper),
+        return Command((q_command[cursor] + delta[:, :40]).clamp(lower, upper),
                        torch.cat((wrist_ref[cursor, :, :3] + delta[:, 40:46].reshape(n, 2, 3), rotation), -1))
 
     def errors(state, cursor):

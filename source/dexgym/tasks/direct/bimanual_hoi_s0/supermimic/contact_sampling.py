@@ -253,7 +253,7 @@ def _solve_branch(engine, physical, actions, probe_lanes, fallback_frames, subst
         row = dict(
             state=task.codec.encode(step.state), raw_action=action, bounded_action=step.action.bounded_action,
             requested_command=task.commands.encode(step.action.requested), issued_command=issued,
-            normalized_issued_residual=executed_residual(issued, step.goal.finger_q, step.goal.wrist_pose,
+            normalized_issued_residual=executed_residual(issued, step.goal.finger_command, step.goal.wrist_pose,
                                                         physical.config.action),
             flags=_physical_flags(step, full), contact_fraction=step.contacts.fraction,
             contact_peak_normal_force=step.contacts.peak_normal_force,

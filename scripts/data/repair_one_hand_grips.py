@@ -100,11 +100,13 @@ def main():
         p, r = blend((obj[:, :3], Rotation.from_quat(obj[:, 3:])),
                      (np.tile(rest[:3], (n, 1)), Rotation.from_quat(np.tile(rest[3:], (n, 1)))), w * np.ones(n))
         obj = np.c_[p, r.as_quat()]
+    squeeze = np.zeros_like(q)
     for h, side in enumerate(("left", "right")):
         if side not in plan["hands"]:
             continue
         spec = plan["hands"][side]
-        rows = json.loads((plan_path.parent / spec["grip"]).read_text())["rows"]
+        search = json.loads((plan_path.parent / spec["grip"]).read_text())
+        rows = search["rows"]
         grip = next(row for row in rows if row["frame"] == spec["frame"])
         if not grip.get("holds_at_some_friction", grip["holds"]):
             raise ValueError(f"The {side} grip at frame {spec['frame']} did not hold")
@@ -152,6 +154,13 @@ def main():
             fingers += smooth(t, *spec["open"])[:, None] * (opened - fingers)
         fingers += smooth(t, *spec["leave"])[:, None] * (recorded - fingers)
         q[:, 20 * h:20 * h + 20] = fingers
+        # The command that held the object presses beyond the settled pose. Keep that press while this hand carries.
+        ids = slice(20 * h, 20 * h + 20)
+        target = ref.q_ref[spec["frame"]][ids] + np.asarray(grip["action"])[ids] * search["settings"]["finger"]
+        press = np.clip(target, layout.lower[ids], layout.upper[ids]) - closed
+        end = spec["open"][0] if spec.get("open") else spec["leave"][0]
+        squeeze[:, ids] = (smooth(t, spec["close"][1] - 6, spec["close"][1] + 2) * (1 - smooth(t, end - 6, end)))[:, None] * press
+        print(f"  squeeze max {np.abs(press).max():.2f} rad, mean {np.abs(press).mean():.2f} rad")
         print(side, "grip frame", spec["frame"], "relative position mm", (grip_p * 1000).round())
     q = np.clip(q, np.asarray(layout.lower) + 1e-4, np.asarray(layout.upper) - 1e-4)  # start states must lie inside the limits
     points, depth = _fk(layout, q, wrist, obj)
@@ -177,7 +186,7 @@ def main():
     order = [list(ref.joint_names).index(name) for name in names]
     robot = {k: robot[k] for k in ("frame_ids", "timestamps_ns", "timestamps", "fps", "hand_order", "human_keypoints_w",
                                    "robot_joint_names", "source_frame_ids", "object_asset", "hand_pose_quaternion_order")}
-    robot.update(q_ref=q[:, order], wrist_pose_ref=mount, object_pose_ref=obj[:, [0, 1, 2, 6, 3, 4, 5]],
+    robot.update(q_ref=q[:, order], finger_squeeze=squeeze[:, order], wrist_pose_ref=mount, object_pose_ref=obj[:, [0, 1, 2, 6, 3, 4, 5]],
                  robot_tip_positions_w=points[:, :, 4::4])
     target = folder / "robot.npz"
     np.savez_compressed(target, **robot)
