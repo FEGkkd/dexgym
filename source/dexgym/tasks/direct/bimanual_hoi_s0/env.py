@@ -11,6 +11,7 @@ import torch
 
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .mdp import (
+    HAND_BRANCHES, HAND_ROLE_AHEAD,
     GOAL_PREVIEW, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
     advance, commit_history, decode_action, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
@@ -57,6 +58,9 @@ class EnvStep:
     transition: object
     error: tuple
     dropped: torch.Tensor
+
+
+_ENGAGEMENT = {}  # hand engagement of a reference, by its hash and length
 
 
 class TrackingEnv:
@@ -167,6 +171,8 @@ class TrackingEnv:
         rate = getattr(self.reference, "command_rate", None)
         self.ref["command_rate"] = (torch.ones(self.num_states, device=self.device) if rate is None else
                                     torch.as_tensor(np.array(rate, copy=True), device=self.device, dtype=torch.float32))
+        if HAND_BRANCHES:
+            self.ref["hand_role"] = self._hand_roles()
         # A command-sequence pool concatenates independent references; every episode ends at its segment's end.
         ends = getattr(self.reference, "segment_end", None)
         self.segment_stop = None
@@ -181,6 +187,18 @@ class TrackingEnv:
         self.cycles = 0
         self.reset_sampler = None
         self.set_curriculum(config.horizon, config.gravity)
+
+    def _hand_roles(self):
+        """(frames, horizons, 2): engagement of each hand with the object now and HAND_ROLE_AHEAD controls later."""
+        from .hand_engagement import HandEngagement
+
+        key = self.reference.sha256, self.num_states
+        if key not in _ENGAGEMENT:  # the same on every device, and the evaluation opens one environment per case
+            with self.batch.stream():
+                _ENGAGEMENT[key] = HandEngagement(self.hand_object_geometry, self.reference, self.device).weight.cpu()
+        frames = torch.arange(self.num_states)
+        ahead = torch.stack([(frames + k).clamp_max(self.num_states - 1) for k in HAND_ROLE_AHEAD], dim=1)
+        return _ENGAGEMENT[key][ahead].to(self.device)
 
     def limit(self, cursor):
         """Exclusive end of the reference segment that holds each cursor (the reference length if unsegmented)."""
@@ -266,7 +284,8 @@ class TrackingEnv:
             preview = (d["q_ref"][future], d["wrist_pose_ref"][future], d["object_pose_ref"][future])
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
                             twist, d["hand_points_ref"][indices], d["command_rate"][indices], preview,
-                            d["finger_squeeze"][indices] if "finger_squeeze" in d else None)
+                            d["finger_squeeze"][indices] if "finger_squeeze" in d else None,
+                            d["hand_role"][indices] if "hand_role" in d else None)
 
     def _reset(self, mask, frames):
         if frames is None:

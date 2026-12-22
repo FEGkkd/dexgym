@@ -38,6 +38,11 @@ if GOAL_PREVIEW == 1 or GOAL_PREVIEW < 0:
 PREVIEW_FRAME_WIDTH = 58
 PREVIEW_WIDTH = max(GOAL_PREVIEW - 1, 0) * PREVIEW_FRAME_WIDTH
 OBJECT_TWIST_ESTIMATE = os.environ.get("DEXGYM_OBJECT_TWIST_ESTIMATE") == "1"
+# Hand branches (DEXGYM_HAND_BRANCHES=1): the observation ends with each hand's role, i.e. how much the reference
+# engages it with the object at the goal frame and this many controls later, and the actor has one branch per hand.
+HAND_BRANCHES = os.environ.get("DEXGYM_HAND_BRANCHES") == "1"
+HAND_ROLE_AHEAD = (0, 10, 25)
+HAND_ROLE_WIDTH = 2 * len(HAND_ROLE_AHEAD) if HAND_BRANCHES else 0
 DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
@@ -75,6 +80,8 @@ class TrackingGoal:
     preview: tuple[Tensor, Tensor, Tensor] | None = None
     # Finger command offset of the verified grip; the policy's residual acts around finger_q + finger_squeeze.
     finger_squeeze: Tensor | None = None
+    # (W, horizons, 2): engagement of each hand with the object at the goal frame and HAND_ROLE_AHEAD later.
+    hand_role: Tensor | None = None
 
     @property
     def finger_command(self):
@@ -620,7 +627,8 @@ OBSERVATION_GROUPS = (
     ("gravity", 3),
 ) + ((("object_history", CAMERA_HISTORY * 18),) if CAMERA_OBS else ()) + (
     (("goal_preview", PREVIEW_WIDTH),) if PREVIEW_WIDTH else ()) + (
-    (("command_rate", 1), ("privileged_domain", DOMAIN_FACTORS)) if TEACHER_OBS else ())
+    (("command_rate", 1), ("privileged_domain", DOMAIN_FACTORS)) if TEACHER_OBS else ()) + (
+    (("hand_role", HAND_ROLE_WIDTH),) if HAND_BRANCHES else ())
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
 _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
@@ -699,6 +707,10 @@ def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory
         rate = goal.rate if goal.rate is not None else features.new_ones(n)
         factors = features.new_ones((n, DOMAIN_FACTORS)) if domain is None else domain.expand(n, DOMAIN_FACTORS)
         features = torch.cat((features, rate.reshape(n, 1).to(features.dtype), factors.to(features.dtype)), dim=-1)
+    if HAND_BRANCHES:
+        if goal.hand_role is None:
+            raise ValueError("DEXGYM_HAND_BRANCHES requires goals with the hand roles")
+        features = torch.cat((features, goal.hand_role.reshape(len(features), -1).to(features.dtype)), dim=-1)
     return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
 
 

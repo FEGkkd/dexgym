@@ -8,7 +8,7 @@ import torch
 from dexgym.algorithms.supermimic.dex_reference.common import RunningNorm
 from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic
 
-from ..mdp import (ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE,
+from ..mdp import (ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, HAND_BRANCHES, HAND_ROLE_AHEAD, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE,
                    PREVIEW_FRAME_WIDTH, PREVIEW_WIDTH, TEACHER_OBS, without_surface_geometry)
 
 # The privileged Teacher keeps the surface distances; the deployable layout drops them.
@@ -184,6 +184,9 @@ V1G_ACTOR_ARCHITECTURE = {
     "output_activation": "Tanh",
     "normalization": {"type": "RunningNorm", "eps": 1e-2, "max_count": None},
 }
+if HAND_BRANCHES:
+    V1G_ACTOR_ARCHITECTURE |= {"hidden_dims": [768, 512, 256], "branches": "one per hand", "message_dim": 64,
+                               "role_controls_ahead": list(HAND_ROLE_AHEAD)}
 
 
 class V1GActor(OnlineActor):
@@ -191,6 +194,10 @@ class V1GActor(OnlineActor):
 
     def __init__(self):
         super().__init__(V1G_INPUT_DIM, hidden=(1024, 512, 256))
+        if HAND_BRANCHES:
+            from .hand_branches import two_hand_network
+
+            self.net = two_hand_network(include_surface=TEACHER_OBS)
 
     @classmethod
     def from_state_dict(cls, state):
