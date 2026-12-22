@@ -53,7 +53,7 @@ class GripTiming:
     settle: int = 2
     close: int = 18
     lead: int = 4        # closing starts this many frames before the recorded touch
-    open: int = 8
+    open: int = 16
     leave: int = 28
     before_lift: int = 8  # the grip is closed this long before the object leaves the table
 
@@ -90,8 +90,13 @@ def grip_plan(label, lowest, timing=GripTiming(), near_table_m=.010):
         if put_down is not None:  # set down by this hand: follow the recorded fingers as soon as the table takes over
             entry["leave"] = (put_down, min(n - 1, put_down + timing.leave - 4))
         elif release < n - 1:
-            entry["open"] = (int(release) - timing.open - 2, int(release) - 2)
-            entry["leave"] = (int(release) - 6, min(n - 1, int(release) + timing.leave - 6))
+            # The other hand has the object: open completely while the wrist still moves with the object, and only then
+            # leave. Fingers that lag, or sit elsewhere on the object than planned, would otherwise drag it along.
+            other = np.flatnonzero(label[touch:release + 1] & (LEFT | RIGHT) == (LEFT | RIGHT))
+            earliest = touch + int(other[0]) + timing.close if len(other) else release - timing.open - 2
+            opened = int(release) - 2
+            entry["open"] = (int(min(max(opened - timing.open, earliest), opened - 8)), opened)
+            entry["leave"] = (opened, min(n - 1, opened + timing.leave))
         else:
             entry["leave"] = (n - 1, n)  # held to the end of the clip
         plan[side] = entry

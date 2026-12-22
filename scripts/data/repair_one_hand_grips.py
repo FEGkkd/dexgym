@@ -114,7 +114,7 @@ def main():
         grip_p, grip_r = relative(held_obj, held_wrist[h])
         closed = np.clip(held_q, layout.lower, layout.upper)[20 * h:20 * h + 20]
         # The widest opening whose way back to the grip keeps the fingers clear of each other.
-        for clearance in (OPEN_CLEARANCE_M, .019, .016, .013):
+        for clearance in (.034, .028, OPEN_CLEARANCE_M, .019, .016, .013):
             opened = open_fingers(geometry, layout, np.clip(held_q, layout.lower, layout.upper), held_wrist, held_obj, h, clearance)
             way = np.tile(np.clip(held_q, layout.lower, layout.upper), (6, 1))
             way[:, 20 * h:20 * h + 20] = closed + np.linspace(0, 1, 6)[:, None] * (opened - closed)
@@ -152,7 +152,9 @@ def main():
         fingers += smooth(t, *spec["close"])[:, None] * (closed - fingers)
         if spec.get("open"):  # otherwise the recorded fingers take over directly, e.g. a put-down that rolls the hand
             fingers += smooth(t, *spec["open"])[:, None] * (opened - fingers)
-        fingers += smooth(t, *spec["leave"])[:, None] * (recorded - fingers)
+        # An opened hand first moves away, then returns to the recorded fingers.
+        back = (sum(spec["leave"]) / 2, spec["leave"][1]) if spec.get("open") else spec["leave"]
+        fingers += smooth(t, *back)[:, None] * (recorded - fingers)
         q[:, 20 * h:20 * h + 20] = fingers
         # The command that held the object presses beyond the settled pose. Keep that press while this hand carries.
         ids = slice(20 * h, 20 * h + 20)
