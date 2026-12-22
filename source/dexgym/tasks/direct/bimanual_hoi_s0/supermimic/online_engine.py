@@ -326,7 +326,8 @@ class OnlineCubeEngine(SuperMimicEngine):
     def _apply(self, name, loss, gradients):
         parameters = tuple(self.modules()[name].parameters())
         for parameter, gradient in zip(parameters, gradients, strict=True):
-            parameter.grad = gradient
+            # The fused optimizers need the memory order of the parameter; einsum gradients can come transposed.
+            parameter.grad = gradient if gradient.stride() == parameter.stride() else gradient.contiguous()
         norm = nn.utils.clip_grad_norm_(parameters, 1.)
         torch._assert_async(torch.isfinite(loss.detach()) & torch.isfinite(norm), f"Nonfinite {name} update")
         for optimizer in self.optimizers_for(name):
