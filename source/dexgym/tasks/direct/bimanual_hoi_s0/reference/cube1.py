@@ -1,5 +1,6 @@
 """Load the selected Cube1 library clip in the DexGym world/XYZW contract."""
 
+from contextlib import nullcontext
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -34,9 +35,15 @@ DB_PINS = Path(__file__).with_name("cube_db_20261209_pins.json")
 # Held-out cube database (2026-12-20): same layout, takes never used for the 2026-12-09 database.
 HELDOUT_DB_SCHEMA = "cube_db_heldout_20261220"
 HELDOUT_DB_PINS = Path(__file__).with_name("cube_db_heldout_20261220_pins.json")
+# Recorded cube takes with one-hand phases (2026-12-22), copied by scripts/data/build_station_library.py. Their world is the
+# measured table frame, and only the robot archive is delivered: the manifest pins it, there is no human archive to compare.
+STATION_SCHEMA = "station_20261222"
 
 
-def _pinned_clips(schema):
+def _pinned_clips(manifest):
+    schema = manifest.get("schema_version")
+    if schema == STATION_SCHEMA:
+        return {c["id"]: (c["robot_sha256"], None, c["frames"]) for c in manifest["clips"]}
     if schema == V3_SCHEMA:
         return V3_CLIPS
     if schema == V3ABD_SCHEMA:
@@ -179,7 +186,7 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
     root = Path(library_root).resolve()
     manifest_bytes = (root / "manifest.json").read_bytes()
     manifest = json.loads(manifest_bytes)
-    pinned = _pinned_clips(manifest.get("schema_version"))
+    pinned = _pinned_clips(manifest)
     v3 = pinned is not None
     clip_id = CLIP_ID if clip_id is None else clip_id
     if v3:
@@ -197,7 +204,7 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
     block = manifest["object_asset"]
     if v3:  # The v3 manifest names the block; its size and mass live in the shared asset folder.
         block = json.loads((root / "assets" / block / "asset.json").read_text())
-    if (clip["frames"] != frames or clip["robot_sha256"] != robot_sha or clip["human_sha256"] != human_sha
+    if (clip["frames"] != frames or clip["robot_sha256"] != robot_sha or clip.get("human_sha256") != human_sha
             or block["asset_id"] != LIBRARY_ASSET
             or not np.array_equal(block["dimensions_m"], np.asarray(BOX_HALF_SIZE) * 2)):
         raise ValueError("Selected library entry no longer identifies the verified clip and block")
@@ -212,17 +219,20 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
     frame_ids = np.arange(n)
     timestamps = frame_ids * CONTROL_DT
     path = (root / clip["robot_npz"]).resolve()
-    with _archive(root, clip["robot_npz"], robot_sha) as robot, _archive(root, clip["human_npz"], human_sha) as human:
+    with (_archive(root, clip["robot_npz"], robot_sha) as robot,
+          _archive(root, clip["human_npz"], human_sha) if human_sha else nullcontext(None) as human):
         clock = _read(robot, "timestamps_ns", (n,), "i")
         nearest = _read(robot, "source_frame_ids", (n,), "i")
         if not (np.array_equal(clock, clip["first_time_ns"] + frame_ids * 20_000_000)
-                and clock[-1] == clip["last_time_ns"] and np.array_equal(clock, human["timestamps"])
-                and np.array_equal(robot["frame_ids"], frame_ids) and np.array_equal(human["frame_ids"], frame_ids)
-                and np.array_equal(nearest, human["nearest_source_frame_id"])
-                and np.allclose(robot["timestamps"], timestamps, rtol=0., atol=1e-12)
-                and float(robot["fps"]) == float(human["fps"]) == 50.):
+                and clock[-1] == clip["last_time_ns"] and np.array_equal(robot["frame_ids"], frame_ids)
+                and np.allclose(robot["timestamps"], timestamps, rtol=0., atol=1e-12) and float(robot["fps"]) == 50.
+                and (human is None or (np.array_equal(clock, human["timestamps"])
+                                       and np.array_equal(human["frame_ids"], frame_ids)
+                                       and np.array_equal(nearest, human["nearest_source_frame_id"])
+                                       and float(human["fps"]) == 50.))):
             raise ValueError("Robot and human archives disagree on the 50 Hz clock or source frames")
-        if (tuple(robot["hand_order"]) != ("left", "right") or tuple(human["hand_order"]) != ("left", "right")
+        if (tuple(robot["hand_order"]) != ("left", "right")
+                or (human is not None and tuple(human["hand_order"]) != ("left", "right"))
                 or str(robot["object_asset"]) != LIBRARY_ASSET or str(robot["hand_pose_quaternion_order"]) != "wxyz"):
             raise ValueError("Unexpected Cube1 pose format or hand order")
         names = tuple(_read(robot, "robot_joint_names", (2, 20), "U").ravel().tolist())
@@ -234,8 +244,14 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
         box_pose = _read(robot, "object_pose_ref", (n, 7), "f")
         tips = _read(robot, "robot_tip_positions_w", (n, 2, 5, 3), "f")
         human_points = _read(robot, "human_keypoints_w", (n, 2, 21, 3), "f")
-        human_box = _read(human, "object_pose", (n, 4, 4), "f")
-        human_quality = _read(human, "quality_verified", (n,), "b")
+        if human is None:  # the robot archive's own object motion stands in, so the comparison below is trivially exact
+            human_box = np.tile(np.eye(4), (n, 1, 1))
+            human_box[:, :3, :3] = CAMERA_TO_WORLD.T @ Rotation.from_quat(box_pose[:, 3:], scalar_first=True).as_matrix()
+            human_box[:, :3, 3] = box_pose[:, :3] @ CAMERA_TO_WORLD
+            human_quality = np.zeros(n, bool)
+        else:
+            human_box = _read(human, "object_pose", (n, 4, 4), "f")
+            human_quality = _read(human, "quality_verified", (n,), "b")
 
     clip_frames = n
     if window is not None:
@@ -281,7 +297,7 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
         source_mount_to_dexgym_wrist_m=MOUNT_TO_WRIST_M.tolist(),
         source_mount_to_dexgym_wrist_wxyz=MOUNT_TO_WRIST_WXYZ.tolist(),
         object_position_alignment_max_m=position_error, object_rotation_matrix_alignment_max=orientation_error,
-        max_source_tip_fk_error_m=tip_error, source_gravity_calibrated=False, object_half_size_m=list(BOX_HALF_SIZE),
+        max_source_tip_fk_error_m=tip_error, source_gravity_calibrated=manifest.get("schema_version") == STATION_SCHEMA, object_half_size_m=list(BOX_HALF_SIZE),
         object_mass_kg=mass, max_native_penetration_m=depth.max(axis=0).tolist(),
         reference_transform="source world preserved; palm frame conversion and WXYZ to XYZW",
     )
