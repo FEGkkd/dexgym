@@ -14,7 +14,7 @@ cd "$here/../../.."
 name=$1; end=$2; shift 2
 out=$PWD/artifacts/cube1_newclip/runs/$name
 mkdir -p "$(dirname "$out")"
-scratch=/dev/shm/cube1new.$name; mkdir -p "$scratch"; chmod 700 "$scratch"
+scratch=${DEXGYM_SCRATCH_ROOT:-/dev/shm}/cube1new.$name; mkdir -p "$scratch"; chmod 700 "$scratch"
 export DEXGYM_REPLAY_SCRATCH=$scratch
 steps=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-1)" "$Q")
 # gt16 dynamics/observation robustness (ground-truth obs, delayed object pose, start hold 10 controls).
