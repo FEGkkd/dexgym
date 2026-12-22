@@ -11,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).parent))
 import test_v1d_mdp as fx
 from dexgym.tasks.direct.bimanual_hoi_s0 import finger_contact as fc
 from dexgym.tasks.direct.bimanual_hoi_s0.mdp import reset_history, reward
-from dexgym.tasks.direct.bimanual_hoi_s0.hand_engagement import EngagementConfig, engagement_from_distance, hand_shares
+from dexgym.tasks.direct.bimanual_hoi_s0.hand_engagement import (EngagementConfig, carried_by_someone,
+                                                                     engagement_from_distance, hand_shares)
 
 CFG = EngagementConfig()
 
@@ -36,6 +37,16 @@ def test_transfer_hands_the_object_over_without_a_gap():
 def test_hovering_close_to_the_object_is_not_free():
     near = np.full((100, 2), .008); near[30:70, 0] = .018
     assert (engagement_from_distance(near) == 1).all()
+
+
+def test_an_object_on_an_open_palm_still_has_a_carrier():
+    near = np.full((100, 2), .15); near[:, 0] = .008
+    near[40:70, 0] = .027   # it rolls onto the palm, away from the fingers
+    free = engagement_from_distance(near)
+    assert free[55].max() == 0
+    w = carried_by_someone(free, near, np.ones(100, bool))
+    assert (w[:, 0] == 1).all() and (w[:, 1] == 0).all()
+    assert np.array_equal(carried_by_someone(free, near, np.zeros(100, bool)), free)  # on the table nobody has to
 
 
 def test_equal_shares_when_both_hands_work():

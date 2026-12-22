@@ -19,6 +19,7 @@ class EngagementConfig:
     away_m: float = .025
     minimum_free_steps: int = 15  # shorter gaps are finger gaits or regrasps: the hand stays engaged
     ramp_steps: int = 10
+    lifted_m: float = .010       # an object this far above the table is carried by a hand
     free_share: float = .3       # hand-tracking share of a free hand relative to an engaged one
 
     def to_dict(self):
@@ -44,6 +45,23 @@ def engagement_from_distance(nearest, config=EngagementConfig()):
     return out
 
 
+def carried_by_someone(engagement, nearest, lifted):
+    """An object in the air has a carrier. Where no hand counts as engaged (it lies on an open palm, away from every
+    finger landmark), the nearest hand is the one that carries it."""
+    out = np.array(engagement, np.float32)
+    rows = np.flatnonzero(np.asarray(lifted, bool) & (out.max(1) < 1.))
+    out[rows, np.asarray(nearest)[rows].argmin(1)] = 1.
+    return out
+
+
+def height_above_table(geometry, pose, reach=.06, count=5):
+    """(frames,) distance from the object to the table plane z = 0, probed on a grid below its centre."""
+    line = torch.linspace(-reach, reach, count, device=pose.device, dtype=pose.dtype)
+    x, y = torch.meshgrid(line, line, indexing="ij")
+    grid = torch.stack((x, y, torch.zeros_like(x)), -1).reshape(-1, 3)
+    points = grid + torch.cat((pose[:, None, :2], torch.zeros_like(pose[:, None, :1])), -1)
+    return geometry.landmark_distances(points[:, None], pose)[:, 0].amin(-1)
+
 
 def object_credit(engagement, reach=25):
     """(frames, 2): share of the object's result that teaches each hand = its largest engagement within `reach` frames
@@ -64,8 +82,11 @@ class HandEngagement:
         pose = torch.as_tensor(reference.object_pose_ref, dtype=torch.float32, device=device)
         with torch.no_grad():
             nearest = geometry.landmark_distances(points, pose)[..., 1:].amin(-1).reshape(len(pose), 2)
+            lifted = height_above_table(geometry, pose) > config.lifted_m
         self.config = config
-        self.weight = torch.as_tensor(engagement_from_distance(nearest.cpu().numpy(), config), device=device)
+        nearest = nearest.cpu().numpy()
+        weight = carried_by_someone(engagement_from_distance(nearest, config), nearest, lifted.cpu().numpy())
+        self.weight = torch.as_tensor(weight, device=device)
         # DEXGYM_NEAR_WORK_SHARE=1: arriving and leaving hands keep their full tracking share.
         self.free_share = (near_work_share(self.weight, config.free_share)
                            if os.environ.get("DEXGYM_NEAR_WORK_SHARE") == "1" else None)
