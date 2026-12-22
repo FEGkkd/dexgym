@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
+from .episode_cap import EpisodeCap
 from .mdp import (
     HAND_BRANCHES, HAND_ROLE_AHEAD, ROLE_CREDIT,
     GOAL_PREVIEW, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
@@ -191,6 +192,7 @@ class TrackingEnv:
         self._state = None
         self.cycles = 0
         self.reset_sampler = None
+        self.episode_cap = EpisodeCap.from_environment(self.num_envs, self.device)  # training only, see episode_cap.py
         self.set_curriculum(config.horizon, config.gravity)
 
     def _hand_roles(self):
@@ -303,6 +305,8 @@ class TrackingEnv:
             pick = focus[torch.randint(len(focus), (self.num_envs,), generator=self.rng, device=self.device)]
             chosen = torch.rand(self.num_envs, generator=self.rng, device=self.device) < probability
             frames = torch.where(chosen, pick, frames)
+        if self.episode_cap is not None and self.reset_sampler is not None:
+            self.episode_cap.begin(mask, frames, self.rng)
         if self.reset_sampler is not None:
             self.reset_sampler.clear_contact(mask)
             if hasattr(self.reset_sampler, "begin"):
@@ -714,6 +718,8 @@ class TrackingEnv:
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=limit, config=self.config.termination)
+            if self.episode_cap is not None and self.reset_sampler is not None and auto_reset:
+                transition = self.episode_cap.apply(transition)
             error = object_errors(solved, goal)
             self.progress = transition.progress
             self.history = commit_history(history, decoded)

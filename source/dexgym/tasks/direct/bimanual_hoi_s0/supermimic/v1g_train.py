@@ -173,6 +173,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
         identity["table_support_resets"] = True
     if os.environ.get("DEXGYM_WM_ONLY_UNTIL"):
         identity["wm_only_until"] = int(os.environ["DEXGYM_WM_ONLY_UNTIL"])
+    if os.environ.get("DEXGYM_EPISODE_CAP"):
+        identity["episode_cap"] = os.environ["DEXGYM_EPISODE_CAP"]
     if args.object == "cube1":
         identity["cube1_reference"] = dict(library=str(args.library), clip=args.clip, window=args.window,
                                            recording=reference.recording)
