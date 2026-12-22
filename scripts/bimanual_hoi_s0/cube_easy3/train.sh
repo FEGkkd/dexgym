@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Teacher for candidate 3 (adjusted start): the gt16 recipe plus sustained pushes and twists, stronger hits and
-# hand-placed starts with a large placement error.  NOT STARTED YET (chris 2026-12-23: do not rush the training).
+# hand-placed starts with a large placement error.
 # usage (training machine, inside remote.sh): WARM=none|checkpoint.pt train.sh NAME END_ITER [extra v1g_train args...]
 #   WARM=none trains from iteration 0; a checkpoint continues at its own iteration (gt16: 53000, so END=103000 is 50000 more).
 set -euo pipefail
@@ -25,7 +25,7 @@ export DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=5000
 if [ "${WARM:?set WARM=none or a checkpoint}" = none ]; then
   ramp=(${RAMP:-500 4000}); arm=(${ARM_RAMP:-1500 4000}); start=(); export DEXGYM_WM_WARMUP_ITERS=250
 else
-  ramp=(${RAMP:-53500 57000}); arm=(3000 5000); start=(--warm-start "$WARM" --actor-lr-scale ${ACTOR_LR_SCALE:-0.5})
+  ramp=(${RAMP:-53500 57000}); arm=(3000 5000); start=(--warm-start "$WARM" --actor-lr-scale ${ACTOR_LR_SCALE:-1.0})
   export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-53200}; fi
 args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
  --rotation-recovery 0.20 45 --position-precision 0.15 10 --rotation-precision 0.15 10 --smoothness-scale 12000
