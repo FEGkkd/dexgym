@@ -121,6 +121,12 @@ class TrackingEnv:
         slip = os.environ.get("DEXGYM_SLIP")
         self.slip = tuple(float(x) for x in slip.split(",")) if slip else None
         self.slip_left = self.slip_spin = None
+        # Training-only sustained pushes: DEXGYM_OBJECT_PUSH="PROB,FORCE_N,TORQUE_NM,MIN,MAX" starts, with probability
+        # PROB per control, a constant world-frame force (random direction, uniform up to FORCE_N) together with a
+        # torque (up to TORQUE_NM) on the object that lasts MIN..MAX controls: someone leans on or twists the object.
+        push = os.environ.get("DEXGYM_OBJECT_PUSH")
+        self.object_push = tuple(float(x) for x in push.split(",")) if push else None
+        self.push_left = self.push_wrench = None
         # Training-only student states: DEXGYM_RESET_BANK=bank.npz (scripts/.../student_bank.py) with
         # DEXGYM_RESET_BANK_PROB starts that fraction of resets from a recorded student state (frame, fingers, wrists,
         # cube and their rates), so the teacher learns to take over wherever a student drifted.
@@ -135,7 +141,7 @@ class TrackingEnv:
         self.reset_rigid = tuple(float(x) for x in rigid.split(",")) if rigid else None
         # DEXGYM_DISTURBANCE_RAMP=1: the training disturbances (command delay, arm calibration, rigid resets, object
         # kicks, reset object noise, ground-truth object delay) follow the sensing curriculum (--robustness-ramp):
-        # their probabilities (calibration: magnitude) are multiplied by the current perception scale.
+        # their probabilities (pushes included; calibration: magnitude) are multiplied by the current perception scale.
         self.disturbance_ramp = os.environ.get("DEXGYM_DISTURBANCE_RAMP", "0") == "1"
         # Optional training-only (weight, sigma_rad) wide-kernel object rotation bonus for recovery.
         self.rotation_recovery = None
@@ -340,6 +346,8 @@ class TrackingEnv:
         self._sample_execution(mask)
         if self.slip_left is not None:
             self.slip_left = torch.where(mask, 0, self.slip_left)
+        if self.push_left is not None:
+            self.push_left = torch.where(mask, 0, self.push_left)
         self.batch.reset(mask, *fields)
         self._state = self.batch.state()
         if self.perception is not None:
@@ -501,6 +509,25 @@ class TrackingEnv:
         columns = self.batch._object_qvel
         self.batch.qvel[:, columns] += torch.where(active, torch.cat((torch.zeros_like(self.slip_spin), self.slip_spin), -1), 0.)
         self.slip_left = (self.slip_left - 1).clamp_min(0)
+
+    def _push_object(self):
+        """Training-only sustained pushes and twists: a constant random wrench on the object for several controls."""
+        probability, force, torque, shortest, longest = self.object_push
+        probability = probability * self._disturbance_scale()
+        n = self.num_envs
+        uniform = lambda *shape: torch.rand(*shape, generator=self.rng, device=self.device)
+        direction = lambda: torch.nn.functional.normalize(
+            torch.randn(n, 3, generator=self.rng, device=self.device), dim=-1)
+        if self.push_left is None:
+            self.push_left = torch.zeros(n, dtype=torch.long, device=self.device)
+            self.push_wrench = torch.zeros(n, 6, device=self.device)
+        start = (self.push_left == 0) & (uniform(n) < probability)
+        fresh = torch.cat((direction() * uniform(n, 1) * force, direction() * uniform(n, 1) * torque), dim=-1)
+        length = torch.randint(int(shortest), int(longest) + 1, (n,), generator=self.rng, device=self.device)
+        self.push_wrench = torch.where(start[:, None], fresh, self.push_wrench)
+        self.push_left = torch.where(start, length, self.push_left)
+        self.batch.training_object_wrench.copy_(torch.where((self.push_left > 0)[:, None], self.push_wrench, 0.))
+        self.push_left = (self.push_left - 1).clamp_min(0)
 
     def _kick_object(self):
         """Training-only slips: add a random linear and angular velocity to the object of some worlds."""
@@ -690,6 +717,10 @@ class TrackingEnv:
                 self._kick_object()
             if self.slip is not None:
                 self._slip_object(progress.cursor)
+            if self.object_push is not None:
+                if self.assistance_scale is not None:
+                    raise ValueError("Training pushes and the assistance wrench share one slot")
+                self._push_object()
             if self.assistance_scale is None:
                 contacts = self.batch.step(sent)
             else:

@@ -229,7 +229,10 @@ def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, h
     iteration, actor bundle at every save. Saves take seconds instead of minutes and ~6 MB instead of ~10 GB."""
     iteration = engine.iteration
     stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
-    final = iteration >= engine.cfg.max_iterations
+    # DEXGYM_LIGHT_LEARNER_EVERY=N: also keep the learner state (~300 MB) at every multiple of N, so a run that
+    # stops early can be warm-started close to where it was.
+    every = int(os.environ.get("DEXGYM_LIGHT_LEARNER_EVERY", 0))
+    final = iteration >= engine.cfg.max_iterations or bool(every and milestone and iteration % every == 0)
     actor_bundle = output / (stem + ".actor.pt")
     if "actor_architecture" in identity:
         metadata = v1g_actor_metadata(identity, iteration)

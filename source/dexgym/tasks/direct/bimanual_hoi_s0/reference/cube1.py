@@ -34,6 +34,9 @@ DB_PINS = Path(__file__).with_name("cube_db_20261209_pins.json")
 # Held-out cube database (2026-12-20): same layout, takes never used for the 2026-12-09 database.
 HELDOUT_DB_SCHEMA = "cube_db_heldout_20261220"
 HELDOUT_DB_PINS = Path(__file__).with_name("cube_db_heldout_20261220_pins.json")
+# One clip whose start pose lets a person lay the cube into the closed hands (scripts/bimanual_hoi_s0/cube_easy3).
+EASY_SCHEMA = "cube_easy_start_20261223"
+EASY_PINS = Path(__file__).with_name("cube_easy_start_20261223_pins.json")
 
 
 def _pinned_clips(schema):
@@ -41,8 +44,9 @@ def _pinned_clips(schema):
         return V3_CLIPS
     if schema == V3ABD_SCHEMA:
         return V3ABD_CLIPS
-    if schema in (DB_SCHEMA, HELDOUT_DB_SCHEMA):
-        pins = json.loads((DB_PINS if schema == DB_SCHEMA else HELDOUT_DB_PINS).read_text())
+    files = {DB_SCHEMA: DB_PINS, HELDOUT_DB_SCHEMA: HELDOUT_DB_PINS, EASY_SCHEMA: EASY_PINS}
+    if schema in files:
+        pins = json.loads(files[schema].read_text())
         if pins["schema_version"] != schema:
             raise ValueError("The cube database pin file belongs to another schema")
         return {clip: tuple(values) for clip, values in pins["clips"].items()}
