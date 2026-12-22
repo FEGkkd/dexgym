@@ -16,11 +16,15 @@ import sys
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation, Slerp
+import torch
 
 from dexgym.tasks.direct.bimanual_hoi_s0.physics.contract import Layout
 from dexgym.tasks.direct.bimanual_hoi_s0.reference.cube1 import MOUNT_TO_WRIST_M, MOUNT_TO_WRIST_WXYZ, _fk
 from dexgym.tasks.direct.bimanual_hoi_s0.reference.rsi import layout_joint_names
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_reference
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry
+
+FINGER_RADIUS_M = .0085  # landmark (finger axis) to surface when the finger just touches
 
 library, clip, new, search, side = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3], Path(sys.argv[4]), sys.argv[5]
 stretch, first, last = float(sys.argv[6]), int(sys.argv[7]), int(sys.argv[8])
@@ -61,6 +65,47 @@ wrist[frames, hand, 3:] = (o * new_rotation).as_quat()
 s = slice(20 * hand, 20 * hand + 20)
 q[frames, s] = np.clip(q[frames, s] + weight[:, None] * (fingers - q[frames, s]), layout.lower[s], layout.upper[s])
 points, depth = _fk(layout, q, wrist, obj)
+
+
+def push_out(rows, clearance, steps=500):
+    """Smallest smooth change of fingers and wrist position over the frames `rows` that keeps every landmark (and the
+    middle of every link) `clearance` off the object and the fingers of the hand a finger width apart."""
+    geometry, f32 = HandObjectGeometry(model), lambda x: torch.tensor(x, dtype=torch.float32)
+    base, low, high = f32(q[rows]), f32(layout.lower), f32(layout.upper)
+    goal_wrist, goal_obj = f32(wrist[rows]), f32(obj[rows])
+    delta, shift = torch.zeros(len(rows), 20, requires_grad=True), torch.zeros(len(rows), 3, requires_grad=True)
+    finger = torch.cat((torch.arange(20) // 4, torch.arange(15) // 3))
+    other = finger[:, None] < finger[None]
+    with torch.no_grad():  # finger roots are closer than a finger width by construction
+        root = geometry.landmarks(base, goal_wrist)[:, hand, 1:]
+        link = root.unflatten(1, (5, 4))
+        root = torch.cat((root, (link[:, :, 1:] + link[:, :, :-1]).flatten(1, 2) / 2), 1)
+        base_gap = torch.cdist(root, root).amax(0)
+    optimizer = torch.optim.Adam([dict(params=[delta], lr=.01), dict(params=[shift], lr=.0005)])
+    smooth = lambda x: (x[1:] - x[:-1]).square().sum() + 10 * (x[0].square().sum() + x[-1].square().sum())
+    for _ in range(steps):
+        full = torch.cat((base[:, :s.start], base[:, s] + delta, base[:, s.stop:]), 1).clamp(low, high)
+        move = torch.zeros_like(goal_wrist)
+        move[:, hand, :3] = shift
+        marks = geometry.landmarks(full, goal_wrist + move)[:, hand, 1:]
+        link = marks.unflatten(1, (5, 4))
+        marks = torch.cat((marks, (link[:, :, 1:] + link[:, :, :-1]).flatten(1, 2) / 2), 1)
+        near = geometry.landmark_distances(marks[:, None], goal_obj)[:, 0]
+        gap = (marks[:, :, None] - marks[:, None] + 1e-9).norm(dim=-1)[:, other & (base_gap > .012)]
+        loss = 1e4 * (clearance - near).clamp_min(0).square().sum() + 1e4 * (.018 - gap).clamp_min(0).square().sum()
+        loss = loss + .02 * delta.square().sum() + 20 * shift.square().sum() + .5 * smooth(delta) + 500 * smooth(shift)
+        optimizer.zero_grad(); loss.backward(); optimizer.step()
+    q[rows, s] = np.clip(q[rows, s] + delta.detach().numpy(), layout.lower[s], layout.upper[s])
+    wrist[rows, hand, :3] += shift.detach().numpy()
+
+
+# Halfway between two grips a finger may cut through the object: push it out to the surface there.
+if (depth[frames, :2] > .0022).any():
+    deep = frames[(depth[frames, :2] > .0022).any(-1)]
+    rows = np.arange(max(frames[0], deep[0] - 8), min(n, deep[-1] + 9))
+    print("SPLICE overlap before push-out", round(float(depth[frames, 0].max()) * 1000, 2), "mm, frames", int(rows[0]), int(rows[-1]))
+    push_out(rows, FINGER_RADIUS_M)
+    points, depth = _fk(layout, q, wrist, obj)
 
 manifest = json.loads((library / "manifest.json").read_text())
 entry = next(c for c in manifest["clips"] if c["id"] == clip)
