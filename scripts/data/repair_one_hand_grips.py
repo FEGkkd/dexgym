@@ -139,6 +139,7 @@ def main():
             fingers += smooth(t, *spec["leave"])[:, None] * (recorded - fingers)
         q[:, 20 * h:20 * h + 20] = fingers
         print(side, "grip frame", spec["frame"], "relative position mm", (grip_p * 1000).round())
+    q = np.clip(q, np.asarray(layout.lower) + 1e-4, np.asarray(layout.upper) - 1e-4)  # start states must lie inside the limits
     points, depth = _fk(layout, q, wrist, obj)
     print("max depth mm object/self/hands", (depth.max(0) * 1000).round(2), "frames over 2 mm",
           [np.flatnonzero(depth[:, k] > .002).tolist()[:40] for k in range(3)])
