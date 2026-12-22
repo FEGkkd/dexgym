@@ -36,4 +36,5 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
 { echo "WARM=$WARM END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" --evaluation-interval 1000 \
-  --external-evaluation --wm-updates 5 --wm-batch 1024 "${start[@]}" "${args[@]}" "$@"
+  --external-evaluation --wm-updates ${WM_UPDATES:-10} --wm-batch ${WM_BATCH:-2048} \
+  --horizon ${HORIZON:-32} --num-envs ${ENVS:-8192} --buffer-steps ${BUFFER:-1000} "${start[@]}" "${args[@]}" "$@"

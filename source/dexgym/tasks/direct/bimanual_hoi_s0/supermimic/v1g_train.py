@@ -488,8 +488,9 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
         group["lr"] = V1G_ACTOR_LR
     current = engine.cfg.to_dict()
     changed = {key for key in current if payload["engine"]["config"].get(key) != current[key]}
-    if not changed <= {"max_iterations"}:
-        raise ValueError(f"A warm start may change only the iteration budget, not {sorted(changed)}")
+    # Batch, updates, imagination length and replay depth change no weights; the replay is collected afresh.
+    if not changed <= {"max_iterations", "wm_batch", "wm_batches", "horizon", "buffer_steps"}:
+        raise ValueError(f"A warm start may change only the budget, batch, horizon and replay depth, not {sorted(changed)}")
     payload["engine"]["config"] = current
     engine.load_state_dict(payload["engine"])
     if not torch.equal(restored_observation, engine.obs):
@@ -606,6 +607,8 @@ def train(args):
         cfg = replace(cfg, wm_batch=args.wm_batch)
     if args.horizon is not None:
         cfg = replace(cfg, horizon=args.horizon)
+    if args.buffer_steps is not None:
+        cfg = replace(cfg, buffer_steps=args.buffer_steps)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     if args.remote_collision is None and args.resume and args.object == "remote":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
@@ -644,7 +647,7 @@ def train(args):
         base_action = action_scales_for_saved_contract(
             {k: v for k, v in asdict(action_config).items() if k not in filters})
     physical = make_physical_env(
-        model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
+        model, reference, starts, num_envs=16 if args.smoke else args.num_envs, device=device, seed=args.seed,
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
         fused_remote_contacts=performance["fused_contacts"],
     )
@@ -952,6 +955,8 @@ def main():
     add_reference_arguments(parser)
 
     parser.add_argument("--wm-updates", type=int, help="World-model updates per iteration (default 5)")
+    parser.add_argument("--num-envs", type=int, default=4096, help="parallel training environments")
+    parser.add_argument("--buffer-steps", type=int, help="replay depth in control steps per environment (default 1000)")
     parser.add_argument("--horizon", type=int, help="imagination steps of the actor update (default 16)")
     parser.add_argument("--wm-batch", type=int, help="World-model batch size in sequences (default 1024)")
     parser.add_argument("--finger-contact-weight", type=float,
