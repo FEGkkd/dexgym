@@ -8,6 +8,8 @@ export WARP_CACHE_PATH=$DEXGYM_ROOT/cache/warp PIP_CACHE_DIR=$DEXGYM_ROOT/cache/
 export UV_PYTHON_INSTALL_DIR=$DEXGYM_ROOT/python CUDA_CACHE_PATH=$DEXGYM_ROOT/cache/cuda MPLCONFIGDIR=$DEXGYM_ROOT/cache/mpl
 export PATH=$DEXGYM_ROOT/venv/bin:$PATH
 export DEXGYM_CAPTURE_ARENA_GB=${DEXGYM_CAPTURE_ARENA_GB:-16}  # the card has no CUDA memory pools
+# Python headers for torch.compile, unpacked from libpython3.12-dev (the system has none, and nothing is installed there).
+export CPATH=$DEXGYM_ROOT/include/python3.12:$DEXGYM_ROOT/include
 export DEXGYM_REPLAY_DEVICE=cuda  # the machine has less RAM than the replay ring needs
 # The shared file system maps file owners, which git refuses by default; no global git configuration is written.
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=$DEXGYM_ROOT/code
