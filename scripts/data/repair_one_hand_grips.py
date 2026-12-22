@@ -75,6 +75,34 @@ def open_fingers(geometry, layout, q, wrist, obj, hand, clearance=OPEN_CLEARANCE
     return moved.detach().numpy()[ids]
 
 
+def around_object(layout, q, wrist, obj, hand, position, rotation, reach, touch=.0015):
+    """Wrist positions whose approach does not pass through the object: the smallest swing outwards that clears it."""
+    first, last = reach
+    frames = np.arange(first, last + 1)
+    swing = np.sin(np.pi * (frames - first) / (last - first)) ** 2
+    away = position[last] - obj[last, :3]
+    level = np.r_[away[:2], 0.] / max(np.linalg.norm(away[:2]), 1e-6)
+    side = np.r_[-level[1], level[0], 0.]
+    up = np.r_[0., 0., 1.]
+    trial = wrist[frames].copy()
+    trial[:, 1 - hand, :3] += 1.  # the other hand does not count
+    best = None
+    for size in np.arange(0, .161, .02):
+        for direction in (up,) if size == 0 else (level, up, side, -side, level + up, level + side, level - side):
+            offset = size * direction / np.linalg.norm(direction)
+            trial[:, hand] = np.c_[position[frames] + swing[:, None] * offset, rotation[frames]]
+            depth = _fk(layout, q[frames], trial, obj[frames])[1][:, 0].max()
+            if best is None or depth < best[0] - 1e-5:
+                best = depth, size, offset
+        if best[0] < touch:
+            break
+    depth, size, offset = best
+    print(f"  approach swings out {size * 1000:.0f} mm, deepest contact on the way {depth * 1000:.1f} mm")
+    out = position.copy()
+    out[frames] += swing[:, None] * offset
+    return out
+
+
 def main():
     library, clip, new_clip, plan_path = Path(sys.argv[1]).resolve(), sys.argv[2], sys.argv[3], Path(sys.argv[4])
     plan = json.loads(plan_path.read_text())
@@ -147,7 +175,6 @@ def main():
                               (obj[:, :3] + rotation.apply(p), rotation * r), 1 - smooth(near, .03, .10))
         weight = smooth(t, *spec["reach"]) * (1 - smooth(t, *spec["leave"]))
         path = blend(recorded_pose, carried, weight)
-        wrist[:, h] = np.c_[path[0], path[1].as_quat()]
         # Fingers: recorded -> open during the reach -> grip -> open -> recorded.
         recorded = q[:, 20 * h:20 * h + 20].copy()
         fingers = recorded + smooth(t, spec["reach"][0], spec["reach"][0] + .7 * np.diff(spec["reach"])[0])[:, None] * (opened - recorded)
@@ -158,6 +185,7 @@ def main():
         back = (sum(spec["leave"]) / 2, spec["leave"][1]) if spec.get("open") else spec["leave"]
         fingers += smooth(t, *back)[:, None] * (recorded - fingers)
         q[:, 20 * h:20 * h + 20] = fingers
+        wrist[:, h] = np.c_[around_object(layout, q, wrist, obj, h, path[0], path[1].as_quat(), spec["reach"]), path[1].as_quat()]
         # The command that held the object presses beyond the settled pose. Keep that press while this hand carries.
         ids = slice(20 * h, 20 * h + 20)
         target = ref.q_ref[spec["frame"]][ids] + np.asarray(grip["action"])[ids] * search["settings"]["finger"]
