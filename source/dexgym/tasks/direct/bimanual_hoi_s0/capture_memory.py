@@ -61,9 +61,10 @@ class CaptureArena:
 def enable_capture(device):
     """Install the arena on a CUDA device that has no memory pools; returns it, or None where Warp needs no help."""
     import warp as wp
-    from warp._src.context import runtime
 
     wp.init()
+    from warp._src.context import runtime   # None until Warp is initialised
+
     device = wp.get_device(str(device))
     if not device.is_cuda or device.is_mempool_supported:
         return None
