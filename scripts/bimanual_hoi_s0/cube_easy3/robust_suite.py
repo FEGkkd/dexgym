@@ -158,6 +158,8 @@ def run(case):
             obs = out.observation
     e = np.asarray(error) if error else np.full((1, 2), np.nan)
     row = {k: x for k, x in case.items() if k != "events"}
+    # every fifth control: position error (mm), rotation error (deg), largest finger target-to-actual gap (rad)
+    row["trace"] = [[round(float(a), 2), round(float(b), 1), round(float(g), 3)] for (a, b), g in zip(e[::5], gap[::5])]
     row.update(start=start, complete=failure is None, failure=failure, ran=len(error), of=controls + START_HOLD,
                pos_rms=float(np.sqrt(np.mean(e[:, 0] ** 2))), rot_rms=float(np.sqrt(np.mean(e[:, 1] ** 2))),
                rot_p95=float(np.percentile(e[:, 1], 95)), end=[float(x) for x in e[-25:].mean(0)],
