@@ -99,12 +99,14 @@ class CompoundDepth(nn.Module):
     def _warp(self, qpos):
         import mujoco_warp as mjw
         import warp as wp
+        from ..capture_memory import enable_capture
         from .query_witness import first_witness, max_depth
 
         device = qpos.device
         n = len(qpos)
         key = (device, n)
         wp.init()
+        enable_capture(device)
         caller = torch.cuda.current_stream(device)
         stream = wp.stream_from_torch(caller)
         with wp.ScopedStream(stream, sync_enter=False, sync_exit=False):

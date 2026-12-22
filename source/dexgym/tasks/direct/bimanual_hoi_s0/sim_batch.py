@@ -8,6 +8,7 @@ import numpy as np
 import torch
 import warp as wp
 
+from .capture_memory import enable_capture
 from .mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, ContactSummary, TrackingState
 from .physics.contract import InitialState, Layout
 from .physics.native import NativePhysics
@@ -89,6 +90,7 @@ class ObjectSurface:
         self.device = torch.device(device)
         self.stream = stream
         wp.init()
+        enable_capture(self.device)
         geom = layout.object_visual_geom_id
         mesh = int(model.geom_dataid[geom])
         vstart, fstart = model.mesh_vertadr[mesh], model.mesh_faceadr[mesh]
@@ -231,6 +233,7 @@ class WarpBatch:
         self._solve_graph = None
         self._warmed_solver = False
         wp.init()
+        enable_capture(self.device)
         self._stream = wp.Stream(str(self.device))
         self._torch_stream = wp.stream_to_torch(self._stream)
         with self.stream():
