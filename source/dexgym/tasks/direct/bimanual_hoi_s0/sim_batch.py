@@ -9,6 +9,7 @@ import torch
 import warp as wp
 
 from .capture_memory import enable_capture
+from .domain import finger_geoms
 from .mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, ContactSummary, TrackingState
 from .physics.contract import InitialState, Layout
 from .physics.native import NativePhysics
@@ -133,7 +134,7 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
-    def set_domain(self, factors):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None):
         """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
         if not bool((factors == factors[:1]).all()):
             raise ValueError("Native worlds share one model and need identical domain factors")
@@ -150,6 +151,11 @@ class NativeBatch:
         model.actuator_biasprm[actuators, 1] = base["actuator_biasprm"][actuators, 1] * stiffness
         model.actuator_biasprm[actuators, 2] = base["actuator_biasprm"][actuators, 2] * damping
         model.dof_damping[dofs] = base["dof_damping"][dofs] * damping
+        if finger_friction is not None:
+            geoms, finger = (np.asarray(x) for x in finger_geoms(model))
+            model.geom_friction[geoms] = base["geom_friction"][geoms] * finger_friction[0].numpy()[finger][:, None]
+        if joint_friction is not None:
+            model.dof_frictionloss[dofs] = joint_friction[0].numpy() * model.actuator_gainprm[actuators, 0]
 
     def set_block_edges(self, edges_mm, largest_mm=0.):
         """Change of the block's (short, long) edges in mm; the collision bounds fit a block larger by largest_mm."""
@@ -297,13 +303,14 @@ class WarpBatch:
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
 
-    def set_domain(self, factors):
-        """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields."""
+    def set_domain(self, factors, finger_friction=None, joint_friction=None):
+        """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields; optionally another friction factor
+        for every finger, (worlds, 10), and dry friction of the finger joints as the command error in rad that moves them, (worlds, 40)."""
         if not hasattr(self, "_domain"):
             if self._solve_graph is not None:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
             self._domain = {}
-            for name in _DOMAIN_FIELDS:
+            for name in _DOMAIN_FIELDS + (() if joint_friction is None else ("dof_frictionloss",)):
                 array = getattr(self._model, name)
                 single = wp.to_torch(array)
                 if single.shape[0] != 1:
@@ -329,6 +336,15 @@ class WarpBatch:
         tensor[:, actuators, 2] = base[actuators, 2] * damping[:, None]
         tensor, base = field("dof_damping")
         tensor[:, dofs] = base[dofs] * damping[:, None]
+        if finger_friction is not None:
+            if not hasattr(self, "_finger_geoms"):
+                self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
+            geoms, finger = self._finger_geoms
+            tensor, base = field("geom_friction")
+            tensor[:, geoms] = base[geoms] * finger_friction[:, finger, None]
+        if joint_friction is not None:
+            tensor, _ = field("dof_frictionloss")
+            tensor[:, dofs] = joint_friction * field("actuator_gainprm")[0][:, actuators, 0]
 
     def set_block_edges(self, edges_mm, largest_mm=0.):
         """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""

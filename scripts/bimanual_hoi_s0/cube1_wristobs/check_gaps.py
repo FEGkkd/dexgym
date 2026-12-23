@@ -1,0 +1,67 @@
+"""Checks of the gap options in the training physics, no training. Through sim2sim/run.sh or remote.sh host.sh, card 1.
+check_gaps.py dump OUT.npz    a few controls with the present environment variables: same file from old and new code = nothing changed when off
+check_gaps.py on              every gap reaches the simulated hand as asked, native and Warp agree, no solver overflow"""
+import os, sys
+if os.environ.get('DEXGYM_SRC'): sys.path.insert(0, os.environ['DEXGYM_SRC'])
+from dataclasses import replace
+from pathlib import Path
+import numpy as np, torch
+import dexgym; print('code', dexgym.__file__)
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.config import make_physical_env
+from dexgym.tasks.direct.bimanual_hoi_s0.perception import Perception
+from dexgym.tasks.direct.bimanual_hoi_s0.domain import DomainRandomization
+from dexgym.tasks.direct.bimanual_hoi_s0 import sim_batch
+import warp as wp
+
+asset, model, reference, starts = open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q']))
+n = 256; env = make_physical_env(model, reference, starts, num_envs=n, device='cuda:0', horizon=30)
+env.perception = Perception(); env.perception.scale = env.perception.arm_scale = 1.; env.domain = DomainRandomization()
+starts = torch.as_tensor(env.starts, device='cuda:0'); frames = starts[torch.arange(n, device='cuda:0') * 2 % len(starts)]
+env.reset(frames); p, state = env.perception, env._state; ps = env.perception_state.clone(); step = torch.full((n,), 3, device='cuda:0')
+g = torch.Generator('cuda:0').manual_seed(3); out = {}
+
+
+def roll(controls):
+    peak = 0
+    for k in range(controls):
+        env.step(.3 * torch.randn((n, 52), generator=g, device='cuda:0'))
+        peak = max(peak, int(wp.to_torch(env.batch.data.nefc).max()))
+        if k == 0: out.update(first_q=env.batch.state().finger_q.cpu().numpy(), first_cmd=env.sent_command.finger_q.cpu().numpy())
+    return peak
+
+
+if sys.argv[1] == 'dump':
+    seen = p.perceive(state, ps, step)
+    out.update(factors=env.domain.factors.cpu().numpy(), command=p.hand_command(ps, state.finger_q + .05).cpu().numpy(), reading=seen.finger_q.cpu().numpy(), cube=seen.object_in_wrist.cpu().numpy(), pending=ps.cpu().numpy(), config=np.array([str(p.config.to_dict()), str(env.domain.config.to_dict())]))
+    print('peak constraint rows', roll(3)); np.savez(sys.argv[2], **out); sys.exit()
+
+ok = lambda text, good: print('ok  ' if good else 'FAIL', text)
+nominal, m, l = model, env.model, env.batch.layout; act = np.asarray(l.actuator_ids); dof = np.asarray(l.finger_qvel); c = env.domain.config
+f = lambda name: wp.to_torch(getattr(env.batch._model, name)).cpu().numpy()
+ok('stiffness factor %.2f' % (m.actuator_gainprm[act, 0] / nominal.actuator_gainprm[act, 0]).mean(), np.allclose(m.actuator_gainprm[act, 0], float(os.environ['DEXGYM_FINGER_STIFFNESS']) * nominal.actuator_gainprm[act, 0]))
+lim = np.degrees(m.actuator_forcerange[act, 1] / m.actuator_gainprm[act, 0]).reshape(10, 4); print('     command error at the motor limit, deg: thumb', lim[0].round(1).tolist(), 'index', lim[1].round(1).tolist(), '| nominal', np.degrees(nominal.actuator_forcerange[act, 1] / nominal.actuator_gainprm[act, 0]).reshape(10, 4)[1].round(1).tolist())
+fr = np.degrees(f('dof_frictionloss')[:, dof] / f('actuator_gainprm')[:, act, 0]); lo, hi = c.joint_friction_deg
+ok('joint friction %.2f to %.2f deg, %d different values' % (fr.min(), fr.max(), len(np.unique(fr.round(5)))), fr.min() > lo - 1e-3 and fr.max() < hi + 1e-3 and fr.std(0).min() > .1 and fr.std(1).min() > .1)
+ok('friction outside the finger joints 0', abs(np.delete(f('dof_frictionloss'), dof, 1)).max() == 0)
+geoms, finger = (np.asarray(x) for x in sim_batch.finger_geoms(m)); mu = f('geom_friction')[:, geoms, 0]; per = np.stack([mu[:, finger == k][:, 0] for k in range(10)], 1); lo, hi = c.finger_friction
+ok('finger friction %.3f to %.3f, one value per finger' % (mu.min(), mu.max()), lo - 1e-4 < mu.min() and mu.max() < hi + 1e-4 and all(np.ptp(mu[:, finger == k], axis=1).max() < 1e-6 for k in range(10)) and np.median(per.std(1)) > .05)
+print('     nominal finger friction', sorted({float(x) for x in nominal.geom_friction[geoms, 0]}), 'spread inside a finger %.1e' % max(np.ptp(mu[:, finger == k], axis=1).max() for k in range(10)), 'smallest spread between fingers %.3f' % per.std(1).min(), 'bounds', mu.min() - lo, hi - mu.max())
+palm = [i for i in range(m.ngeom) if 'palm' in m.geom(i).name and m.geom_priority[i] == 1]; ok('palm friction is the mean of the fingers (%d palms)' % len(palm), np.allclose(f('geom_friction')[:, palm, 0], per.mean(1)[:, None], atol=1e-4))
+ok('soft skin on %d finger geoms %s, other geoms unchanged' % (len(geoms), m.geom_solimp[geoms[0], :3].tolist()), np.allclose(m.geom_solimp[geoms, :3], [.1, .95, .002]) and np.array_equal(np.delete(m.geom_solimp, geoms, 0), np.delete(nominal.geom_solimp, geoms, 0)))
+q = Perception(replace(p.config, finger_zero_deg=None)); q.scale = q.arm_scale = 1.; zero = p.finger_zero(ps); z = np.degrees(zero.cpu().numpy()).reshape(n, 10, 4)
+ok('finger zero %.2f to %.2f deg, same for the three bending joints, 0 sideways' % (z.min(), z.max()), np.ptp(z[..., [0, 2, 3]], axis=2).max() < 1e-4 and abs(z[..., 1]).max() == 0 and z[..., 0].std(1).min() > .3)
+cmd = state.finger_q + .05; ok('the command carries it', torch.allclose(p.hand_command(ps, cmd) - q.hand_command(ps, cmd), zero, atol=1e-5)); ok('the reading hides it', torch.allclose(q._perceive_from_wrists(state, ps, step).finger_q - p._perceive_from_wrists(state, ps, step).finger_q, zero, atol=1e-5))
+peak = roll(100); over = int((wp.to_torch(env.batch.data.overflow) != 0).sum()); depth = float(env.batch.penetration_substep_m.amax()) * 1000 if hasattr(env.batch, 'penetration_substep_m') else float('nan')
+ok('100 controls of %d worlds: finite, constraint rows at most %d of %d, overflow %d' % (n, peak, env.batch.constraints_per_world, over), bool(torch.isfinite(env.batch.qpos).all()) and peak < env.batch.constraints_per_world and over == 0)
+# one world on both engines, open loop from the same state with the same commands
+env.reset(frames); s = env._state; nat = sim_batch.NativeBatch(m, 1); cpu = lambda x: x[:1].cpu(); d = env.domain
+nat.set_domain(cpu(d.factors), finger_friction=cpu(d.finger_friction), joint_friction=cpu(d.joint_friction)); nat.set_gravity(1.); env.batch.set_gravity(1.)
+if d.block_edges is not None: nat.set_block_edges(cpu(d.block_edges).float())
+start = env.batch.state(); every = torch.ones(1, dtype=torch.bool); nat.reset(every, *(cpu(x) for x in (start.finger_q, start.finger_qd, start.wrist_pose, start.wrist_twist, start.object_pose, start.object_twist)))
+from dexgym.tasks.direct.bimanual_hoi_s0.mdp import Command
+worst = 0.
+for k in range(30):
+    i = (frames + k).clamp_max(reference.num_states - 1); ref_q = torch.as_tensor(np.asarray(reference.q_ref), device='cuda:0', dtype=torch.float32)[i]; ref_w = torch.as_tensor(np.asarray(reference.wrist_pose_ref), device='cuda:0', dtype=torch.float32)[i]
+    env.batch.step(Command(ref_q, ref_w)); nat.step(Command(cpu(ref_q), cpu(ref_w))); worst = max(worst, float((env.batch.state().finger_q[0].cpu() - nat.state().finger_q[0]).abs().max()))
+ok('native and Warp fingers within %.3f deg over 30 controls' % np.degrees(worst), np.degrees(worst) < .5)

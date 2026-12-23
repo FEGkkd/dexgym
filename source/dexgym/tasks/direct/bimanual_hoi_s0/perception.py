@@ -74,6 +74,11 @@ def _arm_limit(index, default):
     return default if not value else float(value.split(",")[index])
 
 
+def _range(name):
+    value = os.environ.get(name)
+    return tuple(float(x) for x in value.split(",")) if value else None
+
+
 # DEXGYM_SENSING_NOISE=F scales every noise and calibration error of the sensing below (not its delays); default 1.
 _NOISE = float(os.environ.get("DEXGYM_SENSING_NOISE", 1.))
 _VISION = os.environ.get("DEXGYM_VISION_CUBE") == "1"
@@ -92,7 +97,8 @@ class VisionConfig:
     drift_steps: int = 20              # knot spacing of the slow error
     drift_position_m: float = _NOISE * .0015
     drift_rotation_rad: float = _NOISE * radians(2.)
-    bad_frame_probability: float = .01  # such a frame has bad_frame_factor times the frame noise
+    # DEXGYM_BAD_FRAMES overrides the probability (0: only the everyday errors; chris, 2026-12-24)
+    bad_frame_probability: float = float(os.environ.get("DEXGYM_BAD_FRAMES", .01))  # such a frame has bad_frame_factor times the frame noise
     bad_frame_factor: float = 4.
     loss_window_steps: int = 50        # in each window the tracker loses the cube once with this probability,
     loss_probability: float = .12      # for loss_steps controls; the last pose is held
@@ -138,6 +144,10 @@ class PerceptionConfig:
     # Standing error of every finger joint: the hand settles this far from its command (uniform per joint and episode; training only).
     # Measured on the robot (2026-12-23): 0.017 rad rms, 0.039 rad largest, much the same in every run.
     finger_offset_rad: float = float(os.environ.get("DEXGYM_FINGER_OFFSET", 0.))
+    # "LO,HI" deg: how much further every finger really is bent than its encoders say, uniform per finger and episode, the same for its
+    # three bending joints. Commands and readings shift together, so the policy cannot see it (training only). Not measured on the robot:
+    # six robot runs replayed in the lab stick like the robot at +1 to +3 deg and do not at 0 (2026-12-23).
+    finger_zero_deg: tuple | None = _range("DEXGYM_FINGER_ZERO")
     abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Deployment structure (camera mode). The wrists come from arm forward kinematics in each arm's base and the
     # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
@@ -187,6 +197,8 @@ class PerceptionConfig:
             del values["vision"]["spin_error"]
         if not self.finger_offset_rad:
             del values["finger_offset_rad"]
+        if self.finger_zero_deg is None:
+            del values["finger_zero_deg"]
         return values
 
 
@@ -259,6 +271,8 @@ class Perception:
     """Pure functions over the running state; `scale` is the curriculum value used for new episodes."""
 
     def __init__(self, config=PerceptionConfig()):
+        if config.finger_zero_deg is not None and not WRIST_OBS:
+            raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
         self.config = config
         self.scale = 1.
         self.contact_transfer = None
@@ -366,8 +380,9 @@ class Perception:
                            twist_noise.new_full((3,), c.wrist_angular_velocity_sigma)))
         index = params["gt_delay"][:, None] + torch.arange(CAMERA_HISTORY, device=state.device)
         seen = state[:, _RELATIVE].unflatten(-1, (_RELATIVE_POSES, 14)).gather(1, index[..., None].expand(-1, -1, 14))
+        zero = self.finger_zero(state)
         return TrackingState(
-            true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40],
+            (true_state.finger_q if zero is None else true_state.finger_q - zero) + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40],
             true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:80],
             self._measured_wrist(true_state.wrist_pose, state, step),
             true_state.wrist_twist + s[..., None] * sigma * twist_noise, true_state.object_pose, true_state.object_twist,
@@ -383,7 +398,8 @@ class Perception:
         if WRIST_OBS:
             first = torch.zeros(n, dtype=torch.int64, device=fresh.device)
             fresh[:, _RELATIVE] = self._cube_in_wrists(true_state, fresh, first, self.episode(fresh)).repeat(1, _RELATIVE_POSES)
-            fresh[:, _PENDING] = true_state.finger_q
+            zero = self.finger_zero(fresh)
+            fresh[:, _PENDING] = true_state.finger_q if zero is None else true_state.finger_q - zero
             return fresh if current is None else torch.where(mask[:, None], fresh, current)
         fresh[:, _RING] = true_state.object_pose.repeat(1, _RING_POSES)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
@@ -400,6 +416,16 @@ class Perception:
         if current is None:
             return fresh
         return torch.where(mask[:, None], fresh, current)
+
+    def finger_zero(self, state):
+        """True minus read finger angles of this episode, (worlds, 40) rad; None without this error."""
+        if self.config.finger_zero_deg is None:
+            return None
+        lo, hi = (radians(x) for x in self.config.finger_zero_deg)
+        constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+        u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(650, 660, device=state.device))
+        bending = state.new_tensor((1., 0., 1., 1.))
+        return (state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending.repeat(10)
 
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
@@ -426,6 +452,9 @@ class Perception:
     def hand_command(self, state, issued_finger):
         """What the simulated hand is driven with: the command that reaches it plus the joints' standing error."""
         sent, size = self.sent_finger(state, issued_finger), self.config.finger_offset_rad
+        zero = self.finger_zero(state)
+        if zero is not None:
+            sent = sent + zero
         if not size:
             return sent
         constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)

@@ -1,9 +1,67 @@
 """Training-only per-world physics randomization, resampled at every episode start."""
 
+import copy
 from dataclasses import asdict, dataclass
 import os
 
+import numpy as np
 import torch
+
+
+def _range(name):
+    value = os.environ.get(name)
+    return tuple(float(x) for x in value.split(",")) if value else None
+
+
+HAND_FRICTION = .7  # sliding friction of the hand geoms in the model; they decide the contact with the block
+# Motor current per command error on the robot: 10 A/rad, 14 at the third joint of every finger (driver settings, 2026-12-23).
+AMPS_PER_RAD = (10., 10., 14., 10.)
+
+
+def hand_gaps():
+    """Fixed differences of the real hand, for every world alike (chris, 2026-12-24); empty when none is switched on.
+    DEXGYM_FINGER_STIFFNESS=F: finger actuator stiffness, x F. DEXGYM_MOTOR_AMPS=A: the motors' current limit.
+    DEXGYM_FINGER_SKIN="D0,MM": the outer MM of the fingers give way (contact impedance D0 at the surface), the outline stays."""
+    stiffness, amps = float(os.environ.get("DEXGYM_FINGER_STIFFNESS", 1.)), float(os.environ.get("DEXGYM_MOTOR_AMPS", 0.))
+    values = dict(finger_stiffness=stiffness if stiffness != 1. else None, motor_amps=amps or None, finger_skin=_range("DEXGYM_FINGER_SKIN"))
+    return {k: v for k, v in values.items() if v is not None}
+
+
+def finger_geoms(model):
+    """(geom ids, finger 0-9) of the colliding finger geoms: left thumb to little finger, then right."""
+    pairs = []
+    for geom in range(model.ngeom):
+        name = model.geom(geom).name
+        if name[:8] in ("l_finger", "r_finger") and (model.geom_contype[geom] or model.geom_conaffinity[geom]):
+            pairs.append((geom, 5 * (name[0] == "r") + int(name[8]) - 1))
+    if sorted({finger for _, finger in pairs}) != list(range(10)):
+        raise ValueError("The model does not have ten named fingers")
+    return tuple(zip(*pairs))
+
+
+def apply_hand_gaps(model, layout_of):
+    """A copy of the model with the fixed differences of hand_gaps(); the model itself when none is on."""
+    gaps, friction = hand_gaps(), DomainConfig().joint_friction_deg
+    if not gaps and friction is None:
+        return model
+    model = copy.copy(model)
+    layout = layout_of(model)
+    actuators, dofs = np.asarray(layout.actuator_ids), np.asarray(layout.finger_qvel)
+    factor = gaps.get("finger_stiffness", 1.)
+    model.actuator_gainprm[actuators, 0] *= factor
+    model.actuator_biasprm[actuators, 1] *= factor
+    if "motor_amps" in gaps:
+        torque = model.actuator_gainprm[actuators, 0] * gaps["motor_amps"] / np.tile(AMPS_PER_RAD, 10)
+        model.actuator_forcerange[actuators] = np.clip(model.actuator_forcerange[actuators], -torque[:, None], torque[:, None])
+    if "finger_skin" in gaps:
+        surface, depth_mm = gaps["finger_skin"]
+        geoms = list(finger_geoms(model)[0])
+        if not (model.geom_priority[geoms] == 1).all():
+            raise ValueError("The finger geoms do not decide the contact softness")
+        model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = surface, .001 * depth_mm
+    if friction is not None:  # a value above 0 here reserves the constraint rows; set per world by set_domain
+        model.dof_frictionloss[dofs] = np.radians(friction[1]) * model.actuator_gainprm[actuators, 0]
+    return model
 
 
 @dataclass(frozen=True)
@@ -32,6 +90,12 @@ class DomainConfig:
     glove_mm: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_GLOVE_MM"].split(","))
                               if os.environ.get("DEXGYM_GLOVE_MM") else None)
 
+    # Gaps to the real hand (chris, 2026-12-24), training only; all off by default.
+    # "LO,HI": sliding friction of every finger on its own (and of the palms), uniform per episode; replaces the common friction factor.
+    finger_friction: tuple | None = _range("DEXGYM_FINGER_FRICTION")
+    # "LO,HI": dry friction of every finger joint as the command error in deg that just moves it (robot: 0.2 to 1.3, from motor currents).
+    joint_friction_deg: tuple | None = _range("DEXGYM_JOINT_FRICTION")
+
     def __post_init__(self):
         if self.block_edges_mm is not None and not all(-5. <= x <= 0. for x in self.block_edges_mm):
             raise ValueError("DEXGYM_BLOCK_EDGES may only make the block smaller, by at most 5 mm")
@@ -44,6 +108,10 @@ class DomainConfig:
             del values["block_edges_mm"]
         if self.glove_mm is None:
             del values["glove_mm"]
+        for name in ("finger_friction", "joint_friction_deg"):
+            if values[name] is None:
+                del values[name]
+        values.update(hand_gaps())
         return values
 
     def half_ranges(self):
@@ -59,6 +127,8 @@ class DomainRandomization:
         self.fixed = None if fixed is None else tuple(float(x) for x in fixed)
         self.factors = None
         self.block_edges = None  # (short, long) change in mm per world
+        self.finger_friction = None  # friction factor of every finger per world, with DEXGYM_FINGER_FRICTION
+        self.joint_friction = None   # rad of command error per joint and world, with DEXGYM_JOINT_FRICTION
         self._base_context = None
         self.friction_curriculum = None  # competence controller: easy friction where a phase is not learned yet
 
@@ -83,6 +153,19 @@ class DomainRandomization:
             elif self.config.friction_up != self.config.friction:
                 up = torch.where(u[:, 0] > 0, self.config.friction_up, self.config.friction)
                 fresh[:, 0] = 1. + float(self.scale) * up * u[:, 0]
+        hand = {}
+        if self.fixed is None and self.config.finger_friction is not None:
+            lo, hi = self.config.finger_friction
+            draw = (lo + (hi - lo) * torch.rand((n, 10), generator=env.rng, device=env.device)) / HAND_FRICTION
+            fresh[:, 0] = draw.mean(dim=-1)  # the palms, and what the world model is told
+            self.finger_friction = draw if self.finger_friction is None else torch.where(mask[:, None], draw, self.finger_friction)
+            hand["finger_friction"] = self.finger_friction
+        if self.config.joint_friction_deg is not None:
+            lo, hi = self.config.joint_friction_deg
+            draw = torch.rand((n, 40), generator=env.rng, device=env.device)
+            draw = torch.deg2rad(lo + (hi - lo) * draw)
+            self.joint_friction = draw if self.joint_friction is None else torch.where(mask[:, None], draw, self.joint_friction)
+            hand["joint_friction"] = self.joint_friction
         self.factors = torch.where(mask[:, None], fresh, self.factors)
         if self.config.block_edges_mm is not None or self.config.glove_mm is not None:
             a, b, c, d = self.config.block_edges_mm or (0., 0., 0., 0.)
@@ -93,7 +176,7 @@ class DomainRandomization:
                 edges = edges + 2. * (lo + (hi - lo) * torch.rand((n, 1), generator=env.rng, device=env.device))
             self.block_edges = edges if self.block_edges is None else torch.where(mask[:, None], edges, self.block_edges)
         with env.batch.stream():
-            env.batch.set_domain(self.factors)
+            env.batch.set_domain(self.factors, **hand)
             if self.block_edges is not None:
                 env.batch.set_block_edges(self.block_edges, 0. if self.config.glove_mm is None else 2. * self.config.glove_mm[1])
 

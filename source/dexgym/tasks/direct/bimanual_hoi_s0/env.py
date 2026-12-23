@@ -10,12 +10,14 @@ import numpy as np
 import torch
 
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
+from .domain import apply_hand_gaps
 from .mdp import (
     HAND_BRANCHES, HAND_ROLE_AHEAD, ROLE_CREDIT,
     GOAL_PREVIEW, WRIST_OBS, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
     advance, commit_history, decode_action, goals_ahead, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
 )
+from .physics.contract import Layout
 from .reference.loader import Reference
 from .sim_batch import NativeBatch, WarpBatch
 
@@ -76,6 +78,7 @@ class TrackingEnv:
                  else load_object_asset(asset_id))
         if model is None:
             model = asset.load_model()
+        model = apply_hand_gaps(model, Layout)
         self.model = model
         self.batch = (NativeBatch(model, self.num_envs) if self.device.type == "cpu" else
                       WarpBatch(model, self.num_envs, self.device, contacts_per_world=config.contacts_per_world,

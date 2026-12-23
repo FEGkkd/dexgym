@@ -8,6 +8,7 @@ wrong [at, miss, last]: at that second no poses for miss s, then for last s a wr
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
 mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
 hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), glove (thicker fingers), replay (.npy of recorded commands, sent instead of the policy's), tags (edge in mm: which tags the camera sees), left_mm (left arm base displaced, in the axes of its base), arm_mm ([left, right] mm in world axes), until (stop after n controls);
+even 1: without the 3 % of pictures with triple error; guard 1: finger commands kept within 0.30 rad of the reading and 0.15 rad per control, result finger = more than 0.35 rad apart, as on the robot;
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
 lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
@@ -61,14 +62,15 @@ def lab(j):
     if j.get('amps'):                        # motor current limit in A: the robot gives 10 A/rad (14 at every third joint) and stops at 1.5 A
         for i, a in enumerate(p.hand_act): x = p.m.actuator_gainprm[a, 0]*j['amps']/(14 if i % 4 == 2 else 10); k = p.m.actuator_trnid[a, 0]; p.m.actuator_forcerange[a] = np.clip(p.m.actuator_forcerange[a], -x, x)
     if j.get('hfric'):                       # gear friction of the fingers, times what the robot showed (hfric.json: deg of command error, from recorded motor currents of 2026-12-11)
-        for a, x in zip(p.hand_act, json.loads((Path(__file__).parent/'hfric.json').read_text())): p.m.dof_frictionloss[p.m.jnt_dofadr[p.m.actuator_trnid[a, 0]]] = j['hfric']*np.radians(x)*p.m.actuator_gainprm[a, 0]
-    if j.get('hlag'):
-        hq, push0 = [], p.push
-        def push(t, arm, hand): hq.append(np.array(hand)); push0(t, arm, hq[max(len(hq)-1-int(round(j['hlag']/TICK)), 0)])
+        deg = j['hfric'] if np.ndim(j['hfric']) else j['hfric']*np.array(json.loads((Path(__file__).parent/'hfric.json').read_text()))   # or 40 numbers: deg of command error
+        for a, x in zip(p.hand_act, deg): p.m.dof_frictionloss[p.m.jnt_dofadr[p.m.actuator_trnid[a, 0]]] = np.radians(x)*p.m.actuator_gainprm[a, 0]
+    if np.any(j.get('hlag')):                # one delay, or [left, right]
+        hq, push0, back = [], p.push, [int(round(x/TICK)) for x in np.resize(j['hlag'], 2)]
+        def push(t, arm, hand): hq.append(np.array(hand)); push0(t, arm, np.concatenate([hq[max(len(hq)-1-k, 0)][20*i:20*i+20] for i, k in enumerate(back)]))
         p.push = push
     if j.get('zero') is not None:            # deg by which the fingers really stand more closed than their encoders say: one number for all bending joints, or 40
         z = np.radians(np.array(j['zero']) if np.ndim(j['zero']) else float(j['zero'])*np.tile([1, 0, 1, 1], 10)); push2 = p.push
-        p.push = lambda t, arm, hand: push2(t, arm, np.array(hand)+z)
+        p.push = lambda t, arm, hand: push2(t, arm, np.array(hand)+z); true_q = p.hand_q; p.hand_q = lambda: true_q()-z   # the encoders do not see it
     if j.get('hbias'):                       # the hand stays this far short of its command (measured on the robot at rest)
         off, push1 = float(j['hbias'])*np.array(S['hbias']), p.push
         p.push = lambda t, arm, hand: push1(t, arm, np.array(hand)-off)
@@ -91,16 +93,19 @@ def lab(j):
         for k, (u, t) in j['by_name'].items():
             for g in range(p.m.ngeom):
                 if p.m.geom_priority[g] == 1 and (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '').startswith(k): p.m.geom_friction[g, 0] = u; t and (p.m.geom_condim.__setitem__(g, 4), p.m.geom_friction.__setitem__((g, 1), t))
+    if j.get('skin'):                        # [impedance at the surface, depth in mm]: the outer layer of the fingers gives way, from there on as hard as before; same outline
+        for g in range(p.m.ngeom):
+            if p.m.geom_priority[g] == 1 and '_finger' in (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ''): p.m.geom_solimp[g, :3] = j['skin'][0], .95, j['skin'][1]/1000
     if j.get('soft'):                        # softer pads: contact time constant in s
         p.m.geom_solref[p.m.geom_priority == 1, 0] = j['soft']
     if j.get('cmu'):
         for g in L.cg: p.m.geom_friction[g, 0] = j['cmu']
     names = [f'{x}_{f}' for x in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky')]
     def grip():
-        out = np.zeros(11); c6 = np.zeros(6)
+        out = np.zeros(22); c6 = np.zeros(6)   # normal force per finger, N (10 = palms and others), then the deepest contact per finger, mm
         for i in range(p.d.ncon):
             c = p.d.contact[i]; a, b = (p.m.body(p.m.geom_bodyid[g]).name for g in (c.geom1, c.geom2))
-            if 'cube1' in (a, b): mj.mj_contactForce(p.m, p.d, i, c6); o = b if a == 'cube1' else a; k = next((k for k, x in enumerate(names) if o.startswith(x)), 10); out[k] += c6[0]
+            if 'cube1' in (a, b): mj.mj_contactForce(p.m, p.d, i, c6); o = b if a == 'cube1' else a; k = next((k for k, x in enumerate(names) if o.startswith(x)), 10); out[k] += c6[0]; out[11+k] = max(out[11+k], -1000*c.dist)
         return out
     d, m = p.d, p.m; q0, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; rng = np.random.default_rng(j['seed']); er = np.random.default_rng([j['seed'], 5])
     W = D0['world_from_reference'].astype(float); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]
@@ -118,7 +123,7 @@ def lab(j):
             if t >= lost[0] and not (j['wrong'] and 0 <= late < j['wrong'][1]):
                 if j['wrong'] and 0 <= late-j['wrong'][1] < j['wrong'][2]: X = tf(X[:3, 3]+np.array([.18, .2, .15]), X[:3, :3])
                 if j['noise']:   # position 3.6/7.8/35 mm and rotation 4.4/8.9/23 deg at 50/90/99 %
-                    f = 3. if er.random() < .03 else 1.; X = X@tf(np.zeros(3), Rot.from_rotvec([0, 0, np.radians(10*er.normal()*(er.random() < .04)+5*np.sin(t*2.1+j['seed']))]).as_matrix()) if j.get('spin') else X; X = tf(X[:3, 3]+(bias[0]+er.normal(size=3)*.0022)*f, Rot.from_rotvec(bias[1]+er.normal(size=3)*np.radians(2.6)*f).as_matrix()@X[:3, :3])
+                    f = 3. if er.random() < .03 and not j.get('even') else 1.; X = X@tf(np.zeros(3), Rot.from_rotvec([0, 0, np.radians(10*er.normal()*(er.random() < .04)+5*np.sin(t*2.1+j['seed']))]).as_matrix()) if j.get('spin') else X; X = tf(X[:3, 3]+(bias[0]+er.normal(size=3)*.0022)*f, Rot.from_rotvec(bias[1]+er.normal(size=3)*np.radians(2.6)*f).as_matrix()@X[:3, :3])
                 X = X.copy(); X[:3, :3] = X[:3, :3]@AXES.T@flip[0]; queue.append((t+er.uniform(*j['age_ms'])/1000, ns(t), C.pose7(X)))
         while queue and queue[0][0] <= t+1e-9: _, st, x = queue.pop(0); sent[0] += 1; core.cube.pose(st, x, core.cube.frame, ns(t))
     def feedback():
@@ -149,7 +154,7 @@ def lab(j):
     if j.get('wrist') and rec is not None:   # each hand really stands this far off: [left, right], each mm and deg in its own wrist frame
         for s, x in enumerate(j['wrist']):
             o1 = tf(np.array(x[:3])/1000, Rot.from_rotvec(np.radians(x[3:])).as_matrix()); rec[:, 7*s:7*s+7] = [C.pose7(mat(y)@o1) for y in rec[:, 7*s:7*s+7]]
-    view = []; side = j.get('tags'); grid = np.linspace(-.5, .5, 5)   # tags: edge of a square tag in mm near both ends of the four long faces; share of it the camera can see
+    last = None; view = []; side = j.get('tags'); grid = np.linspace(-.5, .5, 5)   # tags: edge of a square tag in mm near both ends of the four long faces; share of it the camera can see
     def tags():
         X, eye, out, hit = L.cube(), cam[:3, 3], np.zeros((4, 2)), np.zeros(1, np.int32)
         for f, (n, t) in enumerate((((1, 0), (0, 1)), ((0, 1), (1, 0)), ((-1, 0), (0, 1)), ((0, -1), (1, 0)))):
@@ -183,7 +188,10 @@ def lab(j):
                 rw = rw.copy(); g1 = r['goal']; gp, gr = (min(g1+x, len(w)-1) for x in j['ahead'])
                 for s in range(2): rw[s, :3] += w[gp, s, :3]-w[g1, s, :3]; rw[s, 3:] = (Rot.from_quat(w[gr, s, 3:])*Rot.from_quat(w[g1, s, 3:]).inv()*Rot.from_quat(rw[s, 3:])).as_quat()
             X = [W@mat(x) for x in rw]
-            for _ in range(5): tick(X, r['cmd'][14:])
+            fingers = r['cmd'][14:]; stop = 0
+            if j.get('guard'): fingers = np.clip(fingers, last-.15, last+.15) if last is not None else fingers; m0 = p.hand_q(); fingers = np.clip(fingers, m0-.30, m0+.30); last = fingers   # session.py r3_fingers
+            for _ in range(5): tick(X, fingers); stop = max(stop, np.abs(fingers-p.hand_q()).max())
+            if j.get('guard') and stop > .35: why = 'finger'; break                                              # the controller's own limit
             why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); view.append(tags()) if side else None; bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
             if bad >= 10: why = 'lost'; break
             no = np.flatnonzero(~(np.stack(L.dg[-5:])[:, :, ACC] > .5).all(1))

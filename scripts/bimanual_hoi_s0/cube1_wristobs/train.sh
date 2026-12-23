@@ -40,6 +40,8 @@ if [ "${REAL:-0}" = 1 ]; then
   export DEXGYM_FINGER_LAG=0.01,0.06 DEXGYM_FINGER_OFFSET=0.035 DEXGYM_SPIN_ERROR=0.04,10,5 DEXGYM_BLOCK_EDGES=${BLOCK_EDGES:--2.15,0,-2.23,0} DEXGYM_GLOVE_MM=${GLOVE:-} DEXGYM_RESET_RIGID=15,15,0.35,0,$last \
     DEXGYM_ARM_CALIBRATION=3,1.5 DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3
   hits=(--reset-object-noise 12 15 0.5 --object-kicks 0.01 0.1 1.5); fi
+# GAPS=1 (chris, 2026-12-24): the measured and suspected differences of the real hands on top of REAL=1, see gaps.sh.
+[ "${GAPS:-0}" != 1 ] || source "$here/gaps.sh"
 start=(); [ "${WARM:-none}" = none ] || { start=(--warm-start "$WARM"); export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-0}; }
 [ -z "${STAGES:-}" ] || export DEXGYM_STAGES="$STAGES"
 bank=$PWD/$ART/banks/train_a.npz
