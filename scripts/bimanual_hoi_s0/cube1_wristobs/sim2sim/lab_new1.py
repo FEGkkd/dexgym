@@ -1,6 +1,7 @@
 """Wrist-frame policy (1199 columns, 50 Hz) in chris's sim2sim lab: Marvin arms + field TeleopCore controller + cube placed by the operator.
 Offline only. Adapted from docs/experiments/cube_easy_start_20261222/scripts/lab_easy3.py (817 columns).
 usage (training machine, TRAJ=new1, through run.sh): lab_new1.py ACTOR OUT_DIR WORKERS 'JSON list of {name, mm, deg, seed, acc, mu, cam, force, torque, hit}'
+delay/period/loss (optional): another tracker than the training model, e.g. delay [2,2], period [1,1] = 50 Hz, 40 ms late.
 cam=1: the policy sees the cube through the live-tracking model (DEXGYM_VISION_CUBE, 2-8 controls late); 0: exact and at once.
 force/torque/hit: three random 0.3 s wrenches / velocity kicks while the policy runs."""
 import sys, os, json, time, dataclasses, numpy as np, torch
@@ -17,6 +18,8 @@ def lab(j):
     env = _make_env(model, ref, np.array([0]), 'cpu', n, reward_config=REWARD_CONFIG, action_config=action); env.perception.scale, env.perception.arm_scale = float(j['cam']), 0.
     env.reset_rigid = env.object_push = env.object_kicks = env.reset_object_noise = None; env.reset_bank, env.reset_bank_probability = None, 0.
     if not j['cam']: env.perception.config = dataclasses.replace(env.perception.config, gt_object_delay=None)
+    if j.get('delay'):  # a given tracker: constant range of controls late, controls between frames, chance of a loss per second
+        c = env.perception.config; env.perception.config = dataclasses.replace(c, gt_object_delay=(*j['delay'], 1.), vision=dataclasses.replace(c.vision, period_steps=tuple(j.get('period', (1., 1.))), loss_probability=j.get('loss', .12)))
     env.reset(frames=0)
     W = L.world(w[0], 180, (0, .02, .2)); iW = inv(W); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]; log, ph = [], []; hdof = L.dofs[14:]; lim = env.model.jnt_range[np.asarray(env.batch.layout.joint_ids)]
     snap = lambda k: (log.append(d.qpos.copy()), ph.append(k), L.odd()); p7 = lambda T: np.r_[T[:3, 3], Rot.from_matrix(T[:3, :3]).as_quat()]
