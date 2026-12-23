@@ -88,6 +88,8 @@ def cases(families, per, controls, bank_size, seed=20261223):
 
 def run(case):
     torch.set_num_threads(1)
+    if os.environ.get("SUITE_FRICTION"):  # the same cases at one friction: is a failure a question of grip?
+        case = dict(case, friction=float(os.environ["SUITE_FRICTION"]))
     case = dict(case, events=[{k: [SCALE * x for x in v] if k in ("wrench", "twist") else v for k, v in e.items()}
                               for e in case["events"]])
     asset, model, ref, starts = S["scene"]
