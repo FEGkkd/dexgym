@@ -134,6 +134,11 @@ class PerceptionConfig:
     # differenced from that late history; otherwise it is observed without delay.
     gt_object_delay: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_GT_OBJECT_DELAY"].split(","))
                                      if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else None)
+    # Measurement errors on top of the ground-truth observation (DEXGYM_GT_OBS_NOISE=1, needs a delay setting): every
+    # cube pose of the history carries the episode's calibration error and its own white noise, finger angles their
+    # bias and noise. The twist is the true late one with noise, as from the real pose filter.
+    gt_noise: bool = os.environ.get("DEXGYM_GT_OBS_NOISE") == "1"
+    gt_twist_sigma: tuple = (.02, .10)  # m/s, rad/s
 
     def to_dict(self):
         return asdict(self)
@@ -370,6 +375,21 @@ class Perception:
                                    true_next.finger_q, state[:, _FINGER], state[:, _FINGER_PREVIOUS]), dim=-1)
         return following
 
+    def _noisy_ground_truth(self, true_state, state, step, late, twist, delay):
+        """Ground-truth layout with measurement errors; a pose keeps its noise while it moves through the history."""
+        c, params = self.config, self.episode(state)
+        seed, s = state[:, _SEED].round(), state[:, _SCALE, None]
+        taken = lambda k: (step.to(torch.int64) - delay - k).clamp_min(0)
+        history = torch.stack([self._measure(late[:, k], state, taken(k), params) for k in range(CAMERA_HISTORY)], 1)
+        noise = hash_normal(seed, step, 200, 80)
+        finger_q = true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40]
+        finger_qd = true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:]
+        jitter = hash_normal(seed, step, 500, 6)  # scalars only: this runs inside a captured CUDA graph
+        twist = twist + s * torch.cat((c.gt_twist_sigma[0] * jitter[:, :3], c.gt_twist_sigma[1] * jitter[:, 3:]), dim=-1)
+        points = true_state.hand_points if self.landmarks is None else self.landmarks(finger_q, true_state.wrist_pose)
+        return TrackingState(finger_q, finger_qd, true_state.wrist_pose, true_state.wrist_twist, history[:, 0], twist,
+                             points, true_state.surface_distance, history)
+
     def perceive(self, true_state, state, step):
         """The state the deployed sensors would report; feeds the unchanged observation function."""
         c = self.config
@@ -386,6 +406,8 @@ class Perception:
             twist = torch.cat(((pose[:, :3] - before[:, :3]) / CONTROL_DT,
                                log_so3(quaternion_product(pose[:, 3:], conjugate(before[:, 3:]))) / CONTROL_DT), dim=-1)
             on = (delay > 0)[:, None]
+            if c.gt_noise:
+                return self._noisy_ground_truth(true_state, state, step, late, torch.where(on, twist, true_state.object_twist), delay)
             return TrackingState(true_state.finger_q, true_state.finger_qd, true_state.wrist_pose,
                                  true_state.wrist_twist, torch.where(on, pose, true_state.object_pose),
                                  torch.where(on, twist, true_state.object_twist),
