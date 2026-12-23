@@ -22,7 +22,7 @@ for it in "$@"; do
   test_ "" 6 &
   PER=8 SUITE_SCALE=2 test_ _x2 5 --families force torque hit mixed &
   DEXGYM_GT_OBJECT_DELAY=2,8,1 DEXGYM_COMMAND_DELAY_PROB=.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
-    DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 test_ _err 5 --families nominal place force torque mixed &
+    DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 PER=8 test_ _err 5 --families nominal place force torque mixed &
   wait
   SUITE_SCALE=3 test_ _x3 14 --families force torque hit mixed
 done
