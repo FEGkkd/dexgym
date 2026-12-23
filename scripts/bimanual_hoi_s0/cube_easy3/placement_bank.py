@@ -7,6 +7,7 @@ usage (via host.sh, CPU): placement_bank.py OUT.npz COUNT SEED MM DEG WORKERS
 """
 import json
 import multiprocessing as mp
+import os
 from pathlib import Path
 import sys
 import time
@@ -37,7 +38,8 @@ def sample(seed):
     shift, turn = unit() * rng.uniform(0, mm) * 1e-3, unit() * np.radians(rng.uniform(0, deg))
     goal = ref.object_pose_ref[0]
     pose = np.r_[goal[:3] + shift, (R.from_rotvec(turn) * R.from_quat(goal[3:])).as_quat()]
-    tilt = R.from_rotvec(np.r_[rng.normal(size=2) * np.radians(12), 0]).apply([0, 0, 1.])  # approach from above
+    way = np.array([float(x) for x in os.environ.get("EASY_APPROACH", "0,0,1").split(",")])  # from above unless set
+    tilt = R.from_rotvec(np.r_[rng.normal(size=2) * np.radians(12), 0]).apply(way / np.linalg.norm(way))
     # Fingers rest short of their command by up to 0.07 rad (friction and gravity in the real hand).
     lag = rng.uniform(0, .07) * rng.uniform(0, 1, 40) * np.where(rng.random(40) < .5, -1, 1)
     fingers = np.clip(ref.q_ref[0] + lag, layout.lower + 1e-5, layout.upper - 1e-5)
@@ -82,7 +84,6 @@ def sample(seed):
 
 def main():
     out, count, seed, mm, deg, workers = sys.argv[1], *(int(x) for x in sys.argv[2:4]), *(float(x) for x in sys.argv[4:6]), int(sys.argv[6])
-    import os
     asset, _, ref, _ = open_reference(Path(os.environ["LIBRARY"]), os.environ["CLIP"])
     G.update(ref=ref, asset=asset, mm=mm, deg=deg)
     began = time.time()

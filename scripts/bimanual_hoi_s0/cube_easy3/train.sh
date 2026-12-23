@@ -7,7 +7,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../.."
 GT=1 source "$here/env.sh"
 name=$1; end=$2; shift 2
-runs=$PWD/artifacts/cube_easy3/runs; out=$runs/$name; mkdir -p "$runs"
+runs=$PWD/$ART/runs; out=$runs/$name; mkdir -p "$runs"
 test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
 export DEXGYM_REPLAY_SCRATCH=${DEXGYM_SCRATCH_ROOT:-/dev/shm}/easy3.$name; mkdir -p "$DEXGYM_REPLAY_SCRATCH"
 last=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-31)" "$Q")
@@ -17,10 +17,12 @@ export DEXGYM_START_HOLD=10 DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.5715 DEXGYM_
   DEXGYM_DOMAIN_MASS=0.2 DEXGYM_DOMAIN_STIFFNESS=0.25 DEXGYM_DOMAIN_DAMPING=0.3 \
   DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
   DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8
+# NOISE=1: the policy also sees the cube pose with calibration error and noise (about 7 mm / 3.5 deg) and noisy finger angles.
+[ "${NOISE:-0}" = 0 ] || export DEXGYM_GT_OBS_NOISE=1
 # Disturbances, ramped in over RAMP: pushes up to 1 N and 20 mN m for 0.1-0.5 s about every 2 s, hits up to 0.25 m/s and
 # 4 rad/s, hand-placed starts (25 mm / 40 deg asked), hands and cube displaced together, cube displaced in the hands.
 export DEXGYM_DISTURBANCE_RAMP=1 DEXGYM_OBJECT_PUSH=${PUSH:-0.01,1.0,0.020,5,25} DEXGYM_RESET_RIGID=15,15,0.3,0,$last \
-  DEXGYM_RESET_BANK=$PWD/artifacts/cube_easy3/banks/train_a.npz DEXGYM_RESET_BANK_PROB=0.2
+  DEXGYM_RESET_BANK=$PWD/$ART/banks/train_a.npz DEXGYM_RESET_BANK_PROB=0.2
 export DEXGYM_CAPTURE_ARENA_GB=${ARENA_GB:-24} DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=1000
 if [ "${WARM:?set WARM=none or a checkpoint}" = none ]; then
   ramp=(${RAMP:-500 4000}); arm=(${ARM_RAMP:-1500 4000}); start=(); export DEXGYM_WM_WARMUP_ITERS=250

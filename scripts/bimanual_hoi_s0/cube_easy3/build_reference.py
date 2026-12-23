@@ -1,12 +1,14 @@
-"""Formal 50 Hz library entry of the easy-start clip "candidate 3, adjusted" (chris 2026-12-23).
+"""Formal 50 Hz library entry of an easy-start clip: "candidate 3, adjusted" (easy3) or "new 1" (new1), chris 2026-12-23.
 
-Input: cand_3_adjusted.npz (hands closed and turned so the cube can be laid in, 0.5 s hold, 1.2 s turn back, then the
+Input: the candidate file (hands closed and turned so the cube can be laid in, 0.5 s hold, 1.2 s turn back, then the
 recorded motion 1.5x slower).  Its start is a commanded pose: fingers overlap the cube by up to 2.7 mm.  Here the start
 is replaced by the pose the physics settles in under that command (fingers, wrists and cube), and the difference is
 blended out during the turn, so the reference is a state that can really be reached.
-usage (via host.sh): build_reference.py CAND.npz SOURCE_LIBRARY OUTPUT_LIBRARY
+usage (via host.sh): build_reference.py CAND.npz SOURCE_LIBRARY OUTPUT_LIBRARY BASE_LIBRARY [SOURCE_CLIP CLIP FIRST LAST]
+BASE_LIBRARY = reference_trajectory_library_v3_20261209 (any pinned clip as a template)
 """
 import json
+import os
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -21,9 +23,10 @@ from dexgym.tasks.direct.bimanual_hoi_s0.reference import cube1
 from dexgym.tasks.direct.bimanual_hoi_s0.reference.loader import world_twist
 from dexgym.tasks.direct.bimanual_hoi_s0.reference.rsi import layout_joint_names
 
-SOURCE = "b0e54379/000140_000939"
-CLIP = "b0e54379/000688_001144_easy"
-HOLD, TURN = 25, 60  # controls: hold, turn back (as written by the candidate builder)
+SOURCE, CLIP, FIRST, LAST = (*sys.argv[5:7], int(sys.argv[7]), int(sys.argv[8])) if len(sys.argv) > 5 else (
+    "b0e54379/000140_000939", "b0e54379/000688_001144_easy", 688, 1144)
+EXTRA = int(os.environ.get("EASY_EXTRA_HOLD", 0))  # frame 0 repeated this many more times in front (chris: first learn to keep the cube steady)
+HOLD, TURN = 25 + EXTRA, 60  # controls: hold (the candidate builder writes 25), turn back
 
 
 def smooth(s):
@@ -31,13 +34,14 @@ def smooth(s):
 
 
 def main():
-    cand, source, out = (Path(p).resolve() for p in sys.argv[1:4])
+    cand, source, out, template = (Path(p).resolve() for p in sys.argv[1:5])
     asset = load_object_asset("cube1")
     model = asset.load_model()
     layout = Layout(model)
     names = layout_joint_names(layout)
     z = np.load(cand)
     q, wrist, obj, src = (z[k].astype(np.float64).copy() for k in ("q", "wrist", "obj", "src"))
+    q, wrist, obj, src = (np.concatenate([np.repeat(x[:1], EXTRA, 0), x]) for x in (q, wrist, obj, src))
     lower, upper = np.asarray(layout.lower), np.asarray(layout.upper)
     q = np.clip(q, lower + 1e-5, upper - 1e-5)
     before = cube1._fk(layout, q, wrist, obj)[1]
@@ -48,7 +52,7 @@ def main():
     slippery = asset.load_model()
     slippery.geom_friction *= .22 / .7  # nominal real hand-cube friction (the model's hand geoms have 0.7)
     physics = NativePhysics(slippery)
-    base, _ = cube1.load_cube1_reference(source, model, "3456ebf3/002030_002401", (0, 300))
+    base, _ = cube1.load_cube1_reference(template, model, "3456ebf3/002030_002401", (0, 300))
     import dataclasses
     im = cube1._immutable
     n = len(q)
@@ -140,10 +144,12 @@ def main():
         clip_count=1, clips=[dict(id=CLIP, frames=n, first_time_ns=int(clock[0]), last_time_ns=int(clock[-1]),
                                   robot_npz=f"trajectories/{CLIP}/robot.npz", human_npz=f"trajectories/{CLIP}/human.npz",
                                   robot_sha256=digest["robot"], human_sha256=digest["human"],
-                                  source=dict(clip=SOURCE, first=688, last=1144, time_stretch=1.5, hold=HOLD, turn=TURN))]),
+                                  source=dict(clip=SOURCE, first=FIRST, last=LAST, time_stretch=1.5, hold=HOLD, turn=TURN))]),
         indent=1) + "\n")
     pins = Path(cube1.__file__).with_name("cube_easy_start_20261223_pins.json")
-    pins.write_text(json.dumps(dict(schema_version=schema, clips={CLIP: [digest["robot"], digest["human"], n]}), indent=1) + "\n")
+    known = json.loads(pins.read_text())["clips"] if pins.exists() else {}
+    known[CLIP] = [digest["robot"], digest["human"], n]
+    pins.write_text(json.dumps(dict(schema_version=schema, clips=known), indent=1) + "\n")
     print("written", folder, n, "frames; pins", pins)
 
 
