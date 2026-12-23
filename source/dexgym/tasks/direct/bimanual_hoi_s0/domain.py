@@ -23,8 +23,20 @@ class DomainConfig:
     stiffness: float = float(os.environ.get("DEXGYM_DOMAIN_STIFFNESS", .15))  # finger actuator kp, x[0.85, 1.15]
     damping: float = float(os.environ.get("DEXGYM_DOMAIN_DAMPING", .2))   # finger damping and actuator kv
 
+    # "SHORT_LO,SHORT_HI,LONG_LO,LONG_HI": change of the block's edges in mm, uniform per episode; the two short edges change together.
+    # The real block measures 48.35 x 48.35 x 98.27 mm (chris, 2026-12-23), the model 50 x 50 x 100; smaller only (collision bounds stay nominal).
+    block_edges_mm: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_BLOCK_EDGES"].split(","))
+                                    if os.environ.get("DEXGYM_BLOCK_EDGES") else None)
+
+    def __post_init__(self):
+        if self.block_edges_mm is not None and not all(-5. <= x <= 0. for x in self.block_edges_mm):
+            raise ValueError("DEXGYM_BLOCK_EDGES may only make the block smaller, by at most 5 mm")
+
     def to_dict(self):
-        return asdict(self)
+        values = asdict(self)
+        if self.block_edges_mm is None:
+            del values["block_edges_mm"]
+        return values
 
     def half_ranges(self):
         return (self.friction, self.mass, self.stiffness, self.damping)
@@ -38,6 +50,7 @@ class DomainRandomization:
         self.scale = 1.
         self.fixed = None if fixed is None else tuple(float(x) for x in fixed)
         self.factors = None
+        self.block_edges = None  # (short, long) change in mm per world
         self._base_context = None
         self.friction_curriculum = None  # competence controller: easy friction where a phase is not learned yet
 
@@ -63,8 +76,15 @@ class DomainRandomization:
                 up = torch.where(u[:, 0] > 0, self.config.friction_up, self.config.friction)
                 fresh[:, 0] = 1. + float(self.scale) * up * u[:, 0]
         self.factors = torch.where(mask[:, None], fresh, self.factors)
+        if self.config.block_edges_mm is not None:
+            a, b, c, d = self.config.block_edges_mm
+            u = torch.rand((n, 2), generator=env.rng, device=env.device)
+            edges = torch.stack((a + (b - a) * u[:, 0], c + (d - c) * u[:, 1]), dim=-1)
+            self.block_edges = edges if self.block_edges is None else torch.where(mask[:, None], edges, self.block_edges)
         with env.batch.stream():
             env.batch.set_domain(self.factors)
+            if self.block_edges is not None:
+                env.batch.set_block_edges(self.block_edges)
 
     def context(self, env):
         if self._base_context is None:

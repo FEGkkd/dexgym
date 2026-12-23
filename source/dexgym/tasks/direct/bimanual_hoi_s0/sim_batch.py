@@ -151,6 +151,16 @@ class NativeBatch:
         model.actuator_biasprm[actuators, 2] = base["actuator_biasprm"][actuators, 2] * damping
         model.dof_damping[dofs] = base["dof_damping"][dofs] * damping
 
+    def set_block_edges(self, edges_mm):
+        """Change of the block's (short, long) edges in mm."""
+        if not bool((edges_mm == edges_mm[:1]).all()):
+            raise ValueError("Native worlds share one model and need one block size")
+        geom = self.layout.object_geom_id
+        if not hasattr(self, "_block_base"):
+            self._block_base = self.model.geom_size[geom].copy()
+        short, long = (float(x) * .0005 for x in edges_mm[0])
+        self.model.geom_size[geom] = self._block_base + np.array((short, short, long))
+
     def gravity(self):
         return torch.as_tensor(self.model.opt.gravity, dtype=torch.float32).expand(self.num_envs, 3)
 
@@ -312,6 +322,22 @@ class WarpBatch:
         tensor[:, actuators, 2] = base[actuators, 2] * damping[:, None]
         tensor, base = field("dof_damping")
         tensor[:, dofs] = base[dofs] * damping[:, None]
+
+    def set_block_edges(self, edges_mm):
+        """Per-world change of the block's (short, long) edges in mm; smaller only, so the collision bounds stay valid."""
+        geom = self.layout.object_geom_id
+        if not hasattr(self, "_block_size"):
+            if self._solve_graph is not None:
+                raise RuntimeError("Enable block sizes before the physics graph is captured")
+            array = self._model.geom_size
+            single = wp.to_torch(array)
+            if single.shape[0] != 1:
+                raise ValueError("geom_size is already world-batched")
+            batched = single.expand(self.num_envs, *single.shape[1:]).contiguous()
+            self._model.geom_size = wp.from_torch(batched, dtype=array.dtype)
+            self._block_size = (batched, single[0, geom].clone())
+        batched, base = self._block_size
+        batched[:, geom] = base + .0005 * edges_mm[:, [0, 0, 1]].to(batched.dtype)
 
     def set_gravity(self, scale):
         self._gravity[..., 2] = -9.81 * scale

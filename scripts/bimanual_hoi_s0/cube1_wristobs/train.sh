@@ -34,9 +34,9 @@ if [ "${DISTURB:-mid}" = mid ]; then
 # REAL=1 (chris, 2026-12-23): the errors met in the three real runs, on top of DISTURB=mid.
 # measured there -> trained: fingers follow 40 ms later than in the lab -> lag 10-60 ms; standing finger error 0.017 rad rms, 0.039 max -> +-0.035;
 # single poses 6-21 deg off about the long axis in 4 % of the pictures -> jumps of 10 deg in 4 %, slow error 5 deg; block placed 5-15 mm, 10-12 deg off
-# -> starts up to 15 mm, 15 deg; hand-eye and arm errors, late commands -> the full level.
+# -> starts up to 15 mm, 15 deg; block 48.35 x 48.35 x 98.27 mm (chris) instead of 50 x 50 x 100 -> the real edges +-0.5 mm; hand-eye and arm errors, late commands -> the full level.
 if [ "${REAL:-0}" = 1 ]; then
-  export DEXGYM_FINGER_LAG=0.01,0.06 DEXGYM_FINGER_OFFSET=0.035 DEXGYM_SPIN_ERROR=0.04,10,5 DEXGYM_RESET_RIGID=15,15,0.35,0,$last \
+  export DEXGYM_FINGER_LAG=0.01,0.06 DEXGYM_FINGER_OFFSET=0.035 DEXGYM_SPIN_ERROR=0.04,10,5 DEXGYM_BLOCK_EDGES=${BLOCK_EDGES:--2.15,-1.15,-2.23,-1.23} DEXGYM_RESET_RIGID=15,15,0.35,0,$last \
     DEXGYM_ARM_CALIBRATION=3,1.5 DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3
   hits=(--reset-object-noise 12 15 0.5 --object-kicks 0.01 0.1 1.5); fi
 start=(); [ "${WARM:-none}" = none ] || { start=(--warm-start "$WARM"); export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-0}; }

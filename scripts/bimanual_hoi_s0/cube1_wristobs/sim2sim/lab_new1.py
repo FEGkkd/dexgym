@@ -14,7 +14,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_evaluate import _make_en
 from dexgym.tasks.direct.bimanual_hoi_s0.perception import project_abd
 unit = lambda r: (lambda v: v/np.linalg.norm(v))(r.normal(size=3))
 def lab(j):
-    out = S['out']/j['name']; actor, action = S['actor'], S['action']; _, model, ref, _ = S['scene']; L = Lab(out, mu=j['mu']); p = L.p; d, m = p.d, p.m; q, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; n = ref.control_intervals
+    out = S['out']/j['name']; actor, action = S['actor'], S['action']; _, model, ref, _ = S['scene']; L = Lab(out, mu=j['mu']); p = L.p; d, m = p.d, p.m; m.geom_size[m.geom_bodyid == m.body('cube1').id] += (np.array(j.get('size') or (48.35, 48.35, 98.27))-(50, 50, 100))*5e-4; q, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; n = ref.control_intervals
     env = _make_env(model, ref, np.array([0]), 'cpu', n, reward_config=REWARD_CONFIG, action_config=action); env.perception.scale, env.perception.arm_scale = float(j['cam']), 0.
     env.reset_rigid = env.object_push = env.object_kicks = env.reset_object_noise = None; env.reset_bank, env.reset_bank_probability = None, 0.
     if not j['cam']: env.perception.config = dataclasses.replace(env.perception.config, gt_object_delay=None)
