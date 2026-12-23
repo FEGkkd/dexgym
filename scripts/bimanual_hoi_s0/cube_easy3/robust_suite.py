@@ -55,7 +55,7 @@ def cases(families, per, controls, bank_size, seed=int(os.environ.get("SUITE_SEE
                                      0 if size is None else size])
         case = dict(family=family, size=size, k=k, friction=float(rng.uniform(.20, .40)), start=0, events=[])
         times = sorted(int(t) for t in rng.integers(20, controls - 40, 3))
-        if family in ("place", "mixed"):
+        if family in ("place", "mixed") and bank_size:
             case["bank"] = int(rng.integers(bank_size))
         if family == "force":
             case["events"] = [dict(at=t, length=15, wrench=[*(unit(rng) * SIZES["force"][size]), 0, 0, 0]) for t in times]
@@ -182,7 +182,7 @@ def run(case):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--actor", type=Path, required=True)
-    p.add_argument("--bank", type=Path, required=True)
+    p.add_argument("--bank", type=Path)  # none: a clip without hand-placed starts ("place" is left out, "mixed" starts normally)
     p.add_argument("--output", type=Path, required=True)
     p.add_argument("--workers", type=int, default=12)
     p.add_argument("--per", type=int, default=8)
@@ -199,8 +199,10 @@ def main():
         actor, meta = load_v1g_actor(a.actor)
         actor, action = actor.cpu().eval(), meta["physical_identity"]["action"]
     S.update(scene=scene, actor=actor, action=action_scales_for_saved_contract(action),
-             bank=dict(np.load(a.bank)))
-    todo = cases(a.families, a.per, scene[2].control_intervals, len(S["bank"]["frame"]))
+             bank=None if a.bank is None else dict(np.load(a.bank)))
+    if a.bank is None:
+        a.families = [f for f in a.families if f != "place"]
+    todo = cases(a.families, a.per, scene[2].control_intervals, 0 if a.bank is None else len(S["bank"]["frame"]))
     with mp.get_context("fork").Pool(a.workers) as pool:
         rows = list(pool.imap_unordered(run, todo))
     # A start whose very first command is outside the wrist range is not a test of the policy: leave it out, but say so.
