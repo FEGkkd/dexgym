@@ -7,11 +7,11 @@ flip (start orientation, 0-7, plus one localizer flip during the run), force, to
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
 mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
-hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), left_mm (left arm base displaced), until (stop after n controls);
+hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), replay (.npy of recorded commands, sent instead of the policy's), left_mm (left arm base displaced), until (stop after n controls);
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
 lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
-import sys, os, json, time, types, numpy as np, torch
+import sys, os, json, time, types, numpy as np, torch, mujoco
 sys.path.insert(0, os.environ['LAB_CAND_DIR']); from lab_cand import *; import multiprocessing as mp
 sys.path.insert(0, str(Path(__file__).resolve().parent)); import pose_core as C
 from dexgym.tasks.direct.bimanual_hoi_s0 import mdp
@@ -70,6 +70,14 @@ def lab(j):
         if p.m.geom_bodyid[g] == kb: p.m.geom_size[g] += (np.array(j.get('size') or REAL_BLOCK)-NOMINAL_BLOCK)*5e-4
     if j.get('left_mm'):                     # left arm really stands elsewhere than the model says
         k = p.m.jnt_bodyid[p.m.dof_jntid[p.m.jnt_dofadr[p.m.actuator_trnid[p.arm_act[0], 0]]]]; p.m.body_pos[k] += 1e-3*np.array(j['left_mm'])
+    if j.get('tors'):                        # soft finger pads: the contact also resists turning about its normal (radius in m, x normal force); tors 2nd value: rolling
+        t = np.resize(j['tors'], 2) if np.ndim(j['tors']) else np.array([j['tors'], 0.]); hand = p.m.geom_priority == 1; p.m.geom_condim[hand] = 6 if t[1] else 4; p.m.geom_friction[hand, 1:] = t
+    if j.get('by_name'):                     # {name prefix: [sliding friction, torsional friction m]} for some hand geoms only, e.g. l_, r_, r_finger1
+        for k, (u, t) in j['by_name'].items():
+            for g in range(p.m.ngeom):
+                if p.m.geom_priority[g] == 1 and (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '').startswith(k): p.m.geom_friction[g, 0] = u; t and (p.m.geom_condim.__setitem__(g, 4), p.m.geom_friction.__setitem__((g, 1), t))
+    if j.get('soft'):                        # softer pads: contact time constant in s
+        p.m.geom_solref[p.m.geom_priority == 1, 0] = j['soft']
     if j.get('cmu'):
         for g in L.cg: p.m.geom_friction[g, 0] = j['cmu']
     names = [f'{x}_{f}' for x in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky')]
@@ -122,6 +130,7 @@ def lab(j):
         try: L_adv(dur)
         finally: mj.mj_step = mj_step
     L.adv = adv
+    rec = np.load(j['replay']) if j.get('replay') else None
     with torch.inference_mode():
         for k in range(min(n, j.get('until') or n)):
             if j['flip'] and k == n//2: flip[0] = core.cube.sym[(j['flip']+3) % 8]
@@ -133,6 +142,9 @@ def lab(j):
             t0 = time.perf_counter()
             try: r = core.step(p.arm_q(), p.hand_q(), [ns(L.t)]*2, [ns(L.t)]*2, ns(L.t))
             except RuntimeError as x: why = str(x); break
+            if j.get('replay'):              # the commands recorded on the robot instead of the policy's: only the contact differs
+                if k >= len(rec): break
+                r = dict(r, cmd=rec[k].copy())
             ms.append(1e3*(time.perf_counter()-t0)); path.append((L.t, *r['cmd'][:14], *np.ravel(r['wrist']))); q = np.clip(p.hand_q(), core.policy.range[:, 0]+1e-6, core.policy.range[:, 1]-1e-6)
             obs, act, cmd = tr.step(q, r['qd'], r['wrist'], r['twist'], r['seen'], pend); pend = tr.pending; dw = cmd[:14].reshape(2, 7); rw = r['cmd'][:14].reshape(2, 7); dq = np.degrees(2*np.arccos(np.clip(np.abs((dw[:, 3:]*rw[:, 3:]).sum(1)), 0, 1))).max()
             D.append((np.abs(obs-r['obs']).max(), np.abs(act-r['action']).max(), 1000*np.abs(dw[:, :3]-rw[:, :3]).max(), dq, np.abs(cmd[14:]-r['cmd'][14:]).max())); ages.append(r['cube_age_ms'])
