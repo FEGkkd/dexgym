@@ -8,6 +8,7 @@ usage (via host.sh): build_reference.py CAND.npz SOURCE_LIBRARY OUTPUT_LIBRARY B
 BASE_LIBRARY = reference_trajectory_library_v3_20261209 (any pinned clip as a template)
 """
 import json
+import os
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -24,7 +25,8 @@ from dexgym.tasks.direct.bimanual_hoi_s0.reference.rsi import layout_joint_names
 
 SOURCE, CLIP, FIRST, LAST = (*sys.argv[5:7], int(sys.argv[7]), int(sys.argv[8])) if len(sys.argv) > 5 else (
     "b0e54379/000140_000939", "b0e54379/000688_001144_easy", 688, 1144)
-HOLD, TURN = 25, 60  # controls: hold, turn back (as written by the candidate builder)
+EXTRA = int(os.environ.get("EASY_EXTRA_HOLD", 0))  # frame 0 repeated this many more times in front (chris: first learn to keep the cube steady)
+HOLD, TURN = 25 + EXTRA, 60  # controls: hold (the candidate builder writes 25), turn back
 
 
 def smooth(s):
@@ -39,6 +41,7 @@ def main():
     names = layout_joint_names(layout)
     z = np.load(cand)
     q, wrist, obj, src = (z[k].astype(np.float64).copy() for k in ("q", "wrist", "obj", "src"))
+    q, wrist, obj, src = (np.concatenate([np.repeat(x[:1], EXTRA, 0), x]) for x in (q, wrist, obj, src))
     lower, upper = np.asarray(layout.lower), np.asarray(layout.upper)
     q = np.clip(q, lower + 1e-5, upper - 1e-5)
     before = cube1._fk(layout, q, wrist, obj)[1]
