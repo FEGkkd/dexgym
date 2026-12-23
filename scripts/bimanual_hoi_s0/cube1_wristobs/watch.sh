@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# On the workstation: fetch each milestone actor of RUN from the training machine and test it on CPU at low priority.
-# Start it through ../cube_easy3/polite.sh, which freezes it while a real-robot session is running.
+# Test each milestone actor of RUN on CPU as soon as it is written.  On the training machine: CARD= nice -n 19 remote.sh bash watch.sh ...
+# On the workstation it fetches the actors first; start it there through ../cube_easy3/polite.sh, which freezes it while a
+# real-robot session is running.
 # usage: watch.sh RUN ITER...   (RUN=gt16 tests the old 817-column teacher at checkpoints under artifacts/cube1_wristobs/runs/gt16)
 # results: artifacts/cube1_wristobs/evals/RUN_ITER*.json and one line per test in evals/RUN.log
 set -uo pipefail
@@ -11,8 +12,9 @@ data=artifacts/cube1_wristobs; mkdir -p $data/{evals,runs/$run}
 [ "$run" != gt16 ] || { unset DEXGYM_WRIST_OBS; export DEXGYM_GT_OBS=1; }
 for it in "$@"; do
   f=checkpoint_$(printf %05d "$it").actor.pt
-  until [ -s "$data/runs/$run/$f" ] || rsync -a -e "ssh -o BatchMode=yes -o ConnectTimeout=20" "$host:$far/$f" "$data/runs/$run/" 2>/dev/null; do
-    ssh -o BatchMode=yes -o ConnectTimeout=20 $host "pgrep -f '[o]utput $far ' > /dev/null || test -s $far/$f"; code=$?
+  until [ -s "$data/runs/$run/$f" ] || { [ ! -d /DATA/dexgym ] && rsync -a -e "ssh -o BatchMode=yes -o ConnectTimeout=20" "$host:$far/$f" "$data/runs/$run/" 2>/dev/null; }; do
+    check="pgrep -f '[o]utput $far ' > /dev/null || test -s $far/$f"
+    if [ -d /DATA/dexgym ]; then bash -c "$check"; else ssh -o BatchMode=yes -o ConnectTimeout=20 $host "$check"; fi; code=$?
     [ $code != 1 ] || { echo "$(date +%H:%M) trainer of $run is gone before $it" | tee -a $data/evals/$run.log; exit 2; }
     sleep 45
   done
