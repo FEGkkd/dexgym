@@ -7,7 +7,7 @@ flip (start orientation, 0-7, plus one localizer flip during the run), force, to
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
 mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
-hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), replay (.npy of recorded commands, sent instead of the policy's), tags (edge in mm: which tags the camera sees), left_mm (left arm base displaced), until (stop after n controls);
+hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), glove (thicker fingers), replay (.npy of recorded commands, sent instead of the policy's), tags (edge in mm: which tags the camera sees), left_mm (left arm base displaced), until (stop after n controls);
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
 lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
@@ -57,11 +57,18 @@ def lab(j):
     def step_lead(q, tcp, dt): r = br_step(q, tcp, dt); lead.append(np.abs(r[0]-q)); arms.append(np.r_[r[0], q]); return r
     L.br.step = step_lead; p = L.p; hands, cubes, force = [], [], []
     if j.get('hkp'):
-        for a in p.hand_act: p.m.actuator_gainprm[a, 0] *= j['hkp']; p.m.actuator_biasprm[a, 1] *= j['hkp']
+        for a, x in zip(p.hand_act, np.resize(j['hkp'], 40)): p.m.actuator_gainprm[a, 0] *= x; p.m.actuator_biasprm[a, 1] *= x   # one factor, or 4 (joints 1-4 of every finger), or 40
+    if j.get('amps'):                        # motor current limit in A: the robot gives 10 A/rad (14 at every third joint) and stops at 1.5 A
+        for i, a in enumerate(p.hand_act): x = p.m.actuator_gainprm[a, 0]*j['amps']/(14 if i % 4 == 2 else 10); k = p.m.actuator_trnid[a, 0]; p.m.actuator_forcerange[a] = np.clip(p.m.actuator_forcerange[a], -x, x)
+    if j.get('hfric'):                       # gear friction of the fingers, times what the robot showed (hfric.json: deg of command error, from recorded motor currents of 2026-12-11)
+        for a, x in zip(p.hand_act, json.loads((Path(__file__).parent/'hfric.json').read_text())): p.m.dof_frictionloss[p.m.jnt_dofadr[p.m.actuator_trnid[a, 0]]] = j['hfric']*np.radians(x)*p.m.actuator_gainprm[a, 0]
     if j.get('hlag'):
         hq, push0 = [], p.push
         def push(t, arm, hand): hq.append(np.array(hand)); push0(t, arm, hq[max(len(hq)-1-int(round(j['hlag']/TICK)), 0)])
         p.push = push
+    if j.get('zero') is not None:            # deg by which the fingers really stand more closed than their encoders say: one number for all bending joints, or 40
+        z = np.radians(np.array(j['zero']) if np.ndim(j['zero']) else float(j['zero'])*np.tile([1, 0, 1, 1], 10)); push2 = p.push
+        p.push = lambda t, arm, hand: push2(t, arm, np.array(hand)+z)
     if j.get('hbias'):                       # the hand stays this far short of its command (measured on the robot at rest)
         off, push1 = float(j['hbias'])*np.array(S['hbias']), p.push
         p.push = lambda t, arm, hand: push1(t, arm, np.array(hand)-off)
@@ -72,6 +79,10 @@ def lab(j):
         k = p.m.jnt_bodyid[p.m.dof_jntid[p.m.jnt_dofadr[p.m.actuator_trnid[p.arm_act[0], 0]]]]; p.m.body_pos[k] += 1e-3*np.array(j['left_mm'])
     if j.get('tors'):                        # soft finger pads: the contact also resists turning about its normal (radius in m, x normal force); tors 2nd value: rolling
         t = np.resize(j['tors'], 2) if np.ndim(j['tors']) else np.array([j['tors'], 0.]); hand = p.m.geom_priority == 1; p.m.geom_condim[hand] = 6 if t[1] else 4; p.m.geom_friction[hand, 1:] = t
+    if j.get('glove'):                       # [mm on the capsules, mm on the finger tips]: thicker fingers, as a contact margin of the hand geoms
+        for g in range(p.m.ngeom):
+            n = mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ''
+            if n[:2] in ('l_', 'r_') and n.endswith('_col') and (p.m.geom_contype[g] or p.m.geom_conaffinity[g]): p.m.geom_margin[g] = j['glove'][int(n.endswith('link4_col'))]/1000; p.m.geom_gap[g] = 0
     if j.get('by_name'):                     # {name prefix: [sliding friction, torsional friction m]} for some hand geoms only, e.g. l_, r_, r_finger1
         for k, (u, t) in j['by_name'].items():
             for g in range(p.m.ngeom):
@@ -131,6 +142,9 @@ def lab(j):
         finally: mj.mj_step = mj_step
     L.adv = adv
     rec = np.load(j['replay']) if j.get('replay') else None
+    if j.get('wrist') and rec is not None:   # each hand really stands this far off: [left, right], each mm and deg in its own wrist frame
+        for s, x in enumerate(j['wrist']):
+            o1 = tf(np.array(x[:3])/1000, Rot.from_rotvec(np.radians(x[3:])).as_matrix()); rec[:, 7*s:7*s+7] = [C.pose7(mat(y)@o1) for y in rec[:, 7*s:7*s+7]]
     view = []; side = j.get('tags'); grid = np.linspace(-.5, .5, 5)   # tags: edge of a square tag in mm near both ends of the four long faces; share of it the camera can see
     def tags():
         X, eye, out, hit = L.cube(), cam[:3, 3], np.zeros((4, 2)), np.zeros(1, np.int32)
