@@ -84,8 +84,9 @@ if _VISION and not WRIST_OBS:
 @dataclass(frozen=True)
 class VisionConfig:
     """Live 6D tracking of the cube. Measured (realtime6d_20261210, one D435, 10 takes, 32500 samples at 50 Hz): position error
-    3.6 / 7.8 / 11 mm and rotation error about 5 / 17 / 19 deg at the 50 / 90 / 95th percentile, 30 Hz; the error keeps a
-    correlation of 0.45 after 3 controls and 0.12 after 20."""
+    3.6 / 7.8 / 11 / 35 mm and rotation error 4.4 / 8.9 / 11 / 23 deg at the 50 / 90 / 95 / 99th percentile, 30 Hz; the
+    error keeps a correlation of 0.45 after 3 controls and 0.12 after 20.  This model: 6.4 / 10.2 / 13.9 mm (50 / 90 / 99) and
+    5.0 / 8.0 / 11.3 deg, so everyday errors are covered and the worst 1 % is lighter than measured."""
 
     period_steps: tuple = (1.67, 2.5)  # controls between camera frames, one value per episode: 30 to 20 Hz
     drift_steps: int = 20              # knot spacing of the slow error
