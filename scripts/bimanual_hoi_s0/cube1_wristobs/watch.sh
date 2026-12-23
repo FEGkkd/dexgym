@@ -25,7 +25,7 @@ for it in "$@"; do
     echo "$(date +%H:%M) $run $it${tag:-_std} ${line:-evaluation failed}" | tee -a $data/evals/$run.log; }
   test_ ""
   # new1, real: what the robot will see (tracker errors at full size, always late) with pushes, twists and hits of the training size.
-  if [ $TRAJ = new1 ]; then
+  if [ $TRAJ = new1 ]; then  # SUITE_FRICTION=0.5 (chris, 2026-12-23) sets one friction for all cases
     SUITE_SCALE=.6 EVAL_PERCEPTION_SCALE=1 DEXGYM_GT_OBJECT_DELAY=2,8,1 DEXGYM_COMMAND_DELAY_PROB=.25 DEXGYM_COMMAND_DELAY_MAX=2 \
       DEXGYM_ARM_CALIBRATION=2,0.75 DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 test_ _real
     continue; fi

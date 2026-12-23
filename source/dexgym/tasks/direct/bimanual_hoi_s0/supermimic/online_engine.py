@@ -406,7 +406,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             decoded = task.decode(action, memory, goal=goal)
             sent = decoded.issued
             if perception is not None:
-                sent = Command(perception.sent_finger(memory["perception"], sent.finger_q),
+                sent = Command(perception.hand_command(memory["perception"], sent.finger_q),
                                perception.sent_wrist(memory["perception"], state.wrist_pose,
                                                      sent.wrist_pose, tracking=state))
             command = task.commands.encode(sent)

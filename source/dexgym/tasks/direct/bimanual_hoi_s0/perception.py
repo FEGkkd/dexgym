@@ -97,6 +97,9 @@ class VisionConfig:
     loss_window_steps: int = 50        # in each window the tracker loses the cube once with this probability,
     loss_probability: float = .12      # for loss_steps controls; the last pose is held
     loss_steps: tuple = (5, 15)
+    # Errors about the block's long axis (DEXGYM_SPIN_ERROR="PROB,JUMP_DEG,SLOW_DEG", training only). On the robot (2026-12-23) single
+    # poses were off by 6-21 deg about it in 4 % of the pictures, where the hands cover most of the second long face.
+    spin_error: tuple = tuple(float(x) for x in os.environ.get("DEXGYM_SPIN_ERROR", "0,0,0").split(","))
 
 
 @dataclass(frozen=True)
@@ -132,6 +135,9 @@ class PerceptionConfig:
     finger_deadband_rad: float = (
         .02 if CAMERA_OBS and os.environ.get("DEXGYM_CUBE1_RESPONSE") != "nov12" else 0.
     )
+    # Standing error of every finger joint: the hand settles this far from its command (uniform per joint and episode; training only).
+    # Measured on the robot (2026-12-23): 0.017 rad rms, 0.039 rad largest, much the same in every run.
+    finger_offset_rad: float = float(os.environ.get("DEXGYM_FINGER_OFFSET", 0.))
     abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Deployment structure (camera mode). The wrists come from arm forward kinematics in each arm's base and the
     # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
@@ -177,6 +183,10 @@ class PerceptionConfig:
         values = asdict(self)
         if self.vision is None:  # as before this option existed
             del values["vision"]
+        elif not any(self.vision.spin_error):
+            del values["vision"]["spin_error"]
+        if not self.finger_offset_rad:
+            del values["finger_offset_rad"]
         return values
 
 
@@ -304,6 +314,15 @@ class Perception:
             f = (step - knot * v.drift_steps).to(noise.dtype)[:, None] / v.drift_steps
             drift = ((1. - f) * hash_normal(seed, knot, 510, 6) + f * hash_normal(seed, knot + 1, 510, 6)) / torch.sqrt(
                 (1. - f).square() + f.square())
+            if any(v.spin_error):
+                probability, jump, slow = v.spin_error
+                hit = hash_uniform(seed, step, torch.arange(501, 502, device=state.device)) < probability
+                turn = torch.where(hit, radians(jump) * hash_normal(seed, step, 560, 1), 0.) + radians(slow) * (
+                    (1. - f) * hash_normal(seed, knot, 570, 1) + f * hash_normal(seed, knot + 1, 570, 1)) / torch.sqrt(
+                    (1. - f).square() + f.square())
+                half = .5 * s * turn  # about the block's own long axis (z)
+                pose = torch.cat((pose[:, :3], quaternion_product(pose[:, 3:], torch.cat((
+                    torch.zeros_like(half), torch.zeros_like(half), torch.sin(half), torch.cos(half)), dim=-1))), dim=-1)
             pose = torch.cat((pose[:, :3] + s * v.drift_position_m * drift[:, :3],
                               _rotated(s * v.drift_rotation_rad * drift[:, 3:], pose[:, 3:])), dim=-1)
         position = pose[:, :3] + params["position_bias"] + s * c.object_position_sigma_m * noise[:, :3]
@@ -403,6 +422,15 @@ class Perception:
             delayed = self.episode(state)["delayed"]
             sent = torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
         return sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
+
+    def hand_command(self, state, issued_finger):
+        """What the simulated hand is driven with: the command that reaches it plus the joints' standing error."""
+        sent, size = self.sent_finger(state, issued_finger), self.config.finger_offset_rad
+        if not size:
+            return sent
+        constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+        u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(600, 640, device=state.device))
+        return sent + state[:, _ARM_SCALE:_ARM_SCALE + 1] * size * (2. * u - 1.)
 
     def sent_wrist(self, state, wrist_pose, issued_wrist, *, tracking=None):
         """The wrist pose the arm reaches by the end of this control: lagged and speed-capped toward the command.

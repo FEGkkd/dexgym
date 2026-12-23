@@ -6,7 +6,7 @@ case: name, mm, deg, seed (placement); age_ms [lo, hi] picture-to-arrival, hz pi
 flip (start orientation, 0-7, plus one localizer flip during the run), force, torque, hit (three pushes), cal_mm/cal_deg (hand-eye error), jitter_ms,
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
-mu (hand friction); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
+mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
 hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (mm added to the half edges), left_mm (left arm base displaced), until (stop after n controls);
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
@@ -95,7 +95,7 @@ def lab(j):
             if t >= lost[0] and not (j['wrong'] and 0 <= late < j['wrong'][1]):
                 if j['wrong'] and 0 <= late-j['wrong'][1] < j['wrong'][2]: X = tf(X[:3, 3]+np.array([.18, .2, .15]), X[:3, :3])
                 if j['noise']:   # position 3.6/7.8/35 mm and rotation 4.4/8.9/23 deg at 50/90/99 %
-                    f = 3. if er.random() < .03 else 1.; X = tf(X[:3, 3]+(bias[0]+er.normal(size=3)*.0022)*f, Rot.from_rotvec(bias[1]+er.normal(size=3)*np.radians(2.6)*f).as_matrix()@X[:3, :3])
+                    f = 3. if er.random() < .03 else 1.; X = X@tf(np.zeros(3), Rot.from_rotvec([0, 0, np.radians(10*er.normal()*(er.random() < .04)+5*np.sin(t*2.1+j['seed']))]).as_matrix()) if j.get('spin') else X; X = tf(X[:3, 3]+(bias[0]+er.normal(size=3)*.0022)*f, Rot.from_rotvec(bias[1]+er.normal(size=3)*np.radians(2.6)*f).as_matrix()@X[:3, :3])
                 X = X.copy(); X[:3, :3] = X[:3, :3]@AXES.T@flip[0]; queue.append((t+er.uniform(*j['age_ms'])/1000, ns(t), C.pose7(X)))
         while queue and queue[0][0] <= t+1e-9: _, st, x = queue.pop(0); sent[0] += 1; core.cube.pose(st, x, core.cube.frame, ns(t))
     def feedback():
@@ -165,7 +165,7 @@ if __name__ == '__main__':
     import dataclasses
     actor, meta = load_v1g_actor(Path(sys.argv[1])); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
     S.update(hbias=json.loads(Path(__file__).with_name('hbias.json').read_text()), out=out, bundle=sys.argv[2], actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta['physical_identity']['action']), scene=open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q'])), cal=json.loads(Path(__file__).with_name('camera_example.json').read_text()))
-    J = [dict(dict(mm=5, deg=5, seed=0, mu=.22, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
+    J = [dict(dict(mm=5, deg=5, seed=0, mu=.5, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
     with mp.get_context('fork').Pool(int(sys.argv[4])) as pool:
         for r in pool.imap_unordered(job, J): R.append(r); json.dump(R, open(out/f'{os.environ.get("PART", "cases")}.json', 'w')); print(json.dumps(r) if 'error' not in r else r['error'], flush=True)
     print(sum(r.get('complete', False) for r in R), '/', len(R), round(time.time()-t), 's')
