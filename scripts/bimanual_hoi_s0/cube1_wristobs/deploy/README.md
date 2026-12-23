@@ -7,7 +7,7 @@
 2. 网页显示「位姿策略 · 新 1」后：连接 → 准备第 0 帧 → 合拢 → 把方块放进双手里 → 开始策略 → 停止。每一步都要在网页确认。
 3. 「开始策略」亮起的条件：定位话题只有一个来源、位姿不超过 200 ms、方块离起点 40 mm 和 40° 以内、关节反馈正常。超过 10 mm 或 15° 只提示。
 
-只预检、不启动：`python3 ~/teleop_ws/tools/sim2real/pose_local.py`。只读看实时输入：`bash ~/dexgym/tools/pose_policy/shadow.sh 6`。
+只预检、不启动：`python3 ~/teleop_ws/tools/sim2real/pose_local.py`。平台以这个模式开着时，只读看实时输入：`bash ~/dexgym/tools/pose_policy/shadow.sh 6`。双手使能或保持 Home 时，不要另外启动任何 ROS 节点或 `ros2 topic` 命令：2026-12-23 19:22 新节点加入后 2 秒，双手驱动因控制循环停顿超过 0.1 秒掉线。
 
 ## 数据流
 `/m6d_robot/object_pose`（相机系方块位姿，时间戳是拍照时刻）和四路关节反馈 → `pose_drive.py`（独立进程，CPU）→ 用拍照时刻的手臂角度换到两个手腕坐标系 → 1199 维观测 → 网络 → 双腕位姿和 40 个手指角 → 控制进程 `session.py` 沿用 R3 的限幅、超时和停止规则 → 独占控制端。

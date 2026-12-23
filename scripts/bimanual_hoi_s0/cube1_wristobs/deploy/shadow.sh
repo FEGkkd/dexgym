@@ -1,5 +1,7 @@
 #!/bin/bash
-# Read-only look at the live inputs through a second copy of the policy sidecar.  shadow.sh [SECONDS] [--steps]
-here="$(cd "$(dirname "$0")" && pwd)"; T=$(mktemp -d); export POSE_DRIVE_SOCK=$T/drive.sock POSE_DRIVE_RUNS=$T/runs; unset POSE_TEST_DOMAIN
-bash ~/dexgym/tools/pose_policy/run_pose.sh drive > $T/log 2>&1 & P=$!; for i in $(seq 40); do [ -S $POSE_DRIVE_SOCK ] && break; sleep .1; done
-timeout 60 /usr/bin/python3 -B "$here/shadow.py" "${1:-6}" $2; kill $P; wait $P 2>/dev/null; cat $T/log
+# What the policy process of the running platform sees now: cube pose link, joints, blockers.  shadow.sh [SECONDS]
+# It only asks the running process through its local socket. It must never start a ROS node of its own: on 2026-12-23 19:22 a second
+# sidecar joined the live ROS domain and 2 s later both hands, holding Home, dropped out with "Hand Home control scheduling gap".
+here="$(cd "$(dirname "$0")" && pwd)"; export POSE_DRIVE_SOCK=$HOME/.local/state/dex-sim2real/pose-drive.sock
+[ -S "$POSE_DRIVE_SOCK" ] || { echo "位姿策略模式的平台没有在运行"; exit 1; }
+exec timeout 60 /usr/bin/python3 -B "$here/shadow.py" "${1:-6}"
