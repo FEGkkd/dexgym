@@ -104,7 +104,7 @@ class Drive:
         """What must be right about the cube pose before an episode, without the pose value itself."""
         out = []; t, n = self.graph
         if now-t > 500*MS: self.graph = (now, self.node.count_publishers(self.cfg['topic'])); n = self.graph[1]
-        if n == 0: out.append('定位程序没有运行（话题 '+self.cfg['topic']+' 无发布者）')
+        if n == 0: out.append('定位程序没有运行（定位窗口被关掉，或采集站正在录制，都会停）')
         elif n > 1: out.append('定位话题有 %d 个发布者，只能留一个' % n)
         recent = [x for x in self.seen if now-x < 1000*MS]
         if n and recent:
