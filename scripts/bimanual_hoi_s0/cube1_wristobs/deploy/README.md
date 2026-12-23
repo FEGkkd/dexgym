@@ -20,6 +20,14 @@
 ## 换策略
 `export_bundle.py ACTOR.pt OUT.npz` 导出，`install.sh OUT.npz` 装到 `~/dexgym/tools/pose_policy/policies/`，再改 `pose_input.json` 里的 `policy`，重启平台生效。
 
+## 关节限速和平滑参考（2026-12-23）
+第一次实物运行在 2.9 秒停下：左臂指令领先实测关节 5.03°，上限是 5°。上限没有放宽，改了三处：
+- 策略换成 `new1_b_15000_s3.npz`：15000 轮的网络，参考手腕用 3 帧高斯平滑（`swap_net.py`、`smooth_ref.py --wrist 3`）。
+- 位姿模式用单独的控制程序 `~/teleop_ws/build/sim2real_pose/whole_body_teleop_node`，关节上限 48.6°/s（速度比 30）。它只接受 35 和 30，其他检查和 5° 不变。源码改动在 `platform/controller_30.patch`，在共享源码的副本上编译，没有改共享源码。R3 仍用 `sim2real_exclusive`。
+- `pair_controller.py` 只在 `DEX_POSE_POLICY=1` 时选这个程序；`force_stop.py` 和 `s2r.py` 也认得它（`platform/stop_tools.patch`）。
+
+运行中离参考位置超过 150 mm 的定位结果会丢掉（认错东西）。用实测手臂滞后在仿真里测了 27 次，25 次跑完，全部不超过 5°，最大 4.9°。
+
 ## 检查
 | 程序 | 作用 |
 |---|---|

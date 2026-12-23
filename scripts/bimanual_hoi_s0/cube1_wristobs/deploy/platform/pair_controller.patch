@@ -1,0 +1,41 @@
+--- orig.py	2026-12-23 20:31:37.620073652 +0800
++++ pair_controller.py	2026-12-23 20:31:37.627040279 +0800
+@@ -7,6 +7,7 @@
+ from contextlib import contextmanager
+ import hashlib
+ import json
++import math
+ import os
+ from pathlib import Path
+ import secrets
+@@ -34,6 +35,7 @@
+ 
+ CONTROL_RATE_HZ = 200.
+ RAW_STEP_RAD_250HZ = 0.031415926535897934   # 1.8 deg, manimux_position_real_no_head.yaml
++POSE_VELOCITY_RATIO = 30                    # pose policy only: 180*30%*0.9 = 48.6 deg/s
+ CONTROL_RT_PRIORITY = 30                    # above the worker's 20; limits.d allows 40
+ 
+ 
+@@ -45,7 +47,12 @@
+             raise RuntimeError('缺少控制配置 '+name)
+     config = json.loads((WS/'tools/cube1_observe/frame_config.json').read_text())
+     offsets = [float(t[3]) for name in ('left','right') for t in config['tcp_from_palm'][name][:3]]
+-    return [str(WS/'build/sim2real_exclusive/whole_body_teleop_node'),'--ros-args',
++    # Pose policy (new 1), 2026-12-23: slower joints so that the arms stay within
++    # the unchanged 5 deg tracking limit. R3 keeps its own program and 56.7 deg/s.
++    pose = os.environ.get('DEX_POSE_POLICY') == '1'
++    slower = ['-p','arm.analytic_sdk_velocity_ratio:=%d'%POSE_VELOCITY_RATIO,
++              '-p','arm.max_command_rate_rad_sec:=%r'%math.radians(180.*POSE_VELOCITY_RATIO/100.*.9)] if pose else []
++    return [str(WS/'build'/('sim2real_pose' if pose else 'sim2real_exclusive')/'whole_body_teleop_node'),'--ros-args',
+             '--params-file',str(CONFIG/'real_full.yaml'),
+             '--params-file',str(CONFIG/'manimux_position_real_no_head.yaml'),
+             '-p','arm.marvin_kine_config:='+str(CONFIG/'ccs_m6_40.MvKDCfg'),
+@@ -58,7 +65,7 @@
+             '-p','arm.max_raw_joint_step_rad:=%r'%(RAW_STEP_RAD_250HZ*250./CONTROL_RATE_HZ),
+             # Dedicated control thread on the performance cores; SCHED_FIFO at
+             # this priority when RLIMIT_RTPRIO allows it, else normal priority.
+-            '-p','arm.control_thread_rt_priority:=%d'%CONTROL_RT_PRIORITY]
++            '-p','arm.control_thread_rt_priority:=%d'%CONTROL_RT_PRIORITY]+slower
+ 
+ 
+ DRIVERS = {'/tianji/joint_command':('tianji_real_driver','tianji_interfaces/msg/JointCommand'),

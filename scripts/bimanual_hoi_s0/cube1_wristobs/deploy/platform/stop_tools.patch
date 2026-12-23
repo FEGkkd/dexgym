@@ -1,0 +1,24 @@
+--- MANUS_STEAMVR_ws/dex_data_platform-cpp-collection/scripts/ops/force_stop_bak_20261223_2034.py.txt	2026-12-15 01:28:37.993747945 +0800
++++ MANUS_STEAMVR_ws/dex_data_platform-cpp-collection/scripts/ops/force_stop.py	2026-12-23 20:33:18.109182000 +0800
+@@ -177,8 +177,10 @@
+ 
+ 
+ def _exclusive_controllers(manager):
++    # sim2real_pose: the slower program of the pose policy (new 1), 2026-12-23.
+     return _processes_running([Path(manager.config['paths']['teleop_workspace'])
+-                               / 'build/sim2real_exclusive/whole_body_teleop_node'])
++                               / 'build' / name / 'whole_body_teleop_node'
++                               for name in ('sim2real_exclusive', 'sim2real_pose')])
+ 
+ 
+ def _end_pairing(manager, report, failures):
+--- MANUS_STEAMVR_ws/dex_data_platform-cpp-collection/scripts/s2r_bak_20261223_2034.py.txt	2026-12-15 18:58:22.975281503 +0800
++++ MANUS_STEAMVR_ws/dex_data_platform-cpp-collection/scripts/s2r.py	2026-12-23 20:33:18.109785539 +0800
+@@ -122,6 +122,7 @@
+     install = TELEOP / 'install'
+     exes = {
+         str(TELEOP / 'build/sim2real_exclusive/whole_body_teleop_node'): 'whole_body_teleop_node（Sim2Real 专属控制器）',
++        str(TELEOP / 'build/sim2real_pose/whole_body_teleop_node'): 'whole_body_teleop_node（位姿策略专属控制器）',
+         str(install / 'whole_body_teleop/lib/whole_body_teleop/whole_body_teleop_node'): 'whole_body_teleop_node',
+         str(install / 'tianji_real_driver/lib/tianji_real_driver/tianji_real_driver_node'): '双臂驱动 tianji_real_driver',
+         str(install / 'wuji_hand2_real_driver/lib/wuji_hand2_real_driver/wuji_hand2_real_driver'): '灵巧手驱动 wuji_hand2_real',

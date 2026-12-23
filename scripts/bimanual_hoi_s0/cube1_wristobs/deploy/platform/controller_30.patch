@@ -1,0 +1,29 @@
+--- /home/ubuntu/teleop_ws/src/whole_body_teleop/src/policy_control.cpp	2026-12-22 22:58:59.174732413 +0800
++++ /tmp/claude-1000/s/019176107356/scratchpad/ctrl/src/src/policy_control.cpp	2026-12-23 20:28:13.255900350 +0800
+@@ -31,9 +31,14 @@
+ bool field_position(rclcpp::Node & node,const CoreConfig & c) {
+   constexpr double deg=3.14159265358979323846/180.;
+   auto eq=[](double a,double b){return std::abs(a-b)<1.e-10;};
++  // 35 % is the field profile. 30 % is the slower pose-policy mode (2026-12-23):
++  // at 35 % the joints ran 5.03 deg behind the command and the run stopped.
++  // Only the speed may be lower, the 5 deg limit and all other checks stay.
++  const auto ratio=node.get_parameter("arm.analytic_sdk_velocity_ratio").as_int();
++  const double rate=180.*ratio/100.*.9*deg;
+   if(node.get_parameter("arm.control_pipeline").as_string()!="manimux_analytic_ik_position" ||
+      !node.get_parameter("arm.analytic_real_connection_opt_in").as_bool() ||
+-     node.get_parameter("arm.analytic_sdk_velocity_ratio").as_int()!=35 ||
++     (ratio!=35 && ratio!=30) ||
+      node.get_parameter("arm.analytic_sdk_acceleration_ratio").as_int()!=100 ||
+      !eq(node.get_parameter("arm.analytic_joint_vmax_deg_s").as_double(),180.) ||
+      !eq(node.get_parameter("arm.analytic_command_rate_margin").as_double(),.9) ||
+@@ -42,8 +47,8 @@
+      !c.independent_arm_execution || !c.axis_projection_enabled || c.analytic_exact_stop_fallback ||
+      c.ruckig_enabled || c.absolute_orientation || c.cartesian_rate_coupled ||
+      !c.workspace_boundary_enabled || c.backoff_scales!=std::vector<double>{1.,.5,.25,.1} ||
+-     !eq(c.analytic_max_step_dt_sec,.016) || !eq(c.analytic_joint_rate_rad_sec,56.7*deg) ||
+-     !eq(c.max_command_rate_rad_sec,56.7*deg) || !eq(c.max_tracking_error_rad,5.*deg) ||
++     !eq(c.analytic_max_step_dt_sec,.016) || !eq(c.analytic_joint_rate_rad_sec,rate) ||
++     !eq(c.max_command_rate_rad_sec,rate) || !eq(c.max_tracking_error_rad,5.*deg) ||
+      !eq(c.hard_tracking_error_rad,.35) ||
+      !eq(c.max_raw_joint_step_rad*node.get_parameter("arm.control_rate_hz").as_double(),1.8*deg*250.) ||
+      !eq(c.joint_limit_margin_rad,8.*deg) || !eq(c.command_velocity_lowpass_hz,10.) ||

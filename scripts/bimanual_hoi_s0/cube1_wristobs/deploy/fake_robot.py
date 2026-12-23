@@ -51,8 +51,9 @@ def main(script):
             with f.lock: f.feedback(); f.flush(); (k % 7 == 0) and f.picture()      # 200 Hz feedback, 28 pictures a second
             k += 1; t += .005; time.sleep(max(0, t-time.monotonic()))
     if script == 'second': node.create_publisher(PoseStamped, '/m6d_robot/object_pose', 5)
-    threading.Thread(target=world, daemon=True).start(); time.sleep(2.5); c = Client(os.environ['POSE_DRIVE_SOCK'])
-    s = c('status'); print('status', json.dumps(s, ensure_ascii=False)); print('pose', json.dumps(c('pose'), ensure_ascii=False)[:330])
+    threading.Thread(target=world, daemon=True).start(); time.sleep(1.); c = Client(os.environ['POSE_DRIVE_SOCK']); w0 = time.monotonic()
+    while c('status')['blockers'] and time.monotonic()-w0 < 12: time.sleep(.25)      # discovery can take a few seconds
+    print('connected after', round(1+time.monotonic()-w0, 1), 's'); s = c('status'); print('status', json.dumps(s, ensure_ascii=False)); print('pose', json.dumps(c('pose'), ensure_ascii=False)[:330])
     if script == 'second' or s['blockers']: print('reset', c('reset', fingers=f.hand.tolist(), start=0)); return
     print('reset', c('reset', fingers=f.hand.tolist(), start=0)); t0 = time.monotonic(); ms, rt, ages, err, paused, n, last = [], [], [], [], 0, 0, None; b = f.b.d; W = [C.mat(x) for x in b['wrist_ref'][0]]; rel = np.stack([C.inv(W[s])@C.mat(b['object_ref'][0]) for s in range(2)]); t = t0; full = 0
     while n < s['total'] and time.monotonic()-t0 < 30:
