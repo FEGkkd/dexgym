@@ -227,8 +227,8 @@ def box_rotations():
 class CubeInput:
     """Checked cube poses, one symmetric orientation, paired with the arm joints of the picture time, four-entry history."""
 
-    def __init__(self, geometry, bundle, *, axes=np.eye(3), frame='camera_color_optical_frame', max_age_ms=300., depth=(.25, 1.6), jump=(.06, 1.5, 50., 500.), gap_ms=60.):
-        self.g, self.sym, self.axes, self.frame, self.max_age, self.depth, self.jump, self.gap = geometry, box_rotations(), np.asarray(axes, float), frame, max_age_ms*MS, depth, jump, gap_ms*MS
+    def __init__(self, geometry, bundle, *, axes=np.eye(3), frame='camera_color_optical_frame', max_age_ms=300., depth=(.25, 1.6), jump=(.06, 1.5, 50., 500.), gap_ms=60., far=.15):
+        self.g, self.sym, self.axes, self.frame, self.max_age, self.depth, self.jump, self.gap, self.far = geometry, box_rotations(), np.asarray(axes, float), frame, max_age_ms*MS, depth, jump, gap_ms*MS, far
         self.goal = inv(geometry.reference_camera)@mat(bundle.d['object_ref']); self.arm = [(deque(maxlen=200), deque(maxlen=200)) for _ in SIDES]; self.counts = Counter(); self.reason = '还没有收到方块位姿'; self.clear()
 
     def clear(self):
@@ -236,7 +236,7 @@ class CubeInput:
 
     def restart(self, running=False):
         """Forget the history. running: an episode starts, the orientation chosen for the newest pose is kept from now on."""
-        self.history = None; self.stamp = 0; self.held = 0; self.running = running
+        self.history = None; self.stamp = 0; self.held = 0; self.running = running; self.frame_now = 0
 
     def joints(self, side, stamp, q):
         t, v = self.arm[side]
@@ -265,6 +265,9 @@ class CubeInput:
             if self.stamps and stamp <= self.stamps[-1]:
                 if stamp > self.stamps[-1]-1000*MS: raise ValueError('方块位姿时间戳重复或倒退')
                 self.clear()
+            # During an episode the block is in the hands: every completed simulated run stayed within 100 mm of the reference. A find
+            # farther away is something else (2026-12-23: a red cable, 310 mm off) and must never reach the policy; without poses it pauses.
+            if self.running and np.linalg.norm(p[:3]-self.goal[self.frame_now][:3, 3]) > self.far: self.counts['far'] += 1; raise ValueError('方块位姿离参考位置超过 %.0f mm，已丢弃' % (1000*self.far))
         except ValueError as e:
             self.counts['invalid'] += 1; self.reason = str(e); return False
         self.stamps.append(int(stamp)); self.latency.append((now-stamp)/MS); T = mat(p); R0 = T[:3, :3]@self.axes
@@ -356,5 +359,5 @@ class Core:
         wrist, twist, qd = self.state.update(arm, hand, arm_ns, hand_ns)
         seen = self.cube.advance(now)
         if not self.started: self.policy.reset(wrist, twist, hand, self.pending); self.started = True
-        out = self.policy.step(hand, qd, wrist, twist, seen)
+        out = self.policy.step(hand, qd, wrist, twist, seen); self.cube.frame_now = min(int(out['goal']), len(self.cube.goal)-1)
         return dict(out, wrist=wrist, twist=twist, qd=qd, seen=seen.copy(), cube_age_ms=self.cube.age_ms, cube_held=self.cube.held, cube_stamp=self.cube.stamp)

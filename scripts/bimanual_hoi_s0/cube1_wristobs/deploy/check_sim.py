@@ -1,9 +1,13 @@
 """The robot-side code (pose_core, NumPy) flying the sim2sim lab: only joint feedback and delayed camera poses go in, as on the robot.
 At every control the training code gets the same inputs and must give the same 1199 columns, action and command.
+ahead [position, rotation]: controls of feed-forward along the reference. bundle: another bundle than BUNDLE.npz for this case.
 usage (training machine, TRAJ=new1, through ../sim2sim/run.sh): check_sim.py ACTOR.pt BUNDLE.npz OUT_DIR WORKERS 'JSON list of cases'
 case: name, mm, deg, seed (placement); age_ms [lo, hi] picture-to-arrival, hz pictures per second, noise 0/1 (measured tracker errors), loss (chance per second),
-flip (start orientation, 0-7, plus one localizer flip during the run), force, torque, hit (three pushes), cal_mm/cal_deg (hand-eye error), jitter_ms."""
-import sys, os, json, time, numpy as np, torch
+flip (start orientation, 0-7, plus one localizer flip during the run), force, torque, hit (three pushes), cal_mm/cal_deg (hand-eye error), jitter_ms,
+wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
+vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
+lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
+import sys, os, json, time, types, numpy as np, torch
 sys.path.insert(0, os.environ['LAB_CAND_DIR']); from lab_cand import *; import multiprocessing as mp
 sys.path.insert(0, str(Path(__file__).resolve().parent)); import pose_core as C
 from dexgym.tasks.direct.bimanual_hoi_s0 import mdp
@@ -12,6 +16,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cub
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import load_v1g_actor
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import action_scales_for_saved_contract
 unit = lambda r: (lambda v: v/np.linalg.norm(v))(r.normal(size=3)); t32 = lambda x: torch.as_tensor(np.asarray(x, np.float32))[None]
+FIT = np.array([.008]*4+[.018]*3+[.008]*4+[.027]*3)   # wrist lag behind the command on the robot: 114/124 mm-path and 126/128 rotation ms (left/right)
 AXES = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1.]])   # block axes of the localizer's own model, any of the 8 equal ones will do
 
 
@@ -28,20 +33,38 @@ class Training:
         return obs[0].numpy(), act[0].numpy(), np.r_[dec.issued.wrist_pose[0].numpy().ravel(), self.pending[0].numpy()]
 
 
+def load_export():
+    import importlib.util as iu
+    x = iu.spec_from_file_location('export_bag', rp.TELEOP/'test/replay/export_bag.py'); m = iu.module_from_spec(x); x.loader.exec_module(m); return m
+
+
 def lab(j):
-    _, model, ref, _ = S['scene']; L = Lab(S['out']/j['name'], mu=j['mu']); p = L.p; d, m = p.d, p.m; q0, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; rng = np.random.default_rng(j['seed']); er = np.random.default_rng([j['seed'], 5])
+    _, model, _, _ = S['scene']; b = j['bundle'] or S['bundle']; D0 = C.Bundle(b).d; ref = types.SimpleNamespace(num_states=len(D0['q_ref']), q_ref=D0['q_ref'], wrist_pose_ref=D0['wrist_ref'], object_pose_ref=D0['object_ref'], finger_squeeze=D0['finger_squeeze']) 
+    if j['vel'] or j['lim']:
+        def profile(out, overlays, base=rp.field_profile):
+            r = base(out, overlays); v = j['vel'] or 35; r.update({'arm.analytic_sdk_velocity_ratio': v, 'arm.max_command_rate_rad_sec': np.radians(1.8*v*.9), 'arm.max_tracking_error_rad': np.radians(j['lim'] or 5.)}); mod = S.setdefault('export', load_export()); out.write_text(mod.configuration(r)); return r
+        keep, rp.field_profile = rp.field_profile, profile
+        try: L = Lab(S['out']/j['name'], mu=j['mu'])
+        finally: rp.field_profile = keep
+    else: L = Lab(S['out']/j['name'], mu=j['mu'])
+    L.p.delay = np.array(L.p.delay)+(j['slow']*np.tile([0, 0, 0, 0, 1, 1, 1], 2) if isinstance(j['slow'], (int, float)) else FIT if j['slow'] == 'fit' else np.array(j['slow'])); limit = np.radians(j['lim'] or 5.); lead, path = [], []; br_step = L.br.step
+    arms = []
+    def step_lead(q, tcp, dt): r = br_step(q, tcp, dt); lead.append(np.abs(r[0]-q)); arms.append(np.r_[r[0], q]); return r
+    L.br.step = step_lead; p = L.p; d, m = p.d, p.m; q0, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; rng = np.random.default_rng(j['seed']); er = np.random.default_rng([j['seed'], 5])
     W = L.world(w[0], 180, (0, .02, .2)); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]
-    cam = np.array(S['cal']['T_simworld_camera']); core = C.Core(S['bundle'], camera=cam, axes=AXES, max_age_ms=j['max_age_ms']); assert abs(core.g.W-W).max() < 1e-9
+    cam = np.array(S['cal']['T_simworld_camera']); core = C.Core(b, camera=cam, axes=AXES, max_age_ms=j['max_age_ms'], far=j['far']); assert abs(core.g.W-W).max() < 1e-9
     core.g.base_camera = np.stack([b@tf(unit(er)*j['cal_mm']/1000, Rot.from_rotvec(unit(er)*np.radians(j['cal_deg'])).as_matrix()) for b in core.g.base_camera])
     fk = max(np.abs(core.g.base_wrist(s, p.arm_q()[7*s:7*s+7])-inv(L.Wb[s])@p.poses(p.wrist_ids)[s]).max() for s in range(2)); bridge = max(np.abs((np.vstack([L.br.fk(s, p.arm_q()[7*s:7*s+7]), [0, 0, 0, 1]])@core.b.d['tcp_from_wrist'][s])-core.g.base_wrist(s, p.arm_q()[7*s:7*s+7])).max() for s in range(2))
-    flip = [core.cube.sym[j['flip']]]; bias = (er.normal(size=3)*.002, er.normal(size=3)*np.radians(2)); lost = [0]; queue = []; next_pic = [0.]; ns = lambda t: 10**18+int(round(t*1e9)); sent = [0]
+    flip = [core.cube.sym[j['flip']]]; bias = (er.normal(size=3)*.002, er.normal(size=3)*np.radians(2)); lost = [0]; queue = []; next_pic = [0.]; ns = lambda t: 10**18+int(round(t*1e9)); sent = [0]; run0 = [None]
     def pictures():
         """camera and localizer: a picture now and then, its pose arrives later, stamped with the time of the picture"""
         t = L.t
         if t+1e-9 >= next_pic[0]:
             next_pic[0] = max(next_pic[0]+1/j['hz'], t); X = inv(cam)@L.cube()
             if er.random() < j['loss']/j['hz'] and t > lost[0]: lost[0] = t+er.uniform(*j['gap_s'])
-            if t >= lost[0]:
+            late = t-run0[0]-j['wrong'][0] if j['wrong'] and run0[0] is not None else -1.
+            if t >= lost[0] and not (j['wrong'] and 0 <= late < j['wrong'][1]):
+                if j['wrong'] and 0 <= late-j['wrong'][1] < j['wrong'][2]: X = tf(X[:3, 3]+np.array([.18, .2, .15]), X[:3, :3])
                 if j['noise']:   # position 3.6/7.8/35 mm and rotation 4.4/8.9/23 deg at 50/90/99 %
                     f = 3. if er.random() < .03 else 1.; X = tf(X[:3, 3]+(bias[0]+er.normal(size=3)*.0022)*f, Rot.from_rotvec(bias[1]+er.normal(size=3)*np.radians(2.6)*f).as_matrix()@X[:3, :3])
                 X = X.copy(); X[:3, :3] = X[:3, :3]@AXES.T@flip[0]; queue.append((t+er.uniform(*j['age_ms'])/1000, ns(t), C.pose7(X)))
@@ -58,7 +81,7 @@ def lab(j):
     for k in range(500): L.op = tf(g[:3, 3]+u*.07*(1-min(1., k*TICK/1.6)), g[:3, :3]); tick(T0, q0[0])
     L.op = None
     for k in range(375): tick(T0, q0[0])
-    e = core.cube.error(); shown = [round(e['mm'], 1), round(e['deg'], 1)]; settled = [round(x, 1) for x in err(L.cube(), R0)]; tr = Training(S['actor'], S['action'], model, ref); core.reset(q0[0]); pend = t32(q0[0]); n = core.total; E, D, ms, gap, ages = [], [], [], [], []; why = 'end'; bad = held = 0
+    e = core.cube.error(); shown = [round(e['mm'], 1), round(e['deg'], 1)]; settled = [round(x, 1) for x in err(L.cube(), R0)]; tr = Training(S['actor'], S['action'], model, ref); core.reset(q0[0]); run0[0] = L.t; lead.clear(); arms.clear(); pend = t32(q0[0]); n = core.total; E, D, ms, gap, ages = [], [], [], [], []; why = 'end'; bad = held = 0
     ev = np.random.default_rng([j['seed'], 77]); times = sorted(int(t) for t in ev.integers(20, n-50, 3)); W6 = [np.r_[unit(ev)*j['force'], unit(ev)*j['torque']] for _ in times]; now = [None]; mj_step = mj.mj_step; L_adv = L.adv
     def adv(dur):
         if now[0] is None: return L_adv(dur)
@@ -79,18 +102,21 @@ def lab(j):
             t0 = time.perf_counter()
             try: r = core.step(p.arm_q(), p.hand_q(), [ns(L.t)]*2, [ns(L.t)]*2, ns(L.t))
             except RuntimeError as x: why = str(x); break
-            ms.append(1e3*(time.perf_counter()-t0)); q = np.clip(p.hand_q(), core.policy.range[:, 0]+1e-6, core.policy.range[:, 1]-1e-6)
+            ms.append(1e3*(time.perf_counter()-t0)); path.append((L.t, *r['cmd'][:14], *np.ravel(r['wrist']))); q = np.clip(p.hand_q(), core.policy.range[:, 0]+1e-6, core.policy.range[:, 1]-1e-6)
             obs, act, cmd = tr.step(q, r['qd'], r['wrist'], r['twist'], r['seen'], pend); pend = tr.pending; dw = cmd[:14].reshape(2, 7); rw = r['cmd'][:14].reshape(2, 7); dq = np.degrees(2*np.arccos(np.clip(np.abs((dw[:, 3:]*rw[:, 3:]).sum(1)), 0, 1))).max()
             D.append((np.abs(obs-r['obs']).max(), np.abs(act-r['action']).max(), 1000*np.abs(dw[:, :3]-rw[:, :3]).max(), dq, np.abs(cmd[14:]-r['cmd'][14:]).max())); ages.append(r['cube_age_ms'])
             now[0] = next((x for t, x in zip(times, W6) if t <= k < t+15), None) if j['force'] or j['torque'] else None
             if j['hit'] and k in times: d.qvel[L.cv:L.cv+3] += unit(ev)*j['hit']; d.qvel[L.cv+3:L.cv+6] += unit(ev)*j['hit']*20
+            if j['ahead']:   # send the wrists where the reference is a few controls later, position and rotation separately
+                rw = rw.copy(); g1 = r['goal']; gp, gr = (min(g1+x, len(w)-1) for x in j['ahead'])
+                for s in range(2): rw[s, :3] += w[gp, s, :3]-w[g1, s, :3]; rw[s, 3:] = (Rot.from_quat(w[gr, s, 3:])*Rot.from_quat(w[g1, s, 3:]).inv()*Rot.from_quat(rw[s, 3:])).as_quat()
             X = [W@mat(x) for x in rw]
             for _ in range(5): tick(X, r['cmd'][14:])
             why = 'end'; E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
             if bad >= 10: why = 'lost'; break
-    E, D = np.array(E), np.array(D)
+    E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
     return dict(j, result=why, complete=why == 'end', ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,
-        fk_mm=round(float(fk*1000), 5), bridge_mm=round(float(bridge*1000), 5), diff=dict(zip(('obs', 'action', 'wrist_mm', 'wrist_deg', 'finger_rad'), [float('%.2g' % x) for x in D.max(0)])), step_ms=[round(float(np.percentile(ms, x)), 2) for x in (50, 99, 100)], age_ms=[round(float(np.percentile(ages, x)), 1) for x in (5, 50, 95, 100)], counts=dict(core.cube.counts), sent=sent[0], held=held)
+        fk_mm=round(float(fk*1000), 5), bridge_mm=round(float(bridge*1000), 5), diff=dict(zip(('obs', 'action', 'wrist_mm', 'wrist_deg', 'finger_rad'), [float('%.2g' % x) for x in D.max(0)])), step_ms=[round(float(np.percentile(ms, x)), 2) for x in (50, 99, 100)], age_ms=[round(float(np.percentile(ages, x)), 1) for x in (5, 50, 95, 100)], lead=dict(max=round(float(top.max()), 3), p99=round(float(np.percentile(top, 99)), 3), first_s=round(over[0]*TICK, 2) if len(over) else None, share=round(float((top > limit).mean()), 4), joint=int(H.max(0).argmax()), joints=H.max(0).round(3).tolist(), over={str(x): int((np.diff(np.r_[0, top > x]) > 0).sum()) for x in (.0873, .1, .12, .14, .1745)}), counts=dict(core.cube.counts), sent=sent[0], held=held)
 
 
 def job(j):
@@ -105,7 +131,7 @@ if __name__ == '__main__':
     import dataclasses
     actor, meta = load_v1g_actor(Path(sys.argv[1])); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
     S.update(out=out, bundle=sys.argv[2], actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta['physical_identity']['action']), scene=open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q'])), cal=json.loads(Path(__file__).with_name('camera_example.json').read_text()))
-    J = [dict(dict(mm=5, deg=5, seed=0, mu=.22, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3]), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
+    J = [dict(dict(mm=5, deg=5, seed=0, mu=.22, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
     with mp.get_context('fork').Pool(int(sys.argv[4])) as pool:
         for r in pool.imap_unordered(job, J): R.append(r); json.dump(R, open(out/f'{os.environ.get("PART", "cases")}.json', 'w')); print(json.dumps(r) if 'error' not in r else r['error'], flush=True)
     print(sum(r.get('complete', False) for r in R), '/', len(R), round(time.time()-t), 's')
