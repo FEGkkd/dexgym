@@ -9,6 +9,8 @@
 # distillation. The cube pose therefore has the tracker's errors (DEXGYM_VISION_CUBE) at full size and is always 2-8 controls
 # late; pushes, hits, start offsets and command delays stay at DISTURB=mid.  Hand-placed starts from the clip's bank.
 # STAGES: in-process switches (supermimic/stages.py).
+# FRICTION=0.2857,1.7143 FRICTION_POWER=1.5 (new1_d, 2026-12-23): block-on-finger friction 0.2-1.2 instead of 0.2-0.4, slippery end drawn more
+# often. In three robot runs the block did not turn in the hands; the lab shows the same at friction 1.0, never at 0.2-0.6.
 # usage (training machine, inside remote.sh): [TRAJ=new1] [WARM=checkpoint.pt] train.sh NAME END_ITER [extra v1g_train args...]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../.."
@@ -18,7 +20,7 @@ runs=$PWD/$ART/runs; out=$runs/$name; mkdir -p "$runs"
 test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
 export DEXGYM_REPLAY_SCRATCH=${DEXGYM_SCRATCH_ROOT:-/dev/shm}/wristobs.$name; mkdir -p "$DEXGYM_REPLAY_SCRATCH"
 last=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-31)" "$Q")
-export DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.5715 DEXGYM_FINGER_LAG=0.005,0.025 DEXGYM_ARM_SPREAD=0.4 \
+export DEXGYM_DOMAIN_FRICTION_FACTORS=${FRICTION:-0.2857,0.5715} DEXGYM_DOMAIN_FRICTION_POWER=${FRICTION_POWER:-1} DEXGYM_FINGER_LAG=0.005,0.025 DEXGYM_ARM_SPREAD=0.4 \
   DEXGYM_DOMAIN_MASS=0.2 DEXGYM_DOMAIN_STIFFNESS=0.25 DEXGYM_DOMAIN_DAMPING=0.3 \
   DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
   DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8
