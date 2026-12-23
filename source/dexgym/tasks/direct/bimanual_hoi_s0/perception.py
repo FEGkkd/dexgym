@@ -11,6 +11,8 @@ measures:
 With DEXGYM_WRIST_OBS=1 the sensing is simpler: at every control the cube is measured (calibration error and white noise)
 against both measured wrists of that same control, and the policy sees the last CAMERA_HISTORY of these relative poses,
 DEXGYM_GT_OBJECT_DELAY controls late. Joint angles, rates and wrists get small noise. There are no dropouts.
+DEXGYM_VISION_CUBE=1 (wrist layout only) replaces this by the live camera tracker the policy will run on: new poses come at
+the camera rate and are held in between, with calibration error, slow drift, frame noise, rare bad frames and short losses.
 
 All random draws are counter-based hashes of (episode seed, episode step, channel). The perceived
 observation is therefore a pure function of the true state and a small running state stored in the task
@@ -74,6 +76,26 @@ def _arm_limit(index, default):
 
 # DEXGYM_SENSING_NOISE=F scales every noise and calibration error of the sensing below (not its delays); default 1.
 _NOISE = float(os.environ.get("DEXGYM_SENSING_NOISE", 1.))
+_VISION = os.environ.get("DEXGYM_VISION_CUBE") == "1"
+if _VISION and not WRIST_OBS:
+    raise ValueError("DEXGYM_VISION_CUBE=1 needs DEXGYM_WRIST_OBS=1")
+
+
+@dataclass(frozen=True)
+class VisionConfig:
+    """Live 6D tracking of the cube. Measured (realtime6d_20261210, one D435, 10 takes, 32500 samples at 50 Hz): position error
+    3.6 / 7.8 / 11 mm and rotation error about 5 / 17 / 19 deg at the 50 / 90 / 95th percentile, 30 Hz; the error keeps a
+    correlation of 0.45 after 3 controls and 0.12 after 20."""
+
+    period_steps: tuple = (1.67, 2.5)  # controls between camera frames, one value per episode: 30 to 20 Hz
+    drift_steps: int = 20              # knot spacing of the slow error
+    drift_position_m: float = _NOISE * .0015
+    drift_rotation_rad: float = _NOISE * radians(2.)
+    bad_frame_probability: float = .01  # such a frame has bad_frame_factor times the frame noise
+    bad_frame_factor: float = 4.
+    loss_window_steps: int = 50        # in each window the tracker loses the cube once with this probability,
+    loss_probability: float = .12      # for loss_steps controls; the last pose is held
+    loss_steps: tuple = (5, 15)
 
 
 @dataclass(frozen=True)
@@ -82,10 +104,10 @@ class PerceptionConfig:
 
     # Camera-only sensing (DEXGYM_CAMERA_OBS=1) uses the wider estimated camera model: 60-160 ms latency,
     # 12.5-25 Hz, 0.5-1 s hand occlusions, larger noise and extrinsic bias.
-    object_position_sigma_m: float = _NOISE * (.003 if CAMERA_OBS else .002)
+    object_position_sigma_m: float = _NOISE * (.002 if _VISION else .003 if CAMERA_OBS else .002)
     object_position_bias_m: float = _NOISE * (.005 if CAMERA_OBS else .003)
     object_rotation_sigma_rad: float = _NOISE * radians(2. if CAMERA_OBS else 1.5)
-    object_rotation_bias_rad: float = _NOISE * radians(3. if CAMERA_OBS else 2.)
+    object_rotation_bias_rad: float = _NOISE * radians(4. if _VISION else 3. if CAMERA_OBS else 2.)
     object_latency_steps: tuple = (3, 8) if CAMERA_OBS else (1, 3)
     object_refresh_steps: tuple = (2, 4) if CAMERA_OBS else (2, 3)
     dropout_probability: float = .005 if CAMERA_OBS else .02
@@ -148,8 +170,13 @@ class PerceptionConfig:
     gt_noise: bool = os.environ.get("DEXGYM_GT_OBS_NOISE") == "1"
     gt_twist_sigma: tuple = (.02, .10)  # m/s, rad/s
 
+    vision: VisionConfig | None = field(default_factory=lambda: VisionConfig() if _VISION else None)
+
     def to_dict(self):
-        return asdict(self)
+        values = asdict(self)
+        if self.vision is None:  # as before this option existed
+            del values["vision"]
+        return values
 
 
 # Running state columns (per world).
@@ -267,6 +294,17 @@ class Perception:
         s = state[:, _SCALE, None]
         seed = state[:, _SEED].round()
         noise = hash_normal(seed, step, 100, 6)
+        if c.vision is not None:
+            v = c.vision
+            bad = hash_uniform(seed, step, torch.arange(500, 501, device=state.device)) < v.bad_frame_probability
+            noise = torch.where(bad, v.bad_frame_factor * noise, noise)
+            # slow error: unit-variance interpolation between independent draws every drift_steps controls
+            knot = torch.div(step, v.drift_steps, rounding_mode="floor")
+            f = (step - knot * v.drift_steps).to(noise.dtype)[:, None] / v.drift_steps
+            drift = ((1. - f) * hash_normal(seed, knot, 510, 6) + f * hash_normal(seed, knot + 1, 510, 6)) / torch.sqrt(
+                (1. - f).square() + f.square())
+            pose = torch.cat((pose[:, :3] + s * v.drift_position_m * drift[:, :3],
+                              _rotated(s * v.drift_rotation_rad * drift[:, 3:], pose[:, 3:])), dim=-1)
         position = pose[:, :3] + params["position_bias"] + s * c.object_position_sigma_m * noise[:, :3]
         rotation = params["rotation_bias"] + s * c.object_rotation_sigma_rad * noise[:, 3:]
         return torch.cat((position, _rotated(rotation, pose[:, 3:])), dim=-1)
@@ -282,6 +320,22 @@ class Perception:
         """The measured cube in both measured wrists of the same control, (worlds, 14)."""
         cube = self._measure(true_state.object_pose, state, step, params)
         return _relative(self._measured_wrist(true_state.wrist_pose, state, step), cube[:, None]).flatten(1)
+
+    def new_frame(self, state, step, params):
+        """Vision mode: whether a camera frame of this control gives a new cube pose (otherwise the last one is held)."""
+        v, seed, step = self.config.vision, state[:, _SEED].round(), step.to(torch.int64)
+        channels = lambda first, count: torch.arange(first, first + count, device=state.device)
+        u = hash_uniform(seed, torch.full_like(step, _EPISODE), channels(530, 2))
+        lo, hi = v.period_steps
+        frame = lambda k: torch.floor(k.to(u.dtype) / (lo + (hi - lo) * u[:, 0]) + u[:, 1])
+        arrived, lost = frame(step) > frame(step - 1), torch.zeros_like(step, dtype=torch.bool)
+        window = torch.div(step, v.loss_window_steps, rounding_mode="floor")
+        for w in (window, window - 1):
+            g = hash_uniform(seed, w, channels(540, 3))
+            since = step - w * v.loss_window_steps - (g[:, 1] * v.loss_window_steps).floor().to(torch.int64)
+            length = v.loss_steps[0] + (g[:, 2] * (v.loss_steps[1] - v.loss_steps[0] + 1)).floor()
+            lost = lost | ((w >= 0) & (g[:, 0] < v.loss_probability) & (since >= 0) & (since < length))
+        return (arrived & ~lost) | ~params["active"]
 
     def _perceive_from_wrists(self, true_state, state, step):
         c, params = self.config, self.episode(state)
@@ -388,8 +442,11 @@ class Perception:
         c = self.config
         params = self.episode(state)
         if WRIST_OBS:
+            newest = self._cube_in_wrists(true_next, state, step_next, params)
+            if c.vision is not None:
+                newest = torch.where(self.new_frame(state, step_next, params)[:, None], newest, state[:, _RELATIVE][:, :14])
             return torch.cat((
-                state[:, :4], self._cube_in_wrists(true_next, state, step_next, params),
+                state[:, :4], newest,
                 state[:, _RELATIVE][:, :14 * (_RELATIVE_POSES - 1)],
                 issued_finger if c.finger_lag_s is None else self.sent_finger(state, issued_finger),
                 state[:, _ARM_SCALE:_ARM_SCALE + 1]), dim=-1)

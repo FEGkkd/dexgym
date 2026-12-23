@@ -1,7 +1,16 @@
-# Teacher with the 1199-column wrist-frame observation (DEXGYM_WRIST_OBS=1) on the gt16 trajectory: clip 3456ebf3/002030_002401
-# at 1.5x duration (934 controls).  Response, arm and joint limits as in ../cube1_newclip/env.sh.
+# Teacher with the 1199-column wrist-frame observation (DEXGYM_WRIST_OBS=1).
+# TRAJ=no32: the gt16 trajectory, clip 3456ebf3/002030_002401 at 1.5x duration (934 controls).
+# TRAJ=new1: easy-start clip "new 1" (chris, 2026-12-23), already 1.5x slowed, 705 frames; prepared by ../cube_easy3 (EASY=new1).
+# Response, arm and joint limits as in ../cube1_newclip/env.sh.
 here_w="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo_w="$(cd "$here_w/../../.." && pwd)"
-export NEWCLIP=3456ebf3/002030_002401 LIBRARY=$repo_w/artifacts/cube1_wristobs/library GT=0
+export TRAJ=${TRAJ:-no32} GT=0
+case $TRAJ in
+  no32) export ART=artifacts/cube1_wristobs NEWCLIP=3456ebf3/002030_002401; stretch=1.5 ;;
+  new1) export ART=artifacts/cube_new1 NEWCLIP=0fa188a9/000605_000995_easy EASY_APPROACH=0.354,0.354,0.866; stretch=1 ;;
+  *) echo "unknown TRAJ=$TRAJ" >&2; exit 2 ;;
+esac
+export LIBRARY=$repo_w/$ART/library
 source "$here_w/../cube1_newclip/env.sh"
-export Q=$repo_w/artifacts/cube1_wristobs/qualify/rsi_qualification.json
+export DEXGYM_CUBE1_TIME_STRETCH=$stretch Q=$repo_w/$ART/qualify/rsi_qualification.json
 export DEXGYM_WRIST_OBS=1 DEXGYM_START_HOLD=10
+[ $TRAJ != new1 ] || export DEXGYM_VISION_CUBE=${DEXGYM_VISION_CUBE-1}  # live camera tracking: rate, drift, bad frames, losses

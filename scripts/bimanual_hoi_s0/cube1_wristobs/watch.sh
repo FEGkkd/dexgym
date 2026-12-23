@@ -6,9 +6,8 @@
 # results: artifacts/cube1_wristobs/evals/RUN_ITER*.json and one line per test in evals/RUN.log
 set -uo pipefail
 here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"; cd "$here/../../.."
-run=$1; shift; host=root@172.16.130.162; far=/DATA/dexgym/wristobs/code/artifacts/cube1_wristobs/runs/$run
-source "$here/env.sh"; export CUDA_VISIBLE_DEVICES=""
-data=artifacts/cube1_wristobs; mkdir -p $data/{evals,runs/$run}
+run=$1; shift; host=root@172.16.130.162; source "$here/env.sh"; export CUDA_VISIBLE_DEVICES=""; far=/DATA/dexgym/wristobs/code/$ART/runs/$run
+data=$ART; bank=(); [ ! -s $data/banks/test.npz ] || bank=(--bank $data/banks/test.npz); mkdir -p $data/{evals,runs/$run}
 [ "$run" != gt16 ] || { unset DEXGYM_WRIST_OBS; export DEXGYM_GT_OBS=1; }
 for it in "$@"; do
   f=checkpoint_$(printf %05d "$it").actor.pt
@@ -22,9 +21,14 @@ for it in "$@"; do
   # (the old layout has no noise model here, only the late cube).
   test_() { local tag=$1; shift; local line
     line=$(bash scripts/supermimic/host.sh "$here/../cube_easy3/robust_suite.py" --actor "$data/runs/$run/$f" \
-      --output "$data/evals/${run}_$it$tag.json" --workers ${WORKERS:-8} --per ${PER:-4} "$@" 2>&1 | grep "^complete")
+      "${bank[@]}" --output "$data/evals/${run}_$it$tag.json" --workers ${WORKERS:-8} --per ${PER:-4} "$@" 2>&1 | grep "^complete")
     echo "$(date +%H:%M) $run $it${tag:-_std} ${line:-evaluation failed}" | tee -a $data/evals/$run.log; }
   test_ ""
+  # new1, real: what the robot will see (tracker errors at full size, always late) with pushes, twists and hits of the training size.
+  if [ $TRAJ = new1 ]; then
+    SUITE_SCALE=.6 EVAL_PERCEPTION_SCALE=1 DEXGYM_GT_OBJECT_DELAY=2,8,1 DEXGYM_COMMAND_DELAY_PROB=.25 DEXGYM_COMMAND_DELAY_MAX=2 \
+      DEXGYM_ARM_CALIBRATION=2,0.75 DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 test_ _real
+    continue; fi
   EVAL_PERCEPTION_SCALE=1 DEXGYM_SENSING_NOISE=0.5 DEXGYM_GT_OBJECT_DELAY=2,8,1 DEXGYM_COMMAND_DELAY_PROB=.25 DEXGYM_COMMAND_DELAY_MAX=2 \
     DEXGYM_ARM_CALIBRATION=2,0.75 DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 test_ _mid
 done

@@ -5,12 +5,16 @@
 # DISTURB=mid (default; chris, 2026-12-23: this run only asks whether the observation can be learned) takes about half of the
 # disturbances and of the sensing noise; DISTURB=full is candidate 3's level.  The delay range of the cube pose, 40-160 ms,
 # belongs to the observation design and stays; dynamics randomization (friction, mass, joints, arm) stays too.
-# usage (training machine, inside remote.sh): [WARM=checkpoint.pt] train.sh NAME END_ITER [extra v1g_train args...]
+# TRAJ=new1 (chris, 2026-12-23): the policy itself will run on the real robot with live camera tracking of the cube, no
+# distillation. The cube pose therefore has the tracker's errors (DEXGYM_VISION_CUBE) at full size and is always 2-8 controls
+# late; pushes, hits, start offsets and command delays stay at DISTURB=mid.  Hand-placed starts from the clip's bank.
+# STAGES: in-process switches (supermimic/stages.py).
+# usage (training machine, inside remote.sh): [TRAJ=new1] [WARM=checkpoint.pt] train.sh NAME END_ITER [extra v1g_train args...]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../.."
 source "$here/env.sh"
 name=$1; end=$2; shift 2
-runs=$PWD/artifacts/cube1_wristobs/runs; out=$runs/$name; mkdir -p "$runs"
+runs=$PWD/$ART/runs; out=$runs/$name; mkdir -p "$runs"
 test ! -e "$out/manifest.json" || { echo "exists: $out"; exit 3; }
 export DEXGYM_REPLAY_SCRATCH=${DEXGYM_SCRATCH_ROOT:-/dev/shm}/wristobs.$name; mkdir -p "$DEXGYM_REPLAY_SCRATCH"
 last=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['native']['total_frames']-31)" "$Q")
@@ -24,15 +28,17 @@ if [ "${DISTURB:-mid}" = mid ]; then
   export DEXGYM_COMMAND_DELAY_PROB=0.25 DEXGYM_COMMAND_DELAY_MAX=2 DEXGYM_ARM_CALIBRATION=2,0.75 DEXGYM_GT_OBJECT_DELAY=2,8,0.5 \
     DEXGYM_SENSING_NOISE=0.5 DEXGYM_OBJECT_PUSH=0.01,0.6,0.010,5,25 DEXGYM_RESET_RIGID=10,10,0.25,0,$last
   hits=(--reset-object-noise 6 6 0.5 --object-kicks 0.01 0.1 1.5); fi
-start=(); [ "${WARM:-none}" = none ] || start=(--warm-start "$WARM")
-bank=$PWD/artifacts/cube1_wristobs/banks/train_a.npz
+[ "$TRAJ" != new1 ] || export DEXGYM_SENSING_NOISE=1 DEXGYM_GT_OBJECT_DELAY=2,8,1
+start=(); [ "${WARM:-none}" = none ] || { start=(--warm-start "$WARM"); export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-0}; }
+[ -z "${STAGES:-}" ] || export DEXGYM_STAGES="$STAGES"
+bank=$PWD/$ART/banks/train_a.npz
 [ ! -e "$bank" ] || export DEXGYM_RESET_BANK=$bank DEXGYM_RESET_BANK_PROB=0.2
 export DEXGYM_CAPTURE_ARENA_GB=${ARENA_GB:-24} DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=1000 DEXGYM_WM_WARMUP_ITERS=250
 args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
  --rotation-recovery 0.20 45 --position-precision 0.15 10 --rotation-precision 0.30 20 --smoothness-scale 12000
  --action-ema-alpha 0.3 --wrist-ema-alpha 0.2 --tf32-matmul --wm-cuda-graph --wm-small-matmul
  --adaptive-reset-fraction 0.5 --object-smoothness 0.25 1.0 0.03 --robustness-ramp ${RAMP:-500 4000} --arm-ramp ${ARM_RAMP:-1500 4000}
- --abd-penalty 1.0 --training-rotation-termination-deg 45 --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
+ --abd-penalty 1.0 --training-rotation-termination-deg ${ROT_LIMIT:-45} --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
  --static-starts 0.5 "${hits[@]}" --recovery-seconds 1e9)
 { echo "WARM=${WARM:-none} END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
