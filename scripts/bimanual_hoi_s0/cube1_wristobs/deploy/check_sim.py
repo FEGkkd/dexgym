@@ -6,6 +6,7 @@ case: name, mm, deg, seed (placement); age_ms [lo, hi] picture-to-arrival, hz pi
 flip (start orientation, 0-7, plus one localizer flip during the run), force, torque, hit (three pushes), cal_mm/cal_deg (hand-eye error), jitter_ms,
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
+result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
 lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
 import sys, os, json, time, types, numpy as np, torch
 sys.path.insert(0, os.environ['LAB_CAND_DIR']); from lab_cand import *; import multiprocessing as mp
@@ -51,8 +52,8 @@ def lab(j):
     arms = []
     def step_lead(q, tcp, dt): r = br_step(q, tcp, dt); lead.append(np.abs(r[0]-q)); arms.append(np.r_[r[0], q]); return r
     L.br.step = step_lead; p = L.p; d, m = p.d, p.m; q0, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; rng = np.random.default_rng(j['seed']); er = np.random.default_rng([j['seed'], 5])
-    W = L.world(w[0], 180, (0, .02, .2)); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]
-    cam = np.array(S['cal']['T_simworld_camera']); core = C.Core(b, camera=cam, axes=AXES, max_age_ms=j['max_age_ms'], far=j['far']); assert abs(core.g.W-W).max() < 1e-9
+    W = D0['world_from_reference'].astype(float); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]
+    cam = np.array(S['cal']['T_simworld_camera']); core = C.Core(b, camera=cam, axes=AXES, max_age_ms=j['max_age_ms'], far=j['far']); assert abs(core.g.W-W).max() < 1e-9 and abs(W-L.world(w[0], *(lambda x: (x[0], x[1:]))(core.b.info.get('placement', [180, 0, .02, .2])))).max() < 2e-6
     core.g.base_camera = np.stack([b@tf(unit(er)*j['cal_mm']/1000, Rot.from_rotvec(unit(er)*np.radians(j['cal_deg'])).as_matrix()) for b in core.g.base_camera])
     fk = max(np.abs(core.g.base_wrist(s, p.arm_q()[7*s:7*s+7])-inv(L.Wb[s])@p.poses(p.wrist_ids)[s]).max() for s in range(2)); bridge = max(np.abs((np.vstack([L.br.fk(s, p.arm_q()[7*s:7*s+7]), [0, 0, 0, 1]])@core.b.d['tcp_from_wrist'][s])-core.g.base_wrist(s, p.arm_q()[7*s:7*s+7])).max() for s in range(2))
     flip = [core.cube.sym[j['flip']]]; bias = (er.normal(size=3)*.002, er.normal(size=3)*np.radians(2)); lost = [0]; queue = []; next_pic = [0.]; ns = lambda t: 10**18+int(round(t*1e9)); sent = [0]; run0 = [None]
@@ -81,7 +82,7 @@ def lab(j):
     for k in range(500): L.op = tf(g[:3, 3]+u*.07*(1-min(1., k*TICK/1.6)), g[:3, :3]); tick(T0, q0[0])
     L.op = None
     for k in range(375): tick(T0, q0[0])
-    e = core.cube.error(); shown = [round(e['mm'], 1), round(e['deg'], 1)]; settled = [round(x, 1) for x in err(L.cube(), R0)]; tr = Training(S['actor'], S['action'], model, ref); core.reset(q0[0]); run0[0] = L.t; lead.clear(); arms.clear(); pend = t32(q0[0]); n = core.total; E, D, ms, gap, ages = [], [], [], [], []; why = 'end'; bad = held = 0
+    e = core.cube.error(); shown = [round(e['mm'], 1), round(e['deg'], 1)]; settled = [round(x, 1) for x in err(L.cube(), R0)]; tr = Training(S['actor'], S['action'], model, ref); core.reset(q0[0]); run0[0] = L.t; prep = int((np.stack(L.dg)[:, :, ACC] < .5).any(1).sum()); lead.clear(); arms.clear(); pend = t32(q0[0]); n = core.total; E, D, ms, gap, ages = [], [], [], [], []; why = 'end'; bad = held = 0
     ev = np.random.default_rng([j['seed'], 77]); times = sorted(int(t) for t in ev.integers(20, n-50, 3)); W6 = [np.r_[unit(ev)*j['force'], unit(ev)*j['torque']] for _ in times]; now = [None]; mj_step = mj.mj_step; L_adv = L.adv
     def adv(dur):
         if now[0] is None: return L_adv(dur)
@@ -112,10 +113,13 @@ def lab(j):
                 for s in range(2): rw[s, :3] += w[gp, s, :3]-w[g1, s, :3]; rw[s, 3:] = (Rot.from_quat(w[gr, s, 3:])*Rot.from_quat(w[g1, s, 3:]).inv()*Rot.from_quat(rw[s, 3:])).as_quat()
             X = [W@mat(x) for x in rw]
             for _ in range(5): tick(X, r['cmd'][14:])
-            why = 'end'; E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
+            why = 'end'; L.odd(); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
             if bad >= 10: why = 'lost'; break
+            no = np.flatnonzero(~(np.stack(L.dg[-5:])[:, :, ACC] > .5).all(1))
+            if len(no): why = 'refused'; break      # the robot's controller ends the session at the first refused target
     E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
-    return dict(j, result=why, complete=why == 'end', ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,
+    a = np.degrees(np.array(arms)[:, :14]).reshape(-1, 2, 7); room = round(float(min(np.degrees(np.minimum(np.array(arms)[:, :14]-np.resize(L.lo, 14), np.resize(L.hi, 14)-np.array(arms)[:, :14])).min()-8, (110.5-1.025*np.abs(a[..., 5])-np.abs(a[..., 6])).min())), 1)   # degrees left to what the controller refuses
+    return dict(j, result=why, complete=why == 'end', refused_prep=prep, room_deg=room, contacts=L.bad, ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,
         fk_mm=round(float(fk*1000), 5), bridge_mm=round(float(bridge*1000), 5), diff=dict(zip(('obs', 'action', 'wrist_mm', 'wrist_deg', 'finger_rad'), [float('%.2g' % x) for x in D.max(0)])), step_ms=[round(float(np.percentile(ms, x)), 2) for x in (50, 99, 100)], age_ms=[round(float(np.percentile(ages, x)), 1) for x in (5, 50, 95, 100)], lead=dict(max=round(float(top.max()), 3), p99=round(float(np.percentile(top, 99)), 3), first_s=round(over[0]*TICK, 2) if len(over) else None, share=round(float((top > limit).mean()), 4), joint=int(H.max(0).argmax()), joints=H.max(0).round(3).tolist(), over={str(x): int((np.diff(np.r_[0, top > x]) > 0).sum()) for x in (.0873, .1, .12, .14, .1745)}), counts=dict(core.cube.counts), sent=sent[0], held=held)
 
 
@@ -126,7 +130,7 @@ def job(j):
         import traceback; return dict(j, error=traceback.format_exc()[-1500:])
 
 
-S = {}
+S = {}; ACC = rp.DIAG.index('accepted')
 if __name__ == '__main__':
     import dataclasses
     actor, meta = load_v1g_actor(Path(sys.argv[1])); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
