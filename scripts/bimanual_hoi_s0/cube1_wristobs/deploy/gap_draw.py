@@ -40,9 +40,11 @@ def draw(rng, skip=()):
 def robot(rng, corrected):
     """The robot as measured on 2026-12-24 (measured_hand.json: finger sweeps in the air, finger tips touching each other within a hand and between the hands), with the
     uncertainty of the measurement. corrected: the inference takes the measured finger zeros and the offset between the hands into account, only the uncertainty is left.
+    GRIP=2: friction of every finger doubled (0.5 to 1.1). chris measured 0.32 to 0.54 sliding the block; in the replays of the six robot runs the same 20 random robots come
+    closer to the robot with the doubled friction in 19 of 20 (mean 34 -> 26 deg, 2026-12-24 05:05), perhaps because the glove's knobs hold the block's edges.
     Not measured: finger strength (0.5 to 1.1 of nominal from own weight and currents) and the softness."""
     M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); a = np.array; d = a([-.3, -2.8, -4.3])   # right hand against the left, mm: mean of touches, camera calibration per arm and pictures
-    z = (0 if corrected else a(M['zero_deg']))+rng.normal(size=40)*np.minimum(M['zero_sd_deg'], 1.); e = rng.normal(size=(2, 3)); f = rng.uniform(.25, .55, 11).round(3).tolist()
+    z = (0 if corrected else a(M['zero_deg']))+rng.normal(size=40)*np.minimum(M['zero_sd_deg'], 1.); e = rng.normal(size=(2, 3)); f = (rng.uniform(.25, .55, 11)*float(os.environ.get('GRIP') or 1)).round(3).tolist()
     return dict(zero=z.round(2).tolist(), hkp=np.repeat(rng.uniform(.5, 1.1, 10), 4).round(3).tolist(), hfric=(a(M['friction_deg'])*rng.uniform(.7, 1.4, 40)).round(2).tolist(), skin=R['skin'], amps=R['motor_amps'],
                 spring=[(a(M['spring_slope'])*rng.uniform(.7, 1.3, 40)).round(4).tolist(), (a(M['spring_rest_deg'])+rng.normal(size=40)*4).round(1).tolist()], hlag=np.maximum(rng.uniform(.01, .07, 2)-BASE_LAG, 0).round(3).tolist(),
                 mu=f[10], by_name={f'{h}_finger{k+1}_': [f[5*i+k], 0] for i, h in enumerate('lr') for k in range(5)}, arm_mm=(e*1.+(0 if corrected else 1)*np.outer([-.5, .5], d)).round(2).tolist())

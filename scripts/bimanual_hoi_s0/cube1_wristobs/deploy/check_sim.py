@@ -95,6 +95,7 @@ def lab(j):
         for k, (u, t) in j['by_name'].items():
             for g in range(p.m.ngeom):
                 if p.m.geom_priority[g] == 1 and (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '').startswith(k): p.m.geom_friction[g, 0] = u; t and (p.m.geom_condim.__setitem__(g, 4), p.m.geom_friction.__setitem__((g, 1), t))
+    if j.get('impratio'): p.m.opt.impratio = j['impratio']   # below the lab's 10 the contact gives way sideways: the block lags and creeps behind the finger (loose glove, soft knobs)
     if j.get('skin'):                        # [impedance at the surface, depth in mm]: the outer layer of the fingers gives way, from there on as hard as before; same outline
         for g in range(p.m.ngeom):
             if p.m.geom_priority[g] == 1 and '_finger' in (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ''): p.m.geom_solimp[g, :3] = j['skin'][0], .95, j['skin'][1]/1000
