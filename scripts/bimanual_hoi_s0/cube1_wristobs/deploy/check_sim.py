@@ -165,6 +165,7 @@ def lab(j):
                         if -(X[:3, :3]@np.r_[n, 0.])@v/r < .3: continue
                         z = mujoco.mj_ray(m, d, eye, v/r, None, 1, L.cb, hit); out[f, e] += z < 0 or z > r-.002
         return out/len(grid)**2
+    left, got, frozen, mrng = 0, None, None, np.random.default_rng([j.get('seed', 0), 99])
     with torch.inference_mode():
         for k in range(min(n, j.get('until') or n)):
             if j['flip'] and k == n//2: flip[0] = core.cube.sym[(j['flip']+3) % 8]
@@ -190,6 +191,11 @@ def lab(j):
             X = [W@mat(x) for x in rw]
             fingers = r['cmd'][14:]; stop = 0
             if j.get('guard'): fingers = np.clip(fingers, last-.15, last+.15) if last is not None else fingers; m0 = p.hand_q(); fingers = np.clip(fingers, m0-.30, m0+.30); last = fingers   # session.py r3_fingers
+            if j.get('mask'):                # random action masking [probability, joints of both hands together, longest]: they keep the last command they got
+                left = max(left-1, 0)
+                if not left and mrng.random() < j['mask'][0]: left = int(mrng.integers(1, j['mask'][2]+1)); frozen = mrng.permutation(40)[:int(j['mask'][1])]
+                if left and got is not None: fingers = fingers.copy(); fingers[frozen] = got[frozen]
+                got = fingers.copy()
             for _ in range(5): tick(X, fingers); stop = max(stop, np.abs(fingers-p.hand_q()).max())
             if j.get('guard') and stop > .35: why = 'finger'; break                                              # the controller's own limit
             why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); view.append(tags()) if side else None; bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0

@@ -25,6 +25,7 @@ from math import radians, sqrt
 
 import torch
 
+from .domain import gap_level
 from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, GT_OBS, TEACHER_OBS, WRIST_OBS, TrackingState, conjugate, log_so3,
                   quaternion_product, rotate, _relative, _unit)
 
@@ -148,6 +149,10 @@ class PerceptionConfig:
     # three bending joints. Commands and readings shift together, so the policy cannot see it (training only). Not measured on the robot:
     # six robot runs replayed in the lab stick like the robot at +1 to +3 deg and do not at 0 (2026-12-23).
     finger_zero_deg: tuple | None = _range("DEXGYM_FINGER_ZERO")
+    # Random action masking (DEXGYM_ACTION_MASK="PROB,JOINTS,STEPS", training only; chris, 2026-12-24): at every control without a running
+    # mask, with PROB, JOINTS random finger joints of both hands together keep the last command that reached them for 1..STEPS controls
+    # (the upper end grows from 1 with DEXGYM_GAP_RAMP). Late, unequal and lost motor commands; the policy is not told. Wrists go on.
+    action_mask: tuple | None = _range("DEXGYM_ACTION_MASK")
     abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Deployment structure (camera mode). The wrists come from arm forward kinematics in each arm's base and the
     # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
@@ -199,11 +204,14 @@ class PerceptionConfig:
             del values["finger_offset_rad"]
         if self.finger_zero_deg is None:
             del values["finger_zero_deg"]
+        if self.action_mask is None:
+            del values["action_mask"]
         return values
 
 
 # Running state columns (per world).
 _SEED, _SCALE, _AGE, _DROP = 0, 1, 2, 3
+EASY_LAG_S = .06  # upper end of the finger lag where DEXGYM_GAP_RAMP starts: what new1_g was trained with
 _GT_DELAY_MAX = int(os.environ["DEXGYM_GT_OBJECT_DELAY"].split(",")[1]) if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else 0
 _RING_POSES = max(9 if CAMERA_OBS else 4, _GT_DELAY_MAX + CAMERA_HISTORY + 1 if _GT_DELAY_MAX else 0)
 _R = 4 + 7 * _RING_POSES
@@ -225,6 +233,7 @@ if WRIST_OBS:  # own compact layout; the columns above, except the first four, d
     _RELATIVE = slice(4, 4 + 14 * _RELATIVE_POSES)  # measured cube in the left and right wrist at t, t-1, ...
     _PENDING = slice(_RELATIVE.stop, _RELATIVE.stop + 40)
     _ARM_SCALE = _PENDING.stop
+    _MASK_START, _MASK_LEFT = _AGE, _DROP  # free columns of this layout: the running action mask
     PERCEPTION_WIDTH = _ARM_SCALE + 1
 
 _MASK32 = 0xFFFFFFFF
@@ -273,10 +282,13 @@ class Perception:
     def __init__(self, config=PerceptionConfig()):
         if config.finger_zero_deg is not None and not WRIST_OBS:
             raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
+        if config.action_mask is not None and (not WRIST_OBS or config.finger_lag_s is None):
+            raise ValueError("DEXGYM_ACTION_MASK needs DEXGYM_WRIST_OBS=1 and the finger lag, which remembers the last command")
         self.config = config
         self.scale = 1.
         self.contact_transfer = None
         self.arm_scale = 0.
+        self.gap = gap_level(0)  # finger zero and the longer finger lag, 0 to 1 with DEXGYM_GAP_RAMP
         # (finger_q, wrist_pose) -> hand landmarks; attached by the environment.
         self.landmarks = None
 
@@ -400,6 +412,8 @@ class Perception:
             fresh[:, _RELATIVE] = self._cube_in_wrists(true_state, fresh, first, self.episode(fresh)).repeat(1, _RELATIVE_POSES)
             zero = self.finger_zero(fresh)
             fresh[:, _PENDING] = true_state.finger_q if zero is None else true_state.finger_q - zero
+            if self.config.action_mask is not None:
+                fresh[:, _MASK_START:_MASK_LEFT + 1] = self._next_mask(fresh, first)
             return fresh if current is None else torch.where(mask[:, None], fresh, current)
         fresh[:, _RING] = true_state.object_pose.repeat(1, _RING_POSES)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
@@ -425,7 +439,7 @@ class Perception:
         constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
         u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(650, 660, device=state.device))
         bending = state.new_tensor((1., 0., 1., 1.))
-        return (state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending.repeat(10)
+        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending.repeat(10)
 
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
@@ -434,6 +448,7 @@ class Perception:
             seed = state[:, _SEED].round()
             constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
             lo, hi = c.finger_lag_s
+            hi = min(hi, EASY_LAG_S) + self.gap * (hi - min(hi, EASY_LAG_S))
             lag = lo + (hi - lo) * hash_uniform(seed, constant, torch.arange(64, 66, device=state.device))
             # Per-hand lag (the two hands are tuned differently).
             # The actuator model follows the arm curriculum: arm scale 0 sends commands exactly.
@@ -447,7 +462,26 @@ class Perception:
         else:
             delayed = self.episode(state)["delayed"]
             sent = torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
-        return sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
+        sent = sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
+        frozen = self.frozen_joints(state)
+        return sent if frozen is None else torch.where(frozen, state[:, _PENDING], sent)
+
+    def frozen_joints(self, state):
+        """The finger joints that ignore this control's command, (worlds, 40); None without action masking."""
+        if self.config.action_mask is None:
+            return None
+        u = hash_uniform(state[:, _SEED].round(), state[:, _MASK_START], torch.arange(710, 750, device=state.device))
+        rank = (u[:, None, :] < u[:, :, None]).sum(-1)
+        return (state[:, _MASK_LEFT:_MASK_LEFT + 1] > 0) & (rank < int(self.config.action_mask[1]))
+
+    def _next_mask(self, state, step):
+        """(start step, controls left) of the mask in force at this step: the running one, or perhaps a new one."""
+        probability, _, longest = self.config.action_mask
+        left = (state[:, _MASK_LEFT] - 1.).clamp_min(0.)
+        u = hash_uniform(state[:, _SEED].round(), step, torch.arange(700, 702, device=state.device))
+        length = 1. + (u[:, 1] * (1. + self.gap * (longest - 1.))).floor().clamp_max(longest - 1.)
+        begins = (left == 0) & (u[:, 0] < probability)
+        return torch.stack((torch.where(begins, step.to(left.dtype), state[:, _MASK_START]), torch.where(begins, length, left)), dim=-1)
 
     def hand_command(self, state, issued_finger):
         """What the simulated hand is driven with: the command that reaches it plus the joints' standing error."""
@@ -503,8 +537,9 @@ class Perception:
             newest = self._cube_in_wrists(true_next, state, step_next, params)
             if c.vision is not None:
                 newest = torch.where(self.new_frame(state, step_next, params)[:, None], newest, state[:, _RELATIVE][:, :14])
+            kept = state[:, :4] if c.action_mask is None else torch.cat((state[:, :2], self._next_mask(state, step_next)), dim=-1)
             return torch.cat((
-                state[:, :4], newest,
+                kept, newest,
                 state[:, _RELATIVE][:, :14 * (_RELATIVE_POSES - 1)],
                 issued_finger if c.finger_lag_s is None else self.sent_finger(state, issued_finger),
                 state[:, _ARM_SCALE:_ARM_SCALE + 1]), dim=-1)

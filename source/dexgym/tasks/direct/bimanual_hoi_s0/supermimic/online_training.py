@@ -230,6 +230,12 @@ def applied_disturbances(env):
     if getattr(env, "domain", None) is not None:
         friction = .7 * env.domain.factors[:, 0]  # the hand geoms have contact priority
         out["friction_min_mean_max"] = [float(x) for x in (friction.min(), friction.mean(), friction.max())]
+        for name, unit in (("finger_friction", .7), ("finger_stiffness", 1.), ("joint_friction", 180. / 3.141592653589793)):
+            value = getattr(env.domain, name, None)
+            if value is not None:
+                out[f"{name}_min_mean_max"] = [round(unit * float(x), 3) for x in (value.min(), value.mean(), value.max())]
+        if getattr(env, "perception", None) is not None and getattr(env.perception, "gap", 1.) != 1.:
+            out["gap_level"] = float(env.perception.gap)
         if getattr(env.domain, "block_edges", None) is not None:
             out["block_edge_change_mm_min_mean_max"] = [[float(x) for x in (e.min(), e.mean(), e.max())] for e in env.domain.block_edges.T]
     if getattr(env, "unmodelled", None) is not None:

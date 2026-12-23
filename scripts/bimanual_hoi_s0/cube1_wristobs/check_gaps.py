@@ -39,8 +39,10 @@ if sys.argv[1] == 'dump':
 ok = lambda text, good: print('ok  ' if good else 'FAIL', text)
 nominal, m, l = model, env.model, env.batch.layout; act = np.asarray(l.actuator_ids); dof = np.asarray(l.finger_qvel); c = env.domain.config
 f = lambda name: wp.to_torch(getattr(env.batch._model, name)).cpu().numpy()
-ok('stiffness factor %.2f' % (m.actuator_gainprm[act, 0] / nominal.actuator_gainprm[act, 0]).mean(), np.allclose(m.actuator_gainprm[act, 0], float(os.environ['DEXGYM_FINGER_STIFFNESS']) * nominal.actuator_gainprm[act, 0]))
-lim = np.degrees(m.actuator_forcerange[act, 1] / m.actuator_gainprm[act, 0]).reshape(10, 4); print('     command error at the motor limit, deg: thumb', lim[0].round(1).tolist(), 'index', lim[1].round(1).tolist(), '| nominal', np.degrees(nominal.actuator_forcerange[act, 1] / nominal.actuator_gainprm[act, 0]).reshape(10, 4)[1].round(1).tolist())
+gain = f('actuator_gainprm')[:, act, 0]; k = (gain / nominal.actuator_gainprm[act, 0]).reshape(n, 10, 4); lo, hi = c.finger_stiffness
+ok('finger stiffness x %.2f to %.2f, one value per finger' % (k.min(), k.max()), k.min() > lo - 1e-3 and k.max() < hi + 1e-3 and np.ptp(k, axis=2).max() < 1e-4 and np.median(k[..., 0].std(1)) > .08 and np.allclose(f('actuator_biasprm')[:, act, 1], -gain))
+top = f('actuator_forcerange')[:, act]; lim = np.degrees(top[..., 1] / gain).reshape(n, 10, 4); want = np.minimum(gain * c.motor_amps / np.tile((10., 10., 14., 10.), 10), nominal.actuator_forcerange[act, 1])
+ok('motor limit %.1f A' % c.motor_amps, np.allclose(top[..., 1], want, rtol=1e-4) and np.allclose(top[..., 0], -want, rtol=1e-4)); print('     command error at the motor limit, deg: thumb', lim[0, 0].round(1).tolist(), 'index', lim[0, 1].round(1).tolist(), '| nominal', np.degrees(nominal.actuator_forcerange[act, 1] / nominal.actuator_gainprm[act, 0]).reshape(10, 4)[1].round(1).tolist())
 fr = np.degrees(f('dof_frictionloss')[:, dof] / f('actuator_gainprm')[:, act, 0]); lo, hi = c.joint_friction_deg
 ok('joint friction %.2f to %.2f deg, %d different values' % (fr.min(), fr.max(), len(np.unique(fr.round(5)))), fr.min() > lo - 1e-3 and fr.max() < hi + 1e-3 and fr.std(0).min() > .1 and fr.std(1).min() > .1)
 ok('friction outside the finger joints 0', abs(np.delete(f('dof_frictionloss'), dof, 1)).max() == 0)
@@ -54,9 +56,33 @@ ok('finger zero %.2f to %.2f deg, same for the three bending joints, 0 sideways'
 cmd = state.finger_q + .05; ok('the command carries it', torch.allclose(p.hand_command(ps, cmd) - q.hand_command(ps, cmd), zero, atol=1e-5)); ok('the reading hides it', torch.allclose(q._perceive_from_wrists(state, ps, step).finger_q - p._perceive_from_wrists(state, ps, step).finger_q, zero, atol=1e-5))
 peak = roll(100); over = int((wp.to_torch(env.batch.data.overflow) != 0).sum()); depth = float(env.batch.penetration_substep_m.amax()) * 1000 if hasattr(env.batch, 'penetration_substep_m') else float('nan')
 ok('100 controls of %d worlds: finite, constraint rows at most %d of %d, overflow %d' % (n, peak, env.batch.constraints_per_world, over), bool(torch.isfinite(env.batch.qpos).all()) and peak < env.batch.constraints_per_world and over == 0)
+if p.config.action_mask is not None:   # random action masking, on the running perception state alone
+    prob, joints, longest = p.config.action_mask; x = p.reset(torch.zeros_like(ps), torch.ones(n, dtype=torch.bool, device='cuda:0'), torch.arange(n, device='cuda:0') + 5, state); rows, held = [], True
+    from dexgym.tasks.direct.bimanual_hoi_s0 import perception as P
+    for k in range(1, 401):
+        fz = p.frozen_joints(x); cmd = state.finger_q + .1 * torch.randn((n, 40), generator=g, device='cuda:0'); before = x[:, P._PENDING]; sent = p.sent_finger(x, cmd); free = q.sent_finger(x, cmd); rows.append(fz); on = fz
+        q_free = Perception(replace(p.config, action_mask=None)); q_free.scale = q_free.arm_scale = 1.; held &= torch.equal(sent[on], before[on]) and torch.equal(sent[~on], q_free.sent_finger(x, cmd)[~on]); x = p.advance(x, state, torch.full((n,), k, device='cuda:0'), cmd)
+    F = torch.stack(rows).cpu().numpy(); many = F.sum(2); runs = []; new = 0; idle = 0
+    for w in range(n):
+        k = 0
+        while k < 400:
+            if not many[k, w]: idle += 1; k += 1; continue
+            e = k
+            while e < 400 and many[e, w] and (F[e, w] == F[k, w]).all(): e += 1
+            if e < 400: runs.append(e - k)
+            new += 1; k = e
+    want = prob * (1 + longest) / 2 / (1 - prob + prob * (1 + longest) / 2)
+    ok('action masking: %s joints at once, runs of %d to %d controls (mean %.2f), some joint frozen %.1f %% of the time (expected %.1f), start rate %.3f, joints hit %.2f to %.2f times the mean' % (sorted(set(many.ravel().tolist())), min(runs), max(runs), np.mean(runs), 100 * (many > 0).mean(), 100 * want, new / (new + idle), F.mean((0, 1)).min() / F.mean(), F.mean((0, 1)).max() / F.mean()), set(many.ravel().tolist()) == {0, int(joints)} and min(runs) == 1 and max(runs) == longest and abs((many > 0).mean() - want) < .01)
+    ok('frozen joints keep the last command, the others are untouched', held)
+d = env.domain; every_world = torch.ones(n, dtype=torch.bool, device='cuda:0')
+for level in (0., .5):  # the ramp
+    d.gap = p.gap = level; d.reset(env, every_world); k = (f('actuator_gainprm')[:, act, 0] / nominal.actuator_gainprm[act, 0]); mu = f('geom_friction')[:, geoms, 0]; fr = np.degrees(f('dof_frictionloss')[:, dof] / f('actuator_gainprm')[:, act, 0]); z = np.degrees(p.finger_zero(ps).cpu().numpy())
+    want = [1 + level * (c.finger_stiffness[0] - 1), 1 + level * (c.finger_stiffness[1] - 1), .45 + level * (c.finger_friction[0] - .45), .65 + level * (c.finger_friction[1] - .65), level * c.joint_friction_deg[1], level * p.config.finger_zero_deg[0], level * p.config.finger_zero_deg[1]]
+    have = [k.min(), k.max(), mu.min(), mu.max(), fr.max(), z.min(), z.max()]; ok('ramp level %.1f: stiffness %.2f-%.2f, friction %.2f-%.2f, joint friction to %.2f deg, zero %.2f to %.2f deg' % (level, *have), np.allclose(have, want, atol=.03))
+d.gap = p.gap = 1.; d.reset(env, every_world)
 # one world on both engines, open loop from the same state with the same commands
 env.reset(frames); s = env._state; nat = sim_batch.NativeBatch(m, 1); cpu = lambda x: x[:1].cpu(); d = env.domain
-nat.set_domain(cpu(d.factors), finger_friction=cpu(d.finger_friction), joint_friction=cpu(d.joint_friction)); nat.set_gravity(1.); env.batch.set_gravity(1.)
+nat.set_domain(cpu(d.factors), **{a: b.cpu() if a == 'motor_rad' else cpu(b) for a, b in d.hand().items()}); nat.set_gravity(1.); env.batch.set_gravity(1.)
 if d.block_edges is not None: nat.set_block_edges(cpu(d.block_edges).float())
 start = env.batch.state(); every = torch.ones(1, dtype=torch.bool); nat.reset(every, *(cpu(x) for x in (start.finger_q, start.finger_qd, start.wrist_pose, start.wrist_twist, start.object_pose, start.object_twist)))
 from dexgym.tasks.direct.bimanual_hoi_s0.mdp import Command

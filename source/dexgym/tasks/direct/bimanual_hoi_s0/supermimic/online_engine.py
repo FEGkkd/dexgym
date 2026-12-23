@@ -13,6 +13,7 @@ from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradi
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
 from ..assets.object_assets import graph_object
+from ..domain import gap_level
 from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, ROLE_CREDIT, Command, observation
 from .hand_branches import ACTION_OWNERS
 from .online_observation import (
@@ -229,6 +230,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             first, last = arm
             # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
             physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
+        gap = gap_level(self.iteration)
+        for part in (physical.perception, getattr(physical, "domain", None)):
+            if part is not None:
+                part.gap = gap
         if phased:
             competence.iteration = self.iteration
             if competence.config.late_wm_batches and float(competence.levels.mean()) >= .95:

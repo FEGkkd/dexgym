@@ -796,6 +796,9 @@ def train(args):
             for key, ramp in (("scale", args.robustness_ramp), ("arm_scale", args.arm_ramp)):
                 first, last = ramp
                 setattr(physical.perception, key, min(1., max(0., (start_iter-first)/max(1, last-first))))
+            from ..domain import gap_level
+
+            physical.perception.gap = physical.domain.gap = gap_level(start_iter)
     reset_config = AdaptiveResetConfig()
     if args.adaptive_reset_fraction is not None:
         # Cube1: more failure-adaptive starts, fewer uniform ones; the first-frame share is unchanged.
