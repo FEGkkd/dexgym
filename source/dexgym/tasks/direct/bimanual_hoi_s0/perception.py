@@ -72,28 +72,32 @@ def _arm_limit(index, default):
     return default if not value else float(value.split(",")[index])
 
 
+# DEXGYM_SENSING_NOISE=F scales every noise and calibration error of the sensing below (not its delays); default 1.
+_NOISE = float(os.environ.get("DEXGYM_SENSING_NOISE", 1.))
+
+
 @dataclass(frozen=True)
 class PerceptionConfig:
     """Full-scale perturbations; a curriculum scale in [0, 1] multiplies amplitudes and probabilities."""
 
     # Camera-only sensing (DEXGYM_CAMERA_OBS=1) uses the wider estimated camera model: 60-160 ms latency,
     # 12.5-25 Hz, 0.5-1 s hand occlusions, larger noise and extrinsic bias.
-    object_position_sigma_m: float = .003 if CAMERA_OBS else .002
-    object_position_bias_m: float = .005 if CAMERA_OBS else .003
-    object_rotation_sigma_rad: float = radians(2. if CAMERA_OBS else 1.5)
-    object_rotation_bias_rad: float = radians(3. if CAMERA_OBS else 2.)
+    object_position_sigma_m: float = _NOISE * (.003 if CAMERA_OBS else .002)
+    object_position_bias_m: float = _NOISE * (.005 if CAMERA_OBS else .003)
+    object_rotation_sigma_rad: float = _NOISE * radians(2. if CAMERA_OBS else 1.5)
+    object_rotation_bias_rad: float = _NOISE * radians(3. if CAMERA_OBS else 2.)
     object_latency_steps: tuple = (3, 8) if CAMERA_OBS else (1, 3)
     object_refresh_steps: tuple = (2, 4) if CAMERA_OBS else (2, 3)
     dropout_probability: float = .005 if CAMERA_OBS else .02
     dropout_steps: tuple = (25, 50) if CAMERA_OBS else (2, 10)
     object_twist_alpha: float = .3
-    finger_sigma_rad: float = .01
-    finger_bias_rad: float = .02
-    finger_velocity_sigma: float = .05
-    wrist_position_sigma_m: float = .001
-    wrist_rotation_sigma_rad: float = radians(.5)
-    wrist_linear_velocity_sigma: float = .01
-    wrist_angular_velocity_sigma: float = .05
+    finger_sigma_rad: float = _NOISE * .01
+    finger_bias_rad: float = _NOISE * .02
+    finger_velocity_sigma: float = _NOISE * .05
+    wrist_position_sigma_m: float = _NOISE * .001
+    wrist_rotation_sigma_rad: float = _NOISE * radians(.5)
+    wrist_linear_velocity_sigma: float = _NOISE * .01
+    wrist_angular_velocity_sigma: float = _NOISE * .05
     wrist_latency_probability: float = .5
     finger_command_delay_probability: float = 0. if CAMERA_OBS else .5
     # Real finger actuators: per-episode first-order lag in seconds and a command deadband (camera mode).

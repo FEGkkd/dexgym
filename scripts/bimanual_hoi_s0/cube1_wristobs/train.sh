@@ -2,7 +2,10 @@
 # From-scratch teacher with the wrist-frame observation on the gt16 trajectory, with the settings of the chosen candidate 3
 # teacher (cube_easy3 teacher_e): same rewards, randomization, disturbances, batch 2048 x 10, horizon 32, 12288 environments.
 # Different by design: DEXGYM_WRIST_OBS with sensing noise instead of exact observations, no warm start (ramps start at 0).
-# usage (training machine, inside remote.sh): train.sh NAME END_ITER [extra v1g_train args...]
+# DISTURB=mid (default; chris, 2026-12-23: this run only asks whether the observation can be learned) takes about half of the
+# disturbances and of the sensing noise; DISTURB=full is candidate 3's level.  The delay range of the cube pose, 40-160 ms,
+# belongs to the observation design and stays; dynamics randomization (friction, mass, joints, arm) stays too.
+# usage (training machine, inside remote.sh): [WARM=checkpoint.pt] train.sh NAME END_ITER [extra v1g_train args...]
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; cd "$here/../../.."
 source "$here/env.sh"
@@ -16,6 +19,12 @@ export DEXGYM_DOMAIN_FRICTION_FACTORS=0.2857,0.5715 DEXGYM_FINGER_LAG=0.005,0.02
   DEXGYM_COMMAND_DELAY_PROB=0.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
   DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 DEXGYM_GT_OBJECT_DELAY=2,8,0.8
 export DEXGYM_DISTURBANCE_RAMP=1 DEXGYM_OBJECT_PUSH=0.01,2.0,0.040,5,25 DEXGYM_RESET_RIGID=15,15,0.3,0,$last
+hits=(--reset-object-noise 12 20 0.5 --object-kicks 0.015 0.25 4.0)
+if [ "${DISTURB:-mid}" = mid ]; then
+  export DEXGYM_COMMAND_DELAY_PROB=0.25 DEXGYM_COMMAND_DELAY_MAX=2 DEXGYM_ARM_CALIBRATION=2,0.75 DEXGYM_GT_OBJECT_DELAY=2,8,0.5 \
+    DEXGYM_SENSING_NOISE=0.5 DEXGYM_OBJECT_PUSH=0.01,0.6,0.010,5,25 DEXGYM_RESET_RIGID=10,10,0.25,0,$last
+  hits=(--reset-object-noise 6 6 0.5 --object-kicks 0.01 0.1 1.5); fi
+start=(); [ "${WARM:-none}" = none ] || start=(--warm-start "$WARM")
 bank=$PWD/artifacts/cube1_wristobs/banks/train_a.npz
 [ ! -e "$bank" ] || export DEXGYM_RESET_BANK=$bank DEXGYM_RESET_BANK_PROB=0.2
 export DEXGYM_CAPTURE_ARENA_GB=${ARENA_GB:-24} DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=1000 DEXGYM_WM_WARMUP_ITERS=250
@@ -24,9 +33,9 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
  --action-ema-alpha 0.3 --wrist-ema-alpha 0.2 --tf32-matmul --wm-cuda-graph --wm-small-matmul
  --adaptive-reset-fraction 0.5 --object-smoothness 0.25 1.0 0.03 --robustness-ramp ${RAMP:-500 4000} --arm-ramp ${ARM_RAMP:-1500 4000}
  --abd-penalty 1.0 --training-rotation-termination-deg 45 --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
- --static-starts 0.5 --reset-object-noise 12 20 0.5 --object-kicks 0.015 0.25 4.0 --recovery-seconds 1e9)
-{ echo "WARM=none END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
+ --static-starts 0.5 "${hits[@]}" --recovery-seconds 1e9)
+{ echo "WARM=${WARM:-none} END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
 exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" --evaluation-interval 1000 \
   --external-evaluation --wm-updates ${WM_UPDATES:-10} --wm-batch ${WM_BATCH:-2048} \
-  --horizon ${HORIZON:-32} --num-envs ${ENVS:-12288} --buffer-steps ${BUFFER:-1000} "${args[@]}" "$@"
+  --horizon ${HORIZON:-32} --num-envs ${ENVS:-12288} --buffer-steps ${BUFFER:-1000} "${start[@]}" "${args[@]}" "$@"
