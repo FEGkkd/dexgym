@@ -53,7 +53,8 @@ class DomainRandomization:
             fresh = 1. + float(self.scale) * half * u
             if self.config.friction_factors is not None:
                 lo, hi = self.config.friction_factors
-                fresh[:, 0] = lo + (hi - lo) * .5 * (u[:, 0] + 1.)
+                # DEXGYM_DOMAIN_FRICTION_POWER > 1 draws the slippery end more often; the range stays the same (training only).
+                fresh[:, 0] = lo + (hi - lo) * (.5 * (u[:, 0] + 1.)) ** float(os.environ.get("DEXGYM_DOMAIN_FRICTION_POWER", 1.))
                 if self.friction_curriculum is not None and frames is not None:
                     easy_lo, easy_hi = self.friction_curriculum.config.friction_easy
                     easy = easy_lo + (easy_hi - easy_lo) * .5 * (u[:, 0] + 1.)
