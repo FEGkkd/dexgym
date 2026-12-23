@@ -14,6 +14,10 @@ P={}
 for i,h in enumerate('LR'):
     for j,n in enumerate(('x','y','z','rx','ry','rz')): P[f'{h} {n}']=[K[s]['wrist'][i][j] for s in o] if 'wrist' in K[o[0]] else [0]*len(o)
 for n in ('zero','mu','hfric','hlag'): P[n]=[K[s].get(n,0) for s in o]
+P['kp rest']=[np.mean(np.ravel(K[s].get('hkp',1))[1:]) if np.ndim(K[s].get('hkp',1)) else 1 for s in o]
+for i,n in enumerate(('x','y','z','rx','ry','rz')): P['block '+n]=[K[s].get('start_add',[0]*6)[i] for s in o]
+for h in 'lr':
+    for i,n in enumerate(('thumb','index','middle','ring','little')): P[f'mu {h} {n}']=[K[s].get('by_name',{}).get(f'{h}_finger{i+1}_',[0])[0] for s in o]
 P['kp root']=[np.ravel(K[s].get('hkp',1))[0] for s in o]; P['glove']=[K[s].get('glove',[0])[0] for s in o]; y=np.array([fit[s] for s in o]); t=np.array([np.mean([S[s][k][1] for k in 'ABCDEF']) for s in o])
 print('correlation with the fit error (negative: more of it fits better) and with the mean turn'); A=np.array([(np.array(v)-np.mean(v))/(np.std(v)+1e-9) for v in P.values()]).T
 b=np.linalg.lstsq(np.c_[A,np.ones(len(y))],y,rcond=None)[0]; bt=np.linalg.lstsq(np.c_[A,np.ones(len(y))],t,rcond=None)[0]
