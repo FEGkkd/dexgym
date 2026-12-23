@@ -77,4 +77,5 @@ if __name__ == '__main__':
             M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); K = dict(zero_deg=M['zero_deg'], hands_mm=[[.15, 1.4, 2.15], [-.15, -1.4, -2.15]])
             for s in range(N):
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), False), 'correct': K, 'name': f'{r}_corr_{s}', 'seed': 720+10*s+i, 'start': x})
+        J = [{**x, **json.loads(os.environ.get('EXTRA') or '{}')} for x in J]   # EXTRA='{"tors": 0.004}': one more setting of check_sim.py for every run
         print(json.dumps(J))
