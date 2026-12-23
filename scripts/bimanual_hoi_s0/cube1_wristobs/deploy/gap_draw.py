@@ -55,7 +55,7 @@ if __name__ == '__main__':
         n, seed = int(sys.argv[2]), int(sys.argv[3]); json.dump({f'g{seed}x{i:03d}': dict(draw(np.random.default_rng([seed, i])), **({'arm_mm': arms(np.random.default_rng([seed, i, 1]))} if seed >= 2 else {})) for i in range(n)}, open(sys.argv[4], 'w'))   # seed 2 and up: with the arms' offset
     else:
         S = dict(r1=[-7, -4, -4, -4, 8, 3.5], r2=[-6.6, -8, -4, -4.6, 8.2, 2.6], r3=[-.5, -1, -4.5, -6.6, 1.2, -9.4], r4=[-1, -1.7, -.2, -3.5, 3.7, -2.9]); old = dict(hbias=1, hlag=.04, spin=1, mu=.5, guard=1); new = dict(hbias=0, mu=.4, guard=1, age_ms=[30, 60], even=1)
-        b = dict(noise=1, age_ms=[25, 38], vel=30, slow='fit', cal_mm=4, cal_deg=1.2, bundle=sys.argv[2], size=[49.95, 49.95, 99.87]); N = int(sys.argv[3]); J = []
+        b = dict(noise=1, age_ms=[25, 38], vel=30, slow='fit', cal_mm=4, cal_deg=1.2, bundle=sys.argv[2], size=[49.95, 49.95, 99.87]); N = int(sys.argv[3]); J = []; Z = int(os.environ.get('SEED0') or 0)   # SEED0=8: the next 8 seeds, i.e. other robots (more than 8 seeds do not fit on one command line)
         others = [k for k in R if k != 'finger_zero_deg']
         for g, skip in (('old', None), ('six', ()), ('five', ('finger_zero_deg',)), ('zero', others), ('nomask', ('action_mask',))):
             if g not in os.environ.get('GROUPS', 'old,six,five,zero').split(','): continue
@@ -63,7 +63,7 @@ if __name__ == '__main__':
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **(old if skip is None else {'hlag': .04, **new}), **({} if skip is None else draw(np.random.default_rng([7, s, i]), skip)), **({'mask': R['action_mask']} if skip is not None and R.get('action_mask') and 'action_mask' not in skip else {}), 'name': f'{r}_{g}_{s}', 'seed': 720+10*s+i, 'start': x})
         for g in ('real', 'hard', 'noarm'):
             if g not in os.environ.get('GROUPS', '').split(','): continue
-            for s in range(N):
+            for s in range(Z, Z+N):
                 for i, (r, x) in enumerate(S.items()):
                     e = {**b, 'hlag': .04, **new, 'cal_mm': 2, **draw(np.random.default_rng([7, s, i])), 'arm_mm': arms(np.random.default_rng([8, s, i]))}
                     if g == 'noarm': del e['arm_mm']
@@ -71,11 +71,11 @@ if __name__ == '__main__':
                     J.append(dict(e, name=f'{r}_{g}_{s}', seed=720+10*s+i, start=x))
         for g in ('meas', 'fixed'):                # the measured robot with the inference as it is, and with the measured biases taken out in the inference
             if g not in os.environ.get('GROUPS', '').split(','): continue
-            for s in range(N):
+            for s in range(Z, Z+N):
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), g == 'fixed'), 'name': f'{r}_{g}_{s}', 'seed': 720+10*s+i, 'start': x})
         if 'corr' in os.environ.get('GROUPS', '').split(','):   # as meas, and the real correction code of pose_core.py takes the measured biases out: must come out like fixed
             M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); K = dict(zero_deg=M['zero_deg'], hands_mm=[[.15, 1.4, 2.15], [-.15, -1.4, -2.15]])
-            for s in range(N):
+            for s in range(Z, Z+N):
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), False), 'correct': K, 'name': f'{r}_corr_{s}', 'seed': 720+10*s+i, 'start': x})
         J = [{**x, **json.loads(os.environ.get('EXTRA') or '{}')} for x in J]   # EXTRA='{"tors": 0.004}': one more setting of check_sim.py for every run
         print(json.dumps(J))

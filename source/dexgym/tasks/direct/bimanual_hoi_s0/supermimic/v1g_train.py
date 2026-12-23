@@ -507,6 +507,12 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
         raise ValueError(f"A warm start may change only the budget, batch, horizon and replay depth, not {sorted(changed)}")
     payload["engine"]["config"] = current
     engine.load_state_dict(payload["engine"])
+    if args.actor_lr_scale is not None:
+        for optimizer in engine.optimizers_for("actor"):
+            for group in optimizer.param_groups:
+                group["lr"] = V1G_ACTOR_LR * args.actor_lr_scale
+    print(json.dumps(dict(event="warm_start_rates", **{name: [float(g["lr"]) for opt in engine.optimizers_for(name) for g in opt.param_groups]
+                                                       for name in ("actor", "critic", "wm")})), flush=True)
     if not torch.equal(restored_observation, engine.obs):
         from ..mdp import START_HOLD
 
