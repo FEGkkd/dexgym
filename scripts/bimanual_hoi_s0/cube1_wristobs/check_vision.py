@@ -1,11 +1,11 @@
-"""Sizes and timing of the live-tracking cube model (DEXGYM_VISION_CUBE=1) without physics: 3000 episodes of 400 controls.
+"""Sizes and timing of the live-tracking cube model (DEXGYM_VISION_CUBE=1) without physics: 600 episodes of 300 controls.
 usage (after env.sh with TRAJ=new1): DEXGYM_GT_OBJECT_DELAY=2,8,1 check_vision.py
 """
 import json
 import torch
 from dexgym.tasks.direct.bimanual_hoi_s0 import mdp, perception as P
 
-n, steps = 3000, 400
+n, steps = 600, 300
 torch.manual_seed(0)
 unit = torch.tensor([0., 0., 0., 1.])
 
