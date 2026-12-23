@@ -7,7 +7,7 @@ flip (start orientation, 0-7, plus one localizer flip during the run), force, to
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
 mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
-hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), replay (.npy of recorded commands, sent instead of the policy's), left_mm (left arm base displaced), until (stop after n controls);
+hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), replay (.npy of recorded commands, sent instead of the policy's), tags (edge in mm: which tags the camera sees), left_mm (left arm base displaced), until (stop after n controls);
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
 lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
@@ -67,7 +67,7 @@ def lab(j):
         p.push = lambda t, arm, hand: push1(t, arm, np.array(hand)-off)
     kb = p.m.body('cube1').id                 # block of the asked edges, by default the real ones
     for g in range(p.m.ngeom):
-        if p.m.geom_bodyid[g] == kb: p.m.geom_size[g] += (np.array(j.get('size') or REAL_BLOCK)-NOMINAL_BLOCK)*5e-4
+        if p.m.geom_bodyid[g] == kb: p.m.geom_size[g] += (np.array(j.get('size') or REAL_BLOCK)-NOMINAL_BLOCK)*5e-4; h = np.maximum(p.m.geom_size[g], NOMINAL_BLOCK*5e-4); p.m.geom_aabb[g, 3:] = h; p.m.geom_rbound[g] = np.linalg.norm(h); v = p.m.body_bvhadr[kb]; p.m.bvh_aabb[v:v+p.m.body_bvhnum[kb], 3:] += np.maximum(h-NOMINAL_BLOCK*5e-4, 0)
     if j.get('left_mm'):                     # left arm really stands elsewhere than the model says
         k = p.m.jnt_bodyid[p.m.dof_jntid[p.m.jnt_dofadr[p.m.actuator_trnid[p.arm_act[0], 0]]]]; p.m.body_pos[k] += 1e-3*np.array(j['left_mm'])
     if j.get('tors'):                        # soft finger pads: the contact also resists turning about its normal (radius in m, x normal force); tors 2nd value: rolling
@@ -131,6 +131,17 @@ def lab(j):
         finally: mj.mj_step = mj_step
     L.adv = adv
     rec = np.load(j['replay']) if j.get('replay') else None
+    view = []; side = j.get('tags'); grid = np.linspace(-.5, .5, 5)   # tags: edge of a square tag in mm near both ends of the four long faces; share of it the camera can see
+    def tags():
+        X, eye, out, hit = L.cube(), cam[:3, 3], np.zeros((4, 2)), np.zeros(1, np.int32)
+        for f, (n, t) in enumerate((((1, 0), (0, 1)), ((0, 1), (1, 0)), ((-1, 0), (0, 1)), ((0, -1), (1, 0)))):
+            for e in range(2):
+                for g in grid:
+                    for h in grid:
+                        q = np.r_[np.array(n)*.0255+np.array(t)*g*side/1000, (2*e-1)*(.047-side/2000)+h*side/1000]; w = X[:3, :3]@q+X[:3, 3]; v = w-eye; r = np.linalg.norm(v)
+                        if -(X[:3, :3]@np.r_[n, 0.])@v/r < .3: continue
+                        z = mujoco.mj_ray(m, d, eye, v/r, None, 1, L.cb, hit); out[f, e] += z < 0 or z > r-.002
+        return out/len(grid)**2
     with torch.inference_mode():
         for k in range(min(n, j.get('until') or n)):
             if j['flip'] and k == n//2: flip[0] = core.cube.sym[(j['flip']+3) % 8]
@@ -155,11 +166,11 @@ def lab(j):
                 for s in range(2): rw[s, :3] += w[gp, s, :3]-w[g1, s, :3]; rw[s, 3:] = (Rot.from_quat(w[gr, s, 3:])*Rot.from_quat(w[g1, s, 3:]).inv()*Rot.from_quat(rw[s, 3:])).as_quat()
             X = [W@mat(x) for x in rw]
             for _ in range(5): tick(X, r['cmd'][14:])
-            why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
+            why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); view.append(tags()) if side else None; bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
             if bad >= 10: why = 'lost'; break
             no = np.flatnonzero(~(np.stack(L.dg[-5:])[:, :, ACC] > .5).all(1))
             if len(no): why = 'refused'; break      # the robot's controller ends the session at the first refused target
-    E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.savez(S['out']/j['name']/'hands.npz', hands=np.array(hands), cube=np.array(cubes), force=np.array(force), err=E); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
+    E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.save(S['out']/j['name']/'tags.npy', np.array(view)) if side else None; np.savez(S['out']/j['name']/'hands.npz', hands=np.array(hands), cube=np.array(cubes), force=np.array(force), err=E); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
     a = np.degrees(np.array(arms)[:, :14]).reshape(-1, 2, 7); room = round(float(min(np.degrees(np.minimum(np.array(arms)[:, :14]-np.resize(L.lo, 14), np.resize(L.hi, 14)-np.array(arms)[:, :14])).min()-8, (110.5-1.025*np.abs(a[..., 5])-np.abs(a[..., 6])).min())), 1)   # degrees left to what the controller refuses
     return dict(j, result=why, complete=why == 'end', refused_prep=prep, room_deg=room, contacts=L.bad, ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,
         fk_mm=round(float(fk*1000), 5), bridge_mm=round(float(bridge*1000), 5), diff=dict(zip(('obs', 'action', 'wrist_mm', 'wrist_deg', 'finger_rad'), [float('%.2g' % x) for x in D.max(0)])), step_ms=[round(float(np.percentile(ms, x)), 2) for x in (50, 99, 100)], age_ms=[round(float(np.percentile(ages, x)), 1) for x in (5, 50, 95, 100)], lead=dict(max=round(float(top.max()), 3), p99=round(float(np.percentile(top, 99)), 3), first_s=round(over[0]*TICK, 2) if len(over) else None, share=round(float((top > limit).mean()), 4), joint=int(H.max(0).argmax()), joints=H.max(0).round(3).tolist(), over={str(x): int((np.diff(np.r_[0, top > x]) > 0).sum()) for x in (.0873, .1, .12, .14, .1745)}), counts=dict(core.cube.counts), sent=sent[0], held=held)

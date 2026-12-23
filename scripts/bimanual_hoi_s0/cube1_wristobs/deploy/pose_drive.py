@@ -6,7 +6,7 @@ Socket ~/.local/state/dex-sim2real/pose-drive.sock (SOCK_SEQPACKET, JSON):
   status -> ready, blockers, warnings, pose link numbers      pose -> newest cube pose (for the page)
   reset {fingers, start: 0} -> a new episode                  step -> cmd (54): two wrist poses xyz+xyzw in the reference frame, 40 fingers
 Without a cube pose for max_age_ms the policy is paused: step keeps answering the last command and the reference waits.
-It goes on when the pose is back within resume_s; later it stays paused until the operator stops.
+It goes on when the pose is back within resume_s; later, or when the block was seen away from the hands, it stays paused until the operator stops.
 Missing or stale joint feedback is an error, never a command.
 """
 import argparse, gc, hashlib, json, os, select, socket, sys, time
@@ -84,7 +84,7 @@ class Drive:
         from rclpy.qos import qos_profile_sensor_data as qos
         from sensor_msgs.msg import CameraInfo
         self.node, self.cfg, self.cal = node, cfg, cal; path = HERE/'policies'/cfg['policy']; self.sha = digest(path); self.core = C.Core(path, cal=cal, frame=cfg['frame_id'], max_age_ms=cfg['max_age_ms']); self.cube = self.core.cube
-        self.active = (CAL/'active.json').read_bytes(); self.fb = Joints(node, self.cube); self.pictures = deque(maxlen=400); self.seen = deque(maxlen=30); self.info = None; self.graph = (-1, 0); self.rec = Recorder(); self.running = False; self.error = ''; self.last = None; self.paused = None; self.n = 0; self.until = 0.; self.ms = deque(maxlen=200)
+        self.active = (CAL/'active.json').read_bytes(); self.fb = Joints(node, self.cube); self.pictures = deque(maxlen=400); self.seen = deque(maxlen=30); self.info = None; self.graph = (-1, 0); self.rec = Recorder(); self.running = self.gone = False; self.error = ''; self.last = None; self.paused = None; self.n = 0; self.until = 0.; self.ms = deque(maxlen=200)
         node.create_subscription(PoseStamped, cfg['topic'], self.on_pose, qos); node.create_subscription(CameraInfo, cfg['camera']+'/color/camera_info', self.on_info, qos); self.warm()
 
     def warm(self):
@@ -138,6 +138,7 @@ class Drive:
 
     def pause_text(self, now):
         s = (now-self.paused)/1e9
+        if self.gone: return '方块已离开双手，策略停在第 %d 拍，不会自动继续。请先点「停止」，再伸手' % self.n
         return '方块位姿丢失，策略停在第 %d 拍保持（%.1f 秒）' % (self.n, s)+('，不再自动继续，请点「停止」' if s > self.cfg['resume_s'] else '')
 
     def pose(self):
@@ -148,7 +149,7 @@ class Drive:
         if int(start) != 0: raise ValueError('该策略只能从第 0 帧开始')
         now = time.time_ns(); bad = self.links(now)+[x for x in [self.cube.check(now, self.cfg['start']['max_age_ms'])] if x]
         if bad: raise RuntimeError('；'.join(bad))
-        f = None if fingers is None else C._array(fingers, (40,), '手指指令'); self.core.reset(f); self.last = self.paused = None; self.n = 0; self.error = ''; self.running = True; self.until = time.monotonic()+1.
+        f = None if fingers is None else C._array(fingers, (40,), '手指指令'); self.core.reset(f); self.last = self.paused = None; self.gone = False; self.n = 0; self.error = ''; self.running = True; self.until = time.monotonic()+1.
         self.rec.start(self.core.total, dict(policy=self.core.b.info, policy_sha=self.sha, calibration=self.cal['profile_id'], config=self.cfg, fingers=None if f is None else f.tolist())); gc.collect()
         return dict(ok=True, step=0, start=0, total=self.core.total)
 
@@ -160,7 +161,9 @@ class Drive:
         arm, hand = joints; st = jm['sample_ns']; reply = dict(ok=True, feedback_ns=int(max(st)), inputs_ms=1e3*(time.perf_counter()-t0), warnings=[]); why = self.cube.check(now)
         if self.last is not None and (why or self.paused):
             if self.paused is None: self.paused = now
-            if why or now-self.paused > self.cfg['resume_s']*1e9:
+            # Far finds since the last good pose: the block fell out of the hands and people reach for it (2026-12-23 22:37). Never go on by itself then.
+            self.gone = self.gone or self.cube.away >= 3
+            if why or self.gone or now-self.paused > self.cfg['resume_s']*1e9:
                 self.core.state.update(arm, hand, st[:2], st[2:]); self.rec.tick(joints=np.r_[arm, hand], stamps=[now, *st, 0], cmd=self.last, info=[self.n, 1, 0, 0, 0])
                 return dict(reply, step=self.n, cmd=self.last.tolist(), paused=True, warnings=[self.pause_text(now)], inference_ms=0., total_ms=1e3*(time.perf_counter()-t0))
             self.paused = None

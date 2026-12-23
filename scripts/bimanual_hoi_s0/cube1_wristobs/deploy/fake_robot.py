@@ -18,6 +18,7 @@ from tianji_interfaces.msg import RobotState
 
 class Fake:
     def __init__(self, node, bundle, cal):
+        self.drop = False
         self.b = C.Bundle(bundle); self.g = C.Geometry(self.b, cal); self.node = node; d = self.b.d; self.cal = cal
         self.arm = arm_ik.solve(self.g, d['wrist_ref'][0], d['home']); self.hand = d['q_ref'][0].copy(); self.cube = C.mat(d['object_ref'][0]); self.poses = True; self.rng = np.random.default_rng(0); self.queue = []; self.lock = threading.Lock(); self.delay = .045
         p = node.create_publisher; self.pa = {s: p(JointState, f'/{s}_arm/joint_states', qos) for s in C.SIDES}; self.ph = {s: p(HandState, f'/{s}_hand/state', qos) for s in C.SIDES}; self.pr = p(RobotState, '/tianji/robot_state', qos); self.pp = p(PoseStamped, '/m6d_robot/object_pose', 5); self.pc = p(CameraInfo, '/camera/camera/color/camera_info', qos)
@@ -31,7 +32,7 @@ class Fake:
         r = self.stamp(RobotState(), t); r.connected = True; r.feedback_valid = True; r.state = 1; r.enabled = r.homed = True; self.pr.publish(r)
     def picture(self):
         t = time.time_ns(); c = self.stamp(CameraInfo(), t); c.header.frame_id = 'camera_color_optical_frame'; c.width, c.height = self.cal['camera']['width'], self.cal['camera']['height']; c.k = [float(x) for x in np.ravel(self.cal['camera']['K'])]; self.pc.publish(c)
-        if self.poses: self.queue.append((time.monotonic()+self.delay, t, C.pose7(C.inv(self.g.reference_camera)@self.cube)))
+        if self.poses: self.queue.append((time.monotonic()+self.delay, t, C.pose7(C.inv(self.g.reference_camera)@(C.mat(np.r_[self.cube[:3, 3]+[0, 0, -.3], C.pose7(self.cube)[3:]]) if self.drop else self.cube))))
     def flush(self):
         while self.queue and self.queue[0][0] <= time.monotonic():
             _, t, p = self.queue.pop(0); m = self.stamp(PoseStamped(), t); m.header.frame_id = 'camera_color_optical_frame'; a, q = m.pose.position, m.pose.orientation; a.x, a.y, a.z, q.x, q.y, q.z, q.w = [float(x) for x in p]; self.pp.publish(m)
@@ -58,11 +59,12 @@ def main(script):
     print('reset', c('reset', fingers=f.hand.tolist(), start=0)); t0 = time.monotonic(); ms, rt, ages, err, paused, n, last = [], [], [], [], 0, 0, None; b = f.b.d; W = [C.mat(x) for x in b['wrist_ref'][0]]; rel = np.stack([C.inv(W[s])@C.mat(b['object_ref'][0]) for s in range(2)]); t = t0; full = 0
     while n < s['total'] and time.monotonic()-t0 < 30:
         el = time.monotonic()-t0; f.poses = not (script == 'stop_pose' and (6 < el < 6.4 or 8 < el < 9.5 or el > 12))
+        f.drop = script == 'drop' and 6 < el < 7.5      # the block falls out of the hands, later something is seen at the old place again
         r = c('step')
         if not r['ok']: print('step', n, r['error']); break
-        if script == 'stop_pose' and r['paused'] != bool(last): print(round(el, 2), 's paused' if r['paused'] else 's goes on', r['step'], r['warnings'])
+        if script in ('stop_pose', 'drop') and r['paused'] != bool(last): print(round(el, 2), 's paused' if r['paused'] else 's goes on', r['step'], r['warnings'])
         last = r['paused']; paused += r['paused']; full += 1
-        if script == 'stop_pose' and el > 15.5: print('status', c('status')['warnings']); break
+        if (script == 'stop_pose' and el > 15.5) or (script == 'drop' and el > 11): print('status', c('status')['warnings']); break
         cmd = np.array(r['cmd']); n = r['step']; ms.append(r['inference_ms']); rt.append(r['round_ms']); r['paused'] or ages.append(r['cube_age_ms'])
         q = arm_ik.solve(f.g, cmd[:14].reshape(2, 7), f.arm, 6)
         with f.lock: f.arm = q; f.hand = np.clip(cmd[14:], b['finger_range'][:, 0], b['finger_range'][:, 1]); w = f.g.wrists(q); f.cube = C.mat(b['object_ref'][min(max(n-10, 0), len(b['object_ref'])-1)])

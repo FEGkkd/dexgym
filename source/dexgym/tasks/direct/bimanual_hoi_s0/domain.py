@@ -27,15 +27,23 @@ class DomainConfig:
     # The real block measures 48.35 x 48.35 x 98.27 mm (chris, 2026-12-23), the model 50 x 50 x 100; smaller only (collision bounds stay nominal).
     block_edges_mm: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_BLOCK_EDGES"].split(","))
                                     if os.environ.get("DEXGYM_BLOCK_EDGES") else None)
+    # "LO,HI": what the gloves add between finger and block on every side in mm, uniform per episode. Modelled as a block that is larger by
+    # twice that; observations keep the nominal block. Replays of six robot runs (2026-12-23) fit at 2 mm and friction 0.5, not at 0.
+    glove_mm: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_GLOVE_MM"].split(","))
+                              if os.environ.get("DEXGYM_GLOVE_MM") else None)
 
     def __post_init__(self):
         if self.block_edges_mm is not None and not all(-5. <= x <= 0. for x in self.block_edges_mm):
             raise ValueError("DEXGYM_BLOCK_EDGES may only make the block smaller, by at most 5 mm")
+        if self.glove_mm is not None and not (len(self.glove_mm) == 2 and 0. <= self.glove_mm[0] <= self.glove_mm[1] <= 4.):
+            raise ValueError("DEXGYM_GLOVE_MM needs LO,HI within 0 to 4 mm")
 
     def to_dict(self):
         values = asdict(self)
         if self.block_edges_mm is None:
             del values["block_edges_mm"]
+        if self.glove_mm is None:
+            del values["glove_mm"]
         return values
 
     def half_ranges(self):
@@ -76,15 +84,18 @@ class DomainRandomization:
                 up = torch.where(u[:, 0] > 0, self.config.friction_up, self.config.friction)
                 fresh[:, 0] = 1. + float(self.scale) * up * u[:, 0]
         self.factors = torch.where(mask[:, None], fresh, self.factors)
-        if self.config.block_edges_mm is not None:
-            a, b, c, d = self.config.block_edges_mm
+        if self.config.block_edges_mm is not None or self.config.glove_mm is not None:
+            a, b, c, d = self.config.block_edges_mm or (0., 0., 0., 0.)
             u = torch.rand((n, 2), generator=env.rng, device=env.device)
             edges = torch.stack((a + (b - a) * u[:, 0], c + (d - c) * u[:, 1]), dim=-1)
+            if self.config.glove_mm is not None:
+                lo, hi = self.config.glove_mm
+                edges = edges + 2. * (lo + (hi - lo) * torch.rand((n, 1), generator=env.rng, device=env.device))
             self.block_edges = edges if self.block_edges is None else torch.where(mask[:, None], edges, self.block_edges)
         with env.batch.stream():
             env.batch.set_domain(self.factors)
             if self.block_edges is not None:
-                env.batch.set_block_edges(self.block_edges)
+                env.batch.set_block_edges(self.block_edges, 0. if self.config.glove_mm is None else 2. * self.config.glove_mm[1])
 
     def context(self, env):
         if self._base_context is None:

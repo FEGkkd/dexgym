@@ -151,13 +151,20 @@ class NativeBatch:
         model.actuator_biasprm[actuators, 2] = base["actuator_biasprm"][actuators, 2] * damping
         model.dof_damping[dofs] = base["dof_damping"][dofs] * damping
 
-    def set_block_edges(self, edges_mm):
-        """Change of the block's (short, long) edges in mm."""
+    def set_block_edges(self, edges_mm, largest_mm=0.):
+        """Change of the block's (short, long) edges in mm; the collision bounds fit a block larger by largest_mm."""
         if not bool((edges_mm == edges_mm[:1]).all()):
             raise ValueError("Native worlds share one model and need one block size")
         geom = self.layout.object_geom_id
         if not hasattr(self, "_block_base"):
             self._block_base = self.model.geom_size[geom].copy()
+            if largest_mm > 0.:
+                half = self._block_base + .0005 * largest_mm
+                self.model.geom_aabb[geom, 3:] = half
+                self.model.geom_rbound[geom] = np.linalg.norm(half)
+                body = self.layout.object_body_id
+                nodes = slice(self.model.body_bvhadr[body], self.model.body_bvhadr[body] + self.model.body_bvhnum[body])
+                self.model.bvh_aabb[nodes, 3:] += .0005 * largest_mm
         short, long = (float(x) * .0005 for x in edges_mm[0])
         self.model.geom_size[geom] = self._block_base + np.array((short, short, long))
 
@@ -323,8 +330,8 @@ class WarpBatch:
         tensor, base = field("dof_damping")
         tensor[:, dofs] = base[dofs] * damping[:, None]
 
-    def set_block_edges(self, edges_mm):
-        """Per-world change of the block's (short, long) edges in mm; smaller only, so the collision bounds stay valid."""
+    def set_block_edges(self, edges_mm, largest_mm=0.):
+        """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
         geom = self.layout.object_geom_id
         if not hasattr(self, "_block_size"):
             if self._solve_graph is not None:
@@ -336,6 +343,13 @@ class WarpBatch:
             batched = single.expand(self.num_envs, *single.shape[1:]).contiguous()
             self._model.geom_size = wp.from_torch(batched, dtype=array.dtype)
             self._block_size = (batched, single[0, geom].clone())
+            if largest_mm > 0.:
+                half = single[0, geom] + .0005 * largest_mm
+                bound, box = wp.to_torch(self._model.geom_rbound), wp.to_torch(self._model.geom_aabb)
+                if bound.shape[0] != 1 or box.shape[0] != 1:
+                    raise ValueError("The collision bounds are already world-batched")
+                bound[0, geom] = half.norm()
+                box[0, geom, 1] = half
         batched, base = self._block_size
         batched[:, geom] = base + .0005 * edges_mm[:, [0, 0, 1]].to(batched.dtype)
 
