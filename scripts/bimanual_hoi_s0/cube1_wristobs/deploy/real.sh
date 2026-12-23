@@ -1,4 +1,4 @@
-# real.sh RUN ITER...: friction .5 (chris), start poses of the three robot runs, block 48.35 x 48.35 x 98.27 (chris) and 3 cases with 50 x 50 x 100;
+# real.sh RUN ITER...: friction .5 (chris), start poses of the three robot runs, block 49.95 x 49.95 x 99.87 (chris, tool error corrected) and 3 cases with a block 1.6 mm smaller;
 # real = with the robot's finger errors and picture errors, plain = without
 echo 1000 > /proc/self/oom_score_adj
 cd /DATA/dexgym/wristobs/code; export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TRAJ=new1; D=scripts/bimanual_hoi_s0/cube1_wristobs; run=$1; shift

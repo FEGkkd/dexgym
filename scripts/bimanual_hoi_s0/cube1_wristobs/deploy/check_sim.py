@@ -7,7 +7,7 @@ flip (start orientation, 0-7, plus one localizer flip during the run), force, to
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
 mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
-hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 48.35 x 48.35 x 98.27 measured by chris 2026-12-23; the policy's reference has 50 x 50 x 100), left_mm (left arm base displaced), until (stop after n controls);
+hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), left_mm (left arm base displaced), until (stop after n controls);
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
 lim (arm.max_tracking_error_rad in degrees, 5 on the robot; the robot stops there, here it only shows in lead.first_s). lead: command minus measured arm joint, rad; the real controller stops above .0873."""
@@ -19,7 +19,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.perception import project_abd
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import load_v1g_actor
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import action_scales_for_saved_contract
-REAL_BLOCK, NOMINAL_BLOCK = np.array([48.35, 48.35, 98.27]), np.array([50., 50., 100.])
+REAL_BLOCK, NOMINAL_BLOCK = np.array([49.95, 49.95, 99.87]), np.array([50., 50., 100.])
 unit = lambda r: (lambda v: v/np.linalg.norm(v))(r.normal(size=3)); t32 = lambda x: torch.as_tensor(np.asarray(x, np.float32))[None]
 FIT = np.array([.008]*4+[.018]*3+[.008]*4+[.027]*3)   # wrist lag behind the command on the robot: 114/124 mm-path and 126/128 rotation ms (left/right)
 AXES = np.array([[0, 1, 0], [1, 0, 0], [0, 0, -1.]])   # block axes of the localizer's own model, any of the 8 equal ones will do
