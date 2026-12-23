@@ -8,10 +8,10 @@ from torch import nn
 
 from ..assets.object_assets import graph_object
 from ..mdp import (
-    ACTION_DIM, DOMAIN_FACTORS, OBSERVATION_DIM, TEACHER_OBS, WRIST_OBS, WRIST_OLDER_ACTIONS, ActionHistory, Command, GradedPenetrationProgress,
+    ACTION_DIM, DOMAIN_FACTORS, FINGER_STOP, OBSERVATION_DIM, TEACHER_OBS, WRIST_OBS, WRIST_OLDER_ACTIONS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
-    held, next_goal_index, object_errors, observation, reward, trajectory_twist,
+    finger_stop, held, next_goal_index, object_errors, observation, reward, trajectory_twist,
 )
 from ..ppo_train import PPOConfig, make_models, to_observation
 from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
@@ -338,6 +338,11 @@ class CubeTask:
                             state, next_goal_index(progress, limit), previous=previous,
                             issued_finger=decoded.issued.finger_q),
                         hand_engagement=self.physical.engagement_at(next_goal_index(progress, limit)))
+        if FINGER_STOP is not None:
+            perception = self.physical.perception if "perception" in memory else None
+            zero = None if perception is None else perception.finger_zero(memory["perception"])
+            stopped, cost = finger_stop(decoded.issued.finger_q, state.finger_q, None if previous is None else previous.finger_q, zero)
+            dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
         outcome = advance(progress, state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
                           modeled_object_penetration=modeled_penetration,

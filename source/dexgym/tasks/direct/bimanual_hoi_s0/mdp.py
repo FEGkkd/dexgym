@@ -1,7 +1,7 @@
 """Batched V1-D task math shared by the CPU oracle and GPU training environment."""
 
 from dataclasses import dataclass
-from math import isclose, isfinite, pi
+from math import isclose, isfinite, pi, radians
 import os
 from typing import ClassVar
 
@@ -957,6 +957,27 @@ def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) 
     following = (progress.cursor + 1).clamp(max=num_states - 1)
     hold = held(progress)
     return following if hold is None else torch.where(hold, progress.cursor, following)
+
+
+# Finger stop of the robot (DEXGYM_FINGER_STOP="STOP,SOFT,WEIGHT", degrees and reward): the robot's session limits every finger
+# command to 17.2 deg (0.30 rad) from the reading and stops the run when a finger is still more than 20 deg from it, e.g. pushed
+# aside by the block. An attempt then fails at STOP; beyond SOFT each joint costs WEIGHT * x^2 / (1 + x), x = 1 at STOP.
+# The simulator and the imagined rollouts use the same rule.
+FINGER_STOP = tuple(float(x) for x in os.environ["DEXGYM_FINGER_STOP"].split(",")) if os.environ.get("DEXGYM_FINGER_STOP") else None
+if FINGER_STOP is not None and not (len(FINGER_STOP) == 3 and 0 < FINGER_STOP[1] < FINGER_STOP[0] and FINGER_STOP[2] >= 0):
+    raise ValueError('DEXGYM_FINGER_STOP="STOP,SOFT,WEIGHT" needs 0 < SOFT < STOP and WEIGHT >= 0')
+
+
+def finger_stop(issued: Tensor, finger_q: Tensor, previous_q: Tensor | None, zero: Tensor | None = None) -> tuple[Tensor, Tensor]:
+    """(stopped, cost) per world from the issued finger command and the true angles after and before the control; zero = true minus read."""
+    stop, soft, weight = radians(FINGER_STOP[0]), radians(FINGER_STOP[1]), FINGER_STOP[2]
+    read = finger_q if zero is None else finger_q - zero
+    over = ((issued - read).abs() - soft).clamp_min(0.) / (stop - soft)
+    sent = issued
+    if previous_q is not None:
+        before = previous_q if zero is None else previous_q - zero
+        sent = torch.maximum(torch.minimum(issued, before + .30), before - .30)
+    return (sent - read).abs().amax(-1) > stop, weight * (over.square() / (1. + over)).sum(-1)
 
 
 def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None,

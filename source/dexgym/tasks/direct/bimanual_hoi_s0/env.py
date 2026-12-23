@@ -12,9 +12,9 @@ import torch
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .domain import apply_hand_gaps
 from .mdp import (
-    HAND_BRANCHES, HAND_ROLE_AHEAD, ROLE_CREDIT,
+    FINGER_STOP, HAND_BRANCHES, HAND_ROLE_AHEAD, ROLE_CREDIT,
     GOAL_PREVIEW, WRIST_OBS, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
-    advance, commit_history, decode_action, goals_ahead, held, next_goal_index, object_errors, observation, reset_history,
+    advance, commit_history, decode_action, finger_stop, goals_ahead, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
 )
 from .physics.contract import Layout
@@ -752,6 +752,10 @@ class TrackingEnv:
                                                                   previous=prior_state,
                                                                   issued_finger=decoded.issued.finger_q),
                             hand_engagement=self.engagement_at(next_goal_index(progress, limit)))
+            if FINGER_STOP is not None:
+                zero = None if self.perception is None else self.perception.finger_zero(self.perception_state)
+                stopped, cost = finger_stop(decoded.issued.finger_q, solved.finger_q, prior_state.finger_q, zero)
+                dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=limit, config=self.config.termination)
