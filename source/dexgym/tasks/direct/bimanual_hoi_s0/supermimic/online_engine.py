@@ -22,6 +22,7 @@ from .online_observation import (
 from .task_adapter import domain_columns
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
+from .weight_average import WeightAverage
 from .task_adapter import CubeTask, unpack_history
 
 
@@ -150,6 +151,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.real_critic_batch = None
         self.iteration = self.sim_steps = 0
         self.wm_updates = self.policy_updates = self.critic_updates = 0
+        self.actor_average = WeightAverage.from_environment()
         self.solver_substeps = torch.zeros((), device=self.device, dtype=torch.long)
         self.horizon_discounts = torch.tensor([cfg.gamma**step for step in range(cfg.horizon)],
                                               device=self.device, dtype=torch.float32).unsqueeze(-1)
@@ -640,6 +642,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         bias_before = self.actor.net[-1].bias.detach().clone()
         stats["actor_parameter_gradient_norm"] = self._apply("actor", stats["actor_loss"], grads)
         stats["actor_parameter_change"] = (self.actor.net[-1].bias.detach() - bias_before).abs().max()
+        if self.actor_average is not None:
+            self.actor_average.update(self.actor)
         self.policy_updates += 1
         critic_start = self.profile_time()
         features, targets, weight = (value.flatten(0, 1) for value in critic_data)
