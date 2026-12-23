@@ -83,7 +83,7 @@ class Drive:
         from geometry_msgs.msg import PoseStamped
         from rclpy.qos import qos_profile_sensor_data as qos
         from sensor_msgs.msg import CameraInfo
-        self.node, self.cfg, self.cal = node, cfg, cal; path = HERE/'policies'/cfg['policy']; self.sha = digest(path); self.core = C.Core(path, cal=cal, frame=cfg['frame_id'], max_age_ms=cfg['max_age_ms']); self.cube = self.core.cube
+        self.node, self.cfg, self.cal = node, cfg, cal; path = HERE/'policies'/cfg['policy']; self.sha = digest(path); self.core = C.Core(path, cal=cal, correction=cfg.get('correction'), frame=cfg['frame_id'], max_age_ms=cfg['max_age_ms']); self.cube = self.core.cube
         self.active = (CAL/'active.json').read_bytes(); self.fb = Joints(node, self.cube); self.pictures = deque(maxlen=400); self.seen = deque(maxlen=30); self.info = None; self.graph = (-1, 0); self.rec = Recorder(); self.running = self.gone = False; self.error = ''; self.last = None; self.paused = None; self.n = 0; self.until = 0.; self.ms = deque(maxlen=200)
         node.create_subscription(PoseStamped, cfg['topic'], self.on_pose, qos); node.create_subscription(CameraInfo, cfg['camera']+'/color/camera_info', self.on_info, qos); self.warm()
 
@@ -130,6 +130,7 @@ class Drive:
                 far = '方块离起始位置 %.0f mm、%.0f°' % (r['mm'], r['deg'])
                 if r['mm'] > start['block_mm'] or r['deg'] > start['block_deg']: blockers.append(far+'，请先放到手里')
                 elif r['mm'] > start['hint_mm'] or r['deg'] > start['hint_deg']: warnings.append('提示（不阻断）：'+far)
+            if self.cfg.get('correction'): warnings.append('提示：已补上实测偏差（'+self.cfg['correction'].get('note', '手指零位、双手位置')+'）')
             if not accepted(self.cal): warnings.append('提示：手眼标定未验收（仅提示，不阻断）')
             K = np.array(self.cal['camera']['K']).ravel(); i = self.info
             if i and (i[1], i[2]) == (self.cal['camera']['width'], self.cal['camera']['height']) and np.abs(np.array(i[3])-K).max() > 1.: warnings.append('提示：相机内参和标定时不同')

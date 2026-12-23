@@ -1,5 +1,9 @@
 # source gaps.sh: the gaps between robot and simulation as chris asked for them on 2026-12-24 (values of deploy/gaps.json); used by train.sh with GAPS=1.
 # Not measured: finger zero and softness. Finger thickness stays out. Ranges can be changed here or from outside.
+# MEASURED=1: ranges from the finger tests on the robot (2026-12-24, deploy/measured_hand.json) with the finger zeros and the hands' offset taken out in the inference
+# (pose_core.py correction). Zero: what is left after it; friction 0.2-0.7 deg, single joints 1.4; lag 40-90 ms in the runs including friction, 8-17 ms in the air;
+# strength still not measured well; new: glove and cables pull the root joints towards 15 deg by 0.015-0.03 deg of command error per deg.
+if [ "${MEASURED:-0}" = 1 ]; then FINGER_ZERO=${FINGER_ZERO:--2,2} FINGER_STIFFNESS=${FINGER_STIFFNESS:-0.4,1.1} JOINT_FRICTION=${JOINT_FRICTION:-0.15,1.2} FINGER_LAG=${FINGER_LAG:-0.01,0.07}; export DEXGYM_FINGER_SPRING=${FINGER_SPRING:-0.024,15}; fi
 export DEXGYM_FINGER_ZERO=${FINGER_ZERO:--1.5,4}          # deg, every finger on its own, hidden from the policy
 export DEXGYM_FINGER_STIFFNESS=${FINGER_STIFFNESS:-0.3,0.8}   # x nominal, every finger on its own
 export DEXGYM_JOINT_FRICTION=${JOINT_FRICTION:-0.3,1.8}   # deg of command error, every joint on its own

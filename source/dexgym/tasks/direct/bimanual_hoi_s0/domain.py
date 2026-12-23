@@ -36,6 +36,12 @@ def finger_skin():
     return _range("DEXGYM_FINGER_SKIN")
 
 
+def finger_spring():
+    """DEXGYM_FINGER_SPRING="SLOPE,DEG": glove and cables pull the root bending joints towards DEG with SLOPE deg of command error per deg
+    (robot, slow sweeps in the air 2026-12-24: 0.015 to 0.03 around 15 to 20 deg; the other joints 0.002 to 0.007)."""
+    return _range("DEXGYM_FINGER_SPRING")
+
+
 def finger_geoms(model):
     """(geom ids, finger 0-9) of the colliding finger geoms: left thumb to little finger, then right."""
     pairs = []
@@ -50,8 +56,8 @@ def finger_geoms(model):
 
 def apply_hand_gaps(model, layout_of):
     """A copy of the model with the soft skin and room for joint friction; the model itself when neither is on."""
-    skin, friction = finger_skin(), DomainConfig().joint_friction_deg
-    if skin is None and friction is None:
+    skin, friction, spring = finger_skin(), DomainConfig().joint_friction_deg, finger_spring()
+    if skin is None and friction is None and spring is None:
         return model
     model = copy.copy(model)
     layout = layout_of(model)
@@ -62,6 +68,13 @@ def apply_hand_gaps(model, layout_of):
         if not (model.geom_priority[geoms] == 1).all():
             raise ValueError("The finger geoms do not decide the contact softness")
         model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = surface, .001 * depth_mm
+    if spring is not None:
+        slope, rest = spring
+        joints = model.dof_jntid[dofs[::4]]
+        if not np.allclose(model.jnt_stiffness[joints], 0.):
+            raise ValueError("The root joints of the fingers already have a spring")
+        model.jnt_stiffness[joints] = slope * model.actuator_gainprm[actuators[::4], 0]
+        model.qpos_spring[model.jnt_qposadr[joints]] = np.radians(rest)
     if friction is not None:  # a value above 0 here reserves the constraint rows; set per world by set_domain
         model.dof_frictionloss[dofs] = np.radians(friction[1]) * model.actuator_gainprm[actuators, 0]
     return model
@@ -117,7 +130,7 @@ class DomainConfig:
         for name in ("finger_friction", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
-        for name, value in (("finger_skin", finger_skin()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
+        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
             if value is not None:
                 values[name] = list(value)
         if WM_HAND_CONTEXT:

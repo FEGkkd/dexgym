@@ -37,6 +37,17 @@ def draw(rng, skip=()):
     return out
 
 
+def robot(rng, corrected):
+    """The robot as measured on 2026-12-24 (measured_hand.json: finger sweeps in the air, finger tips touching each other within a hand and between the hands), with the
+    uncertainty of the measurement. corrected: the inference takes the measured finger zeros and the offset between the hands into account, only the uncertainty is left.
+    Not measured: finger strength (0.5 to 1.1 of nominal from own weight and currents) and the softness."""
+    M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); a = np.array; d = a([-.3, -2.8, -4.3])   # right hand against the left, mm: mean of touches, camera calibration per arm and pictures
+    z = (0 if corrected else a(M['zero_deg']))+rng.normal(size=40)*np.minimum(M['zero_sd_deg'], 1.); e = rng.normal(size=(2, 3)); f = rng.uniform(.25, .55, 11).round(3).tolist()
+    return dict(zero=z.round(2).tolist(), hkp=np.repeat(rng.uniform(.5, 1.1, 10), 4).round(3).tolist(), hfric=(a(M['friction_deg'])*rng.uniform(.7, 1.4, 40)).round(2).tolist(), skin=R['skin'], amps=R['motor_amps'],
+                spring=[(a(M['spring_slope'])*rng.uniform(.7, 1.3, 40)).round(4).tolist(), (a(M['spring_rest_deg'])+rng.normal(size=40)*4).round(1).tolist()], hlag=np.maximum(rng.uniform(.01, .07, 2)-BASE_LAG, 0).round(3).tolist(),
+                mu=f[10], by_name={f'{h}_finger{k+1}_': [f[5*i+k], 0] for i, h in enumerate('lr') for k in range(5)}, arm_mm=(e*1.+(0 if corrected else 1)*np.outer([-.5, .5], d)).round(2).tolist())
+
+
 if __name__ == '__main__':
     if sys.argv[1] == 'replay':
         n, seed = int(sys.argv[2]), int(sys.argv[3]); json.dump({f'g{seed}x{i:03d}': dict(draw(np.random.default_rng([seed, i])), **({'arm_mm': arms(np.random.default_rng([seed, i, 1]))} if seed >= 2 else {})) for i in range(n)}, open(sys.argv[4], 'w'))   # seed 2 and up: with the arms' offset
@@ -56,4 +67,12 @@ if __name__ == '__main__':
                     if g == 'noarm': del e['arm_mm']
                     if g == 'hard': e.update(late=late(np.random.default_rng([9, s, i])), loss=.12, mask=R['action_mask'])
                     J.append(dict(e, name=f'{r}_{g}_{s}', seed=720+10*s+i, start=x))
+        for g in ('meas', 'fixed'):                # the measured robot with the inference as it is, and with the measured biases taken out in the inference
+            if g not in os.environ.get('GROUPS', '').split(','): continue
+            for s in range(N):
+                for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), g == 'fixed'), 'name': f'{r}_{g}_{s}', 'seed': 720+10*s+i, 'start': x})
+        if 'corr' in os.environ.get('GROUPS', '').split(','):   # as meas, and the real correction code of pose_core.py takes the measured biases out: must come out like fixed
+            M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); K = dict(zero_deg=M['zero_deg'], hands_mm=[[.15, 1.4, 2.15], [-.15, -1.4, -2.15]])
+            for s in range(N):
+                for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), False), 'correct': K, 'name': f'{r}_corr_{s}', 'seed': 720+10*s+i, 'start': x})
         print(json.dumps(J))

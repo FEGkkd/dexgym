@@ -213,6 +213,10 @@ class Geometry:
             K = np.array([[0, -w[2], w[1]], [w[2], 0, -w[0]], [-w[1], w[0], 0]]); E = np.eye(4); E[:3, :3] += np.sin(a)*K+(1-np.cos(a))*(K@K); E[:3, 3] = c-E[:3, :3]@c; T = T@E
         return T@self.zero[side]
 
+    def move(self, shift):
+        """The hands really stand this far (2x3 m, reference axes) from where the arm angles put them."""
+        self.reference_base = self.reference_base.copy(); self.reference_base[:, :3, 3] += shift; self.base_camera = inv(self.reference_base)@self.reference_camera
+
     def wrists(self, arm): return np.stack([self.reference_base[s]@self.base_wrist(s, arm[7*s:7*s+7]) for s in range(2)])
     def cube_in_wrists(self, camera_cube, arm): return np.stack([inv(self.base_wrist(s, arm[7*s:7*s+7]))@self.base_camera[s]@camera_cube for s in range(2)])
 
@@ -349,15 +353,21 @@ class State:
 class Core:
     """Everything the sidecar needs: feed joints and poses as they arrive, then step() at 50 Hz."""
 
-    def __init__(self, bundle, cal=None, camera=None, **cube):
-        self.b = bundle if isinstance(bundle, Bundle) else Bundle(bundle); self.g = Geometry(self.b, cal, camera); self.policy = Policy(self.b); self.cube = CubeInput(self.g, self.b, **cube); self.state = State(self.g); self.total = self.b.total
+    def __init__(self, bundle, cal=None, camera=None, correction=None, **cube):
+        """correction: measured errors of the robot against its model, {'zero_deg': 40 (real finger angle minus reading), 'hands_mm': 2x3 (real hand minus computed hand, world axes)}.
+        The policy sees and commands real angles and places; arms and fingers get them translated back into their own readings."""
+        c = correction or {}; self.zero = np.radians(_array(c.get('zero_deg', np.zeros(40)), (40,), '手指零位修正')); mm = _array(c.get('hands_mm', np.zeros((2, 3))), (2, 3), '双手位置修正')
+        if abs(self.zero).max() > np.radians(6.) or np.linalg.norm(mm, axis=1).max() > 8.: raise ValueError('修正量过大（手指最多 6°，手最多 8 mm）')
+        self.b = bundle if isinstance(bundle, Bundle) else Bundle(bundle); self.g = Geometry(self.b, cal, camera); self.shift = 1e-3*mm@self.g.W[:3, :3]; self.g.move(self.shift); self.policy = Policy(self.b); self.cube = CubeInput(self.g, self.b, **cube); self.state = State(self.g); self.total = self.b.total
 
-    def reset(self, pending=None): self.pending = pending; self.started = False; self.cube.restart(True); self.state.clear()
+    def reset(self, pending=None): self.pending = None if pending is None else np.asarray(pending, float)+self.zero; self.started = False; self.cube.restart(True); self.state.clear()
     def stop(self): self.cube.restart(False)
 
     def step(self, arm, hand, arm_ns, hand_ns, now):
-        wrist, twist, qd = self.state.update(arm, hand, arm_ns, hand_ns)
+        wrist, twist, qd = self.state.update(arm, hand, arm_ns, hand_ns); hand = np.asarray(hand, float)+self.zero
         seen = self.cube.advance(now)
         if not self.started: self.policy.reset(wrist, twist, hand, self.pending); self.started = True
         out = self.policy.step(hand, qd, wrist, twist, seen); self.cube.frame_now = min(int(out['goal']), len(self.cube.goal)-1)
+        if self.zero.any() or self.shift.any():
+            c = out['cmd'].copy(); c[0:3] -= self.shift[0]; c[7:10] -= self.shift[1]; c[14:] = np.clip(c[14:]-self.zero, self.policy.lower, self.policy.upper); out['cmd'] = c
         return dict(out, wrist=wrist, twist=twist, qd=qd, seen=seen.copy(), cube_age_ms=self.cube.age_ms, cube_held=self.cube.held, cube_stamp=self.cube.stamp)

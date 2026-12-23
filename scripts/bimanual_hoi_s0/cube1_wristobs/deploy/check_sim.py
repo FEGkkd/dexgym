@@ -64,6 +64,8 @@ def lab(j):
     if j.get('hfric'):                       # gear friction of the fingers, times what the robot showed (hfric.json: deg of command error, from recorded motor currents of 2026-12-11)
         deg = j['hfric'] if np.ndim(j['hfric']) else j['hfric']*np.array(json.loads((Path(__file__).parent/'hfric.json').read_text()))   # or 40 numbers: deg of command error
         for a, x in zip(p.hand_act, deg): p.m.dof_frictionloss[p.m.jnt_dofadr[p.m.actuator_trnid[a, 0]]] = np.radians(x)*p.m.actuator_gainprm[a, 0]
+    if j.get('spring'):                      # [40 slopes in deg of command error per deg, 40 rest angles in deg]: glove and cables pull a joint towards its rest angle (measured in the air 2026-12-24)
+        for a, k, x in zip(p.hand_act, *j['spring']): g = p.m.actuator_trnid[a, 0]; p.m.jnt_stiffness[g] = k*p.m.actuator_gainprm[a, 0]; p.m.qpos_spring[p.m.jnt_qposadr[g]] = np.radians(x)
     if np.any(j.get('hlag')):                # one delay, or [left, right]
         hq, push0, back = [], p.push, [int(round(x/TICK)) for x in np.resize(j['hlag'], 2)]
         def push(t, arm, hand): hq.append(np.array(hand)); push0(t, arm, np.concatenate([hq[max(len(hq)-1-k, 0)][20*i:20*i+20] for i, k in enumerate(back)]))
@@ -110,7 +112,7 @@ def lab(j):
         return out
     d, m = p.d, p.m; q0, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; rng = np.random.default_rng(j['seed']); er = np.random.default_rng([j['seed'], 5])
     W = D0['world_from_reference'].astype(float); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]
-    cam = np.array(S['cal']['T_simworld_camera']); core = C.Core(b, camera=cam, axes=AXES, max_age_ms=j['max_age_ms'], far=j['far']); assert abs(core.g.W-W).max() < 1e-9 and abs(W-L.world(w[0], *(lambda x: (x[0], x[1:]))(core.b.info.get('placement', [180, 0, .02, .2])))).max() < 2e-6
+    cam = np.array(S['cal']['T_simworld_camera']); core = C.Core(b, camera=cam, correction=j.get('correct'), axes=AXES, max_age_ms=j['max_age_ms'], far=j['far']); assert abs(core.g.W-W).max() < 1e-9 and abs(W-L.world(w[0], *(lambda x: (x[0], x[1:]))(core.b.info.get('placement', [180, 0, .02, .2])))).max() < 2e-6
     core.g.base_camera = np.stack([b@tf(unit(er)*j['cal_mm']/1000, Rot.from_rotvec(unit(er)*np.radians(j['cal_deg'])).as_matrix()) for b in core.g.base_camera])
     fk = max(np.abs(core.g.base_wrist(s, p.arm_q()[7*s:7*s+7])-inv(L.Wb[s])@p.poses(p.wrist_ids)[s]).max() for s in range(2)); bridge = max(np.abs((np.vstack([L.br.fk(s, p.arm_q()[7*s:7*s+7]), [0, 0, 0, 1]])@core.b.d['tcp_from_wrist'][s])-core.g.base_wrist(s, p.arm_q()[7*s:7*s+7])).max() for s in range(2))
     flip = [core.cube.sym[j['flip']]]; bias = (er.normal(size=3)*.002, er.normal(size=3)*np.radians(2)); lost = [0]; queue = []; next_pic = [0.]; ns = lambda t: 10**18+int(round(t*1e9)); sent = [0]; run0 = [None]
@@ -181,7 +183,7 @@ def lab(j):
             if j.get('replay'):              # the commands recorded on the robot instead of the policy's: only the contact differs
                 if k >= len(rec): break
                 r = dict(r, cmd=rec[k].copy())
-            ms.append(1e3*(time.perf_counter()-t0)); path.append((L.t, *r['cmd'][:14], *np.ravel(r['wrist']))); q = np.clip(p.hand_q(), core.policy.range[:, 0]+1e-6, core.policy.range[:, 1]-1e-6)
+            ms.append(1e3*(time.perf_counter()-t0)); path.append((L.t, *r['cmd'][:14], *np.ravel(r['wrist']))); q = np.clip(p.hand_q()+core.zero, core.policy.range[:, 0]+1e-6, core.policy.range[:, 1]-1e-6)
             obs, act, cmd = tr.step(q, r['qd'], r['wrist'], r['twist'], r['seen'], pend); pend = tr.pending; dw = cmd[:14].reshape(2, 7); rw = r['cmd'][:14].reshape(2, 7); dq = np.degrees(2*np.arccos(np.clip(np.abs((dw[:, 3:]*rw[:, 3:]).sum(1)), 0, 1))).max()
             D.append((np.abs(obs-r['obs']).max(), np.abs(act-r['action']).max(), 1000*np.abs(dw[:, :3]-rw[:, :3]).max(), dq, np.abs(cmd[14:]-r['cmd'][14:]).max())); ages.append(r['cube_age_ms'])
             now[0] = next((x for t, x in zip(times, W6) if t <= k < t+15), None) if j['force'] or j['torque'] else None
