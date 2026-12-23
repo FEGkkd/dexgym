@@ -19,6 +19,7 @@ import json
 import multiprocessing as mp
 import os
 from pathlib import Path
+import sys
 import time
 
 import numpy as np
@@ -46,7 +47,7 @@ def unit(rng):
     return v / np.linalg.norm(v)
 
 
-def cases(families, per, controls, bank_size, seed=20261223):
+def cases(families, per, controls, bank_size, seed=int(os.environ.get("SUITE_SEED", 20261223))):  # other seeds: model selection
     out = []
 
     def add(family, size, k):
@@ -138,6 +139,8 @@ def run(case):
                               obj=t32(move(ref.object_pose_ref[start])), obj_twist=t32(np.zeros(6)), qualified=True)
         env.reset_bank_probability = 1.
     obs = env.reset(frames=start)
+    if hasattr(S["actor"], "begin"):  # a Student: new episode, zero memory
+        S["actor"].begin(env)
     layout, data = env.batch.layout, env.batch.physics.data[0]
     v, body = np.asarray(layout.object_qvel), layout.object_body_id
     error, gap, failure = [], [], None
@@ -187,8 +190,15 @@ def main():
     a = p.parse_args()
     began = time.time()
     scene = open_cube1_scene(Path(os.environ["LIBRARY"]), os.environ["CLIP"], None, Path(os.environ["Q"]))
-    actor, meta = load_v1g_actor(a.actor)
-    S.update(scene=scene, actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta["physical_identity"]["action"]),
+    if a.actor.name.endswith(".student.pt"):
+        sys.path.append(str(Path(__file__).resolve().parent / "stage1"))
+        from model import StudentPolicy
+        actor = StudentPolicy(a.actor)
+        action = actor.ck["action"]
+    else:
+        actor, meta = load_v1g_actor(a.actor)
+        actor, action = actor.cpu().eval(), meta["physical_identity"]["action"]
+    S.update(scene=scene, actor=actor, action=action_scales_for_saved_contract(action),
              bank=dict(np.load(a.bank)))
     todo = cases(a.families, a.per, scene[2].control_intervals, len(S["bank"]["frame"]))
     with mp.get_context("fork").Pool(a.workers) as pool:

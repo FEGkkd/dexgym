@@ -19,10 +19,10 @@ for it in "$@"; do
     line=$(nice -n 19 ionice -c 3 bash scripts/supermimic/host.sh "$here/robust_suite.py" --actor "artifacts/cube_easy3/runs/$run/$f" \
       --bank artifacts/cube_easy3/banks/test.npz --output "artifacts/cube_easy3/evals/${run}_$it$tag.json" --workers $workers --per ${PER:-4} "$@" 2>&1 | grep "^complete")
     echo "$(date +%H:%M) $run $it${tag:-_std} ${line:-evaluation failed}" | tee -a artifacts/cube_easy3/evals/$run.log; }
-  test_ "" 6 &
-  PER=8 SUITE_SCALE=2 test_ _x2 5 --families force torque hit mixed &
+  n=${WORKERS:-8}  # the workstation also drives the real robot: start this through polite.sh
+  test_ "" $n
+  PER=8 SUITE_SCALE=2 test_ _x2 $n --families force torque hit mixed
   DEXGYM_GT_OBJECT_DELAY=2,8,1 DEXGYM_COMMAND_DELAY_PROB=.45 DEXGYM_COMMAND_DELAY_MAX=3 DEXGYM_ARM_CALIBRATION=3,1.5 \
-    DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 PER=8 test_ _err 5 --families nominal place force torque mixed &
-  wait
-  SUITE_SCALE=3 test_ _x3 14 --families force torque hit mixed
+    DEXGYM_ARM_CALIBRATION_PIVOT=0.04,-0.40,0.07 PER=8 test_ _err $n --families nominal place force torque mixed
+  SUITE_SCALE=3 test_ _x3 $n --families force torque hit mixed
 done
