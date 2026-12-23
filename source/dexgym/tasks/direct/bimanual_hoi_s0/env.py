@@ -12,8 +12,8 @@ import torch
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .mdp import (
     HAND_BRANCHES, HAND_ROLE_AHEAD, ROLE_CREDIT,
-    GOAL_PREVIEW, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
-    advance, commit_history, decode_action, held, next_goal_index, object_errors, observation, reset_history,
+    GOAL_PREVIEW, WRIST_OBS, ActionScales, Command, GradedPenetrationTerminationConfig, RewardConfig, TerminationConfig, TrackingGoal,
+    advance, commit_history, decode_action, goals_ahead, held, next_goal_index, object_errors, observation, reset_history,
     reset_progress, reward,
 )
 from .reference.loader import Reference
@@ -278,7 +278,7 @@ class TrackingEnv:
         with self.batch.stream():
             self.batch.set_gravity(gravity)
 
-    def _goal(self, indices, hold=None):
+    def _goal(self, indices, hold=None, progress=None):
         d = self.ref
         twist = d["object_twist_ref"][indices]
         if hold is not None:  # start hold: the goal is the start frame at rest
@@ -292,6 +292,9 @@ class TrackingEnv:
             future = future.clamp(max=stop - 1) if isinstance(stop, int) else torch.minimum(future, stop[:, None] - 1)
             if hold is not None:
                 future = torch.where(hold[:, None], indices[:, None], future)
+            preview = (d["q_ref"][future], d["wrist_pose_ref"][future], d["object_pose_ref"][future])
+        if WRIST_OBS and progress is not None:  # the goals an observation needs; decoding and reward use the next one
+            future = goals_ahead(progress, self.limit(progress.cursor))
             preview = (d["q_ref"][future], d["wrist_pose_ref"][future], d["object_pose_ref"][future])
         return TrackingGoal(d["q_ref"][indices], d["wrist_pose_ref"][indices], d["object_pose_ref"][indices],
                             twist, d["hand_points_ref"][indices], d["command_rate"][indices], preview,
@@ -589,7 +592,7 @@ class TrackingEnv:
         if self.perception is not None:
             state = self.perception.perceive(state, self.perception_state, self.progress.steps)
         return observation(state, self._goal(next_goal_index(self.progress, self.limit(self.progress.cursor)),
-                                             held(self.progress)),
+                                             held(self.progress), self.progress),
                            self.history, self.batch.gravity(), domain=self.privileged_domain())
 
     @property

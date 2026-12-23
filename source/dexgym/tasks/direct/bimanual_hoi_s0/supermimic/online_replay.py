@@ -65,6 +65,8 @@ _ARCHIVE_ALIASES = (
     _ArchiveAlias("previous_previous_action", "m", _SECOND_ACTION, "m", _PREVIOUS_ACTION, -1),
 )
 _MEMORY_BASE_COLUMNS = (slice(0, _PREVIOUS_FINGER.start), slice(_PREVIOUS_FINGER.stop, _SECOND_ACTION.start))
+if _SECOND_ACTION.stop < MEMORY_DIM:  # older actions of the wrist-frame observation, stored literally
+    _MEMORY_BASE_COLUMNS += (slice(_SECOND_ACTION.stop, MEMORY_DIM),)
 
 
 def _archive_base_fields(records):

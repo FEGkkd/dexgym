@@ -113,8 +113,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
                                                perception_ramp=list(args.robustness_ramp))
         if args.arm_ramp is not None:
             identity["sim2real_robustness"]["arm_ramp"] = list(args.arm_ramp)
-    from ..mdp import OBSERVATION_GROUPS, TEACHER_OBS
+    from ..mdp import OBSERVATION_GROUPS, TEACHER_OBS, WRIST_OBS
 
+    if WRIST_OBS:
+        identity["wrist_observation"] = dict(groups=[list(group) for group in OBSERVATION_GROUPS])
     if TEACHER_OBS:
         # Privileged Teacher: full layout with surface distances, the signed rate command and the randomization
         # factors; the world model reads neither of the last two (context columns and reference index).

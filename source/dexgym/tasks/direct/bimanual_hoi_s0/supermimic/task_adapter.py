@@ -8,7 +8,7 @@ from torch import nn
 
 from ..assets.object_assets import graph_object
 from ..mdp import (
-    ACTION_DIM, DOMAIN_FACTORS, OBSERVATION_DIM, TEACHER_OBS, ActionHistory, Command, GradedPenetrationProgress,
+    ACTION_DIM, DOMAIN_FACTORS, OBSERVATION_DIM, TEACHER_OBS, WRIST_OBS, WRIST_OLDER_ACTIONS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
     held, next_goal_index, object_errors, observation, reward, trajectory_twist,
@@ -27,6 +27,9 @@ HISTORY_KEYS = (
     "previous_action", "previous_previous_action",
 )
 MEMORY_WIDTHS = (1, 1, 1, 1, 40, 14, 12, 52, 52)
+if WRIST_OBS:  # the wrist-frame observation shows the last five actions
+    HISTORY_KEYS += ("older_actions",)
+    MEMORY_WIDTHS += (WRIST_OLDER_ACTIONS * ACTION_DIM,)
 MEMORY_DIM = sum(MEMORY_WIDTHS)
 GRADED_MEMORY_DIM = MEMORY_DIM + 1
 WRIST_CONTEXT_DIM = 24
@@ -57,6 +60,8 @@ def task_memory(progress, history):
         "previous_action": history.previous_action,
         "previous_previous_action": history.previous_previous_action,
     }
+    if history.older_actions is not None:
+        memory["older_actions"] = history.older_actions
     if isinstance(progress, GradedPenetrationProgress):
         memory[PENETRATION_PROGRESS_KEY] = progress.hand_object_penetration_steps
     return memory
@@ -70,8 +75,8 @@ def unpack_progress(memory):
 
 
 def unpack_history(memory):
-    q, wrist, twist, previous, before = (memory[key] for key in HISTORY_KEYS)
-    return ActionHistory(Command(q, wrist), twist, previous, before)
+    q, wrist, *rest = (memory[key] for key in HISTORY_KEYS)
+    return ActionHistory(Command(q, wrist), *rest)
 
 
 def pack_memory(memory):
@@ -80,6 +85,8 @@ def pack_memory(memory):
     fields.extend((memory["previous_finger_q"], memory["previous_wrist_pose"].flatten(-2),
                    memory["previous_wrist_twist"].flatten(-2), memory["previous_action"],
                    memory["previous_previous_action"]))
+    if WRIST_OBS:
+        fields.append(memory["older_actions"])
     if PENETRATION_PROGRESS_KEY in memory:
         fields.append(memory[PENETRATION_PROGRESS_KEY].to(dtype=dtype).unsqueeze(-1))
     if PERCEPTION_KEY in memory:
@@ -90,7 +97,7 @@ def pack_memory(memory):
 
 
 def decode_memory(encoded):
-    cursor, steps, position, rotation, fingers, wrists, twist, past, before = (
+    cursor, steps, position, rotation, fingers, wrists, twist, *past = (
         encoded[..., :MEMORY_DIM].split(MEMORY_WIDTHS, dim=-1)
     )
     counters = tuple(counter.squeeze(-1).long() for counter in (cursor, steps, position, rotation))
@@ -102,7 +109,7 @@ def decode_memory(encoded):
     else:
         raise ValueError("Unexpected packed Cube1 running-state width")
     history = ActionHistory(Command(fingers, wrists.unflatten(-1, (2, 7))),
-                            twist.unflatten(-1, (2, 6)), past, before)
+                            twist.unflatten(-1, (2, 6)), *past)
     memory = task_memory(progress, history)
     if width > GRADED_MEMORY_DIM:
         from ..perception import PERCEPTION_WIDTH
@@ -232,10 +239,10 @@ class CubeTask:
 
     def current_goal(self, memory):
         progress = unpack_progress(memory)
-        return self.goal(next_goal_index(progress, self.physical.limit(progress.cursor)), held(progress))
+        return self.goal(next_goal_index(progress, self.physical.limit(progress.cursor)), held(progress), progress)
 
-    def goal(self, indices, hold=None):
-        return self.physical._goal(indices, hold)
+    def goal(self, indices, hold=None, progress=None):
+        return self.physical._goal(indices, hold, progress)
 
     @staticmethod
     def auxiliary(memory):

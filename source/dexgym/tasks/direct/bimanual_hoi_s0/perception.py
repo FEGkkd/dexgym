@@ -8,6 +8,10 @@ measures:
 * finger encoders: bias and white noise; arm forward kinematics for the wrists: noise and latency;
 * finger commands that may reach the hand one control late.
 
+With DEXGYM_WRIST_OBS=1 the sensing is simpler: at every control the cube is measured (calibration error and white noise)
+against both measured wrists of that same control, and the policy sees the last CAMERA_HISTORY of these relative poses,
+DEXGYM_GT_OBJECT_DELAY controls late. Joint angles, rates and wrists get small noise. There are no dropouts.
+
 All random draws are counter-based hashes of (episode seed, episode step, channel). The perceived
 observation is therefore a pure function of the true state and a small running state stored in the task
 memory, which makes it identical in physical collection, imagination, checkpoints and replays.
@@ -19,8 +23,8 @@ from math import radians, sqrt
 
 import torch
 
-from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, GT_OBS, TEACHER_OBS, TrackingState, conjugate, log_so3,
-                  quaternion_product, rotate, _unit)
+from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, GT_OBS, TEACHER_OBS, WRIST_OBS, TrackingState, conjugate, log_so3,
+                  quaternion_product, rotate, _relative, _unit)
 
 
 def _abd_limits():
@@ -157,6 +161,12 @@ _FINGER = slice(_E, _E + 40)               # true finger angles at t (camera mod
 _FINGER_PREVIOUS = slice(_E + 40, _E + 80)  # true finger angles at t-1 (camera mode)
 _FINGER_EARLIER = slice(_E + 80, _E + 120)  # true finger angles at t-2 (camera mode)
 PERCEPTION_WIDTH = _E + (120 if CAMERA_OBS else 0)
+if WRIST_OBS:  # own compact layout; the columns above, except the first four, do not exist
+    _RELATIVE_POSES = _GT_DELAY_MAX + CAMERA_HISTORY
+    _RELATIVE = slice(4, 4 + 14 * _RELATIVE_POSES)  # measured cube in the left and right wrist at t, t-1, ...
+    _PENDING = slice(_RELATIVE.stop, _RELATIVE.stop + 40)
+    _ARM_SCALE = _PENDING.stop
+    PERCEPTION_WIDTH = _ARM_SCALE + 1
 
 _MASK32 = 0xFFFFFFFF
 
@@ -252,6 +262,34 @@ class Perception:
         rotation = params["rotation_bias"] + s * c.object_rotation_sigma_rad * noise[:, 3:]
         return torch.cat((position, _rotated(rotation, pose[:, 3:])), dim=-1)
 
+    def _measured_wrist(self, wrist_pose, state, step):
+        """Forward-kinematics wrists of one control: the same draw for the state and for the cube seen from them."""
+        c, s = self.config, state[:, _SCALE, None, None]
+        noise = hash_normal(state[:, _SEED].round(), step, 400, 12).view(-1, 2, 6)
+        position = wrist_pose[..., :3] + s * c.wrist_position_sigma_m * noise[..., :3]
+        return torch.cat((position, _rotated(s * c.wrist_rotation_sigma_rad * noise[..., 3:], wrist_pose[..., 3:])), dim=-1)
+
+    def _cube_in_wrists(self, true_state, state, step, params):
+        """The measured cube in both measured wrists of the same control, (worlds, 14)."""
+        cube = self._measure(true_state.object_pose, state, step, params)
+        return _relative(self._measured_wrist(true_state.wrist_pose, state, step), cube[:, None]).flatten(1)
+
+    def _perceive_from_wrists(self, true_state, state, step):
+        c, params = self.config, self.episode(state)
+        n, s = len(state), state[:, _SCALE, None]
+        noise = hash_normal(state[:, _SEED].round(), step, 200, 92)
+        twist_noise = noise[:, 80:].view(n, 2, 6)
+        sigma = torch.cat((twist_noise.new_full((3,), c.wrist_linear_velocity_sigma),
+                           twist_noise.new_full((3,), c.wrist_angular_velocity_sigma)))
+        index = params["gt_delay"][:, None] + torch.arange(CAMERA_HISTORY, device=state.device)
+        seen = state[:, _RELATIVE].unflatten(-1, (_RELATIVE_POSES, 14)).gather(1, index[..., None].expand(-1, -1, 14))
+        return TrackingState(
+            true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40],
+            true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:80],
+            self._measured_wrist(true_state.wrist_pose, state, step),
+            true_state.wrist_twist + s[..., None] * sigma * twist_noise, true_state.object_pose, true_state.object_twist,
+            true_state.hand_points, true_state.surface_distance, object_in_wrist=seen.unflatten(-1, (2, 7)))
+
     def reset(self, state, mask, seeds, true_state, current=None):
         """Start new episodes for masked worlds at their true initial state."""
         n = len(mask)
@@ -259,6 +297,11 @@ class Perception:
         fresh[:, _SEED] = seeds.to(fresh.dtype)
         fresh[:, _SCALE] = self.scale  # a number, or one level per world
         fresh[:, _ARM_SCALE] = self.arm_scale
+        if WRIST_OBS:
+            first = torch.zeros(n, dtype=torch.int64, device=fresh.device)
+            fresh[:, _RELATIVE] = self._cube_in_wrists(true_state, fresh, first, self.episode(fresh)).repeat(1, _RELATIVE_POSES)
+            fresh[:, _PENDING] = true_state.finger_q
+            return fresh if current is None else torch.where(mask[:, None], fresh, current)
         fresh[:, _RING] = true_state.object_pose.repeat(1, _RING_POSES)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
         fresh[:, _HELD] = self._measure(true_state.object_pose, fresh, step, self.episode(fresh))
@@ -335,6 +378,12 @@ class Perception:
         """Running state after one control, given the true next state and its episode step."""
         c = self.config
         params = self.episode(state)
+        if WRIST_OBS:
+            return torch.cat((
+                state[:, :4], self._cube_in_wrists(true_next, state, step_next, params),
+                state[:, _RELATIVE][:, :14 * (_RELATIVE_POSES - 1)],
+                issued_finger if c.finger_lag_s is None else self.sent_finger(state, issued_finger),
+                state[:, _ARM_SCALE:_ARM_SCALE + 1]), dim=-1)
         seed = state[:, _SEED].round()
         n = len(state)
         ring = torch.cat((true_next.object_pose, state[:, _RING][:, :7 * (_RING_POSES - 1)]), dim=-1)
@@ -373,6 +422,8 @@ class Perception:
     def perceive(self, true_state, state, step):
         """The state the deployed sensors would report; feeds the unchanged observation function."""
         c = self.config
+        if WRIST_OBS:
+            return self._perceive_from_wrists(true_state, state, step)
         if c.ground_truth_observation:
             ring = state[:, _RING].unflatten(-1, (_RING_POSES, 7))
             if c.gt_object_delay is None:
