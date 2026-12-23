@@ -234,8 +234,8 @@ def applied_disturbances(env):
             value = getattr(env.domain, name, None)
             if value is not None:
                 out[f"{name}_min_mean_max"] = [round(unit * float(x), 3) for x in (value.min(), value.mean(), value.max())]
-        if getattr(env, "perception", None) is not None and getattr(env.perception, "gap", 1.) != 1.:
-            out["gap_level"] = float(env.perception.gap)
+        if os.environ.get("DEXGYM_GAP_RAMP"):
+            out["gap_level"] = [float(env.perception.gap), float(env.domain.gap)]
         if getattr(env.domain, "block_edges", None) is not None:
             out["block_edge_change_mm_min_mean_max"] = [[float(x) for x in (e.min(), e.mean(), e.max())] for e in env.domain.block_edges.T]
     if getattr(env, "unmodelled", None) is not None:

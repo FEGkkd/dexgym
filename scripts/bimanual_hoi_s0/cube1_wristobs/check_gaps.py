@@ -74,6 +74,18 @@ if p.config.action_mask is not None:   # random action masking, on the running p
     want = prob * (1 + longest) / 2 / (1 - prob + prob * (1 + longest) / 2)
     ok('action masking: %s joints at once, runs of %d to %d controls (mean %.2f), some joint frozen %.1f %% of the time (expected %.1f), start rate %.3f, joints hit %.2f to %.2f times the mean' % (sorted(set(many.ravel().tolist())), min(runs), max(runs), np.mean(runs), 100 * (many > 0).mean(), 100 * want, new / (new + idle), F.mean((0, 1)).min() / F.mean(), F.mean((0, 1)).max() / F.mean()), set(many.ravel().tolist()) == {0, int(joints)} and min(runs) == 1 and max(runs) == longest and abs((many > 0).mean() - want) < .01)
     ok('frozen joints keep the last command, the others are untouched', held)
+os.environ['DEXGYM_GAP_RAMP'] = '100,200'; p.set_gap(100, 'cuda:0')   # imagination runs in a captured graph: it must follow the ramp too
+cmd = state.finger_q + .05; masked = p.reset(torch.zeros_like(ps), torch.ones(n, dtype=torch.bool, device='cuda:0'), torch.arange(n, device='cuda:0') + 5, state); graph = torch.cuda.CUDAGraph()
+def imagined():
+    x = masked.clone(); sent = []
+    for k in range(1, 9): sent.append(p.hand_command(x, cmd)); x = p.advance(x, state, torch.full_like(step, k), cmd)
+    return torch.stack(sent)
+imagined(); torch.cuda.synchronize()
+with torch.cuda.graph(graph): captured = imagined()
+same = []
+for it in (100, 150, 200, 260): p.set_gap(it, 'cuda:0'); graph.replay(); torch.cuda.synchronize(); a = captured.clone(); same.append((a - imagined()).abs().max().item()); moved = a if it == 100 else moved; far = (a - moved).abs().max().item()
+ok('a captured graph follows the ramp (largest difference to the direct result %.1e, commands move by up to %.1f deg)' % (max(same), np.degrees(far)), max(same) < 1e-6 and far > .02)
+del os.environ['DEXGYM_GAP_RAMP']; p.gap = 1.
 d = env.domain; every_world = torch.ones(n, dtype=torch.bool, device='cuda:0')
 for level in (0., .5):  # the ramp
     d.gap = p.gap = level; d.reset(env, every_world); k = (f('actuator_gainprm')[:, act, 0] / nominal.actuator_gainprm[act, 0]); mu = f('geom_friction')[:, geoms, 0]; fr = np.degrees(f('dof_frictionloss')[:, dof] / f('actuator_gainprm')[:, act, 0]); z = np.degrees(p.finger_zero(ps).cpu().numpy())

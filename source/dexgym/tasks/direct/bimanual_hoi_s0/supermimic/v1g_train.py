@@ -798,7 +798,8 @@ def train(args):
                 setattr(physical.perception, key, min(1., max(0., (start_iter-first)/max(1, last-first))))
             from ..domain import gap_level
 
-            physical.perception.gap = physical.domain.gap = gap_level(start_iter)
+            physical.perception.set_gap(start_iter, device)
+            physical.domain.gap = gap_level(start_iter)
     reset_config = AdaptiveResetConfig()
     if args.adaptive_reset_fraction is not None:
         # Cube1: more failure-adaptive starts, fewer uniform ones; the first-frame share is unchanged.

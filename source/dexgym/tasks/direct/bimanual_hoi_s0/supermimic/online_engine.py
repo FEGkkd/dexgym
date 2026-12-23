@@ -230,10 +230,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             first, last = arm
             # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
             physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
-        gap = gap_level(self.iteration)
-        for part in (physical.perception, getattr(physical, "domain", None)):
-            if part is not None:
-                part.gap = gap
+        if physical.perception is not None:
+            physical.perception.set_gap(self.iteration, self.device)
+        if getattr(physical, "domain", None) is not None:
+            physical.domain.gap = gap_level(self.iteration)
         if phased:
             competence.iteration = self.iteration
             if competence.config.late_wm_batches and float(competence.levels.mean()) >= .95:

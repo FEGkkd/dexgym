@@ -288,7 +288,7 @@ class Perception:
         self.scale = 1.
         self.contact_transfer = None
         self.arm_scale = 0.
-        self.gap = gap_level(0)  # finger zero and the longer finger lag, 0 to 1 with DEXGYM_GAP_RAMP
+        self.gap = 1.  # level of the finger zero, the longer finger lag and the longest action mask; see set_gap
         # (finger_q, wrist_pose) -> hand landmarks; attached by the environment.
         self.landmarks = None
 
@@ -431,6 +431,14 @@ class Perception:
             return fresh
         return torch.where(mask[:, None], fresh, current)
 
+    def set_gap(self, iteration, device):
+        """Follow DEXGYM_GAP_RAMP. The level lives on the device: the captured imagination graph would keep a Python number for good."""
+        level = gap_level(iteration)
+        if isinstance(self.gap, torch.Tensor):
+            self.gap.fill_(level)
+        elif level != self.gap or os.environ.get("DEXGYM_GAP_RAMP"):
+            self.gap = torch.full((), level, device=device)
+
     def finger_zero(self, state):
         """True minus read finger angles of this episode, (worlds, 40) rad; None without this error."""
         if self.config.finger_zero_deg is None:
@@ -438,8 +446,8 @@ class Perception:
         lo, hi = (radians(x) for x in self.config.finger_zero_deg)
         constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
         u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(650, 660, device=state.device))
-        bending = state.new_tensor((1., 0., 1., 1.))
-        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending.repeat(10)
+        bending = torch.arange(40, device=state.device) % 4 != 1  # not the sideways joint
+        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending
 
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
@@ -448,7 +456,8 @@ class Perception:
             seed = state[:, _SEED].round()
             constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
             lo, hi = c.finger_lag_s
-            hi = min(hi, EASY_LAG_S) + self.gap * (hi - min(hi, EASY_LAG_S))
+            if hi > EASY_LAG_S:
+                hi = EASY_LAG_S + self.gap * (hi - EASY_LAG_S)
             lag = lo + (hi - lo) * hash_uniform(seed, constant, torch.arange(64, 66, device=state.device))
             # Per-hand lag (the two hands are tuned differently).
             # The actuator model follows the arm curriculum: arm scale 0 sends commands exactly.
