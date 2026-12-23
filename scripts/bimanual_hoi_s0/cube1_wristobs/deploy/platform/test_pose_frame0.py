@@ -17,8 +17,11 @@ from pose_station import SOURCE, PoseStation, close_evidence
 class TestPoseFrameZero(base.TestFrameZero):
     def setUp(self):
         with patch.multiple(base, FrameZero=lambda config: PoseFrameZero(), SOURCE=SOURCE, close_evidence=lambda *a: ''), \
-                patch.object(PoseFrameZero, 'start_drive', lambda self: None):
+                patch.object(PoseFrameZero, 'start_drive', lambda self: None), \
+                patch.object(PoseFrameZero, 'prepare_issues', lambda self: []):
             super().setUp()
+        if self._testMethodName != 'test_prepare_needs_the_localizer_first':
+            self.p.prepare_issues = lambda: []      # the shared R3 tests prepare without a policy process
 
     def test_prepare_close_start_hold_stop(self):
         st = self.s.status()
@@ -86,6 +89,16 @@ class TestPoseFrameZero(base.TestFrameZero):
         actions, issues = self.s.options()
         self.assertNotIn('start', actions)
         self.assertIn('方块位姿已过期', issues)
+
+    def test_prepare_needs_the_localizer_first(self):
+        drive = self.fake_drive()
+        self.assertIn('prepare', self.s.options()[0])
+        drive.state = dict(drive.state, links=['定位程序没有运行'])
+        actions, issues = self.s.options()
+        self.assertNotIn('prepare', actions)
+        self.assertIn('定位程序没有运行', issues)
+        self.p.drive = None
+        self.assertNotIn('prepare', self.s.options()[0])
 
     def test_hint_text(self):
         row = dict(object=f.pose7(self.a.table_cubes[0]))

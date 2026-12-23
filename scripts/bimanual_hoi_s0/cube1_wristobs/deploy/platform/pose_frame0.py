@@ -158,6 +158,14 @@ class PoseFrameZero(FrameZero):
             self.drive = PoseDriveClient()
             self.drive.start()
 
+    def prepare_issues(self):
+        """The localizer and the policy process must already run before anything is enabled: a ROS node that joins while the
+        arms or hands hold has stalled their drivers (2026-12-23 19:22)."""
+        state = self.drive_state()
+        if not state.get('ready'):
+            return [state.get('error') or '策略进程加载中']
+        return list(state.get('links') or [])
+
     def drive_state(self):
         state = super().drive_state()
         return dict(state, error=self.say(state.get('error') or ''))

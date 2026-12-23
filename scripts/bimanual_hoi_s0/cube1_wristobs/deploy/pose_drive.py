@@ -134,7 +134,7 @@ class Drive:
             K = np.array(self.cal['camera']['K']).ravel(); i = self.info
             if i and (i[1], i[2]) == (self.cal['camera']['width'], self.cal['camera']['height']) and np.abs(np.array(i[3])-K).max() > 1.: warnings.append('提示：相机内参和标定时不同')
         elif self.paused: warnings.append(self.pause_text(now))
-        return dict(ok=True, ready=not self.error, error=self.error, step=self.n, total=self.core.total, start=0, blockers=blockers, warnings=warnings, pose=r, backend='CPU', policy=self.core.b.label, policy_sha=self.sha[:12], calibration=self.cal['profile_id'], calibration_accepted=accepted(self.cal), paused=bool(self.paused), inference_ms=round(float(np.median(self.ms)), 2) if self.ms else None)
+        return dict(ok=True, ready=not self.error, error=self.error, step=self.n, total=self.core.total, start=0, blockers=blockers, warnings=warnings, links=[] if self.running else self.links(now), pose=r, backend='CPU', policy=self.core.b.label, policy_sha=self.sha[:12], calibration=self.cal['profile_id'], calibration_accepted=accepted(self.cal), paused=bool(self.paused), inference_ms=round(float(np.median(self.ms)), 2) if self.ms else None)
 
     def pause_text(self, now):
         s = (now-self.paused)/1e9

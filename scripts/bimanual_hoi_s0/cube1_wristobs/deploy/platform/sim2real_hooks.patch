@@ -1,5 +1,5 @@
 --- session_bak_20261223_1922.py.txt	2026-12-22 23:00:52.536323726 +0800
-+++ session.py	2026-12-23 19:22:04.972016688 +0800
++++ session.py	2026-12-23 19:28:49.275720158 +0800
 @@ -117,7 +117,10 @@
          if self.frame_zero:
              if not self.paired:
@@ -37,7 +37,16 @@
          verify=bool(self.mode=='real' and self.commission and self.drive)
          self.disarm()
          if verify:
-@@ -738,7 +745,7 @@
+@@ -700,6 +707,8 @@
+             issues.append('重力方向偏差过大，请检查标定')
+         if self.output and self.output.ready:
+             issues.append('独占控制端提前就绪，请先撤销使能')
++        if hasattr(self.policy,'prepare_issues'):
++            issues.extend(self.policy.prepare_issues())
+         if not issues:
+             actions.extend(('prepare',) if self.frame_zero else ('home','prepare'))
+         return actions,issues+hints
+@@ -738,7 +747,7 @@
          elif a=='close':
              issues = self.close_issues()
              if issues:
@@ -46,7 +55,7 @@
              start = np.asarray(self.open_q,dtype=float)
              end = np.asarray(self.goal['q'],dtype=float)
              # Smoothstep peaks at 1.5x its mean rate: size the ramp for CLOSE_RAD_S.
-@@ -752,7 +759,7 @@
+@@ -752,7 +761,7 @@
                  # The finger command filter continues from the grasp actually commanded.
                  self.policy.drive_reset(self.last_target if self.last_target is not None else self.hand_target())
              except Exception as exc:
@@ -55,7 +64,7 @@
              self.k = self.repeats = self.r3_miss = 0
              self.hold_ticks = 0
              # A missed first step resends the grasp hold command.
-@@ -1211,7 +1218,7 @@
+@@ -1211,7 +1220,7 @@
          self.output.commit_frame(frame,valid_until_ns=int(r['feedback_ns'])+100_000_000)
          self.r3_timing = dict(r3_total_ms=r.get('total_ms'),r3_inputs_ms=r.get('inputs_ms'),
                                r3_inference_ms=r.get('inference_ms'),depth_age_ms=r.get('depth_age_ms'),
@@ -64,7 +73,7 @@
          self.note_frame(q)
          self.r3_timing = None
          self.k = int(r['step'])
-@@ -1222,6 +1229,7 @@
+@@ -1222,6 +1231,7 @@
  
      def status(self):
          allowed,blockers = self.options()
@@ -72,7 +81,7 @@
          # Derive display time from the execution deadline. Never expose the local challenge.
          confirmation_ms = None
          if (self.mode=='real' and self.phase=='preparing' and self.commission and
-@@ -1264,7 +1272,7 @@
+@@ -1264,7 +1274,7 @@
                      allowed=allowed,blockers=blockers,events=list(self.events),policy=self.policy.label if self.frame_zero else 'r27_pose · 15500 · 817D',
                      frame=self.k,total=self.policy.total,hz=round(hz,2),feedback_age_ms=age,
                      inference_ms=self.policy.last_ms,metrics=metrics,

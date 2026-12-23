@@ -55,6 +55,7 @@ def main():
         r3_local.user_units(here)
         if subprocess.run(['systemctl', '--user', 'is-active', '--quiet', 'hoi-take-m6d-robot']).returncode:
             subprocess.run(['/bin/bash', str(home/'teleop_ws/tools/m6d_pose/run_localizer.sh'), '--no-show'], check=False)
+        print('定位程序要在「准备」之前就开着；双臂双手使能后不要再启动定位程序或 ros2 命令。', flush=True)
         print('仅启动现场配对。网页显示「位姿策略 · 新 1」后再操作；准备、合拢、开始必须各自确认。', flush=True)
         os.execve(cmd[0], cmd, env)
 
