@@ -73,7 +73,7 @@ def job(j):
 S = {}
 if __name__ == '__main__':
     actor, meta = load_v1g_actor(Path(sys.argv[1])); out = Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True); S.update(out=out, actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta['physical_identity']['action']), scene=open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q'])))
-    J = [dict(dict(mm=5, deg=5, seed=0, acc=2, mu=.5, cam=0, force=0, torque=0, hit=0), **j) for j in json.loads(sys.argv[4])]; t = time.time(); R = []
+    J = [dict(dict(mm=5, deg=5, seed=0, acc=2, mu=.4, cam=0, force=0, torque=0, hit=0), **j) for j in json.loads(sys.argv[4])]; t = time.time(); R = []
     with mp.get_context('fork').Pool(int(sys.argv[3])) as pool:
         for r in pool.imap_unordered(job, J): R.append(r); json.dump(R, open(out/f'{os.environ.get("PART", "cases")}.json', 'w')); print(json.dumps({k: v for k, v in r.items() if k not in ('acc', 'accepted', 'contacts')}) if 'error' not in r else r['error'], flush=True)
     print(sum(r.get('complete', False) for r in R), '/', len(R), round(time.time()-t), 's')

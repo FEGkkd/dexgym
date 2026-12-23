@@ -6,8 +6,8 @@ case: name, mm, deg, seed (placement); age_ms [lo, hi] picture-to-arrival, hz pi
 flip (start orientation, 0-7, plus one localizer flip during the run), force, torque, hit (three pushes), cal_mm/cal_deg (hand-eye error), jitter_ms,
 wrong [at, miss, last]: at that second no poses for miss s, then for last s a wrong find 310 mm off, then right again; far (limit of the wrong-find gate, m),
 vel (arm.analytic_sdk_velocity_ratio, the controller's joint speed cap, 35 on the robot), slow (extra delay of the arms, s: one number for joints 5-7 of both arms, or 14 numbers; FIT below matches the robot run of 2026-12-23),
-mu (hand friction, default 0.5: chris measured 0.537 on 2026-12-23; earlier tests used 0.22-0.25); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
-hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), glove (thicker fingers), replay (.npy of recorded commands, sent instead of the policy's), tags (edge in mm: which tags the camera sees), left_mm (left arm base displaced, in the axes of its base), arm_mm ([left, right] mm in world axes), until (stop after n controls);
+mu (hand friction, default 0.4: chris 2026-12-24, measured 0.317, 0.487 and 0.537 with the gloves on; the hand's value alone counts at a contact, see mu_contact in the results); spin 1 (picture errors about the long axis as on the robot); start [mm, mm, mm, deg, deg, deg]: block offset in its own axes at the start instead of mm/deg; hbias (1 = the standing finger error of the robot,
+hbias.json), hlag (extra finger delay, s), hkp (finger stiffness factor), size [x, y, z] (block edges in mm; default the real block, 49.95 x 49.95 x 99.87: chris read 48.35 x 48.35 x 98.27 on 2026-12-23 with a tool that reads 1.6 mm short; the policy's reference has 50 x 50 x 100), tors (torsional friction of the finger pads in m, or [torsional, rolling]), soft (contact time constant of the pads, s), by_name (friction of some hand geoms), glove (thicker fingers), replay (.npy of recorded commands, sent instead of the policy's), tags (edge in mm: which tags the camera sees), left_mm (left arm base displaced, in the axes of its base), arm_mm ([left, right] mm in world axes), until (stop after n controls); late ([fingers, wrists] controls that every command arrives late, on top of the lags);
 even 1: without the 3 % of pictures with triple error; guard 1: finger commands kept within 0.30 rad of the reading and 0.15 rad per control, result finger = more than 0.35 rad apart, as on the robot;
 each case also writes hands.npz: finger command and angle, block in the reference frame, finger forces on the block,
 result refused: the controller did not accept a target, which ends the session on the robot (joint limits; room_deg = what was left, contacts = robot touching itself or the desk, mm).
@@ -101,11 +101,12 @@ def lab(j):
     if j.get('cmu'):
         for g in L.cg: p.m.geom_friction[g, 0] = j['cmu']
     names = [f'{x}_{f}' for x in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky')]
+    felt = {}                                    # friction the solver really used between the block and each finger
     def grip():
         out = np.zeros(22); c6 = np.zeros(6)   # normal force per finger, N (10 = palms and others), then the deepest contact per finger, mm
         for i in range(p.d.ncon):
             c = p.d.contact[i]; a, b = (p.m.body(p.m.geom_bodyid[g]).name for g in (c.geom1, c.geom2))
-            if 'cube1' in (a, b): mj.mj_contactForce(p.m, p.d, i, c6); o = b if a == 'cube1' else a; k = next((k for k, x in enumerate(names) if o.startswith(x)), 10); out[k] += c6[0]; out[11+k] = max(out[11+k], -1000*c.dist)
+            if 'cube1' in (a, b): mj.mj_contactForce(p.m, p.d, i, c6); o = b if a == 'cube1' else a; k = next((k for k, x in enumerate(names) if o.startswith(x)), 10); out[k] += c6[0]; out[11+k] = max(out[11+k], -1000*c.dist); felt.setdefault(k, set()).add(round(float(c.friction[0]), 3))
         return out
     d, m = p.d, p.m; q0, w, o = ref.q_ref, ref.wrist_pose_ref, ref.object_pose_ref; rng = np.random.default_rng(j['seed']); er = np.random.default_rng([j['seed'], 5])
     W = D0['world_from_reference'].astype(float); T0 = [W@mat(w[0, s]) for s in range(2)]; hR = [Rot.from_matrix(L.hw[s][:3, :3]) for s in range(2)]
@@ -165,7 +166,7 @@ def lab(j):
                         if -(X[:3, :3]@np.r_[n, 0.])@v/r < .3: continue
                         z = mujoco.mj_ray(m, d, eye, v/r, None, 1, L.cb, hit); out[f, e] += z < 0 or z > r-.002
         return out/len(grid)**2
-    left, got, frozen, mrng = 0, None, None, np.random.default_rng([j.get('seed', 0), 99])
+    qf, qw = [], []; left, got, frozen, mrng = 0, None, None, np.random.default_rng([j.get('seed', 0), 99])
     with torch.inference_mode():
         for k in range(min(n, j.get('until') or n)):
             if j['flip'] and k == n//2: flip[0] = core.cube.sym[(j['flip']+3) % 8]
@@ -196,6 +197,8 @@ def lab(j):
                 if not left and mrng.random() < j['mask'][0]: left = int(mrng.integers(1, j['mask'][2]+1)); frozen = mrng.permutation(40)[:int(j['mask'][1])]
                 if left and got is not None: fingers = fingers.copy(); fingers[frozen] = got[frozen]
                 got = fingers.copy()
+            if j.get('late'):
+                lf, lw = j['late']; qf.append(fingers.copy()); qw.append(X); fingers, X = qf[len(qf)-1-lf] if len(qf) > lf else q0[0], qw[len(qw)-1-lw] if len(qw) > lw else T0
             for _ in range(5): tick(X, fingers); stop = max(stop, np.abs(fingers-p.hand_q()).max())
             if j.get('guard') and stop > .35: why = 'finger'; break                                              # the controller's own limit
             why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); view.append(tags()) if side else None; bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
@@ -205,7 +208,7 @@ def lab(j):
     E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.save(S['out']/j['name']/'tags.npy', np.array(view)) if side else None; np.savez(S['out']/j['name']/'hands.npz', hands=np.array(hands), cube=np.array(cubes), force=np.array(force), err=E); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
     a = np.degrees(np.array(arms)[:, :14]).reshape(-1, 2, 7); room = round(float(min(np.degrees(np.minimum(np.array(arms)[:, :14]-np.resize(L.lo, 14), np.resize(L.hi, 14)-np.array(arms)[:, :14])).min()-8, (110.5-1.025*np.abs(a[..., 5])-np.abs(a[..., 6])).min())), 1)   # degrees left to what the controller refuses
     return dict(j, result=why, complete=why == 'end', refused_prep=prep, room_deg=room, contacts=L.bad, ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,
-        fk_mm=round(float(fk*1000), 5), bridge_mm=round(float(bridge*1000), 5), diff=dict(zip(('obs', 'action', 'wrist_mm', 'wrist_deg', 'finger_rad'), [float('%.2g' % x) for x in D.max(0)])), step_ms=[round(float(np.percentile(ms, x)), 2) for x in (50, 99, 100)], age_ms=[round(float(np.percentile(ages, x)), 1) for x in (5, 50, 95, 100)], lead=dict(max=round(float(top.max()), 3), p99=round(float(np.percentile(top, 99)), 3), first_s=round(over[0]*TICK, 2) if len(over) else None, share=round(float((top > limit).mean()), 4), joint=int(H.max(0).argmax()), joints=H.max(0).round(3).tolist(), over={str(x): int((np.diff(np.r_[0, top > x]) > 0).sum()) for x in (.0873, .1, .12, .14, .1745)}), counts=dict(core.cube.counts), sent=sent[0], held=held)
+        fk_mm=round(float(fk*1000), 5), bridge_mm=round(float(bridge*1000), 5), diff=dict(zip(('obs', 'action', 'wrist_mm', 'wrist_deg', 'finger_rad'), [float('%.2g' % x) for x in D.max(0)])), step_ms=[round(float(np.percentile(ms, x)), 2) for x in (50, 99, 100)], age_ms=[round(float(np.percentile(ages, x)), 1) for x in (5, 50, 95, 100)], lead=dict(max=round(float(top.max()), 3), p99=round(float(np.percentile(top, 99)), 3), first_s=round(over[0]*TICK, 2) if len(over) else None, share=round(float((top > limit).mean()), 4), joint=int(H.max(0).argmax()), joints=H.max(0).round(3).tolist(), over={str(x): int((np.diff(np.r_[0, top > x]) > 0).sum()) for x in (.0873, .1, .12, .14, .1745)}), counts=dict(core.cube.counts), sent=sent[0], held=held, mu_contact={str(k): sorted(v) for k, v in sorted(felt.items())})
 
 
 def job(j):
@@ -220,7 +223,7 @@ if __name__ == '__main__':
     import dataclasses
     actor, meta = load_v1g_actor(Path(sys.argv[1])); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
     S.update(hbias=json.loads(Path(__file__).with_name('hbias.json').read_text()), out=out, bundle=sys.argv[2], actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta['physical_identity']['action']), scene=open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q'])), cal=json.loads(Path(__file__).with_name('camera_example.json').read_text()))
-    J = [dict(dict(mm=5, deg=5, seed=0, mu=.5, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
+    J = [dict(dict(mm=5, deg=5, seed=0, mu=.4, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
     with mp.get_context('fork').Pool(int(sys.argv[4])) as pool:
         for r in pool.imap_unordered(job, J): R.append(r); json.dump(R, open(out/f'{os.environ.get("PART", "cases")}.json', 'w')); print(json.dumps(r) if 'error' not in r else r['error'], flush=True)
     print(sum(r.get('complete', False) for r in R), '/', len(R), round(time.time()-t), 's')

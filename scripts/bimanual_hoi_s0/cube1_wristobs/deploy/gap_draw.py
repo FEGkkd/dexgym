@@ -2,12 +2,25 @@
 gap_draw.py replay N SEED OUT.json           gap sets for tmp/rep.sh: the recorded robot commands of six runs
 gap_draw.py closed BUNDLE.npz SEEDS          cases for check_sim.py: the policy itself, 4 start poses of the robot runs, groups
   old (errors the training already has), six (plus the six gaps), five (the same draws without the finger zero), zero (only the finger zero), nomask (six without action masking); GROUPS=six,nomask chooses
+  real (chris 2026-12-24 02:39: the simulation as the robot is): the gaps with the offset measured between the two arms, without action masking (a training disturbance, nothing measured) and without extra late
+       commands (the robot sent every 17-23 ms, and the measured lags of fingers and wrists already hold the whole way from command to motion); hard: real plus training's late commands, short losses of the block and masking
 GAPS=other.json takes other ranges; a range of null leaves that gap out. New groups see the localizer's delay and its everyday errors only (chris: not the rare ones),
 and no separate standing finger error: the soft joints and their friction make it."""
 import json, os, sys, numpy as np
 from pathlib import Path
 R = json.loads(Path(os.environ.get('GAPS') or Path(__file__).with_name('gaps.json')).read_text())
+ARMS = np.array([1., 2.6, 4.2])                   # left minus right hand against the model on the robot, mm, seen in the pictures of 2026-12-23 22:52
 BASE_LAG = .01                                   # what the lab's hands lag without extra delay, s
+
+
+def arms(rng):
+    """Where the two arms really stand, [left, right] mm: the measured offset, half to one and a half times as large."""
+    d = ARMS*rng.uniform(.5, 1.5)/2; return [d.round(2).tolist(), (-d).round(2).tolist()]
+
+
+def late(rng):
+    """Training's DEXGYM_COMMAND_DELAY: in 45 % of the episodes fingers and wrists each get their commands 0 to 3 controls late."""
+    on, f, w = rng.random() < .45, int(rng.integers(4)), int(rng.integers(4)); return [f, w] if on else None
 
 
 def draw(rng, skip=()):
@@ -26,7 +39,7 @@ def draw(rng, skip=()):
 
 if __name__ == '__main__':
     if sys.argv[1] == 'replay':
-        n, seed = int(sys.argv[2]), int(sys.argv[3]); json.dump({f'g{seed}x{i:03d}': draw(np.random.default_rng([seed, i])) for i in range(n)}, open(sys.argv[4], 'w'))
+        n, seed = int(sys.argv[2]), int(sys.argv[3]); json.dump({f'g{seed}x{i:03d}': dict(draw(np.random.default_rng([seed, i])), **({'arm_mm': arms(np.random.default_rng([seed, i, 1]))} if seed >= 2 else {})) for i in range(n)}, open(sys.argv[4], 'w'))   # seed 2 and up: with the arms' offset
     else:
         S = dict(r1=[-7, -4, -4, -4, 8, 3.5], r2=[-6.6, -8, -4, -4.6, 8.2, 2.6], r3=[-.5, -1, -4.5, -6.6, 1.2, -9.4], r4=[-1, -1.7, -.2, -3.5, 3.7, -2.9]); old = dict(hbias=1, hlag=.04, spin=1, mu=.5, guard=1); new = dict(hbias=0, mu=.4, guard=1, age_ms=[30, 60], even=1)
         b = dict(noise=1, age_ms=[25, 38], vel=30, slow='fit', cal_mm=4, cal_deg=1.2, bundle=sys.argv[2], size=[49.95, 49.95, 99.87]); N = int(sys.argv[3]); J = []
@@ -35,4 +48,11 @@ if __name__ == '__main__':
             if g not in os.environ.get('GROUPS', 'old,six,five,zero').split(','): continue
             for s in range(N if g in ('old', 'six') else N//2 or 1):
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **(old if skip is None else {'hlag': .04, **new}), **({} if skip is None else draw(np.random.default_rng([7, s, i]), skip)), **({'mask': R['action_mask']} if skip is not None and R.get('action_mask') and 'action_mask' not in skip else {}), 'name': f'{r}_{g}_{s}', 'seed': 720+10*s+i, 'start': x})
+        for g in ('real', 'hard'):
+            if g not in os.environ.get('GROUPS', '').split(','): continue
+            for s in range(N):
+                for i, (r, x) in enumerate(S.items()):
+                    e = {**b, 'hlag': .04, **new, 'cal_mm': 2, **draw(np.random.default_rng([7, s, i])), 'arm_mm': arms(np.random.default_rng([8, s, i]))}
+                    if g == 'hard': e.update(late=late(np.random.default_rng([9, s, i])), loss=.12, mask=R['action_mask'])
+                    J.append(dict(e, name=f'{r}_{g}_{s}', seed=720+10*s+i, start=x))
         print(json.dumps(J))
