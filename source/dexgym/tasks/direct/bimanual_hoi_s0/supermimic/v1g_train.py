@@ -471,6 +471,13 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     from ..perception import PERCEPTION_WIDTH
 
     sensing_changed = saved_sensing is not None and saved_sensing.shape[-1] != PERCEPTION_WIDTH
+    from ..mdp import WRIST_OBS
+
+    if WRIST_OBS:
+        # Other noise or delay settings show the saved simulator states differently: start from fresh resets instead.
+        plain = lambda config: json.loads(json.dumps(config))
+        now = identity.get("sim2real_robustness", {}).get("perception") or {}
+        sensing_changed = sensing_changed or plain(saved_perception) != plain(now)
     old_response = payload["identity"]["physical"].get("cube1_response")
     response_changed = old_response != identity["physical"].get("cube1_response")
     transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
