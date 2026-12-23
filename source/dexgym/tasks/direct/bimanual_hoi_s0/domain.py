@@ -25,6 +25,12 @@ def gap_level(iteration):
     return 1. if ramp is None else min(1., max(0., (iteration - ramp[0]) / max(1., ramp[1] - ramp[0])))
 
 
+# DEXGYM_WM_HAND_CONTEXT=1: the world model (never the policy) is also told the finger strength, finger friction and joint friction of the
+# episode. Without it it predicts one average hand, and the policy, which learns in its rollouts, never meets a weak or sticky finger there.
+WM_HAND_CONTEXT = os.environ.get("DEXGYM_WM_HAND_CONTEXT") == "1"
+HAND_CONTEXT_DIM = 60 if WM_HAND_CONTEXT else 0
+
+
 def finger_skin():
     """DEXGYM_FINGER_SKIN="D0,MM": the outer MM of the fingers give way (contact impedance D0 at the surface), the outline stays."""
     return _range("DEXGYM_FINGER_SKIN")
@@ -114,6 +120,8 @@ class DomainConfig:
         for name, value in (("finger_skin", finger_skin()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
             if value is not None:
                 values[name] = list(value)
+        if WM_HAND_CONTEXT:
+            values["world_model_hand_context"] = True
         return values
 
     def half_ranges(self):
@@ -207,4 +215,8 @@ class DomainRandomization:
 
         # The Teacher policy also reads the raw factors (friction, mass, kp, damping) after the ten D0 columns.
         extra = (self.factors,) if TEACHER_OBS else ()
+        if WM_HAND_CONTEXT:  # each about 0 to 2 in size, 0 for the nominal hand
+            if TEACHER_OBS or any(x is None for x in (self.finger_stiffness, self.finger_friction, self.joint_friction)):
+                raise ValueError("DEXGYM_WM_HAND_CONTEXT needs all three hand gaps and no Teacher observation")
+            extra = (2. * (1. - self.finger_stiffness), 5. * (HAND_FRICTION * self.finger_friction - .5), torch.rad2deg(self.joint_friction))
         return torch.cat((gravity, base[:1] * mass, base[1:4] * mass, base[4:7] * friction, *extra), dim=-1)

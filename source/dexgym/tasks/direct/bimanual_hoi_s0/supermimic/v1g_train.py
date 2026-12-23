@@ -449,6 +449,10 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     previewed = widen_for_preview(payload["engine"]["modules"], payload["engine"]["optimizers"])
     if previewed:
         print(json.dumps({"event": "goal_preview_migration"}), flush=True)
+    from .online_dynamics import widen_for_hand_context
+
+    if widen_for_hand_context(payload["engine"]["modules"], payload["engine"]["optimizers"]):
+        print(json.dumps({"event": "hand_context_migration"}), flush=True)
     from ..mdp import GT_OBS
 
     saved_perception = (payload["identity"].get("sim2real_robustness") or {}).get("perception") or {}
@@ -483,7 +487,8 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
     learner_only = (widened or previewed or to_ground_truth or from_ground_truth or sensing_changed or response_changed or transfer_changed
                     or payload["physical"]["identity"]["reference_sha256"]
-                    != engine.env.physical_env.reference.sha256)
+                    != engine.env.physical_env.reference.sha256
+                    or os.environ.get("DEXGYM_FRESH_RESETS") == "1")
     if learner_only:
         # A changed response, reference or sensing layout: keep the learner, start the simulator from fresh resets.
         env = engine.env

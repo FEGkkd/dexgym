@@ -10,7 +10,7 @@ while True:
     if T!=seen:
         rows=[(it,tag,*score(tag)) for it,tag in T]; best=max(rows,key=lambda r:(r[2]/r[3],r[4]))
         open(W+'logs/new1_curve.txt','w').write(''.join('%d complete %d/%d mean seconds %.1f of 14.3%s\n'%(it,c,n,s,'  <- best' if it==best[0] else '') for it,_,c,n,s in rows))
-        it=best[0]; run='new1_g' if it<=21000 else 'new1_l' if it<=31000 else 'new1_m'; os.makedirs(B,exist_ok=True)
+        it=best[0]; run='new1_g' if it<=21000 else 'new1_l' if it<=24000 else 'new1_m'; os.makedirs(B,exist_ok=True)
         if not os.path.exists(B+'checkpoint_%d.pt'%it):
             for e in ('.pt','.actor.pt'): shutil.copy2(A+'runs/%s/checkpoint_%d%s'%(run,it,e),B+'part'); os.replace(B+'part',B+'checkpoint_%d%s'%(it,e))
             for f in glob.glob(B+'checkpoint_*'):
