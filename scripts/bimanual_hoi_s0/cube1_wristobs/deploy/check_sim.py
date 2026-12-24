@@ -156,6 +156,19 @@ def lab(j):
         try: L_adv(dur)
         finally: mj.mj_step = mj_step
     L.adv = adv
+    pull = j.get('pull')                     # [block poses recorded on the robot, controls they are late, control]: springs draw the block along the robot's path until that control, then let go;
+    if pull:                                 # pull.npy: the force (N) and torque (Nm, world axes) that took, which is what the simulated hands do not do to the block
+        road = np.load(pull[0]); goal_x, pulled, spent = [None], [], []; adv0 = L.adv; mass, turn = p.m.body_mass[L.cb], .4
+        def adv(dur):
+            if goal_x[0] is None: return adv0(dur)
+            step0 = mj.mj_step
+            def step(mm, dd):
+                x = goal_x[0]; R = dd.xmat[L.cb].reshape(3, 3); f = 300*(x[:3, 3]-dd.xpos[L.cb])-2*np.sqrt(300*mass)*dd.qvel[L.cv:L.cv+3]; t = turn*Rot.from_matrix(x[:3, :3]@R.T).as_rotvec()-.0068*(R@dd.qvel[L.cv+3:L.cv+6])
+                dd.xfrc_applied[L.cb] = np.r_[f, t]; spent.append(dd.xfrc_applied[L.cb].copy()); step0(mm, dd); dd.xfrc_applied[L.cb] = 0
+            mj.mj_step = step
+            try: adv0(dur)
+            finally: mj.mj_step = step0
+        L.adv = adv
     rec = np.load(j['replay']) if j.get('replay') else None
     if j.get('wrist') and rec is not None:   # each hand really stands this far off: [left, right], each mm and deg in its own wrist frame
         for s, x in enumerate(j['wrist']):
@@ -204,12 +217,15 @@ def lab(j):
                 got = fingers.copy()
             if j.get('late'):
                 lf, lw = j['late']; qf.append(fingers.copy()); qw.append(X); fingers, X = qf[len(qf)-1-lf] if len(qf) > lf else q0[0], qw[len(qw)-1-lw] if len(qw) > lw else T0
+            if pull: goal_x[0] = W@mat(road[min(k+1+pull[1], len(road)-1)]) if k < pull[2] else None; spent.clear()
             for _ in range(5): tick(X, fingers); stop = max(stop, np.abs(fingers-p.hand_q()).max())
             if j.get('guard') and stop > .35: why = 'finger'; break                                              # the controller's own limit
+            if pull: pulled.append(np.mean(spent, 0) if spent else np.zeros(6))
             why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); view.append(tags()) if side else None; bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
             if bad >= 10: why = 'lost'; break
             no = np.flatnonzero(~(np.stack(L.dg[-5:])[:, :, ACC] > .5).all(1))
             if len(no): why = 'refused'; break      # the robot's controller ends the session at the first refused target
+    if pull: np.save(S['out']/j['name']/'pull.npy', np.array(pulled))
     E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.save(S['out']/j['name']/'tags.npy', np.array(view)) if side else None; np.savez(S['out']/j['name']/'hands.npz', hands=np.array(hands), cube=np.array(cubes), force=np.array(force), err=E); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
     a = np.degrees(np.array(arms)[:, :14]).reshape(-1, 2, 7); room = round(float(min(np.degrees(np.minimum(np.array(arms)[:, :14]-np.resize(L.lo, 14), np.resize(L.hi, 14)-np.array(arms)[:, :14])).min()-8, (110.5-1.025*np.abs(a[..., 5])-np.abs(a[..., 6])).min())), 1)   # degrees left to what the controller refuses
     return dict(j, result=why, complete=why == 'end', refused_prep=prep, room_deg=room, contacts=L.bad, ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,
