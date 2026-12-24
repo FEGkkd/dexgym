@@ -248,7 +248,7 @@ class CubeInput:
 
     def restart(self, running=False):
         """Forget the history. running: an episode starts, the orientation chosen for the newest pose is kept from now on."""
-        self.history = None; self.stamp = 0; self.held = self.away = 0; self.running = running; self.frame_now = 0
+        self.history = None; self.stamp = 0; self.held = self.away = 0; self.running = running; self.frame_now = self.last_frame = 0
 
     def joints(self, side, stamp, q):
         t, v = self.arm[side]
@@ -285,20 +285,26 @@ class CubeInput:
         self.stamps.append(int(stamp)); self.latency.append((now-stamp)/MS); T = mat(p); R0 = T[:3, :3]@self.axes
         gap = None if self.last is None else (stamp-self.last[0])/1e9; T[:3, :3] = R0@self.sym[self._orientation(R0, gap)]
         if gap is not None and gap < .5:
-            mm, m_s, deg, deg_s = self.jump; L = self.last[1]
-            if np.linalg.norm(T[:3, 3]-L[:3, 3]) > mm+m_s*gap or np.degrees(angle(T[:3, :3]@L[:3, :3].T)) > deg+deg_s*gap:   # one or two odd poses are dropped, a third agreeing one is believed
+            mm, m_s, deg, deg_s = self.jump; L = self.last[1]; far = min(deg+deg_s*gap, 110.) if self.running and gap >= .12 else deg+deg_s*gap   # no block in two hands turns farther in half a second
+            if np.linalg.norm(T[:3, 3]-L[:3, 3]) > mm+m_s*gap or np.degrees(angle(T[:3, :3]@L[:3, :3].T)) > far:   # one or two odd poses are dropped, a third agreeing one is believed
                 self.odd = [x for x in self.odd if stamp-x[0] < 120*MS and np.linalg.norm(x[1][:3, 3]-T[:3, 3]) < mm]+[(stamp, T)]
                 if len(self.odd) < 3: self.counts['jump'] += 1; self.reason = '方块位姿跳变，已丢弃'; return False
-        self.odd = []; self.away = 0; self.last = (int(stamp), T); self.poses.append(self.last); self.counts['used'] += 1; self.reason = ''; return True
+        self.odd = []; self.away = 0; self.last = (int(stamp), T); self.last_frame = self.frame_now; self.poses.append(self.last); self.counts['used'] += 1; self.reason = ''; return True
 
     def _orientation(self, R, gap):
         """Which of the 8 equal orientations of the block is meant. Before an episode: the one nearest the start pose. During an
-        episode it stays, except when the localizer itself flips between two pictures (over 60 deg off, another one within 30)."""
+        episode it stays, except when the localizer itself flips between two pictures (over 60 deg off, another one within 30).
+        After a longer gap (2026-12-24 16:35: 0.27 s without a pose in the first turn, then the two ends swapped, 177 deg) the block may have
+        turned on meanwhile: compare with the last pose and with that pose carried on as the reference moves, whichever is nearer."""
         off = lambda G: np.degrees(np.arccos(np.clip((np.einsum('ij,nij->n', G, R@self.sym)-1)/2, -1, 1)))
         if not self.running: self.k = int(np.argmin(off(self.goal[0][:3, :3])))
         elif gap is not None and gap < .12:
             a = off(self.last[1][:3, :3]); best = int(np.argmin(a))
             if best != self.k and a[self.k] > 60 and a[best] < 30: self.k = best; self.counts['flip'] += 1
+        elif gap is not None:
+            L = self.last[1][:3, :3]; on = self.goal[self.frame_now][:3, :3]@self.goal[self.last_frame][:3, :3].T@L
+            a = np.minimum(off(L), off(on)); best = int(np.argmin(a))
+            if best != self.k and a[self.k] > 60 and a[best] < 45: self.k = best; self.counts['flip'] += 1
         return self.k
 
     def newest(self):
