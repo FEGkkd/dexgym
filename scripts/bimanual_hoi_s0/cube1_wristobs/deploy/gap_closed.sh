@@ -6,4 +6,5 @@ exec 9>/DATA/dexgym/wristobs/tmp/sim.lock; flock 9; while pgrep -f "check_si[m]"
 A=artifacts/cube_new1/runs/$R/checkpoint_$I.actor.pt; B=artifacts/cube_new1/deploy/${R}_${I}_low.npz
 [ -s $B ] || CARD=1 bash $S/sim2sim/run.sh ../deploy/swap_net.py artifacts/cube_new1/deploy/n15_s3_a.npz $A $B > /dev/null 2>&1
 C=$($P $S/deploy/gap_draw.py closed $B $2)
-rm -f ../logs/$1.done; PART=stick CARD=1 bash $S/sim2sim/run.sh ../deploy/check_sim.py $A $B artifacts/cube_new1/sim2sim/$1 8 "$C" > ../logs/$1.log 2>&1; echo done > ../logs/$1.done
+J=$(awk '/MemAvailable/{j=int(($2/1024-4500)/2600); print (j<2?2:(j>8?8:j))}' /proc/meminfo)   # workers of 2.6 GB that fit beside the trainings
+rm -f ../logs/$1.done; PART=stick CARD=1 bash $S/sim2sim/run.sh ../deploy/check_sim.py $A $B artifacts/cube_new1/sim2sim/$1 $J "$C" > ../logs/$1.log 2>&1; echo done > ../logs/$1.done
