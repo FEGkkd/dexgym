@@ -40,6 +40,7 @@ PREVIEW_WIDTH = max(GOAL_PREVIEW - 1, 0) * PREVIEW_FRAME_WIDTH
 OBJECT_TWIST_ESTIMATE = os.environ.get("DEXGYM_OBJECT_TWIST_ESTIMATE") == "1"
 # Hand branches (DEXGYM_HAND_BRANCHES=1): the observation ends with each hand's role, i.e. how much the reference
 # engages it with the object at the goal frame and this many controls later, and the actor has one branch per hand.
+# Works with the original layout and with the wrist-frame layout (WRIST_OBS), where each branch sees its own hand's block.
 HAND_BRANCHES = os.environ.get("DEXGYM_HAND_BRANCHES") == "1"
 HAND_ROLE_AHEAD = (0, 10, 25)
 # Role credit (DEXGYM_ROLE_CREDIT=1): only hands that work on the object, or are about to or just did, are taught by the
@@ -54,8 +55,8 @@ WRIST_OBS = os.environ.get("DEXGYM_WRIST_OBS") == "1"
 WRIST_FUTURE = (1, 38, 4)  # range of controls ahead: 10 frames, 0.02 to 0.74 s
 WRIST_FUTURE_FRAMES = len(range(*WRIST_FUTURE))
 WRIST_OLDER_ACTIONS = 3  # besides the last two actions, which every layout keeps
-if WRIST_OBS and (not CAMERA_OBS or GT_OBS or TEACHER_OBS or GOAL_PREVIEW or HAND_BRANCHES or OBJECT_TWIST_ESTIMATE):
-    raise ValueError("DEXGYM_WRIST_OBS=1 needs DEXGYM_CAMERA_OBS=1 and none of the other observation switches")
+if WRIST_OBS and (not CAMERA_OBS or GT_OBS or TEACHER_OBS or GOAL_PREVIEW or OBJECT_TWIST_ESTIMATE):
+    raise ValueError("DEXGYM_WRIST_OBS=1 needs DEXGYM_CAMERA_OBS=1 and no other observation switch than DEXGYM_HAND_BRANCHES")
 DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
@@ -658,7 +659,7 @@ WRIST_HAND_GROUPS = (
 )
 if WRIST_OBS:  # the surface group stays, empty, so that dropping it is the identity
     OBSERVATION_GROUPS = tuple((f"{hand}_{name}", size) for hand in ("left", "right") for name, size in WRIST_HAND_GROUPS) + (
-        ("right_wrist_in_left", 9), ("surface_geometry", 0))
+        ("right_wrist_in_left", 9), ("surface_geometry", 0)) + ((("hand_role", HAND_ROLE_WIDTH),) if HAND_BRANCHES else ())
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
 _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
@@ -712,6 +713,10 @@ def wrist_observation(state: TrackingState, goal: TrackingGoal, history: ActionH
                   torch.cat((actions[..., fingers], actions[..., 40 + 3 * h:43 + 3 * h],
                              actions[..., 46 + 3 * h:49 + 3 * h]), dim=-1)]
     features = _vectors(*hands, _pose6(_relative(wrist[:, 0], wrist[:, 1])))
+    if HAND_BRANCHES:
+        if goal.hand_role is None:
+            raise ValueError("DEXGYM_HAND_BRANCHES requires goals with the hand roles")
+        features = torch.cat((features, goal.hand_role.reshape(n, -1).to(features.dtype)), dim=-1)
     return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
 
 

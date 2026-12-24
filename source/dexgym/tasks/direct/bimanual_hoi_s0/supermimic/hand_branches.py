@@ -10,7 +10,7 @@ import torch
 from torch import nn
 
 from ..mdp import ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, HAND_ROLE_WIDTH, PREVIEW_WIDTH, TEACHER_OBS, DOMAIN_FACTORS, \
-    GOAL_PREVIEW
+    GOAL_PREVIEW, WRIST_HAND_GROUPS, WRIST_OBS
 
 LEFT, RIGHT, OBJECT, CROSS, ROLE = 0, 1, 2, 3, 4  # owner of an observation column
 
@@ -21,6 +21,8 @@ def _pair(width):
 
 def observation_owners(include_surface):
     """Owner of every observation column, in the order of mdp.observation."""
+    if WRIST_OBS:  # everything, the object included, is already in each hand's own frame
+        return torch.tensor(_pair(sum(size for _, size in WRIST_HAND_GROUPS)) + [CROSS] * 9 + [ROLE] * HAND_ROLE_WIDTH)
     points = _pair(21 * 3)
     previous_action = _pair(20) + _pair(3) + _pair(3)
     columns = [
