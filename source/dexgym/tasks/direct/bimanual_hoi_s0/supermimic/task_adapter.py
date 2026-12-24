@@ -343,6 +343,9 @@ class CubeTask:
             zero = None if perception is None else perception.finger_zero(memory["perception"])
             stopped, cost = finger_stop(decoded.issued.finger_q, state.finger_q, None if previous is None else previous.finger_q, zero)
             dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
+        if self.physical.arm_speed is not None:
+            scores = replace(scores, total=scores.total - self.physical.arm_speed(
+                decoded.issued_wrist_twist, next_goal_index(progress, limit)))
         outcome = advance(progress, state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
                           modeled_object_penetration=modeled_penetration,

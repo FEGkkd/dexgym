@@ -24,6 +24,7 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${OBJECT_PUSH:-}" ] || export DEXGYM_OBJECT_PUSH=$OBJECT_PUSH  # "PROB,N,NM,MIN,MAX": sustained pushes on the block
 [ -z "${FINGER_KV:-}" ] || export DEXGYM_FINGER_KV=$FINGER_KV  # 40 factors on the finger damping: the robot's fingers follow a command within 15 to 25 ms and stick, the calibrated model takes 60 to 90 ms
 [ -z "${HAND_OFFSET:-}" ] || export DEXGYM_HAND_OFFSET=$HAND_OFFSET  # "MM,DEG": each hand sits this far off where its arm believes it, per axis and episode (2-3 mm left on the robot)
+[ -z "${ARM_SPEED:-}" ] || export DEXGYM_ARM_SPEED=$ARM_SPEED  # "TABLE.npz,SOFT,WEIGHT": cost on wrist commands that ask an arm joint for more than SOFT x its 48.6 deg/s, e.g. artifacts/cube_new1/banks/arm_speed_new1_low.npz,0.8,0.02
 # NARROW=1 (2026-12-24, comparison run): seven ranges narrowed to the measured value plus a margin, the camera rate corrected; report "以后每条轨迹照用的规范".
 # finger zero +-1.5 deg (the constant command error is the same thing: off), hands 2.5 mm / 0.7 deg (the arm calibration error is the same thing: off),
 # block mass +-5 %, edges up to 0.5 mm smaller, camera 30 to 60 Hz, no losses (chris 2026-12-24 19:03: only normal localisation here, swaps and dropouts belong to the localizer), frame noise 0.7 mm / 1 deg.
