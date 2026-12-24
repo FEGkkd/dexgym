@@ -19,3 +19,4 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${GAP_RAMP:-}" ] || export DEXGYM_GAP_RAMP=$GAP_RAMP  # FIRST,LAST iteration: zero, strength, joint friction, friction and lag grow from new1_g's settings to these
 [ "${HAND_CONTEXT:-0}" != 1 ] || export DEXGYM_WM_HAND_CONTEXT=1  # the world model is told finger strength, finger friction and joint friction; the policy is not
 [ -z "${FINGER_STOP:-}" ] || export DEXGYM_FINGER_STOP=$FINGER_STOP  # "STOP,SOFT,WEIGHT": the robot's 20 deg finger stop ends the attempt, a cost grows from SOFT deg on
+[ -z "${FINGER_GRIP:-}" ] || export DEXGYM_FINGER_GRIP=$FINGER_GRIP  # "LO,HI": one factor per episode on the friction of all fingers (2 to 3 fits the robot runs best)

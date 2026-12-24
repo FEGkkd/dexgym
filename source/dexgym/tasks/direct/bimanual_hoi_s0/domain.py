@@ -109,6 +109,9 @@ class DomainConfig:
     # Gaps to the real hand (chris, 2026-12-24), training only; all off by default.
     # "LO,HI": sliding friction of every finger on its own (and of the palms), uniform per episode; replaces the common friction factor.
     finger_friction: tuple | None = _range("DEXGYM_FINGER_FRICTION")
+    # "LO,HI": one more factor on the friction of all fingers together, uniform per episode. The replays of the robot runs need 2 to 3 times the
+    # friction measured by tilting (glove holding on to the block, 2026-12-24); all fingers of one glove hold better or worse together.
+    finger_grip: tuple | None = _range("DEXGYM_FINGER_GRIP")
     # "LO,HI": dry friction of every finger joint as the command error in deg that just moves it (robot: 0.2 to 1.3, from motor currents).
     joint_friction_deg: tuple | None = _range("DEXGYM_JOINT_FRICTION")
     # "LO,HI": stiffness of every finger on its own, x nominal, uniform per episode (robot: 0.3 to 1.0 at the root joints, mostly below 0.6).
@@ -127,7 +130,7 @@ class DomainConfig:
             del values["block_edges_mm"]
         if self.glove_mm is None:
             del values["glove_mm"]
-        for name in ("finger_friction", "joint_friction_deg", "finger_stiffness", "motor_amps"):
+        for name in ("finger_friction", "finger_grip", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
         for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
@@ -181,6 +184,9 @@ class DomainRandomization:
         if self.fixed is None and self.config.finger_friction is not None:
             lo, hi = (easy + self.gap * (full - easy) for easy, full in zip(EASY_FRICTION, self.config.finger_friction))
             draw = (lo + (hi - lo) * torch.rand((n, 10), generator=env.rng, device=env.device)) / HAND_FRICTION
+            if self.config.finger_grip is not None:
+                lo, hi = self.config.finger_grip
+                draw = draw * (1. + self.gap * (lo - 1. + (hi - lo) * torch.rand((n, 1), generator=env.rng, device=env.device)))
             fresh[:, 0] = draw.mean(dim=-1)  # the palms, and what the world model is told
             self.finger_friction = draw if self.finger_friction is None else torch.where(mask[:, None], draw, self.finger_friction)
         if self.config.joint_friction_deg is not None:
