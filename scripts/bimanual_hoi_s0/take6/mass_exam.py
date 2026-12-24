@@ -1,7 +1,7 @@
 """Many robots at once in the training physics (one card): full runs of take6 from frame 0 with the hand, the localisation and the disturbances of the
 real robot.  exam.py stays the independent check in Native MuJoCo; this one has enough runs to tell two policies apart.
 Conditions, --robots each, every policy and condition gets the same draws (start of the block, hands, sensing, pushes):
-  robot     the hand that ranks the block-turning policies as the robot did (fit of 2026-12-24: skin 0.75-1 hard, contact 1-2 mm earlier, strength 1.1-1.5), friction 0.30-0.50
+  robot     hands fitted to all robot runs of the block-turning policies (the block task's ke3w of 2026-12-25 02:13, 512 hands: skin, contact, strength, friction, zero)
   pushed    robot, and one push of 0.3 to 0.6 N for 0.3 s in each of the three parts
   soft      soft skin, strength 0.5-1.1
   weak      any skin, strength 0.3-0.6
@@ -28,8 +28,8 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cub
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import load_v1g_actor
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import action_scales_for_saved_contract
 
-CONDITIONS = dict(robot=dict(hard=(.75, 1), closer=(1, 2), stiff=(1.1, 1.5), mu=(.3, .5)),
-                  pushed=dict(hard=(.75, 1), closer=(1, 2), stiff=(1.1, 1.5), mu=(.3, .5), push=1),
+FIT = np.load("artifacts/cube_take6/hands/fitted_ke3w.npz")
+CONDITIONS = dict(robot=dict(fit=1), pushed=dict(fit=1, push=1),
                   soft=dict(hard=(0, 0), closer=(0, 0), stiff=(.5, 1.1), mu=(.3, .5)),
                   weak=dict(hard=(0, 1), closer=(0, 3), stiff=(.3, .6), mu=(.3, .5)),
                   slippery=dict(hard=(0, 1), closer=(0, 3), stiff=(.5, 1.5), mu=(.2, .35)))
@@ -62,12 +62,15 @@ t = lambda x: torch.as_tensor(np.asarray(x, np.float32), device=dev)
 rng = np.random.default_rng([20261225, a.seed])
 tile = lambda f: t(np.concatenate([f(CONDITIONS[c]) for _, c in groups]))
 u = {k: rng.random((m, w)) for k, w in dict(mu=10, stiff=10, hard=1, closer=1, start=2, offset=6).items()}
-between = lambda key: tile(lambda c: c[key][0] + (c[key][1] - c[key][0]) * u[key])
+pick = rng.permutation(len(FIT["hard"]))[:m]
+fitted = dict(mu=FIT["mu"], stiff=FIT["strength"], hard=FIT["hard"][:, None], closer=FIT["closer"][:, None])
+between = lambda key: tile(lambda c: fitted[key][pick] if "fit" in c else c[key][0] + (c[key][1] - c[key][0]) * u[key])
 unit = lambda x: x / np.linalg.norm(x, axis=-1, keepdims=True)
 measured = json.loads(Path("scripts/bimanual_hoi_s0/cube1_wristobs/deploy/measured_hand.json").read_text())
 friction, strength, hard, closer = between("mu") / .7, between("stiff"), between("hard")[:, 0], between("closer")
-joint_friction = t(np.tile(np.radians(1.35 * np.maximum(measured["friction_deg"], .6)), (n, 1)))
-zero = (not PLAIN) * t(np.tile(np.radians(rng.normal(size=(m, 40)) * np.minimum(measured["zero_sd_deg"], 1.)), (G, 1)))
+joint_friction = tile(lambda c: np.radians(np.maximum(measured["friction_deg"], .6) * (FIT["kfr"][pick][:, None] if "fit" in c else np.full((m, 1), 1.35))))
+some = rng.normal(size=(m, 40)) * np.minimum(measured["zero_sd_deg"], 1.)
+zero = (not PLAIN) * tile(lambda c: np.radians(FIT["zero"][pick] if "fit" in c else some))
 offset = (not PLAIN) * t(np.tile(.003 * (2 * u["offset"].reshape(m, 2, 3) - 1), (G, 1, 1)))
 axis = unit(rng.normal(size=(m, 2, 3)))
 pose = np.asarray(reference.object_pose_ref[0], float)
