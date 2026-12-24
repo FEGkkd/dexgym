@@ -42,6 +42,10 @@ p.add_argument("--robots", type=int, default=128)
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--conditions", nargs="+", default=list(CONDITIONS))
 a = p.parse_args()
+# A clip with its own clock (pace_reference.py): the pushes come at the same places of the motion, and losses are counted there.
+pace = Path(os.environ["Q"]).parents[1] / f"pace_{os.environ['CLIP'].split('/')[1]}.npy"
+pace = np.load(pace) if pace.exists() else None
+here = (lambda k: k) if pace is None else (lambda k: np.rint(np.interp(k, np.arange(len(pace)), pace)).astype(int))
 began, dev, m = time.time(), "cuda:0", a.robots
 groups = [(i, c) for i in range(len(a.actors)) for c in a.conditions]
 G, n = len(groups), len(groups) * m
@@ -69,7 +73,7 @@ axis = unit(rng.normal(size=(m, 2, 3)))
 pose = np.asarray(reference.object_pose_ref[0], float)
 first_pose = t(np.tile(np.c_[pose[:3] + axis[:, 0] * .008 * u["start"][:, :1],
                              (Rot.from_rotvec(axis[:, 1] * np.radians(9) * u["start"][:, 1:]) * Rot.from_quat(pose[3:])).as_quat()], (G, 1)))
-push_at = torch.as_tensor(np.tile(np.stack([rng.integers(*x, size=m) for x in PARTS], 1), (G, 1)), device=dev)
+push_at = torch.as_tensor(np.tile(here(np.stack([rng.integers(*x, size=m) for x in PARTS], 1)), (G, 1)), device=dev)
 forces = unit(np.random.default_rng([7, a.seed]).normal(size=(m, 3, 3))) * np.random.default_rng([8, a.seed]).uniform(.3, .6, (m, 3, 1))
 push_force = tile(lambda c: c.get("push", 0) * forces)
 
@@ -149,11 +153,12 @@ with torch.inference_mode():
 trace = torch.stack(trace, 1).cpu().numpy()   # robots, samples, (mm, deg); sample k is control 5k-10
 good, at, why = good.cpu().numpy(), at.cpu().numpy(), why.cpu().numpy()
 a.output.parent.mkdir(parents=True, exist_ok=True)
+EDGES = [*here(np.array([0, 150, 427, 795])), 10 ** 6]
 rows = []
 for g, (i, c) in enumerate(groups):
     s = slice(g * m, g * m + m)
     lost = at[s][at[s] >= 0]
-    parts = [int(((lost >= lo) & (lost < hi)).sum()) for lo, hi in ((0, 150), (150, 427), (427, 795), (795, 10 ** 6))]
+    parts = [int(((lost >= lo) & (lost < hi)).sum()) for lo, hi in zip(EDGES, EDGES[1:])]
     e = trace[s][good[s]]
     rows.append(dict(actor=str(a.actors[i]), condition=c, ok=int(good[s].sum()), n=m, lost=parts, stop_or_drop=int((why[s] == 1).sum()),
                      mm=float(np.nanmedian(e[..., 0])) if len(e) else None, deg=float(np.nanmedian(e[..., 1])) if len(e) else None,

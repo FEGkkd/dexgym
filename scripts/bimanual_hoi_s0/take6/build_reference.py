@@ -31,6 +31,42 @@ def smooth_quaternions(q, sigma):
     return R.from_quat(q)
 
 
+def write_clip(library, clip, new, layout, q, wrist, obj, human, source, note, squeeze=None):
+    """Add a clip on the 50 Hz clock to the library; `source` is the row of the old clip's file each frame comes from."""
+    n = len(q)
+    points, depth = _fk(layout, q, wrist, obj)
+
+    manifest = json.loads((library / "manifest.json").read_text())
+    entry = next(c for c in manifest["clips"] if c["id"] == clip)
+    old = np.load(library / entry["robot_npz"])
+    names, order = old["robot_joint_names"].ravel().tolist(), layout_joint_names(layout)
+    pick = [order.index(name) for name in names]
+    offset = R.from_quat(np.tile(MOUNT_TO_WRIST_WXYZ, (n, 1)), scalar_first=True)
+    mount = R.from_quat(wrist[..., 3:].reshape(-1, 4)) * offset.inv()
+    mount_position = wrist[..., :3] - mount.apply(np.tile(MOUNT_TO_WRIST_M, (n, 1))).reshape(n, 2, 3)
+    clock = entry["first_time_ns"] + np.arange(n, dtype=np.int64) * 20_000_000
+    data = dict(
+        frame_ids=np.arange(n), timestamps_ns=clock, timestamps=np.arange(n) * .02, fps=old["fps"], hand_order=old["hand_order"],
+        q_ref=q[:, pick], object_pose_ref=obj[:, [0, 1, 2, 6, 3, 4, 5]],
+        wrist_pose_ref=np.concatenate((mount_position, mount.as_quat(scalar_first=True).reshape(n, 2, 4)), -1),
+        human_keypoints_w=np.asarray(human, np.float64), robot_tip_positions_w=points[:, :, 4::4],
+        robot_joint_names=old["robot_joint_names"], object_asset=old["object_asset"],
+        source_frame_ids=old["source_frame_ids"][np.clip(np.rint(source).astype(int), 0, len(old["q_ref"]) - 1)],
+        hand_pose_quaternion_order=old["hand_pose_quaternion_order"])
+    if squeeze is not None:
+        data["finger_squeeze"] = squeeze[:, pick]
+    target = Path("trajectories") / entry["collection"] / new / "robot_reference_50hz.npz"
+    (library / target).parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(library / target, **data)
+    clips = [c for c in manifest["clips"] if c["id"] != new]
+    clips.append(dict(entry, id=new, clip=new.split("/")[1], frames=n, duration_s=(n - 1) * .02, last_time_ns=int(clock[-1]),
+                      robot_npz=str(target), source=note,
+                      robot_sha256=hashlib.sha256((library / target).read_bytes()).hexdigest()))
+    manifest.update(clips=clips, clip_count=len(clips), frame_count=sum(c["frames"] for c in clips))
+    (library / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    return points, depth
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("library", type=Path); p.add_argument("clip"); p.add_argument("run", type=Path); p.add_argument("new")
@@ -62,35 +98,8 @@ def main():
         new = q[:, s] + w * (at(sim_q[:, s]) - q[:, s])
         q[:, s] = np.clip(new, np.asarray(layout.lower)[s] + 1e-5, np.asarray(layout.upper)[s] - 1e-5)
         squeeze[:, s] = w * (at(sent[:, s]) - q[:, s])
-    points, depth = _fk(layout, q, wrist, obj)
-
-    manifest = json.loads((library / "manifest.json").read_text())
-    entry = next(c for c in manifest["clips"] if c["id"] == a.clip)
-    old = np.load(library / entry["robot_npz"])
-    names, order = old["robot_joint_names"].ravel().tolist(), layout_joint_names(layout)
-    pick = [order.index(name) for name in names]
-    offset = R.from_quat(np.tile(MOUNT_TO_WRIST_WXYZ, (n, 1)), scalar_first=True)
-    mount = R.from_quat(wrist[..., 3:].reshape(-1, 4)) * offset.inv()
-    mount_position = wrist[..., :3] - mount.apply(np.tile(MOUNT_TO_WRIST_M, (n, 1))).reshape(n, 2, 3)
-    source = np.minimum(np.arange(n) / time_stretch(), len(old["q_ref"]) - 1)
-    clock = entry["first_time_ns"] + np.arange(n, dtype=np.int64) * 20_000_000
-    data = dict(
-        frame_ids=np.arange(n), timestamps_ns=clock, timestamps=np.arange(n) * .02, fps=old["fps"], hand_order=old["hand_order"],
-        q_ref=q[:, pick], finger_squeeze=squeeze[:, pick], object_pose_ref=obj[:, [0, 1, 2, 6, 3, 4, 5]],
-        wrist_pose_ref=np.concatenate((mount_position, mount.as_quat(scalar_first=True).reshape(n, 2, 4)), -1),
-        human_keypoints_w=np.array(ref.hand_points_human, np.float64), robot_tip_positions_w=points[:, :, 4::4],
-        robot_joint_names=old["robot_joint_names"], object_asset=old["object_asset"],
-        source_frame_ids=old["source_frame_ids"][np.rint(source).astype(int)],
-        hand_pose_quaternion_order=old["hand_pose_quaternion_order"])
-    target = Path("trajectories") / entry["collection"] / a.new / "robot_reference_50hz.npz"
-    (library / target).parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(library / target, **data)
-    clips = [c for c in manifest["clips"] if c["id"] != a.new]
-    clips.append(dict(entry, id=a.new, clip=a.new.split("/")[1], frames=n, duration_s=(n - 1) * .02, last_time_ns=int(clock[-1]),
-                      robot_npz=str(target), source=f"{a.clip} x{time_stretch():g} + {a.run.name}",
-                      robot_sha256=hashlib.sha256((library / target).read_bytes()).hexdigest()))
-    manifest.update(clips=clips, clip_count=len(clips), frame_count=sum(c["frames"] for c in clips))
-    (library / "manifest.json").write_text(json.dumps(manifest, indent=1))
+    points, depth = write_clip(library, a.clip, a.new, layout, q, wrist, obj, ref.hand_points_human, np.arange(n) / time_stretch(),
+                               f"{a.clip} x{time_stretch():g} + {a.run.name}", squeeze)
     moved = 1e3 * np.linalg.norm(points - np.array(ref.hand_points_ref), axis=-1).max(-1)
     speed = lambda x: float(np.abs(np.diff(x, axis=0)).max() * 50)
     print("BUILT", a.new, dict(frames=n, depth_max_mm=(1e3 * depth.max(0)).round(2).tolist(), frames_over_2mm=int((depth > .002).any(-1).sum()),
