@@ -246,12 +246,26 @@ def job(j):
         import traceback; return dict(j, error=traceback.format_exc()[-1500:])
 
 
+def step_after_forward(m, d):
+    """mj_step for a state on which mj_forward was just called (Lab.adv does so in every substep, only applied forces change in between): same result to the last bit, without computing
+    positions, contacts and velocities a second time."""
+    mujoco.mj_checkPos(m, d); mujoco.mj_checkVel(m, d); mujoco.mj_forwardSkip(m, d, mujoco.mjtStage.mjSTAGE_VEL, 0); mujoco.mj_checkAcc(m, d); mujoco.mj_implicit(m, d)
+
+
+def share_model():
+    """Compile the lab model once, before the workers are forked. Every case gets a worker of its own (maxtasksperchild=1), which changes only its own pages of it: 0.2-0.3 GB per worker instead of 2.5."""
+    import ctypes, gc
+    model = mujoco.MjModel.from_xml_path(os.fspath(LAB)); assert model.opt.integrator == mujoco.mjtIntegrator.mjINT_IMPLICITFAST and not model.opt.enableflags
+    shim = types.ModuleType('mujoco'); shim.__dict__.update(mujoco.__dict__); shim.MjModel = types.SimpleNamespace(from_xml_path=lambda p: model if p == os.fspath(LAB) else mujoco.MjModel.from_xml_path(p)); rp.mujoco = shim
+    mj.mj_step = step_after_forward; gc.collect(); ctypes.CDLL('libc.so.6').malloc_trim(0); gc.freeze()
+
+
 S = {}; ACC = rp.DIAG.index('accepted')
 if __name__ == '__main__':
     import dataclasses
     actor, meta = load_v1g_actor(Path(sys.argv[1])); out = Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
     S.update(hbias=json.loads(Path(__file__).with_name('hbias.json').read_text()), out=out, bundle=sys.argv[2], actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta['physical_identity']['action']), scene=open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q'])), cal=json.loads(Path(__file__).with_name('camera_example.json').read_text()))
-    J = [dict(dict(mm=5, deg=5, seed=0, mu=.4, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time()
-    with mp.get_context('fork').Pool(int(sys.argv[4])) as pool:
+    J = [dict(dict(mm=5, deg=5, seed=0, mu=.4, age_ms=[30, 45], hz=60, noise=0, loss=0, flip=0, force=0, torque=0, hit=0, cal_mm=0, cal_deg=0, max_age_ms=600, gap_s=[.1, .3], wrong=None, far=.15, vel=None, slow=0., lim=None, bundle=None, ahead=None), **j) for j in json.loads(sys.argv[5])]; R = []; t = time.time(); share_model()
+    with mp.get_context('fork').Pool(int(sys.argv[4]), maxtasksperchild=1) as pool:   # one case per process: the shared model must be untouched
         for r in pool.imap_unordered(job, J): R.append(r); json.dump(R, open(out/f'{os.environ.get("PART", "cases")}.json', 'w')); print(json.dumps(r) if 'error' not in r else r['error'], flush=True)
     print(sum(r.get('complete', False) for r in R), '/', len(R), round(time.time()-t), 's')
