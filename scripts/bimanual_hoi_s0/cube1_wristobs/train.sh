@@ -42,6 +42,7 @@ if [ "${REAL:-0}" = 1 ]; then
   hits=(--reset-object-noise 12 15 0.5 --object-kicks 0.01 0.1 1.5); fi
 # GAPS=1 (chris, 2026-12-24): the measured and suspected differences of the real hands on top of REAL=1, see gaps.sh.
 [ "${GAPS:-0}" != 1 ] || source "$here/gaps.sh"
+[ "${LEAN:-0}" != 1 ] || hits=(--reset-object-noise 12 15 0.5)  # no kicks
 start=(); [ "${WARM:-none}" = none ] || { start=(--warm-start "$WARM"); export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-0}; }
 [ -z "${STAGES:-}" ] || export DEXGYM_STAGES="$STAGES"
 # BANK=file BANK_PROB=p: other start states than the hand-placed ones, e.g. hard_bank.py's (hand-placed plus late states of simulated runs that fell behind).

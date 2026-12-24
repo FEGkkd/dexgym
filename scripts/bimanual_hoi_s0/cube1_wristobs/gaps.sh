@@ -40,3 +40,10 @@ if [ "${NARROW:-0}" = 1 ]; then
   export DEXGYM_FINGER_ZERO=-1.5,1.5 DEXGYM_FINGER_OFFSET=0 DEXGYM_HAND_OFFSET=2.5,0.7 DEXGYM_ARM_CALIBRATION=0,0 DEXGYM_DOMAIN_MASS=0.05 \
     DEXGYM_BLOCK_EDGES=-0.5,0,-0.5,0 DEXGYM_VISION_RANGES=0.84,1.67,0,0.7,1
 fi
+# LEAN=1 (2026-12-25, comparison from zero): without the ranges that repeat another one or that no robot run supports. Off: the constant command error (same as finger zero), the arm calibration
+# error (same as the hand offset), late single commands (inside the arm's dead time and the finger lag), pushes and kicks on the block, the spread of the glove springs, block edges and damping;
+# block mass +-5 %. Stays as it is: random action masking and friction (chris's settings), everything about the hand and the arm that the robot runs showed, the disturbed starts.
+if [ "${LEAN:-0}" = 1 ]; then
+  export DEXGYM_FINGER_OFFSET=0 DEXGYM_COMMAND_DELAY_PROB=0 DEXGYM_DOMAIN_MASS=0.05 DEXGYM_DOMAIN_DAMPING=0
+  unset DEXGYM_ARM_CALIBRATION DEXGYM_ARM_CALIBRATION_PIVOT DEXGYM_OBJECT_PUSH DEXGYM_SPRING_SPREAD DEXGYM_BLOCK_EDGES
+fi

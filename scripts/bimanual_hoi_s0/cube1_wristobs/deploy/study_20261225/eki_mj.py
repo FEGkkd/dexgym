@@ -1,6 +1,7 @@
 """eki_mj.py init NAME N FROM | cases NAME OUT.json | feats NAME TAG | step PREV NEXT ALPHA: the same fit as eki.py for the two-arm simulation (MuJoCo, check_sim.py): real inference code, real arm controller, other contact model.
 Unknowns: the 79 of eki.py and two of this engine: time constant of the contact (soft) and resistance against turning on a finger tip (tors)."""
 import os, sys, json, numpy as np; os.environ.setdefault("NW", "46"); os.environ.setdefault("X41", "1"); import eki as E
+CAL = [float(v) for v in os.environ.get("CAL", "0,0").split(",")]   # constant camera error per arm, mm and deg ABOUT THE CAMERA. Until 2026-12-25 05:10 this was 2,1.2: 9 mm at the block per arm, 12 mm left against right, on top of "offset"; the robot has 4-5 mm left against right, already corrected
 D = "/DATA/dexgym/wristobs/code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy/"; CODE = "/DATA/dexgym/wristobs/code/"; W = E.W; B = dict(v42="v_42000", s39="s_39000", h1="h1_41000", x41="x_41000")
 def phys(x): p = E.phys(x[:, :E.NX]); p.update(soft=(.014*np.exp(.5*x[:, E.NX])).clip(.005, .04), tors=(.002*np.exp(.9*x[:, E.NX+1])).clip(1e-4, .012)); return p
 def save(n, x): np.savez(W+n+"_hands.npz", **phys(x)); np.save(W+n+"_x.npy", x)
@@ -10,7 +11,7 @@ def cases(h, pol, idx):
     for p in pol:
         for i in idx:
             H = float(h["hard"][i]); mu = h["mu"][i]; sl, re = np.array(M["spring_slope"]), np.array(M["spring_rest_deg"], float); sl[[17, 37]], re[[17, 37]] = .06, 15.
-            J.append(dict(noise=1, age_ms=[30, 60], vel=30, slow="fit", cal_mm=2, cal_deg=1.2, bundle=f"artifacts/cube_new1/deploy/new1_{B.get(p, p)}_low.npz", size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1, hkv=kv, amps=1.5, correct=K, zero=l(np.array(M["zero_deg"])+h["zero"][i], 2), hkp=l(np.repeat(h["strength"][i], 4)),
+            J.append(dict(noise=1, age_ms=[30, 60], vel=30, slow="fit", cal_mm=CAL[0], cal_deg=CAL[1], bundle=f"artifacts/cube_new1/deploy/new1_{B.get(p, p)}_low.npz", size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1, hkv=kv, amps=1.5, correct=K, zero=l(np.array(M["zero_deg"])+h["zero"][i], 2), hkp=l(np.repeat(h["strength"][i], 4)),
                 hfric=l(fr*h["kfr"][i], 2), skin=[round(.1+.8*H, 3), round(3-2*H, 2)], glove=[round(float(h["closer"][i]), 2)]*2, spring=[l(sl, 4), l(re, 1)], hlag=[.01, .01], mu=float(np.round(mu.mean(), 3)), by_name={f"{s}_finger{k+1}_": [float(np.round(mu[5*j+k], 3)), 0] for j, s in enumerate("lr") for k in range(5)},
                 arm_mm=l(h["offset"][i]+np.array(K["hands_mm"]), 2), name=f"{p}__{i}", seed=720+int(i), start=S[i % 4], **({"soft": round(float(h["soft"][i]), 4), "tors": round(float(h["tors"][i]), 5)} if "soft" in h else {})))
     return J
@@ -34,6 +35,7 @@ if __name__ == "__main__":
     np.seterr(all="ignore"); c = sys.argv[1]
     if c == "init":   # around the hands fitted on the GPU, but wide
         r = np.random.default_rng(5); x = np.load(W+sys.argv[4]+"_x.npy"); n = int(sys.argv[3]); y = np.concatenate([x.mean(0)+.8*r.normal(size=(n, E.NX)), r.normal(size=(n, 2))], 1); save(sys.argv[2], y)
+    if c == "again": r = np.random.default_rng(6); x = np.load(W+sys.argv[4]+"_x.npy"); n = int(sys.argv[3]); y = x.mean(0)+float(sys.argv[5])*r.normal(size=(n, x.shape[1])); save(sys.argv[2], y)   # new spread around an earlier fit
     if c == "cases": h = dict(np.load(W+sys.argv[2]+"_hands.npz")); J = cases(h, list(B), range(len(h["hard"]))); json.dump(J, open(sys.argv[3], "w")); print(len(J), "cases")
     if c == "feats": n = len(np.load(W+sys.argv[2]+"_x.npy")); o, e = feats(sys.argv[3], n); np.savez(W+sys.argv[2]+"_mj.npz", **o, **{"end_"+k: v for k, v in e.items()}); print("finished", {k: "%d/%d" % ((v >= 710).sum(), (v > 0).sum()) for k, v in e.items()}, "| lost before 4.6 s, 4.6-5.8, 5.8-8.6, 8.6-10.6, later", {k: np.histogram(v[(v > 0) & (v < 710)]/50, [0, 4.6, 5.8, 8.6, 10.6, 99])[0].tolist() for k, v in e.items()})
     if c == "step":
