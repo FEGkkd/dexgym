@@ -10,7 +10,7 @@ def load(t):
     return G
 A=load("fa_v42"); print("v42000", {c:"%d/%d"%(sum(x.sum() for x in v.values()),sum(len(x) for x in v.values())) for c,v in A.items()})
 for k in sys.argv[1:]:
-    B=load("fa_"+k); a=b=np.zeros(0,bool); o=[]
+    B=load(k if "_" in k else "fa_"+k); a=b=np.zeros(0,bool); o=[]
     for c in B:
         S=[s for s in B[c] if s in A[c]]; x,y=(np.concatenate([G[c][s] for s in S]) for G in (A,B)); a,b=np.r_[a,x],np.r_[b,y]; o.append("%s %d (%+d)"%(c,y.sum(),int(y.sum())-int(x.sum())))
     p,q=int((a&~b).sum()),int((b&~a).sum()); print(k,"all %d, v42000 %d of %d, p %.4f |"%(b.sum(),a.sum(),len(a),binomtest(q,p+q).pvalue if p+q else 1),", ".join(o))
