@@ -42,6 +42,8 @@ p.add_argument("actors", nargs="+", type=Path)
 p.add_argument("--robots", type=int, default=128)
 p.add_argument("--seed", type=int, default=1)
 p.add_argument("--conditions", nargs="+", default=["robot", "pushed", "weak", "slippery"])
+p.add_argument("--spread", action="store_true", help="start all along the clip and say how many still hold the block 25, 50, 100, 200 controls later")
+p.add_argument("--zero", action="store_true", help="no policy: the reference alone (the actor file only gives the action scales)")
 a = p.parse_args()
 # A clip with its own clock (pace_reference.py): the pushes come at the same places of the motion, and losses are counted there.
 pace = Path(os.environ["Q"]).parents[1] / f"pace_{os.environ['CLIP'].split('/')[1]}.npy"
@@ -53,7 +55,7 @@ G, n = len(groups), len(groups) * m
 _, model, reference, starts = open_cube1_scene(Path(os.environ["LIBRARY"]), os.environ["CLIP"], None, Path(os.environ["Q"]))
 loaded = [load_v1g_actor(x) for x in a.actors]
 actors, L = [x.to(dev).eval() for x, _ in loaded], reference.num_states
-env = make_physical_env(model, reference, starts, num_envs=n, device=dev, horizon=L - 1, termination_config=MonitoredPenetrationConfig(),
+env = make_physical_env(model, reference, starts, num_envs=n, device=dev, horizon=L - 1 if not a.spread else 215, termination_config=MonitoredPenetrationConfig(),
                         action_config=action_scales_for_saved_contract(loaded[0][1]["physical_identity"]["action"]))
 env.contact_guidance = lambda *args, **kwargs: None
 env.reset_rigid = env.arm_calibration = env.object_push = env.object_kicks = None
@@ -77,6 +79,9 @@ axis = unit(rng.normal(size=(m, 2, 3)))
 pose = np.asarray(reference.object_pose_ref[0], float)
 first_pose = t(np.tile(np.c_[pose[:3] + axis[:, 0] * .008 * u["start"][:, :1],
                              (Rot.from_rotvec(axis[:, 1] * np.radians(9) * u["start"][:, 1:]) * Rot.from_quat(pose[3:])).as_quat()], (G, 1)))
+frames0 = np.zeros(m, int) if not a.spread else env.starts.cpu().numpy()[np.linspace(0, len(env.starts) - 1, m).astype(int)]
+if a.spread:
+    first_pose = t(np.tile(reference.object_pose_ref[frames0], (G, 1)))
 push_at = torch.as_tensor(np.tile(here(np.stack([rng.integers(*x, size=m) for x in PARTS], 1)), (G, 1)), device=dev)
 forces = unit(np.random.default_rng([7, a.seed]).normal(size=(m, 3, 3))) * np.random.default_rng([8, a.seed]).uniform(.3, .6, (m, 3, 1))
 push_force = tile(lambda c: c.get("push", 0) * forces)
@@ -134,15 +139,15 @@ for name in ("rand", "randn", "randint"):  # the same draws in every group
 
 env.rng.manual_seed(a.seed)
 with torch.inference_mode():
-    obs = env.reset(torch.zeros(n, dtype=torch.long, device=dev))
+    obs = env.reset(torch.as_tensor(np.tile(frames0, G), dtype=torch.long, device=dev))
     alive = torch.ones(n, dtype=torch.bool, device=dev)
     good, at, why, trace = ~alive, torch.full((n,), -1, device=dev), torch.zeros(n, dtype=torch.long, device=dev), []
     print("ready", round(time.time() - began), "s,", n, "robots", flush=True)
-    for k in range(L - 1 + START_HOLD):
+    for k in range(L - 1 + START_HOLD if not a.spread else 215):
         cursor = env.progress.cursor
         on = alive[:, None] & (cursor[:, None] >= push_at) & (cursor[:, None] < push_at + 15)
         env.batch.training_object_wrench[:, :3] = (push_force * on[..., None]).sum(1)
-        action = torch.cat([actors[i].simulation_action(obs[g * m:g * m + m]) for g, (i, _) in enumerate(groups)])
+        action = torch.cat([actors[i].simulation_action(obs[g * m:g * m + m]) for g, (i, _) in enumerate(groups)]) * (not a.zero)
         out = env.step(action)
         obs, mm, deg = out.observation, 1e3 * out.error[0], torch.rad2deg(out.error[1])
         done, fail = alive & out.transition.done, alive & out.transition.failure
@@ -162,6 +167,13 @@ with torch.inference_mode():
 trace = torch.stack(trace, 1).cpu().numpy()   # robots, samples, (block mm, deg, wrists mm L R, wrists deg L R, block in hand deg L R); sample k is control 5k-10
 good, at, why = good.cpu().numpy(), at.cpu().numpy(), why.cpu().numpy()
 a.output.parent.mkdir(parents=True, exist_ok=True)
+if a.spread:
+    for g, (i, c) in enumerate(groups):
+        lived = np.where(at[g * m:g * m + m] < 0, 999, at[g * m:g * m + m] - frames0)
+        parts = np.searchsorted(here(np.array([427, 795])), frames0, side="right")
+        print("SPREAD", os.environ["REF"], "zero" if a.zero else a.actors[i].parent.name + "/" + a.actors[i].name, c, "| still held after 25/50/100/200 controls, starts in left alone, both, right alone:",
+              *[[round(100 * float((lived[parts == q] > k).mean())) for k in (25, 50, 100, 200)] for q in range(3)], "% of", np.bincount(parts, minlength=3).tolist(), flush=True)
+    raise SystemExit
 EDGES = [*here(np.array([0, 150, 427, 795])), 10 ** 6]
 rows = []
 for g, (i, c) in enumerate(groups):
