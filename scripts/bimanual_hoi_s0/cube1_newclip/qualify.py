@@ -35,6 +35,7 @@ def main():
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--native-workers', type=int, default=20)
     p.add_argument('--warp-workers', type=int, default=6)
+    p.add_argument('--backend', choices=('native', 'warp'), help='probe one backend now; the report is written once both are there')
     args = p.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     asset, _, ref, audit = open_reference(args.library, args.clip, args.window)
@@ -45,6 +46,8 @@ def main():
     ctx = mp.get_context('fork')
     began, reports, pending, pools = time.time(), {}, {}, {}
     for name, n in (('native', args.native_workers), ('warp', args.warp_workers)):
+        if args.backend not in (None, name):
+            continue
         pools[name] = ctx.Pool(n)
         chunks = [c for c in np.array_split(probe, 4 * n) if len(c)]
         pending[name] = pools[name].map_async(_work, [(name, [int(f) for f in c]) for c in chunks])
@@ -59,6 +62,14 @@ def main():
         print(name, 'RSI', len(eligible), '/', len(rows), round(time.time() - began), 's', flush=True)
     for pool in pools.values():
         pool.close()
+    if args.backend:
+        (args.output / f'{args.backend}.json').write_text(json.dumps(reports[args.backend]))
+        for name in ('native', 'warp'):
+            if not (args.output / f'{name}.json').exists():
+                return
+            reports[name] = json.loads((args.output / f'{name}.json').read_text())
+            assert reports[name]['reference_sha256'] == ref.sha256, f'{name}.json belongs to another reference'
+        reports = {name: reports[name] for name in ('native', 'warp')}
     both = {r['index'] for r in reports['native']['rows'] if r['eligible']} & {
         r['index'] for r in reports['warp']['rows'] if r['eligible']}
     print('paired', len(both), 'of', ref.control_intervals, 'frame0', 0 in both, flush=True)
