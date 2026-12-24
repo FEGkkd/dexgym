@@ -1,0 +1,9 @@
+# start_fa.sh [CARD]: one network for the whole clip, on from new1_v@42000 with the hand that gives the robot's slow first turn (2026-12-24 21:25; needs chris's yes: skin, strength and contact width are his settings).
+# New against new1_va: skin per episode between 3 mm soft and hard, contact 0 to 3 mm earlier, finger strength up to 1.5 (in the training physics v42000 is then 20 to 24 deg behind at 3.0 s, robot 27 to 29, before 6);
+# spread of the glove springs; block at its measured size (up to 0.5 mm smaller); camera 60 to 42 Hz without losses (robot 59.5); start of the block up to 8 mm / 10 deg (robot 5.7 / 9.9 at most).
+# Bank of hand-placed starts and actor rate as in new1_v; extra resets on 1.8 to 5.2 s (first turn) instead of 5.8 to 13 s. 600 iterations for the world model first. Saves every 1000.
+cd /DATA/dexgym/wristobs; R=code/artifacts/cube_new1/runs; N=new1_fa; F=42000; C=$R/new1_v/checkpoint_$F.pt; [ -s $C ] || exit 2; [ ! -e $R/$N ] || { echo "$N exists"; exit 3; }
+G=${1:-0}; [ "$(nvidia-smi -i $G --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 500 ] || { echo "card $G is busy"; exit 4; }
+B=/DATA/dexgym/wristobs/code/artifacts/cube_new1/banks/train_a.npz; [ -s $B ] || exit 5; KV=$(cat code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy/finger_kv.txt)
+BANK=$B BANK_PROB=0.2 CARD=$G EXTRA_ARGS="--actor-lr-scale 0.25 --reset-focus 90 260 0.25 --cube1-start-jitter 8 10 0.8" ROT_LIMIT=45 MEASURED=1 FINGER_ZERO=-3,3 FINGER_STIFFNESS=0.3,1.5 JOINT_FRICTION=0.15,1.8 FINGER_LAG=0.005,0.06 FINGER_KV=$KV HAND_OFFSET=4,1 FINGER_GRIP=0.8,1.2,1 FINGER_STOP=20,12,0.1 \
+ FINGER_SKIN=0.1,3 SKIN_RANGE=0.1,3,0.9,1 GLOVE_MM=0,3 SPRING_SPREAD=0.3,4 LITTLE_SPRING=0.06,15 BLOCK_EDGES=-0.5,0,-0.5,0 VISION_RANGES=0.84,1.2,0,2,2 OBJECT_PUSH=0.01,0.8,0.025,5,25 HAND_CONTEXT=1 NAME=$N WARM=/DATA/dexgym/wristobs/$C WMO=$((F+600)) GAP_RAMP=0,1 END=$((F+6000)) exec bash start_gap.sh > logs/$N.log 2>&1
