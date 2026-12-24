@@ -115,9 +115,12 @@ class Policy:
 
     def __init__(self, bundle):
         b, d = bundle, bundle.d; self.b = bundle; f = lambda k: d[k].astype(np.float32); i = b.info
-        self.layers = []
-        while f'w{len(self.layers)}' in d: k = len(self.layers); self.layers.append((np.asfortranarray(f(f'w{k}')), f(f'b{k}')))
-        self.mean, self.std = f('norm_mean'), f('norm_std'); self.q_ref, self.wrist_ref, self.object_ref = f('q_ref'), f('wrist_ref'), f('object_ref'); self.squeeze = f('finger_squeeze')
+        self.nets, self.mix = [], d['mix'].astype(np.float32) if 'mix' in d else None   # mix (controls, nets): several policies of one trajectory, their actions weighted per control (deploy/mix_bundle.py)
+        for n in range(1 if self.mix is None else self.mix.shape[1]):
+            g = f'n{n}_' if n else ''; layers = []
+            while f'{g}w{len(layers)}' in d: k = len(layers); layers.append((np.asfortranarray(f(f'{g}w{k}')), f(f'{g}b{k}')))
+            self.nets.append((layers, f(g+'norm_mean'), f(g+'norm_std')))
+        self.q_ref, self.wrist_ref, self.object_ref = f('q_ref'), f('wrist_ref'), f('object_ref'); self.squeeze = f('finger_squeeze')
         self.lower, self.upper, self.range = f('lower'), f('upper'), d['finger_range']; self.a = i['action']; self.dt = i['control_dt']; self.hold = i['start_hold']
         self.down = (d['gravity']/np.linalg.norm(d['gravity'])).astype(np.float32); self.ahead = np.arange(*i['future']); self.total = b.total; self.n = b.states; self.step_n = None
 
@@ -143,10 +146,15 @@ class Policy:
         return np.concatenate([x.reshape(-1) for x in hands]+[pose9(relative(wrist[0], wrist[1]))]).astype(np.float32)
 
     def act(self, obs):
-        x = (obs-self.mean)/self.std
-        for k, (w, b) in enumerate(self.layers):
+        if self.mix is None: return self._net(0, obs)
+        weight = self.mix[min(self.step_n or 0, len(self.mix)-1)]
+        return sum(weight[n]*self._net(n, obs) for n in np.flatnonzero(weight))
+
+    def _net(self, n, obs):
+        layers, mean, std = self.nets[n]; x = (obs-mean)/std
+        for k, (w, b) in enumerate(layers):
             x = w@x+b
-            if k+1 < len(self.layers): x = np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
+            if k+1 < len(layers): x = np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
         return np.tanh(x)
 
     @staticmethod
