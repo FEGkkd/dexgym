@@ -44,8 +44,9 @@ if [ "${REAL:-0}" = 1 ]; then
 [ "${GAPS:-0}" != 1 ] || source "$here/gaps.sh"
 start=(); [ "${WARM:-none}" = none ] || { start=(--warm-start "$WARM"); export DEXGYM_WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-0}; }
 [ -z "${STAGES:-}" ] || export DEXGYM_STAGES="$STAGES"
-bank=$PWD/$ART/banks/train_a.npz
-[ ! -e "$bank" ] || export DEXGYM_RESET_BANK=$bank DEXGYM_RESET_BANK_PROB=0.2
+# BANK=file BANK_PROB=p: other start states than the hand-placed ones, e.g. hard_bank.py's (hand-placed plus late states of simulated runs that fell behind).
+bank=${BANK:-$PWD/$ART/banks/train_a.npz}; [ -z "${BANK:-}" ] || test -s "$bank"
+[ ! -e "$bank" ] || export DEXGYM_RESET_BANK=$bank DEXGYM_RESET_BANK_PROB=${BANK_PROB:-0.2}
 export DEXGYM_CAPTURE_ARENA_GB=${ARENA_GB:-24} DEXGYM_LIGHT_CKPT=1 DEXGYM_LIGHT_LEARNER_EVERY=1000 DEXGYM_WM_WARMUP_ITERS=250
 args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-threshold-mm 10
  --rotation-recovery 0.20 45 --position-precision 0.15 10 --rotation-precision 0.30 20 --smoothness-scale 12000

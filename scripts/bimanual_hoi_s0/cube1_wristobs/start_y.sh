@@ -1,0 +1,11 @@
+# start_y.sh RUN ITER [CARD]: new1_y, two changes against new1_x / new1_v (2026-12-24 15:45), chris's settings unchanged:
+# 1. a quarter of the episodes start late in states that already went wrong (hard_bank.py -> tmp/hard_a.npz: half as in the robot run of 13:06, half simulated runs 12 to 40 deg behind), and the window of ordinary
+#    starts begins at frame 270 instead of 320: a third of the failures in the exam at 2 and 3 x friction begin at 6 to 7 s, i.e. before frame 320. Until now every late start was the clean reference plus noise.
+# 2. actor rate 0.5 instead of 0.25 (LR=0.25 for the old one): over 33000 to 41000 the policy wandered like pure noise (distance grows with the square root of the iterations), so it follows new starts slowly.
+# Needs the train.sh with BANK (sync.sh); the run on the card has to be stopped before. Check: tmp/chk_y.sh on (check_bank.py). Exam with seeds 48 and up, too: the start states come from exam runs with seeds 32 to 47.
+cd /DATA/dexgym/wristobs; R=code/artifacts/cube_new1/runs; W=${1:?RUN}; F=${2:?ITERATION}; C=$R/$W/checkpoint_$F.pt; [ -s $C ] || exit 2; [ ! -e $R/new1_y ] || { echo "new1_y exists"; exit 3; }
+G=${3:-0}; GR=2.36; [ $G = 0 ] && GR=2.91   # chris's friction limits: 1.6 on card 0, 1.3 on card 1
+B=/DATA/dexgym/wristobs/tmp/hard_a.npz; [ -s $B ] || { echo "no $B: run hard_bank.py"; exit 5; }; grep -q BANK_PROB code/scripts/bimanual_hoi_s0/cube1_wristobs/train.sh || { echo "train.sh does not know BANK yet: run sync.sh first"; exit 6; }
+[ "$(nvidia-smi -i $G --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 500 ] || { echo "card $G is busy"; exit 4; }
+KV=$(cat code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy/finger_kv.txt)
+BANK=$B BANK_PROB=0.4 CARD=$G EXTRA_ARGS="--actor-lr-scale ${LR:-0.5} --reset-focus 270 515 0.35" ROT_LIMIT=45 MEASURED=1 FINGER_ZERO=-3,3 FINGER_STIFFNESS=0.3,1.1 JOINT_FRICTION=0.15,1.8 FINGER_LAG=0.005,0.06 FINGER_KV=$KV HAND_OFFSET=4,1 FINGER_GRIP=1,$GR,0.6 FINGER_STOP=20,12,0.1 FINGER_SKIN=0.1,3 LITTLE_SPRING=0.06,15 OBJECT_PUSH=0.01,0.8,0.025,5,25 HAND_CONTEXT=1 NAME=new1_y WARM=/DATA/dexgym/wristobs/$C WMO=$((F+300)) GAP_RAMP=0,1 END=$((F+9000)) exec bash start_gap.sh > logs/new1_y.log 2>&1
