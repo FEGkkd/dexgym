@@ -17,7 +17,7 @@ def fill(y):   # after a loss: keep the last value
 FLOOR = np.r_[np.full(3, 3.), np.full(3, 2.), np.full(6, 1.5), np.full(40, .6)]; MAX = np.r_[np.full(3, 45.), np.full(3, 25.), np.full(6, 25.), np.full(40, 6.)]
 def robot():
     z = F.z; out = {}
-    PS = (("v42", ["v_42000"]), ("s39", ["s_39000", "h1_39000"]), ("x41", ["x_41000"])) if NW < 25 else (("v42", ["v_42000"]), ("s39", ["s_39000"]), ("h1", ["h1_39000"]))   # whole clip: every policy with its own runs
+    PS = (("v42", ["v_42000"]), ("s39", ["s_39000", "h1_39000"]), ("x41", ["x_41000"])) if NW < 25 else (("v42", ["v_42000"]), ("s39", ["s_39000"]), ("h1", ["h1_39000"]))+((("x41", ["x_41000"]),) if os.environ.get("X41") else ())   # whole clip: every policy with its own runs
     for k, ps in PS:
         i = [j for j in range(len(z["runs"])) if z["policy"][j] in ps and z["runs"][j] not in F.SKIP]; m = feats(z["rec"][i]); m = np.stack([fill(q[None])[0] for q in m]); out[k] = (np.nanmedian(m, 0), np.sqrt(np.nanvar(m, 0)/max(len(i)-1, 1)+(FLOOR*2.)**2), len(i))
     return out
