@@ -248,6 +248,9 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
         box_pose = _read(robot, "object_pose_ref", (n, 7), "f")
         tips = _read(robot, "robot_tip_positions_w", (n, 2, 5, 3), "f")
         human_points = _read(robot, "human_keypoints_w", (n, 2, 21, 3), "f")
+        # Optional: how far the finger commands of a grip that holds lie beyond its finger angles (env.py adds it).
+        squeeze = _read(robot, "finger_squeeze", (n, 40), "f")[:, [names.index(name) for name in joint_names]] \
+            if "finger_squeeze" in robot else None
         if human is None:  # the robot archive's own object motion stands in, so the comparison below is trivially exact
             human_box = np.tile(np.eye(4), (n, 1, 1))
             human_box[:, :3, :3] = CAMERA_TO_WORLD.T @ Rotation.from_quat(box_pose[:, 3:], scalar_first=True).as_matrix()
@@ -265,6 +268,7 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
         keep = slice(first, last + 1)
         q, mount, box_pose, tips, human_points, human_box, nearest, human_quality = (
             array[keep] for array in (q, mount, box_pose, tips, human_points, human_box, nearest, human_quality))
+        squeeze = None if squeeze is None else squeeze[keep]
         n = last - first + 1
         frame_ids = np.arange(n)
         timestamps = frame_ids * CONTROL_DT
@@ -289,7 +293,7 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
     reference, facts = assemble_reference(
         layout, q=q, wrist=wrist, obj=obj, tips=tips, human_points=human_points, nearest=nearest,
         source_joint_names=names, joint_names=joint_names, path=path, sha=reference_sha, recording=recording,
-        asset_id="cube1", stage="toporetarget_library_50hz")
+        asset_id="cube1", stage="toporetarget_library_50hz", finger_squeeze=squeeze)
     reference_sha, n = reference.sha256, reference.num_states
     stretch, tip_error, depth = facts["stretch"], facts["tip_error_m"], reference.native_geometry_peak_depth_m
     return reference, dict(

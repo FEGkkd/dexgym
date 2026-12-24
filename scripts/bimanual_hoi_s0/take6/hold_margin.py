@@ -58,10 +58,12 @@ def reference_states(ref, step):
 
 
 def trace_states(path, step):
-    """States of a tested policy (gt_suite.py --traces), at the control steps of the clip."""
+    """States of a tested policy (gt_suite.py --traces or record_policy.py), at the control steps of the clip."""
     z = np.load(path)
-    keep = np.flatnonzero(np.r_[True, np.diff(z["frame_index"]) > 0])[::step]
-    return [(int(z["frame_index"][i]), z["actual_finger_q"][i], z["actual_wrist_pose"][i], z["actual_object_pose"][i]) for i in keep]
+    frame, q, wrist, pose = (z[k] for k in (("cursor", "q", "wrist", "object") if "cursor" in z else (
+        "frame_index", "actual_finger_q", "actual_wrist_pose", "actual_object_pose")))
+    keep = np.flatnonzero(np.r_[True, np.diff(frame) > 0])[::step]
+    return [(int(frame[i]), q[i], wrist[i], pose[i]) for i in keep]
 
 
 def main():
