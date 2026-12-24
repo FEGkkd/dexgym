@@ -74,7 +74,7 @@ if __name__ == '__main__':
             for s in range(Z, Z+N):
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), g == 'fixed'), 'name': f'{r}_{g}_{s}', 'seed': 720+10*s+i, 'start': x})
         if 'corr' in os.environ.get('GROUPS', '').split(','):   # as meas, and the real correction code of pose_core.py takes the measured biases out: must come out like fixed
-            M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); K = dict(zero_deg=M['zero_deg'], hands_mm=[[.15, 1.4, 2.15], [-.15, -1.4, -2.15]])
+            M = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'measured_hand.json'))); K = dict(zero_deg=M['zero_deg'], hands_mm=[[.15, 1.4, 2.15], [-.15, -1.4, -2.15]], **({'finger_band_deg': float(os.environ['BAND_DEG'])} if os.environ.get('BAND_DEG') else {}))
             for s in range(Z, Z+N):
                 for i, (r, x) in enumerate(S.items()): J.append({**b, **new, 'cal_mm': 2, **robot(np.random.default_rng([21, s, i]), False), 'correct': K, 'name': f'{r}_corr_{s}', 'seed': 720+10*s+i, 'start': x})
         J = [{**x, **json.loads(os.environ.get('EXTRA') or '{}')} for x in J]   # EXTRA='{"tors": 0.004}': one more setting of check_sim.py for every run

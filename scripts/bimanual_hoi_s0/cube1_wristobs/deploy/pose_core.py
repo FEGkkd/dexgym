@@ -355,19 +355,24 @@ class Core:
 
     def __init__(self, bundle, cal=None, camera=None, correction=None, **cube):
         """correction: measured errors of the robot against its model, {'zero_deg': 40 (real finger angle minus reading), 'hands_mm': 2x3 (real hand minus computed hand, world axes)}.
-        The policy sees and commands real angles and places; arms and fingers get them translated back into their own readings."""
+        The policy sees and commands real angles and places; arms and fingers get them translated back into their own readings.
+        'finger_band_deg' (optional): the finger command stays this close to the finger's reading. The motors give their full 1.5 A from 8.6 deg on (third joints 6.1),
+        so more distance adds no force and only brings a finger that the block pushes away to the controller's 20 deg stop. The session's own 17.2 deg stay in force."""
         c = correction or {}; self.zero = np.radians(_array(c.get('zero_deg', np.zeros(40)), (40,), '手指零位修正')); mm = _array(c.get('hands_mm', np.zeros((2, 3))), (2, 3), '双手位置修正')
         if abs(self.zero).max() > np.radians(6.) or np.linalg.norm(mm, axis=1).max() > 8.: raise ValueError('修正量过大（手指最多 6°，手最多 8 mm）')
+        band = c.get('finger_band_deg'); self.band = None if band is None else np.radians(float(band))
+        if band is not None and not 10. <= float(band) <= 17.2: raise ValueError('手指指令范围须在 10° 到 17.2° 之间')
         self.b = bundle if isinstance(bundle, Bundle) else Bundle(bundle); self.g = Geometry(self.b, cal, camera); self.shift = 1e-3*mm@self.g.W[:3, :3]; self.g.move(self.shift); self.policy = Policy(self.b); self.cube = CubeInput(self.g, self.b, **cube); self.state = State(self.g); self.total = self.b.total
 
     def reset(self, pending=None): self.pending = None if pending is None else np.asarray(pending, float)+self.zero; self.started = False; self.cube.restart(True); self.state.clear()
     def stop(self): self.cube.restart(False)
 
     def step(self, arm, hand, arm_ns, hand_ns, now):
-        wrist, twist, qd = self.state.update(arm, hand, arm_ns, hand_ns); hand = np.asarray(hand, float)+self.zero
+        wrist, twist, qd = self.state.update(arm, hand, arm_ns, hand_ns); read = np.asarray(hand, float); hand = read+self.zero
         seen = self.cube.advance(now)
         if not self.started: self.policy.reset(wrist, twist, hand, self.pending); self.started = True
         out = self.policy.step(hand, qd, wrist, twist, seen); self.cube.frame_now = min(int(out['goal']), len(self.cube.goal)-1)
         if self.zero.any() or self.shift.any():
             c = out['cmd'].copy(); c[0:3] -= self.shift[0]; c[7:10] -= self.shift[1]; c[14:] = np.clip(c[14:]-self.zero, self.policy.lower, self.policy.upper); out['cmd'] = c
+        if self.band is not None: c = out['cmd'].copy(); c[14:] = np.clip(c[14:], read-self.band, read+self.band); out['cmd'] = c
         return dict(out, wrist=wrist, twist=twist, qd=qd, seen=seen.copy(), cube_age_ms=self.cube.age_ms, cube_held=self.cube.held, cube_stamp=self.cube.stamp)

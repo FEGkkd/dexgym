@@ -194,7 +194,7 @@ def lab(j):
                 for s in range(2): rw[s, :3] += w[gp, s, :3]-w[g1, s, :3]; rw[s, 3:] = (Rot.from_quat(w[gr, s, 3:])*Rot.from_quat(w[g1, s, 3:]).inv()*Rot.from_quat(rw[s, 3:])).as_quat()
             X = [W@mat(x) for x in rw]
             fingers = r['cmd'][14:]; stop = 0
-            if j.get('guard'): fingers = np.clip(fingers, last-.15, last+.15) if last is not None else fingers; m0 = p.hand_q(); fingers = np.clip(fingers, m0-.30, m0+.30); last = fingers   # session.py r3_fingers
+            if j.get('guard'): fingers = np.clip(fingers, last-.15, last+.15) if last is not None else fingers; m0 = p.hand_q(); w0 = j.get('clamp') or .30; fingers = np.clip(fingers, m0-w0, m0+w0); last = fingers   # session.py r3_fingers
             if j.get('mask'):                # random action masking [probability, joints of both hands together, longest]: they keep the last command they got
                 left = max(left-1, 0)
                 if not left and mrng.random() < j['mask'][0]: left = int(mrng.integers(1, j['mask'][2]+1)); frozen = mrng.permutation(40)[:int(j['mask'][1])]
