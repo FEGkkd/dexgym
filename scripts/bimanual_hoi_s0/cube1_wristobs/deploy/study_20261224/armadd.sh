@@ -1,0 +1,3 @@
+# is the end of the block sinking at 8.2 s, and the stall at 11.5 s, the hands standing off against each other? 39000 as installed, right hand 7 or 3.5 mm higher against the left than measured, or 3.5 mm lower
+cd /DATA/dexgym/wristobs; D=code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy; rm -f logs/armadd.done
+for x in "zp7 0,0,-3.5,0,0,3.5" "zp4 0,0,-1.75,0,0,1.75" "zm4 0,0,1.75,0,0,-1.75" "zp7y3 0,1.5,-3.5,0,-1.5,3.5"; do set -- $x; env ARM_ADD=$2 LITTLE=0.06,15 EXTRA='{"skin":[0.1,3],"until":625}' BAND_DEG=11.46 RUN=new1_s ITER=39000 GROUPS=corr SEED0=24 bash $D/gap_closed.sh arm_$1 4; done; echo done > logs/armadd.done

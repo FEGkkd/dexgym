@@ -59,6 +59,8 @@ def lab(j):
     L.br.step = step_lead; p = L.p; hands, cubes, force = [], [], []
     if j.get('hkp'):
         for a, x in zip(p.hand_act, np.resize(j['hkp'], 40)): p.m.actuator_gainprm[a, 0] *= x; p.m.actuator_biasprm[a, 1] *= x   # one factor, or 4 (joints 1-4 of every finger), or 40
+    if j.get('hkv'):                         # factor on the finger damping: one, [left, right] or 40. The robot's fingers follow a command with a time constant of about 15-25 ms, the lab's right hand with 40-140 ms
+        for q, x in zip(p.hand_act, np.repeat(j['hkv'], 20) if np.size(j['hkv']) == 2 else np.resize(j['hkv'], 40)): p.m.actuator_biasprm[q, 2] *= x
     if j.get('amps'):                        # motor current limit in A: the robot gives 10 A/rad (14 at every third joint) and stops at 1.5 A
         for i, a in enumerate(p.hand_act): x = p.m.actuator_gainprm[a, 0]*j['amps']/(14 if i % 4 == 2 else 10); k = p.m.actuator_trnid[a, 0]; p.m.actuator_forcerange[a] = np.clip(p.m.actuator_forcerange[a], -x, x)
     if j.get('hfric'):                       # gear friction of the fingers, times what the robot showed (hfric.json: deg of command error, from recorded motor currents of 2026-12-11)
@@ -184,7 +186,7 @@ def lab(j):
                         if -(X[:3, :3]@np.r_[n, 0.])@v/r < .3: continue
                         z = mujoco.mj_ray(m, d, eye, v/r, None, 1, L.cb, hit); out[f, e] += z < 0 or z > r-.002
         return out/len(grid)**2
-    qf, qw = [], []; left, got, frozen, mrng = 0, None, None, np.random.default_rng([j.get('seed', 0), 99])
+    true, seen_obs = [], []; qf, qw = [], []; left, got, frozen, mrng = 0, None, None, np.random.default_rng([j.get('seed', 0), 99])
     with torch.inference_mode():
         for k in range(min(n, j.get('until') or n)):
             if j['flip'] and k == n//2: flip[0] = core.cube.sym[(j['flip']+3) % 8]
@@ -196,9 +198,10 @@ def lab(j):
             t0 = time.perf_counter()
             try: r = core.step(p.arm_q(), p.hand_q(), [ns(L.t)]*2, [ns(L.t)]*2, ns(L.t))
             except RuntimeError as x: why = str(x); break
-            if j.get('replay'):              # the commands recorded on the robot instead of the policy's: only the contact differs
+            if j.get('replay') and k < j.get('replay_until', 10**6):   # the commands recorded on the robot instead of the policy's: only the contact differs; from replay_until on the policy takes over
                 if k >= len(rec): break
                 r = dict(r, cmd=rec[k].copy())
+            elif j.get('replay_keep') and k < len(rec): r = dict(r, cmd=r['cmd'].copy()); r['cmd'][j['replay_keep'][0]:j['replay_keep'][1]] = rec[k][j['replay_keep'][0]:j['replay_keep'][1]]   # this part of the command stays the robot's: 0 left wrist, 7 right wrist, 14 left fingers, 34 right fingers, 54
             ms.append(1e3*(time.perf_counter()-t0)); path.append((L.t, *r['cmd'][:14], *np.ravel(r['wrist']))); q = np.clip(p.hand_q()+core.zero, core.policy.range[:, 0]+1e-6, core.policy.range[:, 1]-1e-6)
             obs, act, cmd = tr.step(q, r['qd'], r['wrist'], r['twist'], r['seen'], pend); pend = tr.pending; dw = cmd[:14].reshape(2, 7); rw = r['cmd'][:14].reshape(2, 7); dq = np.degrees(2*np.arccos(np.clip(np.abs((dw[:, 3:]*rw[:, 3:]).sum(1)), 0, 1))).max()
             D.append((np.abs(obs-r['obs']).max(), np.abs(act-r['action']).max(), 1000*np.abs(dw[:, :3]-rw[:, :3]).max(), dq, np.abs(cmd[14:]-r['cmd'][14:]).max())); ages.append(r['cube_age_ms'])
@@ -221,11 +224,15 @@ def lab(j):
             for _ in range(5): tick(X, fingers); stop = max(stop, np.abs(fingers-p.hand_q()).max())
             if j.get('guard') and stop > .35: why = 'finger'; break                                              # the controller's own limit
             if pull: pulled.append(np.mean(spent, 0) if spent else np.zeros(6))
+            if j.get('obs'): seen_obs.append(np.r_[r['obs'], r['action']].astype(np.float32))   # what the policy saw and wanted, its 1199 columns and its action
+            if j.get('truth'): iw = inv(W); true.append(np.r_[d.qpos[[p.m.jnt_qposadr[p.m.actuator_trnid[a, 0]] for a in p.hand_act]], *[C.pose7(iw@x) for x in p.poses(p.wrist_ids)], C.pose7(iw@L.cube()), r['goal']])
             why = 'end'; L.odd(); hands.append(np.r_[r['cmd'][14:], p.hand_q()]); cubes.append(C.pose7(inv(W)@L.cube())); force.append(grip()); E.append(err(L.cube(), W@mat(o[r['goal']]))); gap.append(np.abs(r['cmd'][14:]-p.hand_q()).max()); view.append(tags()) if side else None; bad = bad+1 if E[-1][0] > 100 or E[-1][1] > 90 else 0
             if bad >= 10: why = 'lost'; break
             no = np.flatnonzero(~(np.stack(L.dg[-5:])[:, :, ACC] > .5).all(1))
             if len(no): why = 'refused'; break      # the robot's controller ends the session at the first refused target
     if pull: np.save(S['out']/j['name']/'pull.npy', np.array(pulled))
+    if j.get('obs'): np.save(S['out']/j['name']/'obs.npy', np.array(seen_obs))
+    if j.get('truth'): np.save(S['out']/j['name']/'truth.npy', np.array(true))   # per control: real finger angles 40, real wrists 2x7 and block 7 in the reference frame, goal frame
     E, D = np.array(E), np.array(D); np.save(S['out']/j['name']/'path.npy', np.array(path)); np.save(S['out']/j['name']/'tags.npy', np.array(view)) if side else None; np.savez(S['out']/j['name']/'hands.npz', hands=np.array(hands), cube=np.array(cubes), force=np.array(force), err=E); np.save(S['out']/j['name']/'arms.npy', np.array(arms, np.float32)); H = np.array(lead); top = H.max(1); over = np.flatnonzero(top > limit)
     a = np.degrees(np.array(arms)[:, :14]).reshape(-1, 2, 7); room = round(float(min(np.degrees(np.minimum(np.array(arms)[:, :14]-np.resize(L.lo, 14), np.resize(L.hi, 14)-np.array(arms)[:, :14])).min()-8, (110.5-1.025*np.abs(a[..., 5])-np.abs(a[..., 6])).min())), 1)   # degrees left to what the controller refuses
     return dict(j, result=why, complete=why == 'end', refused_prep=prep, room_deg=room, contacts=L.bad, ran_s=round(len(E)/50, 1), settled=settled, shown=shown, pos_med=round(float(np.median(E[:, 0])), 1), rot_med=round(float(np.median(E[:, 1])), 1), end=[round(float(x), 1) for x in E[-25:].mean(0)], gap_max=round(float(max(gap)), 2), stop=L.stop,

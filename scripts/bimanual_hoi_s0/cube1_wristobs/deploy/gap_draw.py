@@ -50,6 +50,8 @@ def robot(rng, corrected):
     out = dict(zero=z.round(2).tolist(), hkp=np.repeat(rng.uniform(.5, 1.1, 10), 4).round(3).tolist(), hfric=(a(M['friction_deg'])*rng.uniform(.7, 1.4, 40)).round(2).tolist(), skin=R['skin'], amps=R['motor_amps'],
                 spring=[(a(M['spring_slope'])*rng.uniform(.7, 1.3, 40)).round(4).tolist(), (a(M['spring_rest_deg'])+rng.normal(size=40)*4).round(1).tolist()], hlag=np.maximum(rng.uniform(.01, .07, 2)-BASE_LAG, 0).round(3).tolist(),
                 mu=f[10], by_name={f'{h}_finger{k+1}_': [f[5*i+k], 0] for i, h in enumerate('lr') for k in range(5)}, arm_mm=(e*1.+(0 if corrected else 1)*np.outer([-.5, .5], d)).round(2).tolist())
+    if os.environ.get('ARM_ADD'):   # ARM_ADD=0,0,-3.5,0,0,3.5: the hands stand this much further off (left xyz, right xyz, mm) than measured, and the inference does not know it
+        out['arm_mm'] = (a(out['arm_mm'])+a([float(x) for x in os.environ['ARM_ADD'].split(',')]).reshape(2, 3)).round(2).tolist()
     if os.environ.get('LITTLE'):   # LITTLE=0.06,15: the glove holds both little fingers back sideways (slope, towards deg), see domain.little_spring; drawn last, the other values stay the same
         k, x = map(float, os.environ['LITTLE'].split(','))
         for i in (17, 37): out['spring'][0][i], out['spring'][1][i] = round(k*rng.uniform(.7, 1.3), 4), round(x+rng.normal()*4, 1)

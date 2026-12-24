@@ -1,0 +1,4 @@
+# the lab's finger drives made as quick and as sticky as the robot's (drive.py: time constant 15-25 ms instead of 60-90, friction about 0.8 deg): 39000 flying itself; and the robot's commands with the block along the robot's path (what the policy sees then)
+cd /DATA/dexgym/wristobs; D=code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy; rm -f logs/kv2.done; FR=$(/DATA/dexgym/venv/bin/python -c "import json;print([round(max(x,.6)*1.35,2) for x in json.load(open('$D/measured_hand.json'))['friction_deg']])")
+for x in "kv2 X 24"; do set -- $x; F=""; [ $1 = kv2 ] && F=",\"hfric\":$FR"
+env LITTLE=0.06,15 EXTRA="{\"skin\":[0.1,3],\"until\":625,\"truth\":1,\"hkv\":[1.0,0.72,0.64,0.76,1.0,0.86,0.73,1.0,1.0,1.0,0.67,1.0,1.0,0.38,0.68,1.0,1.0,0.85,0.61,0.89,0.76,0.36,0.38,0.55,0.81,0.57,0.73,0.7,0.89,0.22,0.74,0.73,0.87,0.25,0.63,0.62,0.64,0.53,0.61,0.67]$F}" BAND_DEG=11.46 RUN=new1_s ITER=39000 GROUPS=corr SEED0=$3 bash $D/gap_closed.sh q_$1 4; done; echo done > logs/kv2.done

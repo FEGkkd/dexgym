@@ -22,3 +22,4 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${FINGER_GRIP:-}" ] || export DEXGYM_FINGER_GRIP=$FINGER_GRIP  # "LO,HI": one factor per episode on the friction of all fingers (2 to 3 fits the robot runs best)
 [ -z "${LITTLE_SPRING:-}" ] || export DEXGYM_LITTLE_SPRING=$LITTLE_SPRING  # "SLOPE,DEG": the glove holds both little fingers back sideways (eight robot runs)
 [ -z "${OBJECT_PUSH:-}" ] || export DEXGYM_OBJECT_PUSH=$OBJECT_PUSH  # "PROB,N,NM,MIN,MAX": sustained pushes on the block
+[ -z "${FINGER_KV:-}" ] || export DEXGYM_FINGER_KV=$FINGER_KV  # 40 factors on the finger damping: the robot's fingers follow a command within 15 to 25 ms and stick, the calibrated model takes 60 to 90 ms

@@ -48,6 +48,18 @@ def little_spring():
     return _range("DEXGYM_LITTLE_SPRING")
 
 
+def finger_damping():
+    """DEXGYM_FINGER_KV="F0,...,F39": factor on the damping of every finger drive. The calibrated model takes gear friction for damping: with the same
+    commands the robot's joints follow within 15 to 25 ms and stick, the model's take 60 (left) and 90 ms (right) and creep (robot runs of 2026-12-24)."""
+    value = os.environ.get("DEXGYM_FINGER_KV")
+    if not value:
+        return None
+    factors = tuple(float(x) for x in value.split(","))
+    if len(factors) != 40 or not all(0. < x <= 2. for x in factors):
+        raise ValueError("DEXGYM_FINGER_KV needs 40 factors above 0 and up to 2")
+    return factors
+
+
 def finger_geoms(model):
     """(geom ids, finger 0-9) of the colliding finger geoms: left thumb to little finger, then right."""
     pairs = []
@@ -63,8 +75,8 @@ def finger_geoms(model):
 def apply_hand_gaps(model, layout_of):
     """A copy of the model with the soft skin and room for joint friction; the model itself when neither is on."""
     skin, friction, spring = finger_skin(), DomainConfig().joint_friction_deg, finger_spring()
-    little = little_spring()
-    if skin is None and friction is None and spring is None and little is None:
+    little, damping = little_spring(), finger_damping()
+    if skin is None and friction is None and spring is None and little is None and damping is None:
         return model
     model = copy.copy(model)
     layout = layout_of(model)
@@ -84,6 +96,8 @@ def apply_hand_gaps(model, layout_of):
             raise ValueError("These finger joints already have a spring")
         model.jnt_stiffness[joints] = slope * model.actuator_gainprm[actuators[which], 0]
         model.qpos_spring[model.jnt_qposadr[joints]] = np.radians(rest)
+    if damping is not None:
+        model.actuator_biasprm[actuators, 2] *= np.asarray(damping)
     if friction is not None:  # a value above 0 here reserves the constraint rows; set per world by set_domain
         model.dof_frictionloss[dofs] = np.radians(friction[1]) * model.actuator_gainprm[actuators, 0]
     return model
@@ -142,7 +156,7 @@ class DomainConfig:
         for name in ("finger_friction", "finger_grip", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
-        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
+        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
             if value is not None:
                 values[name] = list(value)
         if WM_HAND_CONTEXT:
