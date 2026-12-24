@@ -28,6 +28,7 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${SKIN_RANGE:-}" ] || export DEXGYM_SKIN_RANGE=$SKIN_RANGE  # "D0,MM,D0,MM": the fingers' skin per episode between soft and hard, e.g. 0.1,3,0.9,1
 [ -z "${GLOVE_MM:-}" ] || export DEXGYM_GLOVE_MM=$GLOVE_MM  # "LO,HI": contact begins this much earlier on every side of the block, per episode. Only with chris's yes (he took it out on 2026-12-23 23:06)
 [ -z "${SPRING_SPREAD:-}" ] || export DEXGYM_SPRING_SPREAD=$SPRING_SPREAD  # "F,DEG": spread of the glove springs of finger roots and little fingers
+[ -z "${WHOLE_HAND_STRENGTH:-}" ] || export DEXGYM_WHOLE_HAND_STRENGTH=$WHOLE_HAND_STRENGTH  # share of episodes whose fingers are all about equally strong or weak
 [ -z "${VISION_RANGES:-}" ] || export DEXGYM_VISION_RANGES=$VISION_RANGES  # "PERIOD_LO,PERIOD_HI,LOSS_PROB,JITTER_MM,JITTER_DEG"
 # NARROW=1 (2026-12-24, comparison run): seven ranges narrowed to the measured value plus a margin, the camera rate corrected; report "以后每条轨迹照用的规范".
 # finger zero +-1.5 deg (the constant command error is the same thing: off), hands 2.5 mm / 0.7 deg (the arm calibration error is the same thing: off),

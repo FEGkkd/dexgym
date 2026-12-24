@@ -37,6 +37,11 @@ if SKIN_RANGE is not None and not (len(SKIN_RANGE) == 4 and all(0. < x < .95 for
 # DEXGYM_SPRING_SPREAD="F,DEG": per episode and joint the slopes of DEXGYM_FINGER_SPRING and DEXGYM_LITTLE_SPRING x (1 +- F), their rest angles +- DEG
 # (robot, 2026-12-24: slopes 0.015 to 0.03, rest 8 to 19 deg).
 SPRING_SPREAD = _range("DEXGYM_SPRING_SPREAD")
+# DEXGYM_WHOLE_HAND_STRENGTH=P: in this share of the episodes all ten fingers are about equally strong (within an eighth of the range of DEXGYM_FINGER_STIFFNESS);
+# drawn one by one, a hand that is weak as a whole almost never occurs. The range itself stays the same.
+WHOLE_HAND_STRENGTH = float(os.environ.get("DEXGYM_WHOLE_HAND_STRENGTH") or 0.)
+if not 0. <= WHOLE_HAND_STRENGTH <= 1.:
+    raise ValueError("DEXGYM_WHOLE_HAND_STRENGTH is a probability")
 if SPRING_SPREAD is not None and not (len(SPRING_SPREAD) == 2 and 0. <= SPRING_SPREAD[0] < 1. and 0. <= SPRING_SPREAD[1] <= 10. and _range("DEXGYM_FINGER_SPRING") and _range("DEXGYM_LITTLE_SPRING")):
     raise ValueError('DEXGYM_SPRING_SPREAD="F,DEG" needs 0 <= F < 1, 0 <= DEG <= 10 and both springs')
 # With DEXGYM_SKIN_RANGE the world model's hand context also has the hardness of the skin (0 to 1) and how much closer to the block the contact begins (mm per side).
@@ -171,6 +176,8 @@ class DomainConfig:
         for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
             if value is not None:
                 values[name] = list(value)
+        if WHOLE_HAND_STRENGTH > 0.:
+            values["whole_hand_strength"] = WHOLE_HAND_STRENGTH
         if WM_HAND_CONTEXT:
             values["world_model_hand_context"] = True
         return values
@@ -234,7 +241,11 @@ class DomainRandomization:
             self.joint_friction = draw if self.joint_friction is None else torch.where(mask[:, None], draw, self.joint_friction)
         if self.config.finger_stiffness is not None:
             lo, hi = self.config.finger_stiffness
-            draw = lo + (hi - lo) * torch.rand((n, 10), generator=env.rng, device=env.device)
+            u = torch.rand((n, 10), generator=env.rng, device=env.device)
+            if WHOLE_HAND_STRENGTH > 0.:
+                pick = torch.rand((n, 2), generator=env.rng, device=env.device)
+                u = torch.where(pick[:, :1] < WHOLE_HAND_STRENGTH, (pick[:, 1:] + .25 * (u - .5)).clamp(0., 1.), u)
+            draw = lo + (hi - lo) * u
             draw = 1. + self.gap * (draw - 1.)
             self.finger_stiffness = draw if self.finger_stiffness is None else torch.where(mask[:, None], draw, self.finger_stiffness)
         if SPRING_SPREAD is not None:
