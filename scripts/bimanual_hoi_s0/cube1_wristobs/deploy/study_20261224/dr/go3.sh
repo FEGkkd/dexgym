@@ -1,0 +1,2 @@
+cd /DATA/dexgym/wristobs/tmp/dr; date +%T; for p in $(pgrep -f "tmp/dr/rol[l].py"); do kill $p; done; sleep 2; rm -f busy_* smoke*; D=/DATA/dexgym/wristobs/code/artifacts/cube_new1/deploy
+STEPS=25 timeout 45 bash roll.sh 1 /DATA/dexgym/wristobs/tmp/dr/smoke_r.csv $D/new1_h1_41000_low.npz train 4096 base > smoke_r.log 2>&1; tail -2 smoke_r.log | cut -c1-250; rm -f busy_*; date +%T; cat progress.txt; ls -la *draws* 2>/dev/null
