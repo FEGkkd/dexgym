@@ -8,7 +8,7 @@ S = Path(sys.argv[1]).resolve(); sys.path[:0] = [str(S), str(S.parent/'cube1_obs
 import numpy as np
 import test_r3_frame0 as base, session, pose_frame0, pose_station
 from pose_frame0 import PoseFrameZero, PoseDriveClient, f
-pose_frame0.SOCK = Path(os.environ['POSE_DRIVE_SOCK']); fake = __import__('fake_robot'); import rclpy, arm_ik; C = fake.C
+pose_frame0.SOCK = Path(os.environ['POSE_DRIVE_SOCK']); pose_frame0.DIR = Path(os.environ.get('POSE_POLICY_DIR') or pose_frame0.DIR); fake = __import__('fake_robot'); import rclpy, arm_ik; C = fake.C
 
 
 class Client(PoseDriveClient):
