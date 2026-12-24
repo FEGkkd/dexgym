@@ -1,6 +1,6 @@
 # start_fa.sh [CARD]: one network for the whole clip, on from new1_v@42000 with the hand that gives the robot's slow first turn (2026-12-24 21:25; needs chris's yes: skin, strength and contact width are his settings).
 # New against new1_va: skin per episode between 3 mm soft and hard, contact 0 to 3 mm earlier, finger strength up to 1.5 (in the training physics v42000 is then 20 to 24 deg behind at 3.0 s, robot 27 to 29, before 6);
-# spread of the glove springs; block at its measured size (up to 0.5 mm smaller); camera 60 to 42 Hz without losses (robot 59.5); start of the block up to 8 mm / 10 deg (robot 5.7 / 9.9 at most).
+# spread of the glove springs; block at its real size (about 50 x 50 x 100: the measuring tool reads 1.6 mm short; up to 0.5 mm smaller); camera 60 to 42 Hz without losses (robot 59.5); start of the block up to 8 mm / 10 deg (robot 5.7 / 9.9 at most).
 # Bank of hand-placed starts and actor rate as in new1_v; extra resets on 1.8 to 5.2 s (first turn) instead of 5.8 to 13 s. 600 iterations for the world model first. Saves every 1000.
 cd /DATA/dexgym/wristobs; R=code/artifacts/cube_new1/runs; N=new1_fa; F=42000; C=$R/new1_v/checkpoint_$F.pt; [ -s $C ] || exit 2; [ ! -e $R/$N ] || { echo "$N exists"; exit 3; }
 G=${1:-0}; [ "$(nvidia-smi -i $G --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 500 ] || { echo "card $G is busy"; exit 4; }
