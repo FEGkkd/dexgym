@@ -34,9 +34,10 @@ new_time = np.r_[0., np.cumsum(slow)]
 at = np.interp(np.arange(int(np.floor(new_time[-1])) + 1), new_time, np.arange(len(q)))
 line = lambda x: np.stack([np.interp(at, np.arange(len(x)), c) for c in x.reshape(len(x), -1).T], -1).reshape(len(at), *x.shape[1:])
 pose = lambda x: np.concatenate((line(x[:, :3]), Slerp(np.arange(len(x)), R.from_quat(x[:, 3:]))(at).as_quat()), -1)
+squeeze = None if ref.finger_squeeze is None else line(np.array(ref.finger_squeeze, np.float64))
 q, obj, human, wrist = line(q), pose(obj), line(human), np.stack([pose(wrist[:, h]) for h in (0, 1)], 1)
 layout = Layout(model)
-points, depth = write_clip(library, a.clip, a.new, layout, q, wrist, obj, human, at / time_stretch(), f"{a.clip} x{time_stretch():g}, slower where the wrists exceed {a.turn} rad/s, {a.move} m/s")
+points, depth = write_clip(library, a.clip, a.new, layout, q, wrist, obj, human, at / time_stretch(), f"{a.clip} x{time_stretch():g}, slower where the wrists exceed {a.turn} rad/s, {a.move} m/s", squeeze)
 np.save(library.parent / "cube_take6" / f"pace_{a.new.split('/')[1]}.npy", new_time)
 turn, move = speeds(wrist)
 print("PACED", a.new, dict(frames=len(q), seconds=round(len(q) / 50, 1), wrist_turn_max=[round(float(x.max()), 2) for x in turn], wrist_move_max=[round(float(x.max()), 2) for x in move],

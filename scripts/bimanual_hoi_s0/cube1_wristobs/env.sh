@@ -4,6 +4,7 @@
 # TRAJ=take6: left hand alone, both hands, right hand alone (chris, 2026-12-24), clip 9cf0f33a/take6_turn at 1.5x duration (1275 controls).
 # TRAJ=take6held: the same block path and clock, working hands as a policy really held the block (../take6/build_reference.py).
 # TRAJ=take6paced: take6, slower only where a wrist is faster than the arms can follow (../take6/pace_reference.py), 1547 controls.
+# TRAJ=take6heldpaced: take6held slowed the same way, 1630 controls.
 # Response, arm and joint limits as in ../cube1_newclip/env.sh.
 here_w="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo_w="$(cd "$here_w/../../.." && pwd)"
 export TRAJ=${TRAJ:-no32} GT=0
@@ -13,12 +14,13 @@ case $TRAJ in
   take6) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_turn; stretch=1.5 ;;
   take6held) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_held; stretch=1 ;;
   take6paced) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_paced; stretch=1 ;;
+  take6heldpaced) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_heldpaced; stretch=1 ;;
   *) echo "unknown TRAJ=$TRAJ" >&2; exit 2 ;;
 esac
 export LIBRARY=$repo_w/$ART/library
 [[ $TRAJ != take6* ]] || export LIBRARY=$repo_w/artifacts/station_db
 source "$here_w/../cube1_newclip/env.sh"
-export DEXGYM_CUBE1_TIME_STRETCH=$stretch Q=$repo_w/$ART/qualify$(case $TRAJ in take6held) echo _held ;; take6paced) echo _paced ;; esac)/rsi_qualification.json
+export DEXGYM_CUBE1_TIME_STRETCH=$stretch Q=$repo_w/$ART/qualify$(case $TRAJ in take6held) echo _held ;; take6paced) echo _paced ;; take6heldpaced) echo _heldpaced ;; esac)/rsi_qualification.json
 export DEXGYM_WRIST_OBS=1 DEXGYM_START_HOLD=10
 [ $TRAJ != new1 ] || export DEXGYM_VISION_CUBE=${DEXGYM_VISION_CUBE-1}  # live camera tracking: rate, drift, bad frames, losses
 # take6 starts with the ranges measured on the robot (gaps.sh, NARROW=1): 30 to 60 pictures a second, 20 to 60 ms late, no losses.
