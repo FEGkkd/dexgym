@@ -1,0 +1,7 @@
+import numpy as np; from pathlib import Path
+F=Path("/DATA/dexgym/wristobs/tmp/flip/runs"); JN=[f'{h}{i+1}' for h in 'LR' for i in range(7)]; T=[]; N=[('L' if j<20 else 'R')+['thumb','index','middle','ring','little'][(j%20)//4]+str(j%4+1) for j in range(40)]; L=[]
+for r in "20261224T201827 20261224T201943 20261224T202123 20261224T202256 20261224T202530 20261224T202755".split():
+    n=714; q=np.degrees(np.load(F/r/"joints.npy")[:n]); c=np.degrees(np.load(F/r/"cmd.npy")[:n,14:]); st=np.load(F/r/"stamps.npy")[:n,0]/1e9; v=np.abs(q[3:,:14]-q[:-3,:14])/(st[3:]-st[:-3])[:,None]; T.append(v); L.append(c-q[:,14:])
+T=np.stack(T); print("share of the time with a wrist joint above 44 deg/s (cap 48.6): %.0f %%"%(100*(T.max(2)>44).mean())); m=(T>44).mean((0,1)); print({JN[j]:"%.0f%%"%(100*m[j]) for j in np.argsort(-m)[:6]})
+h=(T.max(2)>44).mean(0); print("when (share of runs*time per half second):",{round(a,1):int(100*h[int(a*50):int(a*50)+25].mean()) for a in np.arange(0,14,.5) if h[int(a*50):int(a*50)+25].mean()>.35})
+L=np.stack(L); lim=11.4; z=(np.abs(L)>lim).mean((0,1)); print("finger command more than 11.4 deg from the angle (limit 11.5): share of time by joint",{N[j]:"%.0f%%"%(100*z[j]) for j in np.argsort(-z)[:10] if z[j]>.01}); k=(np.abs(L)>lim).any(2).mean(0); print("when",{round(a,1):int(100*k[int(a*50):int(a*50)+25].mean()) for a in np.arange(0,14,.5) if k[int(a*50):int(a*50)+25].mean()>.4})

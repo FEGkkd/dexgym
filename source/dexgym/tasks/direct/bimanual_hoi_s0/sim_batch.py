@@ -134,7 +134,7 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None):
         """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
         if not bool((factors == factors[:1]).all()):
             raise ValueError("Native worlds share one model and need identical domain factors")
@@ -156,6 +156,16 @@ class NativeBatch:
         if finger_friction is not None:
             geoms, finger = (np.asarray(x) for x in finger_geoms(model))
             model.geom_friction[geoms] = base["geom_friction"][geoms] * finger_friction[0].numpy()[finger][:, None]
+        if skin is not None:
+            geoms = np.asarray(finger_geoms(model)[0])
+            model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = (float(x) for x in skin[0])
+        if spring is not None:
+            if "jnt_stiffness" not in base:
+                base.update({name: getattr(model, name).copy() for name in ("jnt_stiffness", "qpos_spring")})
+            joints = model.dof_jntid[np.concatenate((dofs[::4], dofs[17::20]))]
+            address = model.jnt_qposadr[joints]
+            model.jnt_stiffness[joints] = base["jnt_stiffness"][joints] * spring[0][0].numpy()
+            model.qpos_spring[address] = base["qpos_spring"][address] + spring[1][0].numpy()
         if joint_friction is not None:
             model.dof_frictionloss[dofs] = joint_friction[0].numpy() * model.actuator_gainprm[actuators, 0]
         if motor_rad is not None:
@@ -308,16 +318,18 @@ class WarpBatch:
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None):
         """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields; optionally another friction factor
         for every finger, (worlds, 10), dry friction of the finger joints as the command error in rad that moves them, (worlds, 40),
-        a stiffness factor for every finger, (worlds, 10), and the command error in rad at which a finger motor reaches its limit, (40,)."""
+        a stiffness factor for every finger, (worlds, 10), and the command error in rad at which a finger motor reaches its limit, (40,);
+        and the impedance at the surface and the depth in m of the fingers' skin, (worlds, 2),
+        and factors on the slopes and shifts in rad of the rest angles of the 12 glove springs, two times (worlds, 12)."""
         if not hasattr(self, "_domain"):
             if self._solve_graph is not None:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
             self._domain = {}
             for name in _DOMAIN_FIELDS + (() if joint_friction is None else ("dof_frictionloss",)) + (
-                    () if motor_rad is None else ("actuator_forcerange",)):
+                    () if motor_rad is None else ("actuator_forcerange",)) + (() if skin is None else ("geom_solimp",)) + (() if spring is None else ("jnt_stiffness", "qpos_spring")):
                 array = getattr(self._model, name)
                 single = wp.to_torch(array)
                 if single.shape[0] != 1:
@@ -352,6 +364,22 @@ class WarpBatch:
             geoms, finger = self._finger_geoms
             tensor, base = field("geom_friction")
             tensor[:, geoms] = base[geoms] * finger_friction[:, finger, None]
+        if skin is not None:
+            if not hasattr(self, "_finger_geoms"):
+                self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
+            geoms = self._finger_geoms[0]
+            field("geom_solimp")[0][:, geoms[:, None], torch.tensor((0, 2), device=self.device)] = skin[:, None].expand(-1, len(geoms), -1)
+        if spring is not None:
+            if not hasattr(self, "_spring_joints"):
+                qvel = np.asarray(self.layout.finger_qvel)
+                joints = self.model.dof_jntid[np.concatenate((qvel[::4], qvel[17::20]))]
+                self._spring_joints = tuple(torch.as_tensor(np.asarray(x), dtype=torch.long, device=self.device)
+                                            for x in (joints, self.model.jnt_qposadr[joints]))
+            joints, address = self._spring_joints
+            tensor, base = field("jnt_stiffness")
+            tensor[:, joints] = base[joints] * spring[0]
+            tensor, base = field("qpos_spring")
+            tensor[:, address] = base[address] + spring[1]
         if joint_friction is not None:
             tensor, _ = field("dof_frictionloss")
             tensor[:, dofs] = joint_friction * field("actuator_gainprm")[0][:, actuators, 0]

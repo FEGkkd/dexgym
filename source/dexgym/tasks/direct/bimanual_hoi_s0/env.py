@@ -9,6 +9,7 @@ import os
 import numpy as np
 import torch
 
+from .arm_speed import arm_speed_cost
 from .assets import REMOTE_CONTROL_ASSET_ID, load_object_asset, load_remote_control_asset
 from .episode_cap import EpisodeCap
 from .domain import apply_hand_gaps
@@ -181,6 +182,7 @@ class TrackingEnv:
         rate = getattr(self.reference, "command_rate", None)
         self.ref["command_rate"] = (torch.ones(self.num_states, device=self.device) if rate is None else
                                     torch.as_tensor(np.array(rate, copy=True), device=self.device, dtype=torch.float32))
+        self.arm_speed = arm_speed_cost(self.ref["wrist_pose_ref"])  # DEXGYM_ARM_SPEED (training only), None without it
         if HAND_BRANCHES:
             self.ref["hand_role"] = self._hand_roles()
         if ROLE_CREDIT:
@@ -760,6 +762,9 @@ class TrackingEnv:
                 zero = None if self.perception is None else self.perception.finger_zero(self.perception_state)
                 stopped, cost = finger_stop(decoded.issued.finger_q, solved.finger_q, prior_state.finger_q, zero)
                 dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
+            if self.arm_speed is not None:
+                scores = replace(scores, total=scores.total - self.arm_speed(
+                    decoded.issued_wrist_twist, next_goal_index(progress, limit)))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=limit, config=self.config.termination)
