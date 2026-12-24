@@ -21,6 +21,7 @@ import torch
 
 from dexgym.tasks.direct.bimanual_hoi_s0.contact_transfer import ContactTransfer
 from dexgym.tasks.direct.bimanual_hoi_s0.domain import DomainRandomization
+from dexgym.tasks.direct.bimanual_hoi_s0 import mdp
 from dexgym.tasks.direct.bimanual_hoi_s0.mdp import MonitoredPenetrationConfig, START_HOLD
 from dexgym.tasks.direct.bimanual_hoi_s0.perception import Perception
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.config import make_physical_env
@@ -148,12 +149,17 @@ with torch.inference_mode():
         at = torch.where(fail, cursor, at)
         why = torch.where(fail, torch.where(out.dropped, 1, torch.where(out.action.command_infeasible, 2, 3)), why)
         good |= done & ~fail & (deg <= 30)
-        if k % 5 == 0:
-            trace.append(torch.stack((torch.where(alive, mm, torch.nan), torch.where(alive, deg, torch.nan)), -1).float())
+        if k % 5 == 0:   # block error, each wrist's error, and how far the block sits from its reference pose in each hand
+            x, w, wr, ow = out.state, out.state.wrist_pose, out.goal.wrist_pose, out.goal.object_pose
+            turn = lambda p, q: torch.rad2deg(2 * torch.acos((p * q).sum(-1).abs().clamp(max=1.)))
+            inhand = lambda h, o: mdp.quaternion_product(h[..., 3:] * h.new_tensor([-1, -1, -1, 1]), o[:, None, 3:].expand(-1, 2, -1))
+            row = torch.cat((mm[:, None], deg[:, None], 1e3 * (w[..., :3] - wr[..., :3]).norm(dim=-1), turn(w[..., 3:], wr[..., 3:]),
+                             turn(inhand(w, x.object_pose), inhand(wr, ow))), -1)
+            trace.append(torch.where(alive[:, None], row, torch.nan).float())
         alive = alive & ~done
         if not bool(alive.any()):
             break
-trace = torch.stack(trace, 1).cpu().numpy()   # robots, samples, (mm, deg); sample k is control 5k-10
+trace = torch.stack(trace, 1).cpu().numpy()   # robots, samples, (block mm, deg, wrists mm L R, wrists deg L R, block in hand deg L R); sample k is control 5k-10
 good, at, why = good.cpu().numpy(), at.cpu().numpy(), why.cpu().numpy()
 a.output.parent.mkdir(parents=True, exist_ok=True)
 EDGES = [*here(np.array([0, 150, 427, 795])), 10 ** 6]
@@ -167,6 +173,7 @@ for g, (i, c) in enumerate(groups):
                      mm=float(np.nanmedian(e[..., 0])) if len(e) else None, deg=float(np.nanmedian(e[..., 1])) if len(e) else None,
                      good=good[s].astype(int).tolist(), at=at[s].tolist()))
 a.output.write_text(json.dumps(dict(seed=a.seed, rows=rows)) + "\n")
+if "hand_role" in env.ref: np.save(a.output.parent.parent / ("roles_" + os.environ["REF"] + ".npy"), env.ref["hand_role"].cpu().numpy())   # for the robot-side bundle (twoarm.sh)
 np.savez_compressed(a.output.with_suffix(".npz"), trace=trace.astype(np.float16), good=good, at=at, why=why)
 for i, x in enumerate(a.actors):
     mine = [w for w in rows if w["actor"] == str(x)]

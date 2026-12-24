@@ -104,7 +104,7 @@ class Bundle:
     def __init__(self, path):
         with np.load(path, allow_pickle=False) as z:
             self.info = json.loads(str(z['info'])); self.d = {k: z[k] for k in z.files if k != 'info'}
-        if self.info.get('schema') != 'pose-policy-1' or self.info['observation'] != 1199: raise ValueError('不是手腕坐标系策略包')
+        if self.info.get('schema') != 'pose-policy-1' or self.info['observation'] != (1205 if 'hand_role' in self.d else 1199): raise ValueError('不是手腕坐标系策略包')
         self.total, self.states = int(self.info['total']), len(self.d['q_ref'])
         self.label = '%s@%d' % (self.info['run'], self.info['iteration'])
 
@@ -123,6 +123,8 @@ class Policy:
         self.q_ref, self.wrist_ref, self.object_ref = f('q_ref'), f('wrist_ref'), f('object_ref'); self.squeeze = f('finger_squeeze')
         self.lower, self.upper, self.range = f('lower'), f('upper'), d['finger_range']; self.a = i['action']; self.dt = i['control_dt']; self.hold = i['start_hold']
         self.down = (d['gravity']/np.linalg.norm(d['gravity'])).astype(np.float32); self.ahead = np.arange(*i['future']); self.total = b.total; self.n = b.states; self.step_n = None
+        self.role = f('hand_role').reshape(self.n, -1) if 'hand_role' in d else None   # one network part per hand (DEXGYM_HAND_BRANCHES): six more columns, how much the reference uses each hand now and shortly ahead
+        self.parts = {k: d[k] for k in ('own', 'cross', 'order')} if self.role is not None else None
 
     def reset(self, wrist, twist, fingers, pending=None):
         """wrist (2,7) and twist (2,6) measured now; pending: the 40 finger angles last sent (the filter continues from them)."""
@@ -143,7 +145,7 @@ class Policy:
         for h in range(2):
             s = slice(20*h, 20*h+20)
             hands += [fw[:, h], fq[:, s], fo[:, h], past[:, h], q[s], qd[s], tw[h], down[h], np.concatenate((A[:, s], A[:, 40+3*h:43+3*h], A[:, 46+3*h:49+3*h]), -1)]
-        return np.concatenate([x.reshape(-1) for x in hands]+[pose9(relative(wrist[0], wrist[1]))]).astype(np.float32)
+        return np.concatenate([x.reshape(-1) for x in hands]+[pose9(relative(wrist[0], wrist[1]))]+([] if self.role is None else [self.role[self.goal_frame()]])).astype(np.float32)
 
     def act(self, obs):
         if self.mix is None: return self._net(0, obs)
@@ -152,10 +154,17 @@ class Policy:
 
     def _net(self, n, obs):
         layers, mean, std = self.nets[n]; x = (obs-mean)/std
+        if self.parts is not None: return self._hands(layers, x)
         for k, (w, b) in enumerate(layers):
             x = w@x+b
             if k+1 < len(layers): x = np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
         return np.tanh(x)
+
+    def _hands(self, layers, x):
+        """The same as supermimic/hand_branches.py: every layer once per hand, a small message to the other hand."""
+        on = lambda k, v: (layers[k][0]@v[:, :, None])[:, :, 0]+layers[k][1]; elu = lambda v: np.where(v > 0, v, np.expm1(np.minimum(v, 0))); p = self.parts
+        h = elu(on(0, x[p['own']])); told = np.tanh(on(1, h))[::-1]; c = np.broadcast_to(x[p['cross']], (2, len(p['cross'])))
+        return np.tanh(on(4, elu(on(3, elu(on(2, np.concatenate((h, told, c), 1)))))).ravel()[p['order']])
 
     @staticmethod
     def _cap(v, m): return v*np.minimum(m/np.maximum(_norm(v), EPS), 1)[..., None]

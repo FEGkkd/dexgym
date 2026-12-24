@@ -33,7 +33,7 @@ class Training:
         l = Layout(model); self.actor, self.action, self.ref = actor, action, ref; self.lower, self.upper = t32(l.lower)[0], t32(l.upper)[0]; self.g = t32(model.opt.gravity); self.progress = mdp.reset_progress(torch.zeros(1, dtype=torch.long)); self.h = None
     def step(self, q, qd, wrist, twist, seen, pending):
         r = self.ref; n = r.num_states; one = torch.zeros(1); st = mdp.TrackingState(t32(q), t32(qd), t32(wrist), t32(twist), t32(np.zeros(7)), t32(np.zeros(6)), None, None, object_in_wrist=t32(seen)); self.h = mdp.reset_history(st) if self.h is None else self.h
-        i = int(mdp.next_goal_index(self.progress, n)); F = mdp.goals_ahead(self.progress, n)[0].numpy(); goal = mdp.TrackingGoal(t32(r.q_ref[i]), t32(r.wrist_pose_ref[i]), t32(r.object_pose_ref[i]), t32(np.zeros(6)), None, one, (t32(r.q_ref[F]), t32(r.wrist_pose_ref[F]), t32(r.object_pose_ref[F])), None if getattr(r, 'finger_squeeze', None) is None else t32(r.finger_squeeze[i]))
+        i = int(mdp.next_goal_index(self.progress, n)); F = mdp.goals_ahead(self.progress, n)[0].numpy(); goal = mdp.TrackingGoal(t32(r.q_ref[i]), t32(r.wrist_pose_ref[i]), t32(r.object_pose_ref[i]), t32(np.zeros(6)), None, one, (t32(r.q_ref[F]), t32(r.wrist_pose_ref[F]), t32(r.object_pose_ref[F])), None if getattr(r, 'finger_squeeze', None) is None else t32(r.finger_squeeze[i]), None if getattr(r, 'hand_role', None) is None else t32(r.hand_role[i]))
         obs = mdp.wrist_observation(st, goal, self.h, self.g); act = self.actor.simulation_action(obs); dec = mdp.decode_action(act, goal, self.h, self.lower, self.upper, self.action, progress=self.progress); self.h = mdp.commit_history(self.h, dec)
         self.progress = dataclasses.replace(self.progress, cursor=torch.tensor([i]), steps=self.progress.steps+1); ch = dec.issued.finger_q-pending; self.pending = project_abd(pending+(2/3)*torch.where(ch.abs() < .02, 0., ch), (.31, .2))
         return obs[0].numpy(), act[0].numpy(), np.r_[dec.issued.wrist_pose[0].numpy().ravel(), self.pending[0].numpy()]
@@ -45,7 +45,7 @@ def load_export():
 
 
 def lab(j):
-    _, model, _, _ = S['scene']; b = j['bundle'] or S['bundle']; D0 = C.Bundle(b).d; ref = types.SimpleNamespace(num_states=len(D0['q_ref']), q_ref=D0['q_ref'], wrist_pose_ref=D0['wrist_ref'], object_pose_ref=D0['object_ref'], finger_squeeze=D0['finger_squeeze']) 
+    _, model, _, _ = S['scene']; b = j['bundle'] or S['bundle']; D0 = C.Bundle(b).d; ref = types.SimpleNamespace(hand_role=D0.get('hand_role'), num_states=len(D0['q_ref']), q_ref=D0['q_ref'], wrist_pose_ref=D0['wrist_ref'], object_pose_ref=D0['object_ref'], finger_squeeze=D0['finger_squeeze']) 
     if j['vel'] or j['lim']:
         def profile(out, overlays, base=rp.field_profile):
             r = base(out, overlays); v = j['vel'] or 35; r.update({'arm.analytic_sdk_velocity_ratio': v, 'arm.max_command_rate_rad_sec': np.radians(1.8*v*.9), 'arm.max_tracking_error_rad': np.radians(j['lim'] or 5.)}); mod = S.setdefault('export', load_export()); out.write_text(mod.configuration(r)); return r

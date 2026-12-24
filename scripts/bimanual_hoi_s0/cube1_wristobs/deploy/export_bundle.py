@@ -16,7 +16,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import lo
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import action_scales_for_saved_contract
 
 LAB_SHA = '16e4c54b2ab4fbb5b135d013b8c1ab13dd452a8844461e7b0d2c87a74038ff25'
-OFFSET = (0., .02, .20)
+PLACE = json.loads(os.environ.get('PLACE', '[180, 0, 0.02, 0.2]'))   # yaw in degrees, then metres from the Home wrist centre: where the task stands (place.py finds one the arms can follow)
 sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
 FINGERS = [('thumb', ('cmc_flex', 'cmc_abd', 'mcp', 'ip'))]+[(f, ('mcp_flex', 'mcp_abd', 'pip', 'dip')) for f in ('index_finger', 'middle_finger', 'ring_finger', 'pinky')]
 HAND = [f'{s}_{f}_{j}' for s in 'lr' for f, js in FINGERS for j in js]
@@ -53,9 +53,9 @@ def lab_geometry(wrist0):
     mounts = []
     for i, s in enumerate('LR'):
         k = m.site('tcp_'+s).id; mounts.append(inv(tf(d.site_xpos[k], d.site_xmat[k]))@wrists[i])
-    yaw = np.diag([-1., -1., 1.]); mid = .5*(wrists[0][:3, 3]+wrists[1][:3, 3])
+    c, s = np.cos(np.radians(PLACE[0])), np.sin(np.radians(PLACE[0])); yaw = np.diag([-1., -1., 1.]) if PLACE[0] == 180 else np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.]]); mid = .5*(wrists[0][:3, 3]+wrists[1][:3, 3])
     return dict(arm_axis=axis, arm_anchor=anchor, arm_zero=zero, base=bases, tcp_from_wrist=np.stack(mounts), home=q,
-                world_from_reference=tf(mid-yaw@wrist0[:, :3].mean(0)+np.asarray(OFFSET), yaw))
+                world_from_reference=tf(mid-yaw@wrist0[:, :3].mean(0)+np.asarray(PLACE[1:], float), yaw))
 
 
 def main(actor_path, out):
@@ -63,23 +63,26 @@ def main(actor_path, out):
     _, model, ref, _ = open_cube1_scene(Path(os.environ['LIBRARY']), os.environ['CLIP'], None, Path(os.environ['Q']))
     layout = Layout(model)
     assert [model.joint(int(i)).name for i in layout.joint_ids] == HAND, 'finger order differs from the robot'
-    assert mdp.WRIST_OBS and mdp.OBSERVATION_DIM == 1199 and mdp.CONTROL_DT == .02 and not action.first_frame_wrist_ramp and action.reference_fallback
+    assert mdp.WRIST_OBS and mdp.OBSERVATION_DIM == (1205 if mdp.HAND_BRANCHES else 1199) and mdp.CONTROL_DT == .02 and not action.first_frame_wrist_ramp and action.reference_fallback
     net = [(n, p) for n, p in actor.net.state_dict().items()]
     layers = [k for k in range(len(net)//2)]
     data = {}
     for k in layers:
         data[f'w{k}'], data[f'b{k}'] = net[2*k][1].numpy(), net[2*k+1][1].numpy()
         assert net[2*k][0].endswith('weight') and net[2*k+1][0].endswith('bias')
+    if mdp.HAND_BRANCHES:   # one network part per hand; HAND_ROLE: (frames, 3, 2) as the training computed it (take6/mass_exam.py writes it)
+        role = np.load(os.environ['HAND_ROLE']); assert role.shape == (len(ref.q_ref), len(mdp.HAND_ROLE_AHEAD), 2)
+        data.update(hand_role=role, own=actor.net[0].own.numpy(), cross=actor.net[0].cross.numpy(), order=actor.net[1].order.numpy())
     squeeze = getattr(ref, 'finger_squeeze', None)
     data.update(norm_mean=actor.norm.mean.numpy(), norm_std=actor.norm.std().numpy(),
                 q_ref=np.asarray(ref.q_ref, float), wrist_ref=np.asarray(ref.wrist_pose_ref, float), object_ref=np.asarray(ref.object_pose_ref, float),
                 finger_squeeze=np.zeros_like(ref.q_ref) if squeeze is None else np.asarray(squeeze, float),
                 lower=np.asarray(layout.lower, float), upper=np.asarray(layout.upper, float), finger_range=np.asarray(model.jnt_range[layout.joint_ids], float),
                 gravity=np.asarray(model.opt.gravity, float), **lab_geometry(np.asarray(ref.wrist_pose_ref[0], float)))
-    info = dict(schema='pose-policy-1', trajectory='new1', clip=os.environ['CLIP'], run=Path(actor_path).parent.name, iteration=int(meta['iteration']),
+    info = dict(schema='pose-policy-1', trajectory=os.environ.get('TRAJ', 'new1'), clip=os.environ['CLIP'], run=Path(actor_path).parent.name, iteration=int(meta['iteration']),
                 actor=Path(actor_path).name, actor_sha256=sha(actor_path), action=asdict(action), start_hold=mdp.START_HOLD, history=mdp.CAMERA_HISTORY,
                 future=list(mdp.WRIST_FUTURE), older_actions=mdp.WRIST_OLDER_ACTIONS, observation=mdp.OBSERVATION_DIM, control_dt=mdp.CONTROL_DT,
-                total=int(ref.control_intervals)+mdp.START_HOLD, cube_size=[.05, .05, .10], finger_filter=dict(gain=2/3, dead=.02, abduction=[.31, .2]), lab_sha256=LAB_SHA)
+                total=int(ref.control_intervals)+mdp.START_HOLD, cube_size=[.05, .05, .10], finger_filter=dict(gain=2/3, dead=.02, abduction=[.31, .2]), lab_sha256=LAB_SHA, placement=PLACE)
     np.savez(out, info=json.dumps(info), **data)
     print(json.dumps(info, indent=1)); print('sha256', sha(out), 'bytes', Path(out).stat().st_size)
 
