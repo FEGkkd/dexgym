@@ -185,8 +185,9 @@ class DomainRandomization:
             lo, hi = (easy + self.gap * (full - easy) for easy, full in zip(EASY_FRICTION, self.config.finger_friction))
             draw = (lo + (hi - lo) * torch.rand((n, 10), generator=env.rng, device=env.device)) / HAND_FRICTION
             if self.config.finger_grip is not None:
-                lo, hi = self.config.finger_grip
-                draw = draw * (1. + self.gap * (lo - 1. + (hi - lo) * torch.rand((n, 1), generator=env.rng, device=env.device)))
+                lo, hi, *power = self.config.finger_grip  # a third value below 1 draws high factors more often
+                u = torch.rand((n, 1), generator=env.rng, device=env.device) ** (power[0] if power else 1.)
+                draw = draw * (1. + self.gap * (lo - 1. + (hi - lo) * u))
             fresh[:, 0] = draw.mean(dim=-1)  # the palms, and what the world model is told
             self.finger_friction = draw if self.finger_friction is None else torch.where(mask[:, None], draw, self.finger_friction)
         if self.config.joint_friction_deg is not None:
