@@ -6,7 +6,8 @@
 Friction 0.30 to 0.50, mass +-10 %.  The block's path is the same in every version of the reference, and so are the cases.
 "ok" is chris's rule for the robot: the block was not lost and ends within 30 deg of the reference.  "lost" is where the
 error first passed 20 mm or 25 deg for good (0.3 s).
-usage (host.sh, env.sh sourced as in training): exam.py --actor A.actor.pt --output OUT.json [--workers 4 --full 24 --start 24]
+--states DIR also writes the motion of the cases named by --only, for ../cube1_newclip/render_trace.py.
+usage (host.sh, env.sh sourced as in training): exam.py --actor A.actor.pt --output OUT.json [--workers 4 --full 24 --start 25]
 """
 import argparse
 from copy import deepcopy
@@ -72,7 +73,7 @@ def run(case):
         env.reset_bank_probability = 1.
     obs = env.reset(frames=start)
     data, body = env.batch.physics.data[0], env.batch.layout.object_body_id
-    cursor, error, failure = start, [], None
+    cursor, error, failure, states = start, [], None, []
     with torch.inference_mode():
         for _ in range(min(controls + START_HOLD, case["limit"])):
             data.xfrc_applied[body] = 0.
@@ -88,10 +89,16 @@ def run(case):
             p, goal = out.state.object_pose[0].numpy(), ref.object_pose_ref[cursor]
             error.append((cursor, 1e3 * np.linalg.norm(p[:3] - goal[:3]),
                           np.degrees((R.from_quat(p[3:]) * R.from_quat(goal[3:]).inv()).magnitude())))
+            if S["states"] is not None:
+                states.append((cursor, out.state.finger_q[0].numpy().copy(), out.state.wrist_pose[0].numpy().copy(), p.copy()))
             if bool(out.transition.failure[0]):
                 failure = "dropped" if bool(out.dropped[0]) else "tracking"
                 break
             obs = out.observation
+    if states:
+        S["states"].mkdir(parents=True, exist_ok=True)
+        frame, q, wrist, pose = (np.array(x) for x in zip(*states))
+        np.savez_compressed(S["states"] / f"{case['k']:03d}.npz", frame_index=frame, actual_finger_q=q, actual_wrist_pose=wrist, actual_object_pose=pose)
     e = np.asarray(error) if error else np.full((1, 3), np.nan)
     bad = (e[:, 1] > 20) | (e[:, 2] > 25)
     sustained = np.flatnonzero(np.convolve(bad, np.ones(15), "valid") >= 15) if len(bad) >= 15 else []
@@ -109,13 +116,16 @@ def main():
     p.add_argument("--full", type=int, default=24)
     p.add_argument("--start", type=int, default=25)
     p.add_argument("--seed", type=int, default=20261224)
+    p.add_argument("--states", type=Path)
+    p.add_argument("--only", type=int, nargs="+")
     a = p.parse_args()
     began = time.time()
     scene = open_cube1_scene(Path(os.environ["LIBRARY"]), os.environ["CLIP"], None, Path(os.environ["Q"]))
     actor, meta = load_v1g_actor(a.actor)
-    S.update(scene=scene, actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta["physical_identity"]["action"]))
+    S.update(states=a.states, scene=scene, actor=actor.cpu().eval(), action=action_scales_for_saved_contract(meta["physical_identity"]["action"]))
+    todo = [c for c in cases(a.full, a.start, a.seed) if a.only is None or c["k"] in a.only]
     with mp.get_context("fork").Pool(a.workers) as pool:
-        rows = sorted(pool.imap_unordered(run, cases(a.full, a.start, a.seed)), key=lambda r: r["k"])
+        rows = sorted(pool.imap_unordered(run, todo), key=lambda r: r["k"])
     a.output.parent.mkdir(parents=True, exist_ok=True)
     a.output.write_text(json.dumps(dict(actor=str(a.actor), reference=scene[2].sha256, rows=rows)) + "\n")
     full, start = ([r for r in rows if r["kind"] == k] for k in ("full", "start"))
