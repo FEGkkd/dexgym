@@ -1,5 +1,5 @@
 # mjexam.sh HANDS N POLICY...: the two-arm exam (MuJoCo, real inference code) on the first N of the hands fitted for that simulation; prints finished and lost per policy
-cd /DATA/dexgym/wristobs/tmp/ruler; echo 1000 > /proc/self/oom_score_adj; export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TRAJ=new1; H=$1; N=$2; shift 2; P="nice -n 5 /DATA/dexgym/venv/bin/python -W ignore"; T=mx_${H}_$(echo "$*" | tr " " "_" | cut -c1-60); C=/DATA/dexgym/wristobs/tmp/why/$T.json; S=scripts/bimanual_hoi_s0/cube1_wristobs
+cd /DATA/dexgym/wristobs/tmp/ruler; echo 1000 > /proc/self/oom_score_adj; export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TRAJ=new1; H=$1; N=$2; shift 2; P="nice -n 5 /DATA/dexgym/venv/bin/python -W ignore"; T=my_${H}_$(echo "$*" | tr " " "_" | cut -c1-60); C=/DATA/dexgym/wristobs/tmp/why/$T.json; S=scripts/bimanual_hoi_s0/cube1_wristobs
 $P - $H $N $C "$@" <<"E2"
 import sys, json, numpy as np, eki_mj as M; h = dict(np.load(M.W+sys.argv[1]+"_hands.npz")); J = M.cases(h, sys.argv[4:], range(int(sys.argv[2])))
 for j in J:
