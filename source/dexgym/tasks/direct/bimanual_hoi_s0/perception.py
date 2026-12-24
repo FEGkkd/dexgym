@@ -159,8 +159,10 @@ class PerceptionConfig:
     # reaches its command in its own frame, and the perceived wrist agrees with the command, while the true hand
     # sits off by the error. Per episode and arm, uniform per axis.
     # Off by default: the localisation system calibrates the arm bases (chris, 2026-12-12).
-    wrist_bias_position_m: float = 0.
-    wrist_bias_rotation_rad: float = 0.
+    # DEXGYM_HAND_OFFSET="MM,DEG" (training only) turns it on: on the robot 2-3 mm per hand remain after the installed
+    # correction (contacts of eight runs, 2026-12-24), and such an offset helps to let the block's free end sink.
+    wrist_bias_position_m: float = 1e-3 * (_range("DEXGYM_HAND_OFFSET") or (0., 0.))[0]
+    wrist_bias_rotation_rad: float = radians((_range("DEXGYM_HAND_OFFSET") or (0., 0.))[1])
     # Finger velocities as the deployed controller builds them: the 50 Hz difference of the measured positions.
     finger_velocity_from_position: bool = CAMERA_OBS
     # Finger state age at the control tick (camera mode): the hand publishes at 120 Hz, so the newest sample is
@@ -359,6 +361,10 @@ class Perception:
         """Forward-kinematics wrists of one control: the same draw for the state and for the cube seen from them."""
         c, s = self.config, state[:, _SCALE, None, None]
         noise = hash_normal(state[:, _SEED].round(), step, 400, 12).view(-1, 2, 6)
+        if c.wrist_bias_position_m or c.wrist_bias_rotation_rad:  # the arm believes its hand is here
+            params = self.episode(state)
+            wrist_pose = torch.cat((wrist_pose[..., :3] + params["wrist_position_bias"],
+                                    _rotated(params["wrist_rotation_bias"], wrist_pose[..., 3:])), dim=-1)
         position = wrist_pose[..., :3] + s * c.wrist_position_sigma_m * noise[..., :3]
         return torch.cat((position, _rotated(s * c.wrist_rotation_sigma_rad * noise[..., 3:], wrist_pose[..., 3:])), dim=-1)
 
