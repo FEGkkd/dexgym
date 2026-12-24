@@ -8,7 +8,7 @@ def phys(x):
     g = lambda k: x[:, K[k]]; return dict(hard=sg(1.5*g("hard")[:, 0]), closer=3*sg(1.2*g("closer")[:, 0]), strength=np.exp(.3*g("strength")[:, :1]+.15*g("strength")[:, 1:]).clip(.3, 2.2), mu=(.4*np.exp(.2*g("mu")[:, :1]+.15*g("mu")[:, 1:])).clip(.2, .65), kfr=np.exp(.2+.3*g("kfr")[:, 0]).clip(.4, 3),
         offset=ADD+2*g("offset").reshape(-1, 2, 3), turn=.7*g("turn").reshape(-1, 2, 3), zero=ZS*g("zero"), dead=(4+.7*g("dead")[:, 0]).clip(0, 7), lag=(.04+.01*g("lag")[:, 0]).clip(.02, .1))
 def save(name, x): np.savez(W+name+"_hands.npz", **phys(x)); np.save(W+name+"_x.npy", x)
-import os; NW = int(os.environ.get("NW", 14)); KS = np.arange(2, 2+3*NW)   # rec index = 0.1 s, windows of 0.3 s from 0.2 s
+import os; NW = int(os.environ.get("NW", 14)); KS = np.arange(2, 2+3*NW) if NW < 25 else np.arange(2, 2+3*NW).clip(max=141)   # rec index = 0.1 s, windows of 0.3 s from 0.2 s
 def feats(r): r = np.asarray(r, np.float32)[:, KS].reshape(len(r), NW, 3, 53); bad = (r[..., 12:13] < .5) | (np.linalg.norm(r[..., :3], axis=-1, keepdims=True) > 70); r = np.where(bad, np.nan, r); m = np.nanmean(r, 2)[..., np.r_[0:12, 13:53]]; return m
 def fill(y):   # after a loss: keep the last value
     y = y.copy()
@@ -17,7 +17,8 @@ def fill(y):   # after a loss: keep the last value
 FLOOR = np.r_[np.full(3, 3.), np.full(3, 2.), np.full(6, 1.5), np.full(40, .6)]; MAX = np.r_[np.full(3, 45.), np.full(3, 25.), np.full(6, 25.), np.full(40, 6.)]
 def robot():
     z = F.z; out = {}
-    for k, ps in (("v42", ["v_42000"]), ("s39", ["s_39000", "h1_39000"]), ("x41", ["x_41000"])):
+    PS = (("v42", ["v_42000"]), ("s39", ["s_39000", "h1_39000"]), ("x41", ["x_41000"])) if NW < 25 else (("v42", ["v_42000"]), ("s39", ["s_39000"]), ("h1", ["h1_39000"]))   # whole clip: every policy with its own runs
+    for k, ps in PS:
         i = [j for j in range(len(z["runs"])) if z["policy"][j] in ps and z["runs"][j] not in F.SKIP]; m = feats(z["rec"][i]); m = np.stack([fill(q[None])[0] for q in m]); out[k] = (np.nanmedian(m, 0), np.sqrt(np.nanvar(m, 0)/max(len(i)-1, 1)+(FLOOR*2.)**2), len(i))
     return out
 def sim(tag):
