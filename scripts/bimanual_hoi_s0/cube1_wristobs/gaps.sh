@@ -26,8 +26,8 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${HAND_OFFSET:-}" ] || export DEXGYM_HAND_OFFSET=$HAND_OFFSET  # "MM,DEG": each hand sits this far off where its arm believes it, per axis and episode (2-3 mm left on the robot)
 # NARROW=1 (2026-12-24, comparison run): seven ranges narrowed to the measured value plus a margin, the camera rate corrected; report "以后每条轨迹照用的规范".
 # finger zero +-1.5 deg (the constant command error is the same thing: off), hands 2.5 mm / 0.7 deg (the arm calibration error is the same thing: off),
-# block mass +-5 %, edges up to 0.5 mm smaller, camera 30 to 60 Hz, about one loss per run, frame noise 0.7 mm / 1 deg.
+# block mass +-5 %, edges up to 0.5 mm smaller, camera 30 to 60 Hz, no losses (chris 2026-12-24 19:03: only normal localisation here, swaps and dropouts belong to the localizer), frame noise 0.7 mm / 1 deg.
 if [ "${NARROW:-0}" = 1 ]; then
   export DEXGYM_FINGER_ZERO=-1.5,1.5 DEXGYM_FINGER_OFFSET=0 DEXGYM_HAND_OFFSET=2.5,0.7 DEXGYM_ARM_CALIBRATION=0,0 DEXGYM_DOMAIN_MASS=0.05 \
-    DEXGYM_BLOCK_EDGES=-0.5,0,-0.5,0 DEXGYM_VISION_RANGES=0.84,1.67,0.07,0.7,1
+    DEXGYM_BLOCK_EDGES=-0.5,0,-0.5,0 DEXGYM_VISION_RANGES=0.84,1.67,0,0.7,1
 fi
