@@ -87,6 +87,11 @@ if _VISION and not WRIST_OBS:
     raise ValueError("DEXGYM_VISION_CUBE=1 needs DEXGYM_WRIST_OBS=1")
 
 
+# DEXGYM_VISION_RANGES="PERIOD_LO,PERIOD_HI,LOSS_PROB,JITTER_MM,JITTER_DEG" (training only): controls between camera frames, chance of a short
+# loss per second and frame noise. Measured on the robot (2026-12-24): 59.5 Hz, one loss in 17 runs, 0.6 mm and 0.9 deg.
+_VISION_RANGES = tuple(float(x) for x in os.environ.get("DEXGYM_VISION_RANGES", "1.67,2.5,.12,2,2").split(","))
+
+
 @dataclass(frozen=True)
 class VisionConfig:
     """Live 6D tracking of the cube. Measured (realtime6d_20261210, one D435, 10 takes, 32500 samples at 50 Hz): position error
@@ -94,7 +99,7 @@ class VisionConfig:
     error keeps a correlation of 0.45 after 3 controls and 0.12 after 20.  This model: 6.4 / 10.2 / 13.9 mm (50 / 90 / 99) and
     5.0 / 8.0 / 11.3 deg, so everyday errors are covered and the worst 1 % is lighter than measured."""
 
-    period_steps: tuple = (1.67, 2.5)  # controls between camera frames, one value per episode: 30 to 20 Hz
+    period_steps: tuple = _VISION_RANGES[:2]  # controls between camera frames, one value per episode: 30 to 20 Hz
     drift_steps: int = 20              # knot spacing of the slow error
     drift_position_m: float = _NOISE * .0015
     drift_rotation_rad: float = _NOISE * radians(2.)
@@ -102,7 +107,7 @@ class VisionConfig:
     bad_frame_probability: float = float(os.environ.get("DEXGYM_BAD_FRAMES", .01))  # such a frame has bad_frame_factor times the frame noise
     bad_frame_factor: float = 4.
     loss_window_steps: int = 50        # in each window the tracker loses the cube once with this probability,
-    loss_probability: float = .12      # for loss_steps controls; the last pose is held
+    loss_probability: float = _VISION_RANGES[2]  # for loss_steps controls; the last pose is held
     loss_steps: tuple = (5, 15)
     # Errors about the block's long axis (DEXGYM_SPIN_ERROR="PROB,JUMP_DEG,SLOW_DEG", training only). On the robot (2026-12-23) single
     # poses were off by 6-21 deg about it in 4 % of the pictures, where the hands cover most of the second long face.
@@ -115,9 +120,9 @@ class PerceptionConfig:
 
     # Camera-only sensing (DEXGYM_CAMERA_OBS=1) uses the wider estimated camera model: 60-160 ms latency,
     # 12.5-25 Hz, 0.5-1 s hand occlusions, larger noise and extrinsic bias.
-    object_position_sigma_m: float = _NOISE * (.002 if _VISION else .003 if CAMERA_OBS else .002)
+    object_position_sigma_m: float = _NOISE * (_VISION_RANGES[3] * 1e-3 if _VISION else .003 if CAMERA_OBS else .002)
     object_position_bias_m: float = _NOISE * (.005 if CAMERA_OBS else .003)
-    object_rotation_sigma_rad: float = _NOISE * radians(2. if CAMERA_OBS else 1.5)
+    object_rotation_sigma_rad: float = _NOISE * radians(_VISION_RANGES[4] if _VISION else 2. if CAMERA_OBS else 1.5)
     object_rotation_bias_rad: float = _NOISE * radians(4. if _VISION else 3. if CAMERA_OBS else 2.)
     object_latency_steps: tuple = (3, 8) if CAMERA_OBS else (1, 3)
     object_refresh_steps: tuple = (2, 4) if CAMERA_OBS else (2, 3)
