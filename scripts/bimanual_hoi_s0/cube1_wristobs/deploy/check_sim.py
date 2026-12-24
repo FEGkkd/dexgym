@@ -146,8 +146,9 @@ def lab(j):
     if j.get('start'): g = R0@tf(np.array(j['start'][:3])/1000, Rot.from_rotvec(np.radians(j['start'][3:])).as_matrix())   # offset in block axes, as measured on the robot
     u = W[:3, :3]@DIRS[2]; L.setcube(tf(g[:3, 3]+u*.07, g[:3, :3])); feedback()
     for k in range(500): L.op = tf(g[:3, 3]+u*.07*(1-min(1., k*TICK/1.6)), g[:3, :3]); tick(T0, q0[0])
-    L.op = None
+    if not j.get('kept'): L.op = None        # kept 1: a person keeps the block in place until the policy starts
     for k in range(375): tick(T0, q0[0])
+    L.op = None
     e = core.cube.error(); shown = [round(e['mm'], 1), round(e['deg'], 1)]; settled = [round(x, 1) for x in err(L.cube(), R0)]; tr = Training(S['actor'], S['action'], model, ref); core.reset(q0[0]); run0[0] = L.t; prep = int((np.stack(L.dg)[:, :, ACC] < .5).any(1).sum()); lead.clear(); arms.clear(); pend = t32(q0[0]); n = core.total; E, D, ms, gap, ages = [], [], [], [], []; why = 'end'; bad = held = 0
     ev = np.random.default_rng([j['seed'], 77]); times = sorted(int(t) for t in ev.integers(20, n-50, 3)); W6 = [np.r_[unit(ev)*j['force'], unit(ev)*j['torque']] for _ in times]; now = [None]; mj_step = mj.mj_step; L_adv = L.adv
     def adv(dur):

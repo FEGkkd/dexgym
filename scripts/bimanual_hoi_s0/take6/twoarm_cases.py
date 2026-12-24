@@ -17,7 +17,7 @@ J = []
 for i in range(int(n)):
     H, mu = float(h["hard"][i]), h["mu"][i]
     J.append(dict(
-        name=f"h{i}", seed=720 + i, mm=5, deg=5, noise=1, age_ms=[30, 60], vel=30, slow="fit", bundle=bundle, size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1,
+        name=f"h{i}", seed=720 + i, mm=5, deg=5, kept=1, noise=1, age_ms=[30, 60], vel=30, slow="fit", bundle=bundle, size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1,
         hkv=kv, amps=1.5, correct=K, zero=l(np.array(M["zero_deg"]) + h["zero"][i], 2), hkp=l(np.repeat(h["strength"][i], 4)), hfric=l(friction * h["kfr"][i], 2),
         skin=[round(.1 + .8 * H, 3), round(3 - 2 * H, 2)], glove=[round(float(h["closer"][i]), 2)] * 2, spring=[l(slope, 4), l(rest, 1)], hlag=[.01, .01],
         mu=float(np.round(mu.mean(), 3)), by_name={f"{s}_finger{k + 1}_": [float(np.round(mu[5 * j + k], 3)), 0] for j, s in enumerate("lr") for k in range(5)},
