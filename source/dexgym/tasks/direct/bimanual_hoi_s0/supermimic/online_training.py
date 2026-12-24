@@ -224,12 +224,39 @@ def initialize_from_checkpoint(engine, path, identity):
                 restored_modules=["actor", "wm"], fresh_modules=["critic", "fail_head"], optimizer="fresh")
 
 
+def applied_disturbances(env):
+    """What the simulator really carries now: friction of the running episodes and the active pushes and twists."""
+    out = {}
+    if getattr(env, "domain", None) is not None:
+        friction = .7 * env.domain.factors[:, 0]  # the hand geoms have contact priority
+        out["friction_min_mean_max"] = [float(x) for x in (friction.min(), friction.mean(), friction.max())]
+        for name, unit in (("finger_friction", .7), ("finger_stiffness", 1.), ("joint_friction", 180. / 3.141592653589793)):
+            value = getattr(env.domain, name, None)
+            if value is not None:
+                out[f"{name}_min_mean_max"] = [round(unit * float(x), 3) for x in (value.min(), value.mean(), value.max())]
+        if os.environ.get("DEXGYM_GAP_RAMP"):
+            out["gap_level"] = [float(env.perception.gap), float(env.domain.gap)]
+        if getattr(env.domain, "block_edges", None) is not None:
+            out["block_edge_change_mm_min_mean_max"] = [[float(x) for x in (e.min(), e.mean(), e.max())] for e in env.domain.block_edges.T]
+    if getattr(env, "unmodelled", None) is not None:
+        out["left_out_of_world_model"] = float(env.unmodelled.float().mean())
+    wrench = getattr(env.batch, "training_object_wrench", None)
+    if wrench is not None:
+        force, torque = wrench[:, :3].norm(dim=-1), wrench[:, 3:].norm(dim=-1)
+        out.update(pushed_share=float((force + torque > 0).float().mean()), max_force_n=float(force.max()),
+                   max_torque_nm=float(torque.max()))
+    return out
+
+
 def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
     """DEXGYM_LIGHT_CKPT=1: no replay sidecar (not resumable, warm-startable); learner state only at the last
     iteration, actor bundle at every save. Saves take seconds instead of minutes and ~6 MB instead of ~10 GB."""
     iteration = engine.iteration
     stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
-    final = iteration >= engine.cfg.max_iterations
+    # DEXGYM_LIGHT_LEARNER_EVERY=N: also keep the learner state (~300 MB) at every multiple of N, so a run that
+    # stops early can be warm-started close to where it was.
+    every = int(os.environ.get("DEXGYM_LIGHT_LEARNER_EVERY", 0))
+    final = iteration >= engine.cfg.max_iterations or bool(every and milestone and iteration % every == 0)
     actor_bundle = output / (stem + ".actor.pt")
     if "actor_architecture" in identity:
         metadata = v1g_actor_metadata(identity, iteration)
@@ -659,6 +686,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                                    arm_scale=float(torch.as_tensor(perception.arm_scale).float().mean()),
                                    episode_arm_scale_mean=float(
                                        engine.task.physical.perception_state[:, _ARM_SCALE].mean()))
+            row["sim2real"]["applied"] = applied_disturbances(engine.task.physical)
         if wm_breakdown is not None:
             row["wm_breakdown"] = wm_breakdown.metrics(t_wm - t_collect)
             row["wm_breakdown_wall_unix_s"] = wm_breakdown_wall_unix_s

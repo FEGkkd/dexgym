@@ -8,6 +8,12 @@ measures:
 * finger encoders: bias and white noise; arm forward kinematics for the wrists: noise and latency;
 * finger commands that may reach the hand one control late.
 
+With DEXGYM_WRIST_OBS=1 the sensing is simpler: at every control the cube is measured (calibration error and white noise)
+against both measured wrists of that same control, and the policy sees the last CAMERA_HISTORY of these relative poses,
+DEXGYM_GT_OBJECT_DELAY controls late. Joint angles, rates and wrists get small noise. There are no dropouts.
+DEXGYM_VISION_CUBE=1 (wrist layout only) replaces this by the live camera tracker the policy will run on: new poses come at
+the camera rate and are held in between, with calibration error, slow drift, frame noise, rare bad frames and short losses.
+
 All random draws are counter-based hashes of (episode seed, episode step, channel). The perceived
 observation is therefore a pure function of the true state and a small running state stored in the task
 memory, which makes it identical in physical collection, imagination, checkpoints and replays.
@@ -19,8 +25,9 @@ from math import radians, sqrt
 
 import torch
 
-from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, GT_OBS, TEACHER_OBS, TrackingState, conjugate, log_so3,
-                  quaternion_product, rotate, _unit)
+from .domain import gap_level
+from .mdp import (CAMERA_HISTORY, CAMERA_OBS, CONTROL_DT, GT_OBS, TEACHER_OBS, WRIST_OBS, TrackingState, conjugate, log_so3,
+                  quaternion_product, rotate, _relative, _unit)
 
 
 def _abd_limits():
@@ -68,28 +75,67 @@ def _arm_limit(index, default):
     return default if not value else float(value.split(",")[index])
 
 
+def _range(name):
+    value = os.environ.get(name)
+    return tuple(float(x) for x in value.split(",")) if value else None
+
+
+# DEXGYM_SENSING_NOISE=F scales every noise and calibration error of the sensing below (not its delays); default 1.
+_NOISE = float(os.environ.get("DEXGYM_SENSING_NOISE", 1.))
+_VISION = os.environ.get("DEXGYM_VISION_CUBE") == "1"
+if _VISION and not WRIST_OBS:
+    raise ValueError("DEXGYM_VISION_CUBE=1 needs DEXGYM_WRIST_OBS=1")
+
+
+# DEXGYM_VISION_RANGES="PERIOD_LO,PERIOD_HI,LOSS_PROB,JITTER_MM,JITTER_DEG" (training only): controls between camera frames, chance of a short
+# loss per second and frame noise. Measured on the robot (2026-12-24): 59.5 Hz, one loss in 17 runs, 0.6 mm and 0.9 deg.
+_VISION_RANGES = tuple(float(x) for x in os.environ.get("DEXGYM_VISION_RANGES", "1.67,2.5,.12,2,2").split(","))
+
+
+@dataclass(frozen=True)
+class VisionConfig:
+    """Live 6D tracking of the cube. Measured (realtime6d_20261210, one D435, 10 takes, 32500 samples at 50 Hz): position error
+    3.6 / 7.8 / 11 / 35 mm and rotation error 4.4 / 8.9 / 11 / 23 deg at the 50 / 90 / 95 / 99th percentile, 30 Hz; the
+    error keeps a correlation of 0.45 after 3 controls and 0.12 after 20.  This model: 6.4 / 10.2 / 13.9 mm (50 / 90 / 99) and
+    5.0 / 8.0 / 11.3 deg, so everyday errors are covered and the worst 1 % is lighter than measured."""
+
+    period_steps: tuple = _VISION_RANGES[:2]  # controls between camera frames, one value per episode: 30 to 20 Hz
+    drift_steps: int = 20              # knot spacing of the slow error
+    drift_position_m: float = _NOISE * .0015
+    drift_rotation_rad: float = _NOISE * radians(2.)
+    # DEXGYM_BAD_FRAMES overrides the probability (0: only the everyday errors; chris, 2026-12-24)
+    bad_frame_probability: float = float(os.environ.get("DEXGYM_BAD_FRAMES", .01))  # such a frame has bad_frame_factor times the frame noise
+    bad_frame_factor: float = 4.
+    loss_window_steps: int = 50        # in each window the tracker loses the cube once with this probability,
+    loss_probability: float = _VISION_RANGES[2]  # for loss_steps controls; the last pose is held
+    loss_steps: tuple = (5, 15)
+    # Errors about the block's long axis (DEXGYM_SPIN_ERROR="PROB,JUMP_DEG,SLOW_DEG", training only). On the robot (2026-12-23) single
+    # poses were off by 6-21 deg about it in 4 % of the pictures, where the hands cover most of the second long face.
+    spin_error: tuple = tuple(float(x) for x in os.environ.get("DEXGYM_SPIN_ERROR", "0,0,0").split(","))
+
+
 @dataclass(frozen=True)
 class PerceptionConfig:
     """Full-scale perturbations; a curriculum scale in [0, 1] multiplies amplitudes and probabilities."""
 
     # Camera-only sensing (DEXGYM_CAMERA_OBS=1) uses the wider estimated camera model: 60-160 ms latency,
     # 12.5-25 Hz, 0.5-1 s hand occlusions, larger noise and extrinsic bias.
-    object_position_sigma_m: float = .003 if CAMERA_OBS else .002
-    object_position_bias_m: float = .005 if CAMERA_OBS else .003
-    object_rotation_sigma_rad: float = radians(2. if CAMERA_OBS else 1.5)
-    object_rotation_bias_rad: float = radians(3. if CAMERA_OBS else 2.)
+    object_position_sigma_m: float = _NOISE * (_VISION_RANGES[3] * 1e-3 if _VISION else .003 if CAMERA_OBS else .002)
+    object_position_bias_m: float = _NOISE * (.005 if CAMERA_OBS else .003)
+    object_rotation_sigma_rad: float = _NOISE * radians(_VISION_RANGES[4] if _VISION else 2. if CAMERA_OBS else 1.5)
+    object_rotation_bias_rad: float = _NOISE * radians(4. if _VISION else 3. if CAMERA_OBS else 2.)
     object_latency_steps: tuple = (3, 8) if CAMERA_OBS else (1, 3)
     object_refresh_steps: tuple = (2, 4) if CAMERA_OBS else (2, 3)
     dropout_probability: float = .005 if CAMERA_OBS else .02
     dropout_steps: tuple = (25, 50) if CAMERA_OBS else (2, 10)
     object_twist_alpha: float = .3
-    finger_sigma_rad: float = .01
-    finger_bias_rad: float = .02
-    finger_velocity_sigma: float = .05
-    wrist_position_sigma_m: float = .001
-    wrist_rotation_sigma_rad: float = radians(.5)
-    wrist_linear_velocity_sigma: float = .01
-    wrist_angular_velocity_sigma: float = .05
+    finger_sigma_rad: float = _NOISE * .01
+    finger_bias_rad: float = _NOISE * .02
+    finger_velocity_sigma: float = _NOISE * .05
+    wrist_position_sigma_m: float = _NOISE * .001
+    wrist_rotation_sigma_rad: float = _NOISE * radians(.5)
+    wrist_linear_velocity_sigma: float = _NOISE * .01
+    wrist_angular_velocity_sigma: float = _NOISE * .05
     wrist_latency_probability: float = .5
     finger_command_delay_probability: float = 0. if CAMERA_OBS else .5
     # Real finger actuators: per-episode first-order lag in seconds and a command deadband (camera mode).
@@ -101,14 +147,27 @@ class PerceptionConfig:
     finger_deadband_rad: float = (
         .02 if CAMERA_OBS and os.environ.get("DEXGYM_CUBE1_RESPONSE") != "nov12" else 0.
     )
+    # Standing error of every finger joint: the hand settles this far from its command (uniform per joint and episode; training only).
+    # Measured on the robot (2026-12-23): 0.017 rad rms, 0.039 rad largest, much the same in every run.
+    finger_offset_rad: float = float(os.environ.get("DEXGYM_FINGER_OFFSET", 0.))
+    # "LO,HI" deg: how much further every finger really is bent than its encoders say, uniform per finger and episode, the same for its
+    # three bending joints. Commands and readings shift together, so the policy cannot see it (training only). Not measured on the robot:
+    # six robot runs replayed in the lab stick like the robot at +1 to +3 deg and do not at 0 (2026-12-23).
+    finger_zero_deg: tuple | None = _range("DEXGYM_FINGER_ZERO")
+    # Random action masking (DEXGYM_ACTION_MASK="PROB,JOINTS,STEPS", training only; chris, 2026-12-24): at every control without a running
+    # mask, with PROB, JOINTS random finger joints of both hands together keep the last command that reached them for 1..STEPS controls
+    # (the upper end grows from 1 with DEXGYM_GAP_RAMP). Late, unequal and lost motor commands; the policy is not told. Wrists go on.
+    action_mask: tuple | None = _range("DEXGYM_ACTION_MASK")
     abd_limits: tuple | None = field(default_factory=_abd_limits)
     # Deployment structure (camera mode). The wrists come from arm forward kinematics in each arm's base and the
     # object from the cameras, so a per-arm calibration error offsets each hand against the object: the arm
     # reaches its command in its own frame, and the perceived wrist agrees with the command, while the true hand
     # sits off by the error. Per episode and arm, uniform per axis.
     # Off by default: the localisation system calibrates the arm bases (chris, 2026-12-12).
-    wrist_bias_position_m: float = 0.
-    wrist_bias_rotation_rad: float = 0.
+    # DEXGYM_HAND_OFFSET="MM,DEG" (training only) turns it on: on the robot 2-3 mm per hand remain after the installed
+    # correction (contacts of eight runs, 2026-12-24), and such an offset helps to let the block's free end sink.
+    wrist_bias_position_m: float = 1e-3 * (_range("DEXGYM_HAND_OFFSET") or (0., 0.))[0]
+    wrist_bias_rotation_rad: float = radians((_range("DEXGYM_HAND_OFFSET") or (0., 0.))[1])
     # Finger velocities as the deployed controller builds them: the 50 Hz difference of the measured positions.
     finger_velocity_from_position: bool = CAMERA_OBS
     # Finger state age at the control tick (camera mode): the hand publishes at 120 Hz, so the newest sample is
@@ -134,13 +193,32 @@ class PerceptionConfig:
     # differenced from that late history; otherwise it is observed without delay.
     gt_object_delay: tuple | None = (tuple(float(x) for x in os.environ["DEXGYM_GT_OBJECT_DELAY"].split(","))
                                      if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else None)
+    # Measurement errors on top of the ground-truth observation (DEXGYM_GT_OBS_NOISE=1, needs a delay setting): every
+    # cube pose of the history carries the episode's calibration error and its own white noise, finger angles their
+    # bias and noise. The twist is the true late one with noise, as from the real pose filter.
+    gt_noise: bool = os.environ.get("DEXGYM_GT_OBS_NOISE") == "1"
+    gt_twist_sigma: tuple = (.02, .10)  # m/s, rad/s
+
+    vision: VisionConfig | None = field(default_factory=lambda: VisionConfig() if _VISION else None)
 
     def to_dict(self):
-        return asdict(self)
+        values = asdict(self)
+        if self.vision is None:  # as before this option existed
+            del values["vision"]
+        elif not any(self.vision.spin_error):
+            del values["vision"]["spin_error"]
+        if not self.finger_offset_rad:
+            del values["finger_offset_rad"]
+        if self.finger_zero_deg is None:
+            del values["finger_zero_deg"]
+        if self.action_mask is None:
+            del values["action_mask"]
+        return values
 
 
 # Running state columns (per world).
 _SEED, _SCALE, _AGE, _DROP = 0, 1, 2, 3
+EASY_LAG_S = .06  # upper end of the finger lag where DEXGYM_GAP_RAMP starts: what new1_g was trained with
 _GT_DELAY_MAX = int(os.environ["DEXGYM_GT_OBJECT_DELAY"].split(",")[1]) if os.environ.get("DEXGYM_GT_OBJECT_DELAY") else 0
 _RING_POSES = max(9 if CAMERA_OBS else 4, _GT_DELAY_MAX + CAMERA_HISTORY + 1 if _GT_DELAY_MAX else 0)
 _R = 4 + 7 * _RING_POSES
@@ -157,6 +235,13 @@ _FINGER = slice(_E, _E + 40)               # true finger angles at t (camera mod
 _FINGER_PREVIOUS = slice(_E + 40, _E + 80)  # true finger angles at t-1 (camera mode)
 _FINGER_EARLIER = slice(_E + 80, _E + 120)  # true finger angles at t-2 (camera mode)
 PERCEPTION_WIDTH = _E + (120 if CAMERA_OBS else 0)
+if WRIST_OBS:  # own compact layout; the columns above, except the first four, do not exist
+    _RELATIVE_POSES = _GT_DELAY_MAX + CAMERA_HISTORY
+    _RELATIVE = slice(4, 4 + 14 * _RELATIVE_POSES)  # measured cube in the left and right wrist at t, t-1, ...
+    _PENDING = slice(_RELATIVE.stop, _RELATIVE.stop + 40)
+    _ARM_SCALE = _PENDING.stop
+    _MASK_START, _MASK_LEFT = _AGE, _DROP  # free columns of this layout: the running action mask
+    PERCEPTION_WIDTH = _ARM_SCALE + 1
 
 _MASK32 = 0xFFFFFFFF
 
@@ -202,10 +287,15 @@ class Perception:
     """Pure functions over the running state; `scale` is the curriculum value used for new episodes."""
 
     def __init__(self, config=PerceptionConfig()):
+        if config.finger_zero_deg is not None and not WRIST_OBS:
+            raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
+        if config.action_mask is not None and (not WRIST_OBS or config.finger_lag_s is None):
+            raise ValueError("DEXGYM_ACTION_MASK needs DEXGYM_WRIST_OBS=1 and the finger lag, which remembers the last command")
         self.config = config
         self.scale = 1.
         self.contact_transfer = None
         self.arm_scale = 0.
+        self.gap = 1.  # level of the finger zero, the longer finger lag and the longest action mask; see set_gap
         # (finger_q, wrist_pose) -> hand landmarks; attached by the environment.
         self.landmarks = None
 
@@ -248,9 +338,78 @@ class Perception:
         s = state[:, _SCALE, None]
         seed = state[:, _SEED].round()
         noise = hash_normal(seed, step, 100, 6)
+        if c.vision is not None:
+            v = c.vision
+            bad = hash_uniform(seed, step, torch.arange(500, 501, device=state.device)) < v.bad_frame_probability
+            noise = torch.where(bad, v.bad_frame_factor * noise, noise)
+            # slow error: unit-variance interpolation between independent draws every drift_steps controls
+            knot = torch.div(step, v.drift_steps, rounding_mode="floor")
+            f = (step - knot * v.drift_steps).to(noise.dtype)[:, None] / v.drift_steps
+            drift = ((1. - f) * hash_normal(seed, knot, 510, 6) + f * hash_normal(seed, knot + 1, 510, 6)) / torch.sqrt(
+                (1. - f).square() + f.square())
+            if any(v.spin_error):
+                probability, jump, slow = v.spin_error
+                hit = hash_uniform(seed, step, torch.arange(501, 502, device=state.device)) < probability
+                turn = torch.where(hit, radians(jump) * hash_normal(seed, step, 560, 1), 0.) + radians(slow) * (
+                    (1. - f) * hash_normal(seed, knot, 570, 1) + f * hash_normal(seed, knot + 1, 570, 1)) / torch.sqrt(
+                    (1. - f).square() + f.square())
+                half = .5 * s * turn  # about the block's own long axis (z)
+                pose = torch.cat((pose[:, :3], quaternion_product(pose[:, 3:], torch.cat((
+                    torch.zeros_like(half), torch.zeros_like(half), torch.sin(half), torch.cos(half)), dim=-1))), dim=-1)
+            pose = torch.cat((pose[:, :3] + s * v.drift_position_m * drift[:, :3],
+                              _rotated(s * v.drift_rotation_rad * drift[:, 3:], pose[:, 3:])), dim=-1)
         position = pose[:, :3] + params["position_bias"] + s * c.object_position_sigma_m * noise[:, :3]
         rotation = params["rotation_bias"] + s * c.object_rotation_sigma_rad * noise[:, 3:]
         return torch.cat((position, _rotated(rotation, pose[:, 3:])), dim=-1)
+
+    def _measured_wrist(self, wrist_pose, state, step):
+        """Forward-kinematics wrists of one control: the same draw for the state and for the cube seen from them."""
+        c, s = self.config, state[:, _SCALE, None, None]
+        noise = hash_normal(state[:, _SEED].round(), step, 400, 12).view(-1, 2, 6)
+        if c.wrist_bias_position_m or c.wrist_bias_rotation_rad:  # the arm believes its hand is here
+            params = self.episode(state)
+            wrist_pose = torch.cat((wrist_pose[..., :3] + params["wrist_position_bias"],
+                                    _rotated(params["wrist_rotation_bias"], wrist_pose[..., 3:])), dim=-1)
+        position = wrist_pose[..., :3] + s * c.wrist_position_sigma_m * noise[..., :3]
+        return torch.cat((position, _rotated(s * c.wrist_rotation_sigma_rad * noise[..., 3:], wrist_pose[..., 3:])), dim=-1)
+
+    def _cube_in_wrists(self, true_state, state, step, params):
+        """The measured cube in both measured wrists of the same control, (worlds, 14)."""
+        cube = self._measure(true_state.object_pose, state, step, params)
+        return _relative(self._measured_wrist(true_state.wrist_pose, state, step), cube[:, None]).flatten(1)
+
+    def new_frame(self, state, step, params):
+        """Vision mode: whether a camera frame of this control gives a new cube pose (otherwise the last one is held)."""
+        v, seed, step = self.config.vision, state[:, _SEED].round(), step.to(torch.int64)
+        channels = lambda first, count: torch.arange(first, first + count, device=state.device)
+        u = hash_uniform(seed, torch.full_like(step, _EPISODE), channels(530, 2))
+        lo, hi = v.period_steps
+        frame = lambda k: torch.floor(k.to(u.dtype) / (lo + (hi - lo) * u[:, 0]) + u[:, 1])
+        arrived, lost = frame(step) > frame(step - 1), torch.zeros_like(step, dtype=torch.bool)
+        window = torch.div(step, v.loss_window_steps, rounding_mode="floor")
+        for w in (window, window - 1):
+            g = hash_uniform(seed, w, channels(540, 3))
+            since = step - w * v.loss_window_steps - (g[:, 1] * v.loss_window_steps).floor().to(torch.int64)
+            length = v.loss_steps[0] + (g[:, 2] * (v.loss_steps[1] - v.loss_steps[0] + 1)).floor()
+            lost = lost | ((w >= 0) & (g[:, 0] < v.loss_probability) & (since >= 0) & (since < length))
+        return (arrived & ~lost) | ~params["active"]
+
+    def _perceive_from_wrists(self, true_state, state, step):
+        c, params = self.config, self.episode(state)
+        n, s = len(state), state[:, _SCALE, None]
+        noise = hash_normal(state[:, _SEED].round(), step, 200, 92)
+        twist_noise = noise[:, 80:].view(n, 2, 6)
+        sigma = torch.cat((twist_noise.new_full((3,), c.wrist_linear_velocity_sigma),
+                           twist_noise.new_full((3,), c.wrist_angular_velocity_sigma)))
+        index = params["gt_delay"][:, None] + torch.arange(CAMERA_HISTORY, device=state.device)
+        seen = state[:, _RELATIVE].unflatten(-1, (_RELATIVE_POSES, 14)).gather(1, index[..., None].expand(-1, -1, 14))
+        zero = self.finger_zero(state)
+        return TrackingState(
+            (true_state.finger_q if zero is None else true_state.finger_q - zero) + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40],
+            true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:80],
+            self._measured_wrist(true_state.wrist_pose, state, step),
+            true_state.wrist_twist + s[..., None] * sigma * twist_noise, true_state.object_pose, true_state.object_twist,
+            true_state.hand_points, true_state.surface_distance, object_in_wrist=seen.unflatten(-1, (2, 7)))
 
     def reset(self, state, mask, seeds, true_state, current=None):
         """Start new episodes for masked worlds at their true initial state."""
@@ -259,6 +418,14 @@ class Perception:
         fresh[:, _SEED] = seeds.to(fresh.dtype)
         fresh[:, _SCALE] = self.scale  # a number, or one level per world
         fresh[:, _ARM_SCALE] = self.arm_scale
+        if WRIST_OBS:
+            first = torch.zeros(n, dtype=torch.int64, device=fresh.device)
+            fresh[:, _RELATIVE] = self._cube_in_wrists(true_state, fresh, first, self.episode(fresh)).repeat(1, _RELATIVE_POSES)
+            zero = self.finger_zero(fresh)
+            fresh[:, _PENDING] = true_state.finger_q if zero is None else true_state.finger_q - zero
+            if self.config.action_mask is not None:
+                fresh[:, _MASK_START:_MASK_LEFT + 1] = self._next_mask(fresh, first)
+            return fresh if current is None else torch.where(mask[:, None], fresh, current)
         fresh[:, _RING] = true_state.object_pose.repeat(1, _RING_POSES)
         step = torch.zeros(n, dtype=torch.int64, device=fresh.device)
         fresh[:, _HELD] = self._measure(true_state.object_pose, fresh, step, self.episode(fresh))
@@ -275,6 +442,24 @@ class Perception:
             return fresh
         return torch.where(mask[:, None], fresh, current)
 
+    def set_gap(self, iteration, device):
+        """Follow DEXGYM_GAP_RAMP. The level lives on the device: the captured imagination graph would keep a Python number for good."""
+        level = gap_level(iteration)
+        if isinstance(self.gap, torch.Tensor):
+            self.gap.fill_(level)
+        elif level != self.gap or os.environ.get("DEXGYM_GAP_RAMP"):
+            self.gap = torch.full((), level, device=device)
+
+    def finger_zero(self, state):
+        """True minus read finger angles of this episode, (worlds, 40) rad; None without this error."""
+        if self.config.finger_zero_deg is None:
+            return None
+        lo, hi = (radians(x) for x in self.config.finger_zero_deg)
+        constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+        u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(650, 660, device=state.device))
+        bending = torch.arange(40, device=state.device) % 4 != 1  # not the sideways joint
+        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending
+
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
         c = self.config
@@ -282,6 +467,8 @@ class Perception:
             seed = state[:, _SEED].round()
             constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
             lo, hi = c.finger_lag_s
+            if hi > EASY_LAG_S:
+                hi = EASY_LAG_S + self.gap * (hi - EASY_LAG_S)
             lag = lo + (hi - lo) * hash_uniform(seed, constant, torch.arange(64, 66, device=state.device))
             # Per-hand lag (the two hands are tuned differently).
             # The actuator model follows the arm curriculum: arm scale 0 sends commands exactly.
@@ -295,7 +482,38 @@ class Perception:
         else:
             delayed = self.episode(state)["delayed"]
             sent = torch.where(delayed[:, None], state[:, _PENDING], issued_finger)
-        return sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
+        sent = sent if c.abd_limits is None else project_abd(sent, c.abd_limits)
+        frozen = self.frozen_joints(state)
+        return sent if frozen is None else torch.where(frozen, state[:, _PENDING], sent)
+
+    def frozen_joints(self, state):
+        """The finger joints that ignore this control's command, (worlds, 40); None without action masking."""
+        if self.config.action_mask is None:
+            return None
+        u = hash_uniform(state[:, _SEED].round(), state[:, _MASK_START], torch.arange(710, 750, device=state.device))
+        rank = (u[:, None, :] < u[:, :, None]).sum(-1)
+        return (state[:, _MASK_LEFT:_MASK_LEFT + 1] > 0) & (rank < int(self.config.action_mask[1]))
+
+    def _next_mask(self, state, step):
+        """(start step, controls left) of the mask in force at this step: the running one, or perhaps a new one."""
+        probability, _, longest = self.config.action_mask
+        left = (state[:, _MASK_LEFT] - 1.).clamp_min(0.)
+        u = hash_uniform(state[:, _SEED].round(), step, torch.arange(700, 702, device=state.device))
+        length = 1. + (u[:, 1] * (1. + self.gap * (longest - 1.))).floor().clamp_max(longest - 1.)
+        begins = (left == 0) & (u[:, 0] < probability)
+        return torch.stack((torch.where(begins, step.to(left.dtype), state[:, _MASK_START]), torch.where(begins, length, left)), dim=-1)
+
+    def hand_command(self, state, issued_finger):
+        """What the simulated hand is driven with: the command that reaches it plus the joints' standing error."""
+        sent, size = self.sent_finger(state, issued_finger), self.config.finger_offset_rad
+        zero = self.finger_zero(state)
+        if zero is not None:
+            sent = sent + zero
+        if not size:
+            return sent
+        constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+        u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(600, 640, device=state.device))
+        return sent + state[:, _ARM_SCALE:_ARM_SCALE + 1] * size * (2. * u - 1.)
 
     def sent_wrist(self, state, wrist_pose, issued_wrist, *, tracking=None):
         """The wrist pose the arm reaches by the end of this control: lagged and speed-capped toward the command.
@@ -335,6 +553,16 @@ class Perception:
         """Running state after one control, given the true next state and its episode step."""
         c = self.config
         params = self.episode(state)
+        if WRIST_OBS:
+            newest = self._cube_in_wrists(true_next, state, step_next, params)
+            if c.vision is not None:
+                newest = torch.where(self.new_frame(state, step_next, params)[:, None], newest, state[:, _RELATIVE][:, :14])
+            kept = state[:, :4] if c.action_mask is None else torch.cat((state[:, :2], self._next_mask(state, step_next)), dim=-1)
+            return torch.cat((
+                kept, newest,
+                state[:, _RELATIVE][:, :14 * (_RELATIVE_POSES - 1)],
+                issued_finger if c.finger_lag_s is None else self.sent_finger(state, issued_finger),
+                state[:, _ARM_SCALE:_ARM_SCALE + 1]), dim=-1)
         seed = state[:, _SEED].round()
         n = len(state)
         ring = torch.cat((true_next.object_pose, state[:, _RING][:, :7 * (_RING_POSES - 1)]), dim=-1)
@@ -370,9 +598,26 @@ class Perception:
                                    true_next.finger_q, state[:, _FINGER], state[:, _FINGER_PREVIOUS]), dim=-1)
         return following
 
+    def _noisy_ground_truth(self, true_state, state, step, late, twist, delay):
+        """Ground-truth layout with measurement errors; a pose keeps its noise while it moves through the history."""
+        c, params = self.config, self.episode(state)
+        seed, s = state[:, _SEED].round(), state[:, _SCALE, None]
+        taken = lambda k: (step.to(torch.int64) - delay - k).clamp_min(0)
+        history = torch.stack([self._measure(late[:, k], state, taken(k), params) for k in range(CAMERA_HISTORY)], 1)
+        noise = hash_normal(seed, step, 200, 80)
+        finger_q = true_state.finger_q + params["finger_bias"] + s * c.finger_sigma_rad * noise[:, :40]
+        finger_qd = true_state.finger_qd + s * c.finger_velocity_sigma * noise[:, 40:]
+        jitter = hash_normal(seed, step, 500, 6)  # scalars only: this runs inside a captured CUDA graph
+        twist = twist + s * torch.cat((c.gt_twist_sigma[0] * jitter[:, :3], c.gt_twist_sigma[1] * jitter[:, 3:]), dim=-1)
+        points = true_state.hand_points if self.landmarks is None else self.landmarks(finger_q, true_state.wrist_pose)
+        return TrackingState(finger_q, finger_qd, true_state.wrist_pose, true_state.wrist_twist, history[:, 0], twist,
+                             points, true_state.surface_distance, history)
+
     def perceive(self, true_state, state, step):
         """The state the deployed sensors would report; feeds the unchanged observation function."""
         c = self.config
+        if WRIST_OBS:
+            return self._perceive_from_wrists(true_state, state, step)
         if c.ground_truth_observation:
             ring = state[:, _RING].unflatten(-1, (_RING_POSES, 7))
             if c.gt_object_delay is None:
@@ -386,6 +631,8 @@ class Perception:
             twist = torch.cat(((pose[:, :3] - before[:, :3]) / CONTROL_DT,
                                log_so3(quaternion_product(pose[:, 3:], conjugate(before[:, 3:]))) / CONTROL_DT), dim=-1)
             on = (delay > 0)[:, None]
+            if c.gt_noise:
+                return self._noisy_ground_truth(true_state, state, step, late, torch.where(on, twist, true_state.object_twist), delay)
             return TrackingState(true_state.finger_q, true_state.finger_qd, true_state.wrist_pose,
                                  true_state.wrist_twist, torch.where(on, pose, true_state.object_pose),
                                  torch.where(on, twist, true_state.object_twist),

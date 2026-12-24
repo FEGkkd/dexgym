@@ -65,6 +65,8 @@ _ARCHIVE_ALIASES = (
     _ArchiveAlias("previous_previous_action", "m", _SECOND_ACTION, "m", _PREVIOUS_ACTION, -1),
 )
 _MEMORY_BASE_COLUMNS = (slice(0, _PREVIOUS_FINGER.start), slice(_PREVIOUS_FINGER.stop, _SECOND_ACTION.start))
+if _SECOND_ACTION.stop < MEMORY_DIM:  # older actions of the wrist-frame observation, stored literally
+    _MEMORY_BASE_COLUMNS += (slice(_SECOND_ACTION.stop, MEMORY_DIM),)
 
 
 def _archive_base_fields(records):
@@ -193,10 +195,11 @@ class OnlineReplay:
         # Domain randomization stores each transition's world-model context.
         self.domain = domain
         if domain:
+            from ..domain import HAND_CONTEXT_DIM
             from ..mdp import DOMAIN_FACTORS, TEACHER_OBS
 
             # The Teacher context appends the four randomization factors the policy observes.
-            self._fields = self._fields | {"sim": (10 + (DOMAIN_FACTORS if TEACHER_OBS else 0), torch.float32)}
+            self._fields = self._fields | {"sim": (10 + HAND_CONTEXT_DIM + (DOMAIN_FACTORS if TEACHER_OBS else 0), torch.float32)}
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")

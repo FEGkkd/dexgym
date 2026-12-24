@@ -13,6 +13,7 @@ from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradi
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
 from ..assets.object_assets import graph_object
+from ..domain import gap_level
 from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, ROLE_CREDIT, Command, observation
 from .hand_branches import ACTION_OWNERS
 from .online_observation import (
@@ -231,6 +232,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             first, last = arm
             # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
             physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
+        if physical.perception is not None:
+            physical.perception.set_gap(self.iteration, self.device)
+        if getattr(physical, "domain", None) is not None:
+            physical.domain.gap = gap_level(self.iteration)
         if phased:
             competence.iteration = self.iteration
             if competence.config.late_wm_batches and float(competence.levels.mean()) >= .95:
@@ -269,12 +274,15 @@ class OnlineCubeEngine(SuperMimicEngine):
                        if getattr(self.buffer, "assisted", False) else {})
             if getattr(self.buffer, "domain", False):
                 applied["sim"] = context
+            # The critic still learns from the real returns of pushed steps; the world model would only learn noise.
+            unmodelled = getattr(self.task.physical, "unmodelled", None)
+            predictable = valid if unmodelled is None else valid & ~unmodelled
             self.buffer.add(dict(
                 x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
-                done=done, terminated=terminated, truncated=truncated, valid=valid,
+                done=done, terminated=terminated, truncated=truncated, valid=predictable,
                 safety_failure=cap["safety_failure"], episode_id=fields["episode_id"],
                 reference_cursor=fields["reference_cursor"], next_reference_cursor=fields["next_reference_cursor"],
-                imagination_valid=valid & ~fields["command_infeasible"] & ~cap["safety_failure"],
+                imagination_valid=predictable & ~fields["command_infeasible"] & ~cap["safety_failure"],
                 **applied,
             ))
             terminal = info["terminal_observation"]
@@ -405,7 +413,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             decoded = task.decode(action, memory, goal=goal)
             sent = decoded.issued
             if perception is not None:
-                sent = Command(perception.sent_finger(memory["perception"], sent.finger_q),
+                sent = Command(perception.hand_command(memory["perception"], sent.finger_q),
                                perception.sent_wrist(memory["perception"], state.wrist_pose,
                                                      sent.wrist_pose, tracking=state))
             command = task.commands.encode(sent)

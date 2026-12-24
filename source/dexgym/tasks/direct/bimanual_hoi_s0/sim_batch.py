@@ -9,6 +9,7 @@ import torch
 import warp as wp
 
 from .capture_memory import enable_capture
+from .domain import finger_geoms
 from .mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, ContactSummary, TrackingState
 from .physics.contract import InitialState, Layout
 from .physics.native import NativePhysics
@@ -133,14 +134,16 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
-    def set_domain(self, factors):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None):
         """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
         if not bool((factors == factors[:1]).all()):
             raise ValueError("Native worlds share one model and need identical domain factors")
         friction, mass, stiffness, damping = (float(x) for x in factors[0])
+        if finger_stiffness is not None:
+            stiffness = stiffness * finger_stiffness[0].numpy().repeat(4)
         model, layout = self.model, self.layout
         if not hasattr(self, "_domain_base"):
-            self._domain_base = {name: getattr(model, name).copy() for name in _DOMAIN_FIELDS}
+            self._domain_base = {name: getattr(model, name).copy() for name in (*_DOMAIN_FIELDS, "actuator_forcerange")}
         base = self._domain_base
         body, actuators, dofs = layout.object_body_id, np.asarray(layout.actuator_ids), np.asarray(layout.finger_qvel)
         model.geom_friction[:] = base["geom_friction"] * friction
@@ -150,6 +153,31 @@ class NativeBatch:
         model.actuator_biasprm[actuators, 1] = base["actuator_biasprm"][actuators, 1] * stiffness
         model.actuator_biasprm[actuators, 2] = base["actuator_biasprm"][actuators, 2] * damping
         model.dof_damping[dofs] = base["dof_damping"][dofs] * damping
+        if finger_friction is not None:
+            geoms, finger = (np.asarray(x) for x in finger_geoms(model))
+            model.geom_friction[geoms] = base["geom_friction"][geoms] * finger_friction[0].numpy()[finger][:, None]
+        if joint_friction is not None:
+            model.dof_frictionloss[dofs] = joint_friction[0].numpy() * model.actuator_gainprm[actuators, 0]
+        if motor_rad is not None:
+            torque = (model.actuator_gainprm[actuators, 0] * motor_rad.cpu().numpy())[:, None]
+            model.actuator_forcerange[actuators] = np.clip(base["actuator_forcerange"][actuators], -torque, torque)
+
+    def set_block_edges(self, edges_mm, largest_mm=0.):
+        """Change of the block's (short, long) edges in mm; the collision bounds fit a block larger by largest_mm."""
+        if not bool((edges_mm == edges_mm[:1]).all()):
+            raise ValueError("Native worlds share one model and need one block size")
+        geom = self.layout.object_geom_id
+        if not hasattr(self, "_block_base"):
+            self._block_base = self.model.geom_size[geom].copy()
+            if largest_mm > 0.:
+                half = self._block_base + .0005 * largest_mm
+                self.model.geom_aabb[geom, 3:] = half
+                self.model.geom_rbound[geom] = np.linalg.norm(half)
+                body = self.layout.object_body_id
+                nodes = slice(self.model.body_bvhadr[body], self.model.body_bvhadr[body] + self.model.body_bvhnum[body])
+                self.model.bvh_aabb[nodes, 3:] += .0005 * largest_mm
+        short, long = (float(x) * .0005 for x in edges_mm[0])
+        self.model.geom_size[geom] = self._block_base + np.array((short, short, long))
 
     def gravity(self):
         return torch.as_tensor(self.model.opt.gravity, dtype=torch.float32).expand(self.num_envs, 3)
@@ -280,13 +308,16 @@ class WarpBatch:
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
 
-    def set_domain(self, factors):
-        """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields."""
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None):
+        """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields; optionally another friction factor
+        for every finger, (worlds, 10), dry friction of the finger joints as the command error in rad that moves them, (worlds, 40),
+        a stiffness factor for every finger, (worlds, 10), and the command error in rad at which a finger motor reaches its limit, (40,)."""
         if not hasattr(self, "_domain"):
             if self._solve_graph is not None:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
             self._domain = {}
-            for name in _DOMAIN_FIELDS:
+            for name in _DOMAIN_FIELDS + (() if joint_friction is None else ("dof_frictionloss",)) + (
+                    () if motor_rad is None else ("actuator_forcerange",)):
                 array = getattr(self._model, name)
                 single = wp.to_torch(array)
                 if single.shape[0] != 1:
@@ -298,6 +329,9 @@ class WarpBatch:
             self._domain_ids = (layout.object_body_id, self._actuator_ids, self._finger_qvel)
         body, actuators, dofs = self._domain_ids
         friction, mass, stiffness, damping = (factors[:, i] for i in range(4))
+        stiffness = stiffness[:, None]
+        if finger_stiffness is not None:
+            stiffness = stiffness * finger_stiffness.repeat_interleave(4, dim=-1)
         field = lambda name: self._domain[name]
         tensor, base = field("geom_friction")
         tensor.copy_(base * friction[:, None, None])
@@ -306,12 +340,48 @@ class WarpBatch:
         tensor, base = field("body_inertia")
         tensor[:, body] = base[body] * mass[:, None]
         tensor, base = field("actuator_gainprm")
-        tensor[:, actuators, 0] = base[actuators, 0] * stiffness[:, None]
+        tensor[:, actuators, 0] = base[actuators, 0] * stiffness
         tensor, base = field("actuator_biasprm")
-        tensor[:, actuators, 1] = base[actuators, 1] * stiffness[:, None]
+        tensor[:, actuators, 1] = base[actuators, 1] * stiffness
         tensor[:, actuators, 2] = base[actuators, 2] * damping[:, None]
         tensor, base = field("dof_damping")
         tensor[:, dofs] = base[dofs] * damping[:, None]
+        if finger_friction is not None:
+            if not hasattr(self, "_finger_geoms"):
+                self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
+            geoms, finger = self._finger_geoms
+            tensor, base = field("geom_friction")
+            tensor[:, geoms] = base[geoms] * finger_friction[:, finger, None]
+        if joint_friction is not None:
+            tensor, _ = field("dof_frictionloss")
+            tensor[:, dofs] = joint_friction * field("actuator_gainprm")[0][:, actuators, 0]
+        if motor_rad is not None:
+            tensor, base = field("actuator_forcerange")
+            torque = (field("actuator_gainprm")[0][:, actuators, 0] * motor_rad)[..., None]
+            tensor[:, actuators] = torch.minimum(torch.maximum(base[actuators][None], -torque), torque)
+
+    def set_block_edges(self, edges_mm, largest_mm=0.):
+        """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
+        geom = self.layout.object_geom_id
+        if not hasattr(self, "_block_size"):
+            if self._solve_graph is not None:
+                raise RuntimeError("Enable block sizes before the physics graph is captured")
+            array = self._model.geom_size
+            single = wp.to_torch(array)
+            if single.shape[0] != 1:
+                raise ValueError("geom_size is already world-batched")
+            batched = single.expand(self.num_envs, *single.shape[1:]).contiguous()
+            self._model.geom_size = wp.from_torch(batched, dtype=array.dtype)
+            self._block_size = (batched, single[0, geom].clone())
+            if largest_mm > 0.:
+                half = single[0, geom] + .0005 * largest_mm
+                bound, box = wp.to_torch(self._model.geom_rbound), wp.to_torch(self._model.geom_aabb)
+                if bound.shape[0] != 1 or box.shape[0] != 1:
+                    raise ValueError("The collision bounds are already world-batched")
+                bound[0, geom] = half.norm()
+                box[0, geom, 1] = half
+        batched, base = self._block_size
+        batched[:, geom] = base + .0005 * edges_mm[:, [0, 0, 1]].to(batched.dtype)
 
     def set_gravity(self, scale):
         self._gravity[..., 2] = -9.81 * scale

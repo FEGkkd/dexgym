@@ -113,8 +113,10 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
                                                perception_ramp=list(args.robustness_ramp))
         if args.arm_ramp is not None:
             identity["sim2real_robustness"]["arm_ramp"] = list(args.arm_ramp)
-    from ..mdp import OBSERVATION_GROUPS, TEACHER_OBS
+    from ..mdp import OBSERVATION_GROUPS, TEACHER_OBS, WRIST_OBS
 
+    if WRIST_OBS:
+        identity["wrist_observation"] = dict(groups=[list(group) for group in OBSERVATION_GROUPS])
     if TEACHER_OBS:
         # Privileged Teacher: full layout with surface distances, the signed rate command and the randomization
         # factors; the world model reads neither of the last two (context columns and reference index).
@@ -449,6 +451,10 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     previewed = widen_for_preview(payload["engine"]["modules"], payload["engine"]["optimizers"])
     if previewed:
         print(json.dumps({"event": "goal_preview_migration"}), flush=True)
+    from .online_dynamics import widen_for_hand_context
+
+    if widen_for_hand_context(payload["engine"]["modules"], payload["engine"]["optimizers"]):
+        print(json.dumps({"event": "hand_context_migration"}), flush=True)
     from ..mdp import GT_OBS
 
     saved_perception = (payload["identity"].get("sim2real_robustness") or {}).get("perception") or {}
@@ -471,12 +477,20 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
     from ..perception import PERCEPTION_WIDTH
 
     sensing_changed = saved_sensing is not None and saved_sensing.shape[-1] != PERCEPTION_WIDTH
+    from ..mdp import WRIST_OBS
+
+    if WRIST_OBS:
+        # Other noise or delay settings show the saved simulator states differently: start from fresh resets instead.
+        plain = lambda config: json.loads(json.dumps(config))
+        now = identity.get("sim2real_robustness", {}).get("perception") or {}
+        sensing_changed = sensing_changed or plain(saved_perception) != plain(now)
     old_response = payload["identity"]["physical"].get("cube1_response")
     response_changed = old_response != identity["physical"].get("cube1_response")
     transfer_changed = payload["identity"].get("cube1_contact_transfer") != identity.get("cube1_contact_transfer")
     learner_only = (widened or previewed or to_ground_truth or from_ground_truth or sensing_changed or response_changed or transfer_changed
                     or payload["physical"]["identity"]["reference_sha256"]
-                    != engine.env.physical_env.reference.sha256)
+                    != engine.env.physical_env.reference.sha256
+                    or os.environ.get("DEXGYM_FRESH_RESETS") == "1")
     if learner_only:
         # A changed response, reference or sensing layout: keep the learner, start the simulator from fresh resets.
         env = engine.env
@@ -490,10 +504,17 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
         group["lr"] = V1G_ACTOR_LR
     current = engine.cfg.to_dict()
     changed = {key for key in current if payload["engine"]["config"].get(key) != current[key]}
-    if not changed <= {"max_iterations"}:
-        raise ValueError(f"A warm start may change only the iteration budget, not {sorted(changed)}")
+    # Batch, updates, imagination length and replay depth change no weights; the replay is collected afresh.
+    if not changed <= {"max_iterations", "wm_batch", "wm_batches", "horizon", "buffer_steps"}:
+        raise ValueError(f"A warm start may change only the budget, batch, horizon and replay depth, not {sorted(changed)}")
     payload["engine"]["config"] = current
     engine.load_state_dict(payload["engine"])
+    if args.actor_lr_scale is not None:
+        for optimizer in engine.optimizers_for("actor"):
+            for group in optimizer.param_groups:
+                group["lr"] = V1G_ACTOR_LR * args.actor_lr_scale
+    print(json.dumps(dict(event="warm_start_rates", **{name: [float(g["lr"]) for opt in engine.optimizers_for(name) for g in opt.param_groups]
+                                                       for name in ("actor", "critic", "wm")})), flush=True)
     if not torch.equal(restored_observation, engine.obs):
         from ..mdp import START_HOLD
 
@@ -608,6 +629,8 @@ def train(args):
         cfg = replace(cfg, wm_batch=args.wm_batch)
     if args.horizon is not None:
         cfg = replace(cfg, horizon=args.horizon)
+    if args.buffer_steps is not None:
+        cfg = replace(cfg, buffer_steps=args.buffer_steps)
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     if args.remote_collision is None and args.resume and args.object == "remote":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
@@ -646,7 +669,7 @@ def train(args):
         base_action = action_scales_for_saved_contract(
             {k: v for k, v in asdict(action_config).items() if k not in filters})
     physical = make_physical_env(
-        model, reference, starts, num_envs=16 if args.smoke else 4096, device=device, seed=args.seed,
+        model, reference, starts, num_envs=16 if args.smoke else args.num_envs, device=device, seed=args.seed,
         reward_config=reward_config, termination_config=TERMINATION_CONFIG, action_config=action_config,
         fused_remote_contacts=performance["fused_contacts"],
     )
@@ -786,6 +809,10 @@ def train(args):
             for key, ramp in (("scale", args.robustness_ramp), ("arm_scale", args.arm_ramp)):
                 first, last = ramp
                 setattr(physical.perception, key, min(1., max(0., (start_iter-first)/max(1, last-first))))
+            from ..domain import gap_level
+
+            physical.perception.set_gap(start_iter, device)
+            physical.domain.gap = gap_level(start_iter)
     reset_config = AdaptiveResetConfig()
     if args.adaptive_reset_fraction is not None:
         # Cube1: more failure-adaptive starts, fewer uniform ones; the first-frame share is unchanged.
@@ -954,6 +981,8 @@ def main():
     add_reference_arguments(parser)
 
     parser.add_argument("--wm-updates", type=int, help="World-model updates per iteration (default 5)")
+    parser.add_argument("--num-envs", type=int, default=4096, help="parallel training environments")
+    parser.add_argument("--buffer-steps", type=int, help="replay depth in control steps per environment (default 1000)")
     parser.add_argument("--horizon", type=int, help="imagination steps of the actor update (default 16)")
     parser.add_argument("--wm-batch", type=int, help="World-model batch size in sequences (default 1024)")
     parser.add_argument("--finger-contact-weight", type=float,

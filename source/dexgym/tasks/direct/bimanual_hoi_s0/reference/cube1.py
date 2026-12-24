@@ -38,6 +38,9 @@ HELDOUT_DB_PINS = Path(__file__).with_name("cube_db_heldout_20261220_pins.json")
 # Recorded cube takes with one-hand phases (2026-12-22), copied by scripts/data/build_station_library.py. Their world is the
 # measured table frame, and only the robot archive is delivered: the manifest pins it, there is no human archive to compare.
 STATION_SCHEMA = "station_20261222"
+# One clip whose start pose lets a person lay the cube into the closed hands (scripts/bimanual_hoi_s0/cube_easy3).
+EASY_SCHEMA = "cube_easy_start_20261223"
+EASY_PINS = Path(__file__).with_name("cube_easy_start_20261223_pins.json")
 
 
 def _pinned_clips(manifest):
@@ -48,8 +51,9 @@ def _pinned_clips(manifest):
         return V3_CLIPS
     if schema == V3ABD_SCHEMA:
         return V3ABD_CLIPS
-    if schema in (DB_SCHEMA, HELDOUT_DB_SCHEMA):
-        pins = json.loads((DB_PINS if schema == DB_SCHEMA else HELDOUT_DB_PINS).read_text())
+    files = {DB_SCHEMA: DB_PINS, HELDOUT_DB_SCHEMA: HELDOUT_DB_PINS, EASY_SCHEMA: EASY_PINS}
+    if schema in files:
+        pins = json.loads(files[schema].read_text())
         if pins["schema_version"] != schema:
             raise ValueError("The cube database pin file belongs to another schema")
         return {clip: tuple(values) for clip, values in pins["clips"].items()}

@@ -1,0 +1,234 @@
+--- src/pages/Sim2RealPage_bak_20261223_1922.tsx.txt	2026-12-22 21:36:30.251823039 +0800
++++ src/pages/Sim2RealPage.tsx	2026-12-23 19:22:04.988328994 +0800
+@@ -34,15 +34,26 @@
+   ["start", "开始策略", "R3 清零 GRU 后 50 Hz 推理并下发，944 拍后保持最后指令"],
+ ] as const;
+ 
++// The pose policy (clip "new 1") uses the same paired workflow as R3; only its texts and its link panel differ.
++const poseSteps = [
++  ["connect", "连接", "检查双臂和双手的实际反馈"],
++  ["prepare", "准备第 0 帧", "回零并使能，双腕到第 0 帧、双手张开保持"],
++  ["close", "合拢", "双手合拢到第 0 帧手型并保持，此时手里可以没有方块"],
++  ["start", "开始策略", "先把方块放进双手里、定位偏差变绿，再开始；714 拍后保持最后指令"],
++] as const;
++
++function isPose(s: Snapshot | null) {
++  return s?.mode === "real" && s.paired_workflow === true && s.policy.startsWith("位姿策略 · ");
++}
+ function isR3(s: Snapshot | null) {
+   return s?.mode === "real" && s.paired_workflow === true
+-    && s.policy.startsWith("L4 R3 · ");
++    && (s.policy.startsWith("L4 R3 · ") || isPose(s));
+ }
+ 
+ // R3 may start at a later reference frame (r3_start); the episode then has s.total ticks.
+ const startName = (s: Snapshot | null) => `第 ${s?.r3_start ?? 0} 帧`;
+ function r3t(text: string, s: Snapshot | null) {
+-  return isR3(s) ? text.replaceAll("第 0 帧", startName(s)).replaceAll("944 拍", `${s?.total ?? 944} 拍`) : text;
++  return isR3(s) ? text.replaceAll("第 0 帧", startName(s)).replaceAll(isPose(s) ? "714 拍" : "944 拍", `${s?.total ?? 944} 拍`) : text;
+ }
+ 
+ 
+@@ -60,6 +71,22 @@
+   </section>;
+ }
+ 
++// Cube pose link of the pose policy: where the pose comes from, how fresh it is, how far the block is from its start.
++function PoseDrive({s}: {s: Snapshot}) {
++  const d = s.r3_drive, p = d?.pose;
++  const running = s.phase === "running" || s.phase === "holding";
++  const num = (v: number | null | undefined, unit: string, digits = 0) => v == null || !Number.isFinite(v) ? "—" : v.toFixed(digits) + unit;
++  return <section className="s2r-review" aria-label="位姿策略">
++    <div className="s2r-row"><strong>策略进程和方块定位</strong>
++      <small>{s.phase === "running" ? `${d?.paused ? "已暂停保持" : "推理中"} ${s.frame} / ${s.total}` : s.phase === "holding" ? "已执行完" : ""}</small></div>
++    <p role="status">{!d ? "未上报" : d.error || !d.ready ? d.error || "加载中" : `已就绪 · ${d.policy ?? ""}`}</p>
++    {p && <p>定位 {num(p.rate_hz, " 次/秒")}　最新位姿 {num(p.age_ms, " ms 前")}　拍照到收到 {num(p.latency_ms, " ms")}
++      {!running && <>　离起始位置 {num(p.mm, " mm")}、{num(p.deg, "°")}</>}</p>}
++    {!running && d?.blockers?.length ? <Blockers items={d.blockers}/> : null}
++    {d?.warnings?.length ? <ul>{d.warnings.map(w => <li key={w}>{w}</li>)}</ul> : null}
++  </section>;
++}
++
+ type Confirmable = "prepare" | "takeover" | "home" | "start" | "close";
+ type Confirmation = { action: Confirmable; state: Snapshot; deadline?: number };
+ const CONFIRM_TEXT: Record<Confirmable, [string, string, string]> = {
+@@ -73,13 +100,19 @@
+   close: "双手将平滑合拢到第 0 帧手型并保持，手腕不动。",
+   start: "R3 清零 GRU 和历史后，按 50 Hz 用 D435 点云推理，并真实下发双腕和手指指令，共 944 拍。执行完保持最后指令，点「停止」结束。",
+ };
++const POSE_TEXT: Partial<Record<Confirmable, string>> = {
++  close: "双手将平滑合拢到第 0 帧手型并保持，手腕不动。手里可以没有方块。",
++  start: "策略按 50 Hz 读方块定位和关节反馈推理，并真实下发双腕和手指指令，共 714 拍。请确认方块已在双手里、人手已离开。定位丢失超过 0.6 秒会原地保持。执行完保持最后指令，点「停止」结束。",
++};
+ function phaseName(s: Snapshot) {
+   return r3t(basePhaseName(s), s);
+ }
+ 
+ function basePhaseName(s: Snapshot) {
+   if (isR3(s) && s.phase === "placing") return s.exclusive_paired === true && s.arrival_confirmed && s.hand_stage === "open"
+-    ? "双手张开保持中 · 可放方块" : "未确认张开到位";
++    ? isPose(s) ? "双手张开保持中 · 可合拢" : "双手张开保持中 · 可放方块" : "未确认张开到位";
++  if (isPose(s) && s.phase === "grasped") return "双手已合拢 · 把方块放进手里";
++  if (isPose(s) && s.phase === "running") return `${s.r3_drive?.paused ? "定位丢失，暂停保持" : "位姿策略运行中"} · ${s.frame} / ${s.total}`;
+   if (isR3(s) && s.phase === "running") return `R3 策略运行中 · ${s.frame} / ${s.total}`;
+   if (s.mode === "real" && s.phase === "preparing") {
+     const where = s.confirmation_ui === "desktop" ? "现场" : "终端";
+@@ -165,7 +198,8 @@
+       <div>到位判据 · 收到末帧发布回执后，连续达标的本体反馈 {s.arrival_count ?? "—"} / {s.arrival_required ?? "—"} 拍</div>
+       {s.arrival_issues?.length ? <Blockers items={s.arrival_issues}/> : null}
+     </>}
+-    {isR3(s) ? <div>双手张开保持后放方块，点「合拢」；合拢完成后点「开始策略」。随时可点「停止」。</div> : s.paired_workflow
++    {isPose(s) ? <div>双手张开保持后点「合拢」，再把方块放进双手里，位置对好后人手离开，点「开始策略」。随时可点「停止」。</div>
++      : isR3(s) ? <div>双手张开保持后放方块，点「合拢」；合拢完成后点「开始策略」。随时可点「停止」。</div> : s.paired_workflow
+       ? <div>双手张开保持后把物体悬空放到抓取位置，再点「合拢」；合拢完成后点「开始策略」前人员撤离运动区域。随时可点「停止」。</div>
+       : <div>勿伸手进入运动区域，禁止徒手摆放方块。位姿偏差仅供观察。</div>}
+   </>;
+@@ -251,6 +285,7 @@
+ 
+ function preparationMessage(state: Snapshot) {
+   if (state.mode !== "real") return "双臂和双手将移动到起点。";
++  if (isPose(state)) return "双臂双手将回零、使能并移至第 0 帧，双手张开保持。到位后点「合拢」，再放方块。";
+   if (isR3(state)) return r3t("双臂双手将回零、使能并移至第 0 帧，双手张开保持。到位后放方块，再点「合拢」。", state);
+   if (state.paired_workflow) return "双臂双手将回零、使能，然后双腕移至第 0 帧、双手张开并保持。到位后把物体悬空放到抓取位置，再点「合拢」。";
+   if (!state.commissioning) return "双臂和双手将从 Home 移至第 0 帧并保持，勿伸手。";
+@@ -268,7 +303,7 @@
+   return <div className="s2r-confirm" role="group" aria-label="操作确认"
+     onKeyDown={e => { if (e.key === "Escape") cancel(); }}>
+     <strong>{real ? "实物" : "独立仿真"} · {r3t(title, state)}</strong>
+-    <p>{prepare ? preparationMessage(state) : isR3(state) && r3t(R3_TEXT[action] ?? "", state) || message} {state.policy}</p>
++    <p>{prepare ? preparationMessage(state) : isR3(state) && r3t((isPose(state) ? POSE_TEXT : R3_TEXT)[action] ?? "", state) || message} {state.policy}</p>
+     <label><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/>
+       {real ? "已核对实机、运动区域和现场急停，人员已撤离" : "已核对仿真环境和策略"}</label>
+     <div className="s2r-row"><button autoFocus onClick={cancel}>取消</button>
+@@ -358,7 +393,8 @@
+   const right = live ? deviceChip(live.right_hand_state, HAND_STATE, live.hands_connected, live.hands_enabled) : null;
+   const vision = live ? visionChip(live) : null;
+   const beat: [string, Tone] = heartbeat.confirmed ? ["已确认", "ok"] : heartbeat.sending ? ["等待确认", "warn"] : ["未发送", "idle"];
+-  const flow = r3 ? r3Steps.map(([a, t, d]) => [a, r3t(t, live), r3t(d, live)] as const) : live?.paired_workflow ? pairedSteps : steps;
++  const poseMode = isPose(live);
++  const flow = r3 ? (poseMode ? poseSteps : r3Steps).map(([a, t, d]) => [a, r3t(t, live), r3t(d, live)] as const) : live?.paired_workflow ? pairedSteps : steps;
+   const next = flow.find(([action]) => can(action) && !confirm)?.[0];
+   const alerting = !!(error || result || heartbeat.error || s?.blockers.length || s?.online === false || live?.phase === "fault" || !connection.connected);
+   return <main className="app-shell s2r-shell"><div className="page-container">
+@@ -374,8 +410,8 @@
+           <button aria-pressed={live?.mode === "real"} disabled={!can("select_real") || !!confirm} onClick={() => act("select_real")}><Cpu size={17}/>实物</button>
+         </div>
+       </div>
+-      <R3Panel/>
+-      <section className="s2r-row" aria-label="R3 方块初始对齐" style={{flexWrap:"wrap",gap:10}}>
++      {!poseMode && <R3Panel/>}
++      {!poseMode && <section className="s2r-row" aria-label="R3 方块初始对齐" style={{flexWrap:"wrap",gap:10}}>
+         <strong>R3 · {startName(r3 ? live : null)}摆放</strong>
+         <button type="button" aria-expanded={showPlacement} onClick={() => setShowPlacement(open => !open)}>
+           {showPlacement ? "收起对齐画面" : "查看方块对齐"}
+@@ -384,7 +420,7 @@
+         <span>只读视觉提示，不影响合拢和策略。保持期间请勿切换或刷新页面。</span>
+         {showPlacement && <iframe title="R3 六色块摆放对照" src="/api/sim2real/cube-align/"
+           style={{display:"block",width:"100%",flexBasis:"100%",border:0,height:"min(82vh,1000px)",minHeight:480}} />}
+-      </section>
++      </section>}
+       <section className={"s2r-status" + (fault ? " is-fault" : live?.mode === "real" ? " is-real" : "")} aria-label="运行状态">
+         <div className="s2r-status-main">
+           <span className="s2r-phase">
+@@ -452,7 +488,7 @@
+                 if (can(action) && (!confirm.deadline || (!document.hidden && Date.now() < confirm.deadline))) void submit(action);
+               }}/>}
+           </li>)}</ol>
+-          {r3 && live && <R3Drive s={live}/>}
++          {r3 && live && (poseMode ? <PoseDrive s={live}/> : <R3Drive s={live}/>)}
+           <button className="s2r-release" disabled={!can("release") || !!confirm} onClick={() => act("release")}>
+             <ArrowLeft size={16}/>退出会话并释放控制权</button>
+           <p className="s2r-hint">确认释放后可回到实时采集页，按原流程启用遥操作。网页软停止不能替代现场急停。</p>
+--- src/pages/Sim2RealPage.test_bak_20261223_1922.tsx.txt	2026-12-22 21:36:45.190015900 +0800
++++ src/pages/Sim2RealPage.test.tsx	2026-12-23 19:22:04.993923392 +0800
+@@ -600,3 +600,37 @@
+     expect(screen.queryByText(/准备第 0 帧/)).toBeNull();
+   });
+ });
++
++describe("Sim2Real pose policy", () => {
++  const base: Snapshot = { ...sample, policy:"位姿策略 · 新 1 · new1_b@12000 · 准备 / 合拢 / 开始策略 · cal", mode:"real", phase:"grasped",
++    exclusive_paired:true, paired_workflow:true, arrival_confirmed:true, hand_stage:"closed", holding:true, allowed:["stop"], r3_start:0, total:714,
++    blockers:["方块离起始位置 150 mm、0°，请先放到手里"],
++    r3_drive:{ ready:true, error:"", policy:"new1_b@12000", blockers:["方块离起始位置 150 mm、0°，请先放到手里"], warnings:[],
++      pose:{ rate_hz:28.6, age_ms:52, latency_ms:44, mm:150, deg:0 } } };
++  async function page(state: Snapshot) {
++    vi.useFakeTimers();
++    vi.stubGlobal("fetch", vi.fn(async () => ({ ok:true, json: async () => state })));
++    render(<Sim2RealPage/>);
++    await act(async()=>{await vi.advanceTimersByTimeAsync(600);});
++  }
++  it("shows the pose link and its own steps, without the R3 point cloud panels", async () => {
++    await page(base);
++    const panel = screen.getByRole("region", { name:"位姿策略" });
++    expect(panel).toHaveTextContent("定位 29 次/秒");
++    expect(panel).toHaveTextContent("最新位姿 52 ms 前");
++    expect(panel).toHaveTextContent("离起始位置 150 mm、0°");
++    expect(panel).toHaveTextContent("请先放到手里");
++    expect(screen.getByText(/双手已合拢 · 把方块放进手里/)).toBeInTheDocument();
++    expect(button(/开始策略/)).toBeDisabled();
++    expect(screen.queryByText(/D435 只读检查/)).toBeNull();
++    expect(screen.queryByText(/查看方块对齐/)).toBeNull();
++    expect(document.body.textContent).not.toMatch(/GRU|点云/);
++  });
++  it("says when the policy is paused because the pose is lost", async () => {
++    await page({ ...base, phase:"running", frame:420, blockers:[], r3_drive:{ ...base.r3_drive!, blockers:[], paused:true,
++      warnings:["方块位姿丢失，策略停在第 420 拍保持（0.4 秒）"] } });
++    expect(screen.getByText(/定位丢失，暂停保持 · 420 \/ 714/)).toBeInTheDocument();
++    expect(screen.getByRole("region", { name:"位姿策略" })).toHaveTextContent("停在第 420 拍");
++    expect(screen.getByRole("region", { name:"位姿策略" })).not.toHaveTextContent("离起始位置");
++  });
++});
+--- src/modules/sim2real/api_bak_20261223_1922.ts.txt	2026-12-22 21:36:27.244894746 +0800
++++ src/modules/sim2real/api.ts	2026-12-23 19:22:04.998847545 +0800
+@@ -29,7 +29,8 @@
+   missing_devices?: string[]; hold_remaining?: number; home_only?: boolean;
+   hand_stage?: "open" | "closing" | "closed" | null;
+   r3_drive?: { ready?: boolean; error?: string; blockers?: string[]; warnings?: string[]; points?: number;
+-    backend?: string; calibration_accepted?: boolean; step?: number; total?: number } | null;
++    backend?: string; calibration_accepted?: boolean; step?: number; total?: number; policy?: string; paused?: boolean;
++    pose?: { rate_hz?: number | null; age_ms?: number | null; latency_ms?: number | null; mm?: number | null; deg?: number | null } | null } | null;
+   r3_start?: number | null;
+   error?: string | { message?: string };
+ };
+--- src/modules/sim2real/useHeartbeat_bak_20261223_1922.ts.txt	2026-12-22 21:36:27.245091930 +0800
++++ src/modules/sim2real/useHeartbeat.ts	2026-12-23 19:22:05.003240408 +0800
+@@ -17,7 +17,7 @@
+ // throttling cannot stretch the 300 ms beat past the executor's 1.5 s limit.
+ // Closing the page (pagehide), a lost connection or any other phase still stop it.
+ const hiddenOk = (state: Snapshot | null) => state?.phase === "placing" && state.mode === "real"
+-  && state.paired_workflow === true && state.policy.startsWith("L4 R3 · ");
++  && state.paired_workflow === true && (state.policy.startsWith("L4 R3 · ") || state.policy.startsWith("位姿策略 · "));
+ 
+ function beatTimer(callback: () => void): () => void {
+   // The page timer always runs (as before); the worker only adds ticks the
+--- src/modules/sim2real/Alignment_bak_20261223_1922.tsx.txt	2026-12-22 22:07:54.677764413 +0800
++++ src/modules/sim2real/Alignment.tsx	2026-12-23 19:22:05.007703352 +0800
+@@ -93,15 +93,15 @@
+   const last = useRef<{ key: string; pose: number[]; at: number; sample: Snapshot } | null>(null);
+   const [, redraw] = useState(0);
+   const now = performance.now();
+-  const key = s?.online && !s.error && s.mode === "real" && s.policy?.startsWith("L4 R3 · ")
++  const key = s?.online && !s.error && s.mode === "real" && (s.policy?.startsWith("L4 R3 · ") || s.policy?.startsWith("位姿策略 · "))
+     && (s.phase === "observing" || s.phase === "placing") && s.actual && s.session
+     ? JSON.stringify([s.session, s.revision, s.phase, s.frame_id, s.policy]) : null;
+   const pose = s?.actual?.object;
+   const age = s?.object_age_ms;
+-  const fresh = key && validPose(pose) && s?.object_source === "d435_air"
++  const fresh = key && validPose(pose) && (s?.object_source === "d435_air" || s?.object_source === "m6d")
+     && s.object_display?.stale === false && typeof age === "number" && age >= 0 && age < 150;
+   const missing = key && pose == null && !s?.object_display && !s?.object_source
+-    && (s?.sensor_reasons ?? []).every(r => r === "vision_expired" ||
++    && (s?.sensor_reasons ?? []).every(r => r === "vision_expired" || r === "方块位姿已过期" ||
+         r.startsWith("未获得可靠空中位姿") || r.includes("主 D435 无有效新帧"));
+   const prior = missing && last.current?.key === key ? last.current : null;
+   const remaining = prior ? 300 - (now - prior.at) : 0;
+@@ -134,6 +134,8 @@
+   const why = visionReasons(state?.sensor_reasons);
+   const shown = state?.object_display;
+   const stale = !!shown?.stale;
++  const poseMode = !!state?.policy?.startsWith("位姿策略 · ");
++  if (poseMode && state?.sensor_reasons) for (const r of state.sensor_reasons) if (/[\u4e00-\u9fff]/.test(r) && !why.includes(r)) why.push(r);
+   return <section className="s2r-panel s2r-align">
+     <div className="s2r-row">
+       <h2>位姿对齐 <small>3D · Wuji Hand22</small></h2>

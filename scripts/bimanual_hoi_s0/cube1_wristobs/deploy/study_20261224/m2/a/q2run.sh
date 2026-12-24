@@ -1,0 +1,6 @@
+# question 2 in MuJoCo: from the recorded state at control T (block led along its real path until then), s39000 with one part taken from x41000; the two pure networks as frame. 8 x N runs
+cd /DATA/dexgym/wristobs/tmp/m2/a; D=artifacts/cube_new1/deploy/new1_; S=${D}s_39000_low.npz; X=${D}x_41000_low.npz; T=$1; G=$2; Z=$3; NS=$4; shift 4
+K='"correct":{"zero_deg":[-3.8,1.0,0.3,1.2,0.8,0.2,-1.4,0,-1.5,-0.2,-0.8,-0.2,-0.4,-1.6,0,-0.4,0.8,-2.2,-0.2,0,-0.7,-0.4,-1.4,1.3,-0.1,-1.4,0.4,-0.2,0,0.3,0.7,-0.3,-0.7,-0.4,-0.3,-0.2,-0.1,0.5,0,0],"hands_mm":[[0.15,1.4,2.15],[-0.15,-1.4,-2.15]],"finger_band_deg":11.46}'
+v() { if [ -z "$2" ]; then echo "$1={\"bundle\":\"$3\",\"rep\":[\"GHUV\",$T],\"replay_until\":$T,$K}"; else echo "$1={\"bundle\":\"$S\",\"rep\":[\"GHUV\",$T],\"replay_until\":$T,$K,\"gate\":{\"b\":\"$X\",\"idx\":[$2],\"from\":$T}}"; fi; }
+A=(); for n in "$@"; do case $n in s39) A+=("$(v s39 '' $S)");; x41) A+=("$(v x41 '' $X)");; rw) A+=("$(v rw 43,44,45,49,50,51)");; lw) A+=("$(v lw 40,41,42,46,47,48)");; rring) A+=("$(v rring 32,33,34,35)");; rmid) A+=("$(v rmid 28,29,30,31)");; rh) A+=("$(v rh 20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39)");; lh) A+=("$(v lh 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19)");; esac; done
+bash sim_a.sh mq_${T}_x${G}_${Z}_$(IFS=-; echo "$*") $G $Z $NS /DATA/dexgym/wristobs/tmp/m2/a/cases_a.py "${A[@]}"

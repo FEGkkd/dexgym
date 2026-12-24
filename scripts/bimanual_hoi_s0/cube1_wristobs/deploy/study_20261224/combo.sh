@@ -1,0 +1,4 @@
+# everything the robot showed at once instead of one change at a time: quicker and stickier finger drives, hands off as fitted from the contacts, friction x 2 and 3; 39000 as installed
+cd /DATA/dexgym/wristobs; D=code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy; rm -f logs/combo.done; FR=$(/DATA/dexgym/venv/bin/python -c "import json;print([round(max(x,.6)*1.35,2) for x in json.load(open('$D/measured_hand.json'))['friction_deg']])")
+for x in "c2a 2 0.6,4.2,-0.2,-1.6,-0.3,-1.5" "c3a 3 0.6,4.2,-0.2,-1.6,-0.3,-1.5" "c3 3 0,0,0,0,0,0"; do set -- $x
+env ARM_ADD=$3 GRIP=$2 LITTLE=0.06,15 EXTRA="{\"skin\":[0.1,3],\"until\":625,\"truth\":1,\"hkv\":[1.0,0.72,0.64,0.76,1.0,0.86,0.73,1.0,1.0,1.0,0.67,1.0,1.0,0.38,0.68,1.0,1.0,0.85,0.61,0.89,0.76,0.36,0.38,0.55,0.81,0.57,0.73,0.7,0.89,0.22,0.74,0.73,0.87,0.25,0.63,0.62,0.64,0.53,0.61,0.67],\"hfric\":$FR}" BAND_DEG=11.46 RUN=new1_s ITER=39000 GROUPS=corr SEED0=24 bash $D/gap_closed.sh q_$1 4; done; echo done > logs/combo.done

@@ -1,0 +1,1 @@
+bash brep.sh m2b_take175h2_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 300 1 60 12 "h2={\"rep\":[\"abcdefghijkl\",175],\"replay_until\":175,\"bundle\":\"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz\"}"

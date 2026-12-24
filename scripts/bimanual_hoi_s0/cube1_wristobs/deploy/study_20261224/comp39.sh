@@ -1,0 +1,2 @@
+# would a better hand position correction help? new1_s@39000 on the robots of exam_robot.sh at 2 x friction, but with the hands where the arms believe them (perfect correction), same seeds as e_new1_s_39000_x2_32
+cd /DATA/dexgym/wristobs; D=code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy; sed -e 's/ARM_ADD=[^ ]*/ARM_ADD=0,0,0,0,0,0/' -e 's/ e_\$1/ e0_$1/' $D/exam_robot.sh > tmp/exam_robot0.sh; for s in 32 40; do bash tmp/exam_robot0.sh new1_s 39000 2 $s; done; bash $D/exam_robot.sh new1_s 39000 2 40; echo done > logs/comp39.done

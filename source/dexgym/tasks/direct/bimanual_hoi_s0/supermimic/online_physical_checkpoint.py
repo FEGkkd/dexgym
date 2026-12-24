@@ -38,6 +38,9 @@ def _fields(wrapper):
         result["perception.state"] = env.perception_state
     if env.domain is not None:
         result["domain.factors"] = env.domain.factors
+        for name in ("finger_friction", "joint_friction", "finger_stiffness"):  # only with the gaps to the real hand
+            if getattr(env.domain, name, None) is not None:
+                result[f"domain.{name}"] = getattr(env.domain, name)
     return result
 
 
@@ -88,7 +91,7 @@ def restore_physical_checkpoint(wrapper, payload):
                 value = torch.cat((value, value.new_zeros((*value.shape[:-1], target.shape[-1] - value.shape[-1]))), -1)
             target.copy_(value)
         if env.domain is not None:
-            env.batch.set_domain(env.domain.factors)
+            env.batch.set_domain(env.domain.factors, **env.domain.hand())
         env._state = env.batch.state()
         observation = env._observation()
         if not torch.equal(observation, payload["observation"].to(env.device)):

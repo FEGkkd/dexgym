@@ -4,7 +4,7 @@ import torch
 from torch.nn import functional as F
 
 from .basic_dynamics.delta_codec import GROUP_NAMES, GROUP_WIDTHS
-from .basic_dynamics.state_features import StateFeatures, object_rotation
+from .basic_dynamics.state_features import FEATURE_DIM, FEATURE_SLICES, StateFeatures, object_rotation
 from .basic_dynamics.world_model import BasicWorldModel, _keypoints, fit_normalizers, rollout_loss
 from .codec import HYBRID_DELTA_DIM
 from .geometry import HandObjectGeometry
@@ -36,20 +36,56 @@ class TeacherContextFeatures(StateFeatures):
         return super().forward(x, issued, previous_wrist, sim[..., :10])
 
 
+class HandContextFeatures(StateFeatures):
+    """D0 features, then the episode's hand (10 finger strengths, 10 finger frictions, 40 joint frictions, see
+    DomainRandomization.context) and the part of every finger's control error that the weaker finger does not answer."""
+
+    context_dim = 70
+    feature_dim = FEATURE_DIM + 100
+
+    def forward(self, x, issued, previous_wrist, sim):
+        ordinary = super().forward(x, issued, previous_wrist, sim[..., :10])
+        hand = sim[..., 10:].expand(*x.shape[:-1], 60)
+        missing = hand[..., :10].repeat_interleave(4, dim=-1) * ordinary[..., FEATURE_SLICES["finger_control"]]
+        return torch.cat((ordinary, hand, missing), dim=-1)
+
+
+def widen_for_hand_context(modules, optimizers):
+    """Let a world model trained without the hand context read it: zero weights, so the same function at the start."""
+    from ..domain import WM_HAND_CONTEXT
+
+    state, extra = modules["wm"], HandContextFeatures.feature_dim - FEATURE_DIM
+    if not WM_HAND_CONTEXT or state["input_mean"].numel() != FEATURE_DIM:
+        return False
+    wider = lambda value: torch.cat((value, value.new_zeros(len(value), extra)), dim=-1)
+    std = state["input_std"]
+    state["input_mean"] = torch.cat((state["input_mean"], std.new_zeros(extra)))
+    state["input_std"] = torch.cat((std, std.new_ones(60), std[FEATURE_SLICES["finger_control"]]))
+    state["net.0.weight"] = wider(state["net.0.weight"])
+    optimizer = optimizers["wm"]
+    slots = optimizer["state"].get(optimizer["param_groups"][0]["params"][0], {})
+    for key, value in list(slots.items()):
+        if isinstance(value, torch.Tensor) and value.ndim == 2:
+            slots[key] = wider(value)
+    return True
+
+
 class OnlineDynamics(BasicWorldModel):
     """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
 
     def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False, assisted=False):
         if geometry is None:
             geometry = HandObjectGeometry(mujoco_model)
+        from ..domain import WM_HAND_CONTEXT
         from ..mdp import TEACHER_OBS
 
-        if assisted and TEACHER_OBS:
-            raise ValueError("The Teacher context is not defined for assisted dynamics")
-        feature_type = AssistedStateFeatures if assisted else TeacherContextFeatures if TEACHER_OBS else StateFeatures
+        if assisted and (TEACHER_OBS or WM_HAND_CONTEXT):
+            raise ValueError("The Teacher and hand contexts are not defined for assisted dynamics")
+        feature_type = (AssistedStateFeatures if assisted else TeacherContextFeatures if TEACHER_OBS else
+                        HandContextFeatures if WM_HAND_CONTEXT else StateFeatures)
         features = feature_type(geometry, mode="object", control_error=True)
         super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16)
-        if features.feature_dim != (376 if assisted else 370) or HYBRID_DELTA_DIM != 92:
+        if features.feature_dim != (376 if assisted else 470 if WM_HAND_CONTEXT else 370) or HYBRID_DELTA_DIM != 92:
             raise RuntimeError("V1-F requires the 370-input, 92-delta D0 contract")
         self.batched_keypoints = batched_keypoints
         self.to(device)

@@ -1,0 +1,33 @@
+# source gaps.sh: the gaps between robot and simulation as chris asked for them on 2026-12-24 (values of deploy/gaps.json); used by train.sh with GAPS=1.
+# Not measured: finger zero and softness. Finger thickness stays out. Ranges can be changed here or from outside.
+# MEASURED=1: ranges from the finger tests on the robot (2026-12-24, deploy/measured_hand.json) with the finger zeros and the hands' offset taken out in the inference
+# (pose_core.py correction). Zero: what is left after it; friction 0.2-0.7 deg, single joints 1.4; lag 40-90 ms in the runs including friction, 8-17 ms in the air;
+# strength still not measured well; new: glove and cables pull the root joints towards 15 deg by 0.015-0.03 deg of command error per deg.
+if [ "${MEASURED:-0}" = 1 ]; then FINGER_ZERO=${FINGER_ZERO:--2,2} FINGER_STIFFNESS=${FINGER_STIFFNESS:-0.4,1.1} JOINT_FRICTION=${JOINT_FRICTION:-0.15,1.2} FINGER_LAG=${FINGER_LAG:-0.01,0.07}; export DEXGYM_FINGER_SPRING=${FINGER_SPRING:-0.024,15}; fi
+export DEXGYM_FINGER_ZERO=${FINGER_ZERO:--1.5,4}          # deg, every finger on its own, hidden from the policy
+export DEXGYM_FINGER_STIFFNESS=${FINGER_STIFFNESS:-0.3,0.8}   # x nominal, every finger on its own
+export DEXGYM_JOINT_FRICTION=${JOINT_FRICTION:-0.3,1.8}   # deg of command error, every joint on its own
+export DEXGYM_FINGER_FRICTION=${FINGER_FRICTION:-0.25,0.55}   # around 0.4, every finger on its own
+export DEXGYM_MOTOR_AMPS=${MOTOR_AMPS:-1.5}
+export DEXGYM_FINGER_SKIN=${FINGER_SKIN:-0.1,2}           # soft outer 2 mm, same outline
+export DEXGYM_FINGER_LAG=${FINGER_LAG:-0.01,0.12}         # s, each hand on its own
+export DEXGYM_DOMAIN_STIFFNESS=0                          # the common +-25 % would multiply the range above
+unset DEXGYM_DOMAIN_FRICTION_FACTORS DEXGYM_DOMAIN_FRICTION_POWER DEXGYM_GLOVE_MM
+export DEXGYM_BAD_FRAMES=0 DEXGYM_SPIN_ERROR=0,0,5         # localizer: delay and everyday errors, not the rare jumps
+export DEXGYM_GT_OBJECT_DELAY=1,3,1                       # 20-60 ms plus the wait for the next picture; robot runs of 2026-12-23: 36 ms median, 50 at 95 %. 2,8 came from an older tracker
+export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking: 15 % per control, 5 finger joints of both hands together keep their last command for 1-5 controls
+[ -z "${GAP_RAMP:-}" ] || export DEXGYM_GAP_RAMP=$GAP_RAMP  # FIRST,LAST iteration: zero, strength, joint friction, friction and lag grow from new1_g's settings to these
+[ "${HAND_CONTEXT:-0}" != 1 ] || export DEXGYM_WM_HAND_CONTEXT=1  # the world model is told finger strength, finger friction and joint friction; the policy is not
+[ -z "${FINGER_STOP:-}" ] || export DEXGYM_FINGER_STOP=$FINGER_STOP  # "STOP,SOFT,WEIGHT": the robot's 20 deg finger stop ends the attempt, a cost grows from SOFT deg on
+[ -z "${FINGER_GRIP:-}" ] || export DEXGYM_FINGER_GRIP=$FINGER_GRIP  # "LO,HI": one factor per episode on the friction of all fingers (2 to 3 fits the robot runs best)
+[ -z "${LITTLE_SPRING:-}" ] || export DEXGYM_LITTLE_SPRING=$LITTLE_SPRING  # "SLOPE,DEG": the glove holds both little fingers back sideways (eight robot runs)
+[ -z "${OBJECT_PUSH:-}" ] || export DEXGYM_OBJECT_PUSH=$OBJECT_PUSH  # "PROB,N,NM,MIN,MAX": sustained pushes on the block
+[ -z "${FINGER_KV:-}" ] || export DEXGYM_FINGER_KV=$FINGER_KV  # 40 factors on the finger damping: the robot's fingers follow a command within 15 to 25 ms and stick, the calibrated model takes 60 to 90 ms
+[ -z "${HAND_OFFSET:-}" ] || export DEXGYM_HAND_OFFSET=$HAND_OFFSET  # "MM,DEG": each hand sits this far off where its arm believes it, per axis and episode (2-3 mm left on the robot)
+# NARROW=1 (2026-12-24, comparison run): seven ranges narrowed to the measured value plus a margin, the camera rate corrected; report "以后每条轨迹照用的规范".
+# finger zero +-1.5 deg (the constant command error is the same thing: off), hands 2.5 mm / 0.7 deg (the arm calibration error is the same thing: off),
+# block mass +-5 %, edges up to 0.5 mm smaller, camera 30 to 60 Hz, no losses (chris 2026-12-24 19:03: only normal localisation here, swaps and dropouts belong to the localizer), frame noise 0.7 mm / 1 deg.
+if [ "${NARROW:-0}" = 1 ]; then
+  export DEXGYM_FINGER_ZERO=-1.5,1.5 DEXGYM_FINGER_OFFSET=0 DEXGYM_HAND_OFFSET=2.5,0.7 DEXGYM_ARM_CALIBRATION=0,0 DEXGYM_DOMAIN_MASS=0.05 \
+    DEXGYM_BLOCK_EDGES=-0.5,0,-0.5,0 DEXGYM_VISION_RANGES=0.84,1.67,0,0.7,1
+fi

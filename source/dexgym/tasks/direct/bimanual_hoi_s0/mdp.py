@@ -1,7 +1,7 @@
 """Batched V1-D task math shared by the CPU oracle and GPU training environment."""
 
 from dataclasses import dataclass
-from math import isclose, isfinite, pi
+from math import isclose, isfinite, pi, radians
 import os
 from typing import ClassVar
 
@@ -46,6 +46,16 @@ HAND_ROLE_AHEAD = (0, 10, 25)
 # object's result; a free hand is taught by its own motion and penalties alone.
 ROLE_CREDIT = os.environ.get("DEXGYM_ROLE_CREDIT") == "1"
 HAND_ROLE_WIDTH = 2 * len(HAND_ROLE_AHEAD) if HAND_BRANCHES else 0
+# Wrist-frame observation (DEXGYM_WRIST_OBS=1, replaces the whole 817-column layout by 1199 columns): each hand sees the
+# world from its own wrist, both hands with the same 595 columns, plus the right wrist in the left wrist's frame.
+# Nothing depends on where the scene stands or how it is turned about the vertical. The reference is seen 1, 5, ... 37
+# controls ahead; every measured cube pose is taken relative to the wrist of the same control, also when it arrives late.
+WRIST_OBS = os.environ.get("DEXGYM_WRIST_OBS") == "1"
+WRIST_FUTURE = (1, 38, 4)  # range of controls ahead: 10 frames, 0.02 to 0.74 s
+WRIST_FUTURE_FRAMES = len(range(*WRIST_FUTURE))
+WRIST_OLDER_ACTIONS = 3  # besides the last two actions, which every layout keeps
+if WRIST_OBS and (not CAMERA_OBS or GT_OBS or TEACHER_OBS or GOAL_PREVIEW or HAND_BRANCHES or OBJECT_TWIST_ESTIMATE):
+    raise ValueError("DEXGYM_WRIST_OBS=1 needs DEXGYM_CAMERA_OBS=1 and none of the other observation switches")
 DOMAIN_FACTORS = 4
 REFERENCE_STATES = 1233
 ACTION_DIM = 52
@@ -66,6 +76,8 @@ class TrackingState:
     hand_points: Tensor
     surface_distance: Tensor | None = None
     object_history: Tensor | None = None  # (worlds, CAMERA_HISTORY, 7) delivered measurements, newest first
+    # (worlds, CAMERA_HISTORY, 2, 7) measured object in each wrist of the same control, newest first (WRIST_OBS)
+    object_in_wrist: Tensor | None = None
 
 
 @dataclass(frozen=True)
@@ -80,6 +92,7 @@ class TrackingGoal:
     # Signed reference rate (source frames per control) that produced this goal; None means the source rate 1.
     rate: Tensor | None = None
     # Goal preview: (finger_q (W, P-1, 40), wrist_pose (W, P-1, 2, 7), object_pose (W, P-1, 7)) for frames +2..+P.
+    # With WRIST_OBS: the same fields at the WRIST_FUTURE controls ahead.
     preview: tuple[Tensor, Tensor, Tensor] | None = None
     # Finger command offset of the verified grip; the policy's residual acts around finger_q + finger_squeeze.
     finger_squeeze: Tensor | None = None
@@ -103,6 +116,7 @@ class ActionHistory:
     previous_wrist_twist: Tensor
     previous_action: Tensor
     previous_previous_action: Tensor
+    older_actions: Tensor | None = None  # (worlds, WRIST_OLDER_ACTIONS * 52), newest first (WRIST_OBS)
 
 
 @dataclass(frozen=True)
@@ -599,8 +613,9 @@ def reset_history(
     state: TrackingState, prior: ActionHistory | None = None, mask: Tensor | None = None,
 ) -> ActionHistory:
     zeros = state.finger_q.new_zeros((state.finger_q.shape[0], ACTION_DIM))
+    older = zeros.repeat(1, WRIST_OLDER_ACTIONS) if WRIST_OBS else None
     if prior is None and mask is None:
-        return ActionHistory(Command(state.finger_q, state.wrist_pose), state.wrist_twist, zeros, zeros.clone())
+        return ActionHistory(Command(state.finger_q, state.wrist_pose), state.wrist_twist, zeros, zeros.clone(), older)
     if prior is None or mask is None:
         raise ValueError("Partial history reset requires prior history and a world mask")
     return ActionHistory(
@@ -609,6 +624,7 @@ def reset_history(
         _masked(mask, state.wrist_twist, prior.previous_wrist_twist),
         _masked(mask, zeros, prior.previous_action),
         _masked(mask, zeros, prior.previous_previous_action),
+        None if older is None else _masked(mask, older, prior.older_actions),
     )
 
 
@@ -617,7 +633,9 @@ def commit_history(history: ActionHistory, decoded: DecodedAction, applied: Comm
     command = decoded.issued if applied is None else applied
     twist = decoded.issued_wrist_twist if applied is None else trajectory_twist(history.previous_command.wrist_pose,
                                                                                applied.wrist_pose)
-    return ActionHistory(command, twist, decoded.bounded_action, history.previous_action)
+    older = None if history.older_actions is None else torch.cat(
+        (history.previous_previous_action, history.older_actions[..., :-ACTION_DIM]), dim=-1)
+    return ActionHistory(command, twist, decoded.bounded_action, history.previous_action, older)
 
 
 def _vectors(*values: Tensor) -> Tensor:
@@ -632,6 +650,15 @@ OBSERVATION_GROUPS = (
     (("goal_preview", PREVIEW_WIDTH),) if PREVIEW_WIDTH else ()) + (
     (("command_rate", 1), ("privileged_domain", DOMAIN_FACTORS)) if TEACHER_OBS else ()) + (
     (("hand_role", HAND_ROLE_WIDTH),) if HAND_BRANCHES else ())
+# One hand of the wrist-frame observation; the left hand comes first, then the right hand, then the wrist pair.
+WRIST_HAND_GROUPS = (
+    ("future_wrist", 9 * WRIST_FUTURE_FRAMES), ("future_finger", 20 * WRIST_FUTURE_FRAMES),
+    ("future_object", 9 * WRIST_FUTURE_FRAMES), ("object_history", 9 * CAMERA_HISTORY), ("finger_state", 40),
+    ("wrist_twist", 6), ("gravity", 3), ("actions", 26 * (2 + WRIST_OLDER_ACTIONS)),
+)
+if WRIST_OBS:  # the surface group stays, empty, so that dropping it is the identity
+    OBSERVATION_GROUPS = tuple((f"{hand}_{name}", size) for hand in ("left", "right") for name, size in WRIST_HAND_GROUPS) + (
+        ("right_wrist_in_left", 9), ("surface_geometry", 0))
 OBSERVATION_DIM = sum(size for _, size in OBSERVATION_GROUPS)
 _surface_group = tuple(name for name, _ in OBSERVATION_GROUPS).index("surface_geometry")
 _surface_start = sum(size for _, size in OBSERVATION_GROUPS[:_surface_group])
@@ -660,10 +687,40 @@ def without_surface_geometry(features: Tensor) -> Tensor:
     return torch.cat((features[..., :section.start], features[..., section.stop:]), dim=-1)
 
 
+def wrist_observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory, gravity: Tensor) -> Tensor:
+    """The WRIST_OBS layout: everything each hand needs, expressed in its own current wrist frame."""
+    if goal.preview is None or history.older_actions is None:
+        raise ValueError("The wrist-frame observation needs the goals ahead and the last five actions")
+    n, wrist = len(state.finger_q), state.wrist_pose
+    finger_ahead, wrist_ahead, object_ahead = goal.preview
+    measured = state.object_in_wrist
+    if measured is None:  # no sensing model: the cube now, seen CAMERA_HISTORY times
+        measured = _relative(wrist, state.object_pose[:, None])[:, None].expand(n, CAMERA_HISTORY, 2, 7)
+    future_wrist = _pose6(_relative(wrist[:, None], wrist_ahead))
+    future_object = _pose6(_relative(wrist[:, None], object_ahead[:, :, None]))
+    object_history = _pose6(measured)
+    inverse = conjugate(wrist[..., 3:])
+    twist = torch.cat((rotate(inverse, state.wrist_twist[..., :3]), rotate(inverse, state.wrist_twist[..., 3:])), dim=-1)
+    down = rotate(inverse, _unit(gravity)[:, None])
+    actions = torch.cat((history.previous_action, history.previous_previous_action, history.older_actions),
+                        dim=-1).unflatten(-1, (2 + WRIST_OLDER_ACTIONS, ACTION_DIM))
+    hands = []
+    for h in range(2):
+        fingers = slice(20 * h, 20 * h + 20)
+        hands += [future_wrist[:, :, h], finger_ahead[..., fingers], future_object[:, :, h], object_history[:, :, h],
+                  state.finger_q[:, fingers], state.finger_qd[:, fingers], twist[:, h], down[:, h],
+                  torch.cat((actions[..., fingers], actions[..., 40 + 3 * h:43 + 3 * h],
+                             actions[..., 46 + 3 * h:49 + 3 * h]), dim=-1)]
+    features = _vectors(*hands, _pose6(_relative(wrist[:, 0], wrist[:, 1])))
+    return torch.nan_to_num(features, nan=0.0, posinf=0.0, neginf=0.0)
+
+
 def observation(state: TrackingState, goal: TrackingGoal, history: ActionHistory, gravity: Tensor,
                 *, include_surface_geometry: bool = True, domain: Tensor | None = None) -> Tensor:
     if gravity.ndim == 1:
         gravity = gravity.expand(len(state.finger_q), 3)
+    if WRIST_OBS:
+        return wrist_observation(state, goal, history, gravity)
     rel_object = _relative(state.wrist_pose, state.object_pose[:, None])
     rel_wrists = _relative(state.wrist_pose[:, 0], state.wrist_pose[:, 1])
     goal_rel_object = _relative(goal.wrist_pose, goal.object_pose[:, None])
@@ -885,10 +942,42 @@ def held(progress: TaskProgress) -> Tensor | None:
     return progress.steps < START_HOLD if START_HOLD > 0 else None
 
 
+def goals_ahead(progress: TaskProgress, num_states: int | Tensor) -> Tensor:
+    """(worlds, WRIST_FUTURE_FRAMES) reference frames the coming controls aim at: the first is next_goal_index, the
+    remaining start hold counts as standing still, and the last frame repeats after the end."""
+    ahead = torch.arange(*WRIST_FUTURE, device=progress.cursor.device)
+    waiting = (START_HOLD - progress.steps).clamp_min(0)
+    frames = progress.cursor[:, None] + (ahead - waiting[:, None]).clamp_min(0)
+    if isinstance(num_states, int):
+        return frames.clamp(max=num_states - 1)
+    return torch.minimum(frames, num_states[:, None] - 1)
+
+
 def next_goal_index(progress: TaskProgress, num_states: int = REFERENCE_STATES) -> Tensor:
     following = (progress.cursor + 1).clamp(max=num_states - 1)
     hold = held(progress)
     return following if hold is None else torch.where(hold, progress.cursor, following)
+
+
+# Finger stop of the robot (DEXGYM_FINGER_STOP="STOP,SOFT,WEIGHT", degrees and reward): the robot's session limits every finger
+# command to 17.2 deg (0.30 rad) from the reading and stops the run when a finger is still more than 20 deg from it, e.g. pushed
+# aside by the block. An attempt then fails at STOP; beyond SOFT each joint costs WEIGHT * x^2 / (1 + x), x = 1 at STOP.
+# The simulator and the imagined rollouts use the same rule.
+FINGER_STOP = tuple(float(x) for x in os.environ["DEXGYM_FINGER_STOP"].split(",")) if os.environ.get("DEXGYM_FINGER_STOP") else None
+if FINGER_STOP is not None and not (len(FINGER_STOP) == 3 and 0 < FINGER_STOP[1] < FINGER_STOP[0] and FINGER_STOP[2] >= 0):
+    raise ValueError('DEXGYM_FINGER_STOP="STOP,SOFT,WEIGHT" needs 0 < SOFT < STOP and WEIGHT >= 0')
+
+
+def finger_stop(issued: Tensor, finger_q: Tensor, previous_q: Tensor | None, zero: Tensor | None = None) -> tuple[Tensor, Tensor]:
+    """(stopped, cost) per world from the issued finger command and the true angles after and before the control; zero = true minus read."""
+    stop, soft, weight = radians(FINGER_STOP[0]), radians(FINGER_STOP[1]), FINGER_STOP[2]
+    read = finger_q if zero is None else finger_q - zero
+    over = ((issued - read).abs() - soft).clamp_min(0.) / (stop - soft)
+    sent = issued
+    if previous_q is not None:
+        before = previous_q if zero is None else previous_q - zero
+        sent = torch.maximum(torch.minimum(issued, before + .30), before - .30)
+    return (sent - read).abs().amax(-1) > stop, weight * (over.square() / (1. + over)).sum(-1)
 
 
 def advance(progress: TaskProgress, state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | None,

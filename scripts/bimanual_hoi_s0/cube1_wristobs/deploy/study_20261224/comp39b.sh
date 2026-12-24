@@ -1,0 +1,2 @@
+# as comp39.sh, with the smaller remaining error that contacts and thumb nails in the pictures agree on (about 1.8 mm per hand, along the camera's depth): what would correcting it bring?
+cd /DATA/dexgym/wristobs; D=code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy; sed -e 's/ARM_ADD=[^ ]*/ARM_ADD=0.2,1.5,0.9,0.4,-1.6,-0.9/' -e 's/ e_\$1/ e1_$1/' $D/exam_robot.sh > tmp/exam_robot1.sh; rm -f logs/comp39b.done; for s in 32 40; do bash tmp/exam_robot1.sh new1_s 39000 2 $s; done; echo done > logs/comp39b.done
