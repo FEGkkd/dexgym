@@ -92,6 +92,12 @@ if _VISION and not WRIST_OBS:
 _VISION_RANGES = tuple(float(x) for x in os.environ.get("DEXGYM_VISION_RANGES", "1.67,2.5,.12,2,2").split(","))
 
 
+_ARM_DEAD = _range("DEXGYM_ARM_DEAD")
+if _ARM_DEAD is not None and not (WRIST_OBS and 0 <= _ARM_DEAD[0] <= _ARM_DEAD[1] and all(x == int(x) for x in _ARM_DEAD)):
+    raise ValueError("DEXGYM_ARM_DEAD needs DEXGYM_WRIST_OBS=1 and two whole numbers LO,HI")
+_ARM_PAST = 0 if _ARM_DEAD is None else int(_ARM_DEAD[1])  # issued wrist commands remembered
+
+
 @dataclass(frozen=True)
 class VisionConfig:
     """Live 6D tracking of the cube. Measured (realtime6d_20261210, one D435, 10 takes, 32500 samples at 50 Hz): position error
@@ -182,6 +188,9 @@ class PerceptionConfig:
     arm_angular_speed_rad_s: float = field(default_factory=lambda: _arm_limit(1, .8))
     arm_lag_s: float = field(default_factory=lambda: _arm_limit(2, .1))
     arm_spread: float = float(os.environ.get("DEXGYM_ARM_SPREAD", .2))  # per-episode lag and speed-cap spread
+    # DEXGYM_ARM_DEAD="LO,HI" (whole controls, one value per episode): the arm starts to follow a wrist command only after this dead time,
+    # then with the lag above. 21 robot runs (2026-12-25): 80 ms dead time and 40 ms lag fit best (1.6 mm, 1.5 deg), a lag alone gives 2.0 mm, 2.4 deg.
+    arm_dead_steps: tuple | None = _ARM_DEAD
     # Privileged Teacher: the object pose and twist are the simulator's (the Student will not observe them), while
     # proprioception, finger command delay and the arm model keep their perturbations.
     object_ground_truth: bool = TEACHER_OBS
@@ -213,6 +222,8 @@ class PerceptionConfig:
             del values["finger_zero_deg"]
         if self.action_mask is None:
             del values["action_mask"]
+        if self.arm_dead_steps is None:
+            del values["arm_dead_steps"]
         return values
 
 
@@ -241,7 +252,8 @@ if WRIST_OBS:  # own compact layout; the columns above, except the first four, d
     _PENDING = slice(_RELATIVE.stop, _RELATIVE.stop + 40)
     _ARM_SCALE = _PENDING.stop
     _MASK_START, _MASK_LEFT = _AGE, _DROP  # free columns of this layout: the running action mask
-    PERCEPTION_WIDTH = _ARM_SCALE + 1
+    _ARM_COMMANDS = slice(_ARM_SCALE + 1, _ARM_SCALE + 1 + 14 * _ARM_PAST)  # wrist commands issued at t-1, t-2, ... (DEXGYM_ARM_DEAD)
+    PERCEPTION_WIDTH = _ARM_COMMANDS.stop
 
 _MASK32 = 0xFFFFFFFF
 
@@ -423,6 +435,8 @@ class Perception:
             fresh[:, _RELATIVE] = self._cube_in_wrists(true_state, fresh, first, self.episode(fresh)).repeat(1, _RELATIVE_POSES)
             zero = self.finger_zero(fresh)
             fresh[:, _PENDING] = true_state.finger_q if zero is None else true_state.finger_q - zero
+            if _ARM_PAST:
+                fresh[:, _ARM_COMMANDS] = self._believed_wrist(true_state.wrist_pose, fresh).flatten(1).repeat(1, _ARM_PAST)
             if self.config.action_mask is not None:
                 fresh[:, _MASK_START:_MASK_LEFT + 1] = self._next_mask(fresh, first)
             return fresh if current is None else torch.where(mask[:, None], fresh, current)
@@ -515,6 +529,24 @@ class Perception:
         u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(600, 640, device=state.device))
         return sent + state[:, _ARM_SCALE:_ARM_SCALE + 1] * size * (2. * u - 1.)
 
+    def _believed_wrist(self, wrist_pose, state):
+        """Where the arm believes a true wrist pose to be: the frame of the commands."""
+        if not (self.config.wrist_bias_position_m or self.config.wrist_bias_rotation_rad):
+            return wrist_pose
+        params = self.episode(state)
+        return torch.cat((wrist_pose[..., :3] + params["wrist_position_bias"],
+                          _rotated(params["wrist_rotation_bias"], wrist_pose[..., 3:])), dim=-1)
+
+    def _late_wrist_command(self, state, issued_wrist):
+        """The wrist command the arm follows this control: the one issued one dead time ago; without dead time (arm scale 0) the newest."""
+        lo, hi = self.config.arm_dead_steps
+        constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
+        u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(95, 96, device=state.device))[:, 0]
+        steps = lo + (u * (hi - lo + 1)).floor().clamp_max(hi - lo)
+        steps = (steps * state[:, _ARM_SCALE]).round().long()
+        commands = torch.cat((issued_wrist[:, None], state[:, _ARM_COMMANDS].unflatten(-1, (_ARM_PAST, 2, 7))), dim=1)
+        return commands.gather(1, steps.view(-1, 1, 1, 1).expand(-1, 1, 2, 7))[:, 0]
+
     def sent_wrist(self, state, wrist_pose, issued_wrist, *, tracking=None):
         """The wrist pose the arm reaches by the end of this control: lagged and speed-capped toward the command.
 
@@ -522,6 +554,8 @@ class Perception:
         so the curriculum starts from a nearly instantaneous arm and ends at the real one.
         """
         c = self.config
+        if _ARM_PAST:
+            issued_wrist = self._late_wrist_command(state, issued_wrist)
         if c.wrist_bias_position_m or c.wrist_bias_rotation_rad:
             params = self.episode(state)
             issued_wrist = torch.cat((issued_wrist[..., :3] - params["wrist_position_bias"],
@@ -549,7 +583,7 @@ class Perception:
         moved = torch.cat((wrist_pose[..., :3] + offset, _rotated(turn, wrist_pose[..., 3:])), dim=-1)
         return torch.where(on[..., None], moved, issued_wrist)
 
-    def advance(self, state, true_next, step_next, issued_finger):
+    def advance(self, state, true_next, step_next, issued_finger, issued_wrist=None):
         """Running state after one control, given the true next state and its episode step."""
         c = self.config
         params = self.episode(state)
@@ -562,7 +596,8 @@ class Perception:
                 kept, newest,
                 state[:, _RELATIVE][:, :14 * (_RELATIVE_POSES - 1)],
                 issued_finger if c.finger_lag_s is None else self.sent_finger(state, issued_finger),
-                state[:, _ARM_SCALE:_ARM_SCALE + 1]), dim=-1)
+                state[:, _ARM_SCALE:_ARM_SCALE + 1],
+                *(() if not _ARM_PAST else (issued_wrist.flatten(1), state[:, _ARM_COMMANDS][:, :14 * (_ARM_PAST - 1)]))), dim=-1)
         seed = state[:, _SEED].round()
         n = len(state)
         ring = torch.cat((true_next.object_pose, state[:, _RING][:, :7 * (_RING_POSES - 1)]), dim=-1)

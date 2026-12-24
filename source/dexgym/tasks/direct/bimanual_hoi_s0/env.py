@@ -770,7 +770,7 @@ class TrackingEnv:
             self._state = solved
             if self.perception is not None:
                 self.perception_state = self.perception.advance(
-                    self.perception_state, solved, transition.progress.steps, decoded.issued.finger_q)
+                    self.perception_state, solved, transition.progress.steps, decoded.issued.finger_q, decoded.issued.wrist_pose)
             final_observation = self._observation()
             # Masked CUDA reset avoids materializing dynamic world IDs in the learner hot path.
             if auto_reset:

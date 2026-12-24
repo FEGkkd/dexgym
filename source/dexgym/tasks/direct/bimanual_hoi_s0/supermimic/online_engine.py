@@ -445,7 +445,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             advanced = task.advance_memory(x1, memory, action, command, outcome, None)
             if perception is not None:
                 advanced["perception"] = perception.advance(memory["perception"], state, advanced["steps"],
-                                                            decoded.issued.finger_q)
+                                                            decoded.issued.finger_q, decoded.issued.wrist_pose)
             memory = {
                 key: torch.where(alive.view(-1, *([1] * (value.ndim - 1))), advanced[key], value)
                 for key, value in memory.items()
