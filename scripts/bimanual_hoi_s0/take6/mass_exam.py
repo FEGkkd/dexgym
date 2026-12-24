@@ -1,6 +1,6 @@
 """Many robots at once in the training physics (one card): full runs of take6 from frame 0 with the hand, the localisation and the disturbances of the
 real robot.  exam.py stays the independent check in Native MuJoCo; this one has enough runs to tell two policies apart.
-Conditions, --robots each, every policy and condition gets the same draws (start of the block, hands, sensing, pushes):
+Conditions, --robots each (all but soft unless named: 512 robots are what fits beside a training), every policy and condition gets the same draws (start of the block, hands, sensing, pushes):
   robot     hands fitted to all robot runs of the block-turning policies (the block task's ke3w of 2026-12-25 02:13, 512 hands: skin, contact, strength, friction, zero)
   pushed    robot, and one push of 0.3 to 0.6 N for 0.3 s in each of the three parts
   soft      soft skin, strength 0.5-1.1
@@ -40,7 +40,7 @@ p.add_argument("output", type=Path)
 p.add_argument("actors", nargs="+", type=Path)
 p.add_argument("--robots", type=int, default=128)
 p.add_argument("--seed", type=int, default=1)
-p.add_argument("--conditions", nargs="+", default=list(CONDITIONS))
+p.add_argument("--conditions", nargs="+", default=["robot", "pushed", "weak", "slippery"])
 a = p.parse_args()
 # A clip with its own clock (pace_reference.py): the pushes come at the same places of the motion, and losses are counted there.
 pace = Path(os.environ["Q"]).parents[1] / f"pace_{os.environ['CLIP'].split('/')[1]}.npy"

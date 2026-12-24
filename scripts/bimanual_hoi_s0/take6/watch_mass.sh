@@ -4,5 +4,8 @@ cd /DATA/dexgym/take6; s=code/scripts/bimanual_hoi_s0/take6; R=code/artifacts/cu
 for it in "$@"; do i=$(printf %05d $it); f=$R/checkpoint_$i.actor.pt
   until [ -s $f ]; do pgrep -f "[o]utput $PWD/$R " > /dev/null || [ -s $f ] || { echo "$(date +%H:%M) $run stopped before $it" >> logs/mass.log; exit 2; }; sleep 15; done; sleep 3
   a=(); for k in ${KINDS:-checkpoint}; do a+=(artifacts/cube_take6/runs/$run/${k}_$i.actor.pt); done
-  CARD=1 nice -n 10 bash $s/remote.sh bash scripts/bimanual_hoi_s0/take6/mass.sh ${run}_$i "${a[@]}" ${OPTIONS:-} 2>&1 | tee logs/mass_${run}_$i.log | grep "^MASS" | sed "s/^/$(date +%H:%M) /" >> logs/mass.log || echo "$(date +%H:%M) $run $it failed" >> logs/mass.log
+  for try in 1 2 3; do   # another program on the card may have taken the memory
+    CARD=1 nice -n 10 bash $s/remote.sh bash scripts/bimanual_hoi_s0/take6/mass.sh ${run}_$i "${a[@]}" ${OPTIONS:-} > logs/mass_${run}_$i.log 2>&1
+    grep "^MASS" logs/mass_${run}_$i.log | sed "s/^/$(date +%H:%M) /" >> logs/mass.log && grep -q "^MASS" logs/mass_${run}_$i.log && break
+    [ $try -lt 3 ] && sleep 30 || echo "$(date +%H:%M) $run $it failed" >> logs/mass.log; done
 done
