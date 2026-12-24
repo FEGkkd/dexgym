@@ -1,0 +1,5 @@
+bash brep.sh m2b_neg_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 300 1 100 8 'h1_neg={"arm":[-3.6,-7.2,0.2,4.6,3.3,1.5]}' 'h2_neg={"arm":[-3.6,-7.2,0.2,4.6,3.3,1.5],"bundle":"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz"}'; sleep 1
+bash brep.sh m2b_nfull1_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 714 1 100 4 'h1_neg={"arm":[-3.6,-7.2,0.2,4.6,3.3,1.5]}' 'h2_neg={"arm":[-3.6,-7.2,0.2,4.6,3.3,1.5],"bundle":"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz"}'; sleep 1
+bash brep.sh m2b_nfull2_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 714 1 100 4 'h1={}' 'h2={"bundle":"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz"}'; sleep 1
+bash brep.sh m2b_nfull3_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 714 1 104 4 'h1_neg={"arm":[-3.6,-7.2,0.2,4.6,3.3,1.5]}' 'h2_neg={"arm":[-3.6,-7.2,0.2,4.6,3.3,1.5],"bundle":"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz"}'; sleep 1
+bash brep.sh m2b_nfull4_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 714 1 104 4 'h1={}' 'h2={"bundle":"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz"}'
