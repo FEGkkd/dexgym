@@ -47,9 +47,13 @@ def robot(rng, corrected):
     z = (0 if corrected else a(M['zero_deg']))+rng.normal(size=40)*np.minimum(M['zero_sd_deg'], 1.); e = rng.normal(size=(2, 3)); f = (rng.uniform(.25, .55, 11)*float(os.environ.get('GRIP') or 1)).round(3).tolist()
     if os.environ.get('THUMB'):   # THUMB=1: the thumbs keep the measured friction while GRIP multiplies the other fingers (in the pictures of 2026-12-24 13:06 both thumb tips stick out of the gloves)
         for k in (0, 5): f[k] = round(f[k]*float(os.environ['THUMB'])/float(os.environ.get('GRIP') or 1), 3)
-    return dict(zero=z.round(2).tolist(), hkp=np.repeat(rng.uniform(.5, 1.1, 10), 4).round(3).tolist(), hfric=(a(M['friction_deg'])*rng.uniform(.7, 1.4, 40)).round(2).tolist(), skin=R['skin'], amps=R['motor_amps'],
+    out = dict(zero=z.round(2).tolist(), hkp=np.repeat(rng.uniform(.5, 1.1, 10), 4).round(3).tolist(), hfric=(a(M['friction_deg'])*rng.uniform(.7, 1.4, 40)).round(2).tolist(), skin=R['skin'], amps=R['motor_amps'],
                 spring=[(a(M['spring_slope'])*rng.uniform(.7, 1.3, 40)).round(4).tolist(), (a(M['spring_rest_deg'])+rng.normal(size=40)*4).round(1).tolist()], hlag=np.maximum(rng.uniform(.01, .07, 2)-BASE_LAG, 0).round(3).tolist(),
                 mu=f[10], by_name={f'{h}_finger{k+1}_': [f[5*i+k], 0] for i, h in enumerate('lr') for k in range(5)}, arm_mm=(e*1.+(0 if corrected else 1)*np.outer([-.5, .5], d)).round(2).tolist())
+    if os.environ.get('LITTLE'):   # LITTLE=0.06,15: the glove holds both little fingers back sideways (slope, towards deg), see domain.little_spring; drawn last, the other values stay the same
+        k, x = map(float, os.environ['LITTLE'].split(','))
+        for i in (17, 37): out['spring'][0][i], out['spring'][1][i] = round(k*rng.uniform(.7, 1.3), 4), round(x+rng.normal()*4, 1)
+    return out
 
 
 if __name__ == '__main__':

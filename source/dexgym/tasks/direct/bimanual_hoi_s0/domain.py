@@ -42,6 +42,12 @@ def finger_spring():
     return _range("DEXGYM_FINGER_SPRING")
 
 
+def little_spring():
+    """DEXGYM_LITTLE_SPRING="SLOPE,DEG": the glove holds both little fingers back sideways, towards DEG with SLOPE deg of command error per deg
+    (eight robot runs of 2026-12-23 and 24: 3.1 deg rms off the command, without this 1.5 in the simulation; no other sideways joint differs)."""
+    return _range("DEXGYM_LITTLE_SPRING")
+
+
 def finger_geoms(model):
     """(geom ids, finger 0-9) of the colliding finger geoms: left thumb to little finger, then right."""
     pairs = []
@@ -57,7 +63,8 @@ def finger_geoms(model):
 def apply_hand_gaps(model, layout_of):
     """A copy of the model with the soft skin and room for joint friction; the model itself when neither is on."""
     skin, friction, spring = finger_skin(), DomainConfig().joint_friction_deg, finger_spring()
-    if skin is None and friction is None and spring is None:
+    little = little_spring()
+    if skin is None and friction is None and spring is None and little is None:
         return model
     model = copy.copy(model)
     layout = layout_of(model)
@@ -68,12 +75,14 @@ def apply_hand_gaps(model, layout_of):
         if not (model.geom_priority[geoms] == 1).all():
             raise ValueError("The finger geoms do not decide the contact softness")
         model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = surface, .001 * depth_mm
-    if spring is not None:
-        slope, rest = spring
-        joints = model.dof_jntid[dofs[::4]]
+    for pull, which in ((spring, slice(0, None, 4)), (little, slice(17, None, 20))):  # ten root joints; two sideways joints of the little fingers
+        if pull is None:
+            continue
+        slope, rest = pull
+        joints = model.dof_jntid[dofs[which]]
         if not np.allclose(model.jnt_stiffness[joints], 0.):
-            raise ValueError("The root joints of the fingers already have a spring")
-        model.jnt_stiffness[joints] = slope * model.actuator_gainprm[actuators[::4], 0]
+            raise ValueError("These finger joints already have a spring")
+        model.jnt_stiffness[joints] = slope * model.actuator_gainprm[actuators[which], 0]
         model.qpos_spring[model.jnt_qposadr[joints]] = np.radians(rest)
     if friction is not None:  # a value above 0 here reserves the constraint rows; set per world by set_domain
         model.dof_frictionloss[dofs] = np.radians(friction[1]) * model.actuator_gainprm[actuators, 0]
@@ -133,7 +142,7 @@ class DomainConfig:
         for name in ("finger_friction", "finger_grip", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
-        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
+        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("gap_ramp", _range("DEXGYM_GAP_RAMP"))):
             if value is not None:
                 values[name] = list(value)
         if WM_HAND_CONTEXT:

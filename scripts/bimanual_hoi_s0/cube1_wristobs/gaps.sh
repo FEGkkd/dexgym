@@ -20,3 +20,5 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ "${HAND_CONTEXT:-0}" != 1 ] || export DEXGYM_WM_HAND_CONTEXT=1  # the world model is told finger strength, finger friction and joint friction; the policy is not
 [ -z "${FINGER_STOP:-}" ] || export DEXGYM_FINGER_STOP=$FINGER_STOP  # "STOP,SOFT,WEIGHT": the robot's 20 deg finger stop ends the attempt, a cost grows from SOFT deg on
 [ -z "${FINGER_GRIP:-}" ] || export DEXGYM_FINGER_GRIP=$FINGER_GRIP  # "LO,HI": one factor per episode on the friction of all fingers (2 to 3 fits the robot runs best)
+[ -z "${LITTLE_SPRING:-}" ] || export DEXGYM_LITTLE_SPRING=$LITTLE_SPRING  # "SLOPE,DEG": the glove holds both little fingers back sideways (eight robot runs)
+[ -z "${OBJECT_PUSH:-}" ] || export DEXGYM_OBJECT_PUSH=$OBJECT_PUSH  # "PROB,N,NM,MIN,MAX": sustained pushes on the block

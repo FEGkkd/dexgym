@@ -101,6 +101,8 @@ def lab(j):
             if p.m.geom_priority[g] == 1 and '_finger' in (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ''): p.m.geom_solimp[g, :3] = j['skin'][0], .95, j['skin'][1]/1000
     if j.get('soft'):                        # softer pads: contact time constant in s
         p.m.geom_solref[p.m.geom_priority == 1, 0] = j['soft']
+    if j.get('grams'):                       # mass of the block (default 69.7 g, the slicer's estimate, never weighed)
+        k = j['grams']/1000/p.m.body_mass[L.cb]; p.m.body_mass[L.cb] *= k; p.m.body_inertia[L.cb] *= k
     if j.get('cmu'):
         for g in L.cg: p.m.geom_friction[g, 0] = j['cmu']
     names = [f'{x}_{f}' for x in 'lr' for f in ('thumb', 'index', 'middle', 'ring', 'pinky')]
