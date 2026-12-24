@@ -139,15 +139,16 @@ def lab(j):
         for s in range(2): core.cube.joints(s, ns(L.t), a[7*s:7*s+7])
     tick0 = L.tick
     def tick(X, fc): tick0(X, fc); feedback(); pictures()
+    wide = q0[0] if not j.get('open') else np.clip(q0[0]-np.radians(j['open'])*np.tile([1, 0, 1, 1], 10), core.policy.range[:, 0], core.policy.range[:, 1])   # open: deg the fingers stay wider while the block is put in; they close on it before the start
     for k in range(1375):
         u = rp.min_jerk(min(1., (k+1)/1000)); d.qpos[L.cq:L.cq+7] = (0, 2, .5, 1, 0, 0, 0); d.qvel[L.cv:L.cv+6] = 0
-        tick0([tf((1-u)*L.hw[s][:3, 3]+u*T0[s][:3, 3], Slerp([0, 1], Rot.concatenate([hR[s], Rot.from_matrix(T0[s][:3, :3])]))(u).as_matrix()) for s in range(2)], (1-u)*p.home_hand+u*q0[0])
+        tick0([tf((1-u)*L.hw[s][:3, 3]+u*T0[s][:3, 3], Slerp([0, 1], Rot.concatenate([hR[s], Rot.from_matrix(T0[s][:3, :3])]))(u).as_matrix()) for s in range(2)], (1-u)*p.home_hand+u*wide)
     next_pic[0] = L.t; a, b = unit(rng), unit(rng); R0 = W@mat(o[0]); g = tf(R0[:3, 3]+a*j['mm']/1000, Rot.from_rotvec(b*np.radians(j['deg'])).as_matrix()@R0[:3, :3])
     if j.get('start'): g = R0@tf(np.array(j['start'][:3])/1000, Rot.from_rotvec(np.radians(j['start'][3:])).as_matrix())   # offset in block axes, as measured on the robot
     u = W[:3, :3]@DIRS[2]; L.setcube(tf(g[:3, 3]+u*.07, g[:3, :3])); feedback()
-    for k in range(500): L.op = tf(g[:3, 3]+u*.07*(1-min(1., k*TICK/1.6)), g[:3, :3]); tick(T0, q0[0])
+    for k in range(500): L.op = tf(g[:3, 3]+u*.07*(1-min(1., k*TICK/1.6)), g[:3, :3]); tick(T0, wide)
     if not j.get('kept'): L.op = None        # kept 1: a person keeps the block in place until the policy starts
-    for k in range(375): tick(T0, q0[0])
+    for k in range(375): u1 = min(1., k/250) if j.get('open') else 1.; tick(T0, (1-u1)*wide+u1*q0[0])
     L.op = None
     e = core.cube.error(); shown = [round(e['mm'], 1), round(e['deg'], 1)]; settled = [round(x, 1) for x in err(L.cube(), R0)]; tr = Training(S['actor'], S['action'], model, ref); core.reset(q0[0]); run0[0] = L.t; prep = int((np.stack(L.dg)[:, :, ACC] < .5).any(1).sum()); lead.clear(); arms.clear(); pend = t32(q0[0]); n = core.total; E, D, ms, gap, ages = [], [], [], [], []; why = 'end'; bad = held = 0
     ev = np.random.default_rng([j['seed'], 77]); times = sorted(int(t) for t in ev.integers(20, n-50, 3)); W6 = [np.r_[unit(ev)*j['force'], unit(ev)*j['torque']] for _ in times]; now = [None]; mj_step = mj.mj_step; L_adv = L.adv
