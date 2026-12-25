@@ -1,5 +1,7 @@
 """twoarm_gaps.py CASES.json UNTIL OUT.json KEY...: the same two-arm tries (hands, seeds, starts) with one gap to the training taken away at a time; tries end at control UNTIL.
-KEY: base (nothing), ideal (all of them), hard_early (hard = the skin alone, early = the thicker fingers alone), box (the block larger instead of the fingers thicker, as the training does it), strength, friction, joint_friction, offset (hand position and finger zero), vision, arm_delay"""
+KEY: base (nothing), ideal (all of them), hard_early (hard = the skin alone, early = the thicker fingers alone), box (the block larger instead of the fingers thicker, as the training does it), strength, friction, joint_friction, offset (hand position and finger zero), vision, arm_delay;
+for the hands sa1 (2026-12-26) also turn (hands sit straight on the arms), slips (no slipping), pads (no resistance to turning and rolling), half_friction (joint friction halved, as the hands mjs had it),
+thicker (contact begins 0.57 mm earlier per side, as with mjs)"""
 import copy, json, sys
 from pathlib import Path
 
@@ -19,6 +21,10 @@ def off(j, k):
     elif k == "offset": j["arm_mm"] = j["correct"]["hands_mm"]; j["zero"] = [round(float(z), 2) for z in K["zero_deg"]]
     elif k == "vision": j["noise"], j["age_ms"] = 0, [30, 31]
     elif k == "arm_delay": j["slow"] = 0.
+    elif k in ("turn", "slips"): j.pop(k, None)
+    elif k == "pads": j["tors"] = 0
+    elif k == "half_friction": j["hfric"] = [round(x / 2, 2) for x in j["hfric"]]
+    elif k == "thicker": j["glove"] = [round(x + .57, 2) for x in j["glove"]]
     elif k != "base": raise SystemExit(f"{k}?")
 
 
