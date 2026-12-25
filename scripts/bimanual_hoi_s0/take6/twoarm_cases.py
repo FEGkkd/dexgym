@@ -25,10 +25,12 @@ for i in range(int((first or [0])[0]), int((first or [0])[0]) + int(n)):
     own = [round(float(x), 3) for x in (h["srate"][i], .5 * h["slong"][i], 1.5 * h["slong"][i], .6 * h["sleft"][i], min(1., 1.4 * h["sleft"][i]))] if slip is None and "srate" in h else slip   # as sim_align/exam_cases.py, group main
     more = {}
     if "soft" in h: more["soft"], more["tors"] = round(float(h["soft"][i]), 4), [round(float(h["tors"][i]), 5), round(float(h["roll"][i]), 5)] if "roll" in h else round(float(h["tors"][i]), 5)
+    if "tors" in more and os.environ.get("PADS"): more["tors"] = [round(x * float(os.environ["PADS"]), 5) for x in np.atleast_1d(more["tors"])]   # share of the pads' fitted resistance to turning and rolling
+    if more.get("tors") and not any(more["tors"] if isinstance(more["tors"], list) else [more["tors"]]): more["tors"] = 0
     if "turn_fit" in h: more["turn"] = l(h["turn_fit"][i], 2)   # deg about each wrist's axes: how the hands really sit on the arms
     if own and own[0] > 0: more["slips"] = own
     J.append(dict(
-        name=f"h{i}", seed=720 + i, mm=5, deg=5, kept=1, open=15, noise=1, age_ms=[30, 60], vel=30, slow="fit", bundle=bundle, size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1,
+        name=f"h{i}", seed=int(os.environ.get("SEED") or 720) + i, mm=5, deg=5, kept=1, open=15, noise=1, age_ms=[30, 60], vel=30, slow="fit", bundle=bundle, size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1,
         hkv=kv, amps=1.5, correct=K, zero=l(np.array(M["zero_deg"]) + h["zero"][i] - less.ravel(), 2), hkp=l(np.repeat(h["strength"][i], 4)), hfric=l(friction * h["kfr"][i], 2),
         skin=[round(.1 + .8 * H, 3), round(3 - 2 * H, 2)], glove=[round(float(h["closer"][i]), 2)] * 2, spring=[l(slope, 4), l(rest, 1)], hlag=[late, late],
         mu=float(np.round(mu.mean(), 3)), by_name={f"{s}_finger{k + 1}_": [float(np.round(mu[5 * j + k], 3)), 0] for j, s in enumerate("lr") for k in range(5)},
