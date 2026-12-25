@@ -94,6 +94,7 @@ class TrackingEnv:
         self.orientation_relaxation = None
         self.contact_schedule = None
         self.finger_contact = None
+        self.loaded_contact = None  # LoadedContactBonus: training only, DEXGYM_LOADED_CONTACT
         self.table_support = None  # TableSupport: reset disturbances of an object that rests on the table
         self.hand_engagement = None  # HandEngagement: which hand works on the object at each reference frame
         # Optional training-only (position_m, rotation_rad, probability) object pose noise at reset.
@@ -761,6 +762,10 @@ class TrackingEnv:
             if self.arm_speed is not None:
                 scores = replace(scores, total=scores.total - self.arm_speed(
                     decoded.issued_wrist_twist, next_goal_index(progress, limit)))
+            if self.loaded_contact is not None:
+                zero = None if self.perception is None else self.perception.finger_zero(self.perception_state)
+                scores = replace(scores, total=scores.total + self.loaded_contact(
+                    solved, decoded.issued.finger_q, next_goal_index(progress, limit), zero))
             transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
                                  command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
                                  num_states=limit, config=self.config.termination)

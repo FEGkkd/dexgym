@@ -703,6 +703,13 @@ def train(args):
             physical.hand_object_geometry, reference, device,
             FingerContactConfig(weight=args.finger_contact_weight, min_fingers=args.finger_contact_min,
                                 threshold_m=args.finger_contact_threshold_mm / 1000))
+    if os.environ.get("DEXGYM_LOADED_CONTACT"):
+        from ..loaded_contact import loaded_contact_bonus
+
+        physical.loaded_contact = loaded_contact_bonus(physical.hand_object_geometry, physical.ref)
+        print(json.dumps(dict(event="loaded_contact", weight=physical.loaded_contact.weight, depth_m=physical.loaded_contact.depth,
+                              reach_m=physical.loaded_contact.reach,
+                              fingers_asked=physical.loaded_contact.required.sum(-1).mean(0).tolist())), flush=True)
     if os.environ.get("DEXGYM_HAND_ENGAGEMENT") == "1":
         from ..hand_engagement import HandEngagement
 
