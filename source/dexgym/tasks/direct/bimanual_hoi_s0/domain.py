@@ -62,6 +62,16 @@ if FINGER_SLIP is not None and not (len(FINGER_SLIP) == 5 and 0. < FINGER_SLIP[0
 FINGER_SLIP_FREE = float(os.environ["DEXGYM_FINGER_SLIP_FREE"]) if os.environ.get("DEXGYM_FINGER_SLIP_FREE") else None
 if FINGER_SLIP_FREE is not None and not (FINGER_SLIP is not None and 0. <= FINGER_SLIP_FREE <= 1.):
     raise ValueError("DEXGYM_FINGER_SLIP_FREE is a probability and needs DEXGYM_FINGER_SLIP")
+# DEXGYM_FINGER_STICK="LO,HI" (N, training only; hand mechanism, evidence for block turning alone): a touching finger resists sliding by this much on top
+# of friction x normal force, one draw per episode for all fingers, so a finger that hardly touches still drags the block along; the sum counts as a
+# friction coefficient of at most 1.  Eight robot runs kept out of the fit (2026-12-26): 0.2 s after release the block is 6.8 deg off without and 5.9 deg
+# off with 0.3 N, better in all six parts of the motion; two-arm runs then lag in the second and third turn about as the robot does.  1.35 x the friction
+# fits nearly as well (6.0 deg) and tilting measured only 0.3 to 0.53, so this is a drag that was seen, not a cause that was found.
+FINGER_STICK = _range("DEXGYM_FINGER_STICK")
+STICK_LIMIT = 1.        # largest friction coefficient the drag may lead to; with 1.5 fingers jam on the block's edges
+STICK_LOAD = 1.6        # N, median load of a touching finger; at this load the world model is told the drag as friction
+if FINGER_STICK is not None and not (len(FINGER_STICK) == 2 and 0. <= FINGER_STICK[0] <= FINGER_STICK[1] <= 2. and _range("DEXGYM_FINGER_FRICTION")):
+    raise ValueError('DEXGYM_FINGER_STICK="LO,HI" needs 0 <= LO <= HI <= 2 N and DEXGYM_FINGER_FRICTION')
 # With DEXGYM_SKIN_RANGE the world model's hand context also has the hardness of the skin (0 to 1) and how much closer to the block the contact begins (mm per side).
 HAND_CONTEXT_DIM = (62 if SKIN_RANGE is not None else 60) if WM_HAND_CONTEXT else 0
 
@@ -191,7 +201,7 @@ class DomainConfig:
         for name in ("finger_friction", "finger_grip", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
-        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("finger_slip", FINGER_SLIP), ("finger_slip_free", None if FINGER_SLIP_FREE is None else (FINGER_SLIP_FREE,)), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
+        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("finger_stick", FINGER_STICK), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("finger_slip", FINGER_SLIP), ("finger_slip_free", None if FINGER_SLIP_FREE is None else (FINGER_SLIP_FREE,)), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
             if value is not None:
                 values[name] = list(value)
         if tuple(SKIN_DRAW) != (0., 1.):
@@ -224,6 +234,7 @@ class DomainRandomization:
         self.slip_left = self.slip_factor = None  # controls left and friction factor of every finger's present slip, with DEXGYM_FINGER_SLIP
         self.slip_rate = None  # (worlds, 1): this episode's rate as a share of RATE, with DEXGYM_FINGER_SLIP_FREE
         self._base_context = None
+        self.stick = None  # N, (worlds, 1), with DEXGYM_FINGER_STICK
         self.friction_curriculum = None  # competence controller: easy friction where a phase is not learned yet
 
     def reset(self, env, mask, frames=None):
@@ -256,6 +267,10 @@ class DomainRandomization:
                 draw = draw * (1. + self.gap * (lo - 1. + (hi - lo) * u))
             fresh[:, 0] = draw.mean(dim=-1)  # the palms, and what the world model is told
             self.finger_friction = draw if self.finger_friction is None else torch.where(mask[:, None], draw, self.finger_friction)
+        if FINGER_STICK is not None and self.fixed is None and self.finger_friction is not None:
+            draw = self.gap * (FINGER_STICK[0] + (FINGER_STICK[1] - FINGER_STICK[0]) * torch.rand((n, 1), generator=env.rng, device=env.device))
+            self.stick = draw if self.stick is None else torch.where(mask[:, None], draw, self.stick)
+            env.batch.set_finger_stick(self.stick / HAND_FRICTION, STICK_LIMIT / HAND_FRICTION)
         if self.slip_left is not None:
             self.slip_left = torch.where(mask[:, None], 0, self.slip_left)
             if self.slip_rate is not None:
@@ -297,6 +312,11 @@ class DomainRandomization:
     def friction_now(self):
         """Friction factor of every finger at this moment, (worlds, 10)."""
         return self.finger_friction if self.slip_left is None else self.finger_friction * torch.where(self.slip_left > 0, self.slip_factor, 1.)
+
+    def friction_told(self):
+        """What the world model hears as friction: with DEXGYM_FINGER_STICK the drag of a finger with the usual load is part of it."""
+        now = self.friction_now()
+        return now if self.stick is None else torch.minimum(now + self.stick / (HAND_FRICTION * STICK_LOAD), now.clamp_min(STICK_LIMIT / HAND_FRICTION))
 
     def _slip_rate(self, env):
         u = torch.rand((env.num_envs, 2), generator=env.rng, device=env.device)
@@ -353,7 +373,7 @@ class DomainRandomization:
         if WM_HAND_CONTEXT:  # each about 0 to 2 in size, 0 for the nominal hand
             if TEACHER_OBS or any(x is None for x in (self.finger_stiffness, self.finger_friction, self.joint_friction)):
                 raise ValueError("DEXGYM_WM_HAND_CONTEXT needs all three hand gaps and no Teacher observation")
-            extra = (2. * (1. - self.finger_stiffness), 5. * (HAND_FRICTION * self.friction_now() - .5), torch.rad2deg(self.joint_friction))
+            extra = (2. * (1. - self.finger_stiffness), 5. * (HAND_FRICTION * self.friction_told() - .5), torch.rad2deg(self.joint_friction))
             if SKIN_RANGE is not None:
                 closer = torch.zeros_like(self.skin_hardness) if self.block_edges is None else .5 * self.block_edges[:, 0]
                 extra = (*extra, torch.stack((self.skin_hardness, closer), dim=-1))

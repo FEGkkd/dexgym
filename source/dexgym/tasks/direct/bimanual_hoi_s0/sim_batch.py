@@ -270,6 +270,7 @@ class WarpBatch:
         self.capture_physics = capture_physics
         self._solve_graph = None
         self._warmed_solver = False
+        self._finger_stick = self._finger_load = self._finger_friction = None
         wp.init()
         enable_capture(self.device)
         self._stream = wp.Stream(str(self.device))
@@ -364,6 +365,7 @@ class WarpBatch:
             geoms, finger = self._finger_geoms
             tensor, base = field("geom_friction")
             tensor[:, geoms] = base[geoms] * finger_friction[:, finger, None]
+            self._finger_friction = finger_friction
         if skin is not None:
             if not hasattr(self, "_finger_geoms"):
                 self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
@@ -393,6 +395,26 @@ class WarpBatch:
         geoms, finger = self._finger_geoms
         tensor, base = self._domain["geom_friction"]
         tensor[:, geoms] = base[geoms] * factors[:, finger, None]
+
+        self._finger_friction = factors
+        if self._finger_stick is not None:
+            self._drag()
+
+    def set_finger_stick(self, stick, limit):
+        """What a touching finger resists sliding with on top of friction x normal force, (worlds, 1) in N per unit of the model's friction; the factor stays
+        below limit.  After every physics step the friction of the next follows the load of the finger."""
+        self._finger_stick, self._stick_limit = stick, limit
+
+    def _drag(self, load=None):
+        if load is not None:
+            self._finger_load = load[:, :, :5].reshape(-1, 10)
+        if self._finger_load is None:
+            return
+        geoms, finger = self._finger_geoms
+        tensor, base = self._domain["geom_friction"]
+        own = self._finger_friction
+        factor = torch.minimum(own + self._finger_stick / self._finger_load.clamp_min(.1), own.clamp_min(self._stick_limit))
+        tensor[:, geoms, 0] = base[geoms, 0] * factor[:, finger]
 
     def set_block_edges(self, edges_mm, largest_mm=0.):
         """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
@@ -512,6 +534,8 @@ class WarpBatch:
                 observer.before_substep(i)
             self._solve()
             peak, load, penetration, full, bad = self._contacts()
+            if self._finger_stick is not None:
+                self._drag(load)
             if observer is not None:
                 observer.after_substep(i, overflow=full, solver_failure=bad)
             fraction += load > CONTACT_MIN_REGION_LOAD_N
