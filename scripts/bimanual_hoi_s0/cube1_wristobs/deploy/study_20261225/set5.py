@@ -3,7 +3,7 @@
 # slip  32 old hands with harder slipping: every finger twice a second for 0.1-0.4 s, friction x 0.1-0.4 (closest to the robot in coverage.py)
 # old   the 47 hands of 2026-12-25 17:36, no slipping   | wide  32 hands with wide spread (mjw)
 # slick 24 old hands, all friction x 0.7                 | short 24 old hands, middle to little finger and left index 6 deg short
-import sys,json,copy,glob,os,numpy as np; W="/DATA/dexgym/wristobs/"; T=("main","slip","old","wide","slick","short")
+import sys,json,copy,glob,os,numpy as np; W="/DATA/dexgym/wristobs/"; GROUPS=("main","slip","old","wide","slick","short")
 if sys.argv[1]=="make":
     sys.path.insert(0,W+"tmp/ruler"); import eki_mjn as M,eki_mjs as S; p=sys.argv[2]; O=[]; b=np.tile([1,0,1,1],10)
     def add(t,L):
@@ -24,12 +24,12 @@ if sys.argv[1]=="make":
         add(t,L)
     json.dump(O,open(W+f"tmp/why/s5_{p}.json","w")); print(len(O))
 else:
-    src=open(W+"tmp/m2/track.py").read(); exec(src[:src.index("if __name__")]); import armexam as AX; B=W+"code/artifacts/cube_new1/sim2sim/"
+    src=open(W+"tmp/m2/track.py").read(); exec(src[:src.index("if __name__")]); import armexam as AX; EX="/DATA/dexgym/wristobs/code/artifacts/cube_new1/sim2sim/"
     with Pool(8) as P:
         for p in sys.argv[2:]:
             tot=[0,0,0]; line=[]; ew=[]
-            for t in T:
-                fs=sorted(glob.glob(B+f"s5_{p}/{t}_{p}__*/hands.npz")); X=[x for x in P.map(one,[(f,False) for f in fs]) if x is not None]; n=len(fs)
+            for t in GROUPS:
+                fs=sorted(glob.glob(EX+f"s5_{p}/{t}_{p}__*/hands.npz")); X=[x for x in P.map(one,[(f,False) for f in fs]) if x is not None]; n=len(fs)
                 if not n: continue
                 E=np.stack([x[0] for x in X]) if X else np.zeros((0,714)); o=np.arange(E.shape[1])/50; w=lambda a,b:np.nanmax(E[:,(o>=a)&(o<b)],1) if len(E) else np.zeros(0); m=w(2,14.5); c=int((m<30).sum()); tot=[tot[0]+len(X),tot[1]+c,tot[2]+n]; F=[f.replace("hands.npz","arms.npy") for f in fs]; F=[f for f in F if os.path.getsize(f)>1e5]; e,k=AX.err(F); a=e.max(2).max(1)
                 line.append("%s %d/%d clean %d mean %.1f 2nd>18 %.0f%% 3rd>25 %.0f%% arm %.1f"%(t,len(X),n,c,np.nanmean(E[:,100:]) if len(E) else 0,100*(w(4,5)>18).mean() if len(E) else 0,100*(w(10.9,12.8)>25).mean() if len(E) else 0,np.percentile(a,90)))
