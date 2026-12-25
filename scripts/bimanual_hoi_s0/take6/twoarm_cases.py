@@ -17,6 +17,7 @@ lag = float(os.environ.get("HLAG", .01))   # extra delay of the fingers in s: .0
 short = [float(x) for x in os.environ.get("SHORT", "0").split(",")]   # DEG or LEFT,RIGHT: these fingers reach that many degrees less (right middle, ring, little; left index, middle, ring): 6 separates the block policies as the robot does (b6.py)
 less = np.zeros((2, 5, 4)); less[1, 2:], less[0, 1:4] = [1, 0, 1, 1], [1, 0, 1, 1]
 less *= np.array([short[0], short[-1]])[:, None, None]
+slip = [float(x) for x in os.environ["SLIP"].split(",")] if os.environ.get("SLIP") else None   # RATE,S,S,F,F as DEXGYM_FINGER_SLIP: every finger loses its hold RATE times a second
 J = []
 for i in range(int((first or [0])[0]), int((first or [0])[0]) + int(n)):
     H, mu = float(h["hard"][i]), h["mu"][i]
@@ -25,6 +26,6 @@ for i in range(int((first or [0])[0]), int((first or [0])[0]) + int(n)):
         hkv=kv, amps=1.5, correct=K, zero=l(np.array(M["zero_deg"]) + h["zero"][i] - less.ravel(), 2), hkp=l(np.repeat(h["strength"][i], 4)), hfric=l(friction * h["kfr"][i], 2),
         skin=[round(.1 + .8 * H, 3), round(3 - 2 * H, 2)], glove=[round(float(h["closer"][i]), 2)] * 2, spring=[l(slope, 4), l(rest, 1)], hlag=[lag, lag],
         mu=float(np.round(mu.mean(), 3)), by_name={f"{s}_finger{k + 1}_": [float(np.round(mu[5 * j + k], 3)), 0] for j, s in enumerate("lr") for k in range(5)},
-        arm_mm=l(h["offset"][i] + np.array(K["hands_mm"]), 2), **({"soft": round(float(h["soft"][i]), 4), "tors": round(float(h["tors"][i]), 5)} if "soft" in h else {})))
+        arm_mm=l(h["offset"][i] + np.array(K["hands_mm"]), 2), **({"soft": round(float(h["soft"][i]), 4), "tors": round(float(h["tors"][i]), 5)} if "soft" in h else {}), **({"slips": slip} if slip else {})))
 Path(out).write_text(json.dumps(J))
 print(len(J), "cases")

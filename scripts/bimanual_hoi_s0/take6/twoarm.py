@@ -25,4 +25,19 @@ else:
     if what == "check_sim":
         args[-1] = Path(args[-1]).read_text()
     sys.argv = [what, *args]
-    runpy.run_path(str(deploy / f"{what}.py"), run_name="__main__")
+    if what == "check_sim" and '"slips"' in args[-1]:
+        # Case field "slips" = [events per s and finger, shortest, longest (s), lowest, highest friction factor]: a finger loses its hold for a moment, on a face as on an edge
+        # (chris, 2026-12-25 20:01).  The block task adds it to its own copy of the simulator in the same way (deploy/study_20261225/mkslip.py), there for 20 s, here for 45.
+        __file__ = str(deploy / "check_sim.py")
+        source, tick = Path(__file__).read_text(), "    def tick(X, fc): tick0(X, fc); feedback(); pictures()\n"
+        assert source.count(tick) == 1
+        exec(compile(source.replace(tick, """    if j.get('slips'):
+        sr = np.random.default_rng([j['seed'], 99]); rate, d0_, d1_, f0_, f1_ = j['slips']; fing = [[g for g in range(p.m.ngeom) if p.m.geom_priority[g] == 1 and (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '').startswith(f'{x}_finger{i}_')] for x in 'lr' for i in range(1, 6)]; assert all(fing)
+        hold0 = [p.m.geom_friction[G, 0].copy() for G in fing]; plan = [sorted((t, t+sr.uniform(d0_, d1_), sr.uniform(f0_, f1_)) for t in sr.uniform(0, 45, sr.poisson(45*rate))) for _ in fing]
+    def slips():
+        if j.get('slips') and run0[0] is not None:
+            for G, h, q in zip(fing, hold0, plan): p.m.geom_friction[G, 0] = h*min([f for a, b, f in q if a <= L.t-run0[0] < b], default=1.)
+    def tick(X, fc): slips(); tick0(X, fc); feedback(); pictures()
+"""), __file__, "exec"))
+    else:
+        runpy.run_path(str(deploy / f"{what}.py"), run_name="__main__")
