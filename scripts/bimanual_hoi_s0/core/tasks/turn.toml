@@ -1,0 +1,11 @@
+# Turning the block with both hands: clip new 1 at its own speed, wrist path smoothed as in the robot package (new1m), 14.1 s.
+object = "block"
+library = "artifacts/cube_new1m/library"
+clip = "0fa188a9/000605_000995_smooth"
+qualification = "artifacts/cube_new1m/qualify/rsi_qualification.json"
+last_start = 674                          # frames of the clip minus 31; checked against the qualification
+iterations = 17000
+[switches]
+DEXGYM_RESET_BANK = "{repo}/artifacts/cube_new1m/banks/train_a.npz"   # hand-placed starts of this clip
+DEXGYM_RESET_BANK_PROB = "0.2"
+DEXGYM_ARM_SPEED = "artifacts/cube_new1m/banks/arm_speed_new1m_low.npz,0.8,0.02"  # the clip asks for more than the arm's 48.6 deg/s in a quarter of its frames; table computed from clip and work point

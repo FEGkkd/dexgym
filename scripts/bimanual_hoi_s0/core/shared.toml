@@ -1,0 +1,109 @@
+# Shared settings of every bimanual tracking task: the robot, the gloves, the localisation, the learner. Nothing here may depend on an object or a clip.
+# One value per setting, written as the code reads it. Evidence behind each: ROBOT measured on the robot, FIT hands fitted to the robot runs lie inside,
+# TEST compared in training or in the two-arm exam, CHRIS decided by chris, OPEN no proof yet (README.md lists the experiment that settles it).
+
+[switches]
+# observation: 1199 columns in the wrist frame, 1205 with the hand roles. The deployed inference code builds the same.
+DEXGYM_CAMERA_OBS = "1"
+DEXGYM_WRIST_OBS = "1"
+DEXGYM_VISION_CUBE = "1"                  # live camera tracking of the object
+DEXGYM_START_HOLD = "10"
+DEXGYM_CUBE1_RESPONSE = "r17"             # calibrated finger drives
+DEXGYM_CUBE1_TIME_STRETCH = "1"           # clips are prepared at the speed they are played
+DEXGYM_EVAL_ARM = "1"
+DEXGYM_ABD_LIMITS = "0.31,0.2"            # ROBOT
+
+# hands
+DEXGYM_FINGER_STIFFNESS = "0.5,2.2"       # FIT 0.7 to 2.2; with the older upper end of 1.5 every tenth to sixth fitted finger lies outside
+DEXGYM_FINGER_ZERO = "-3,3"               # deg, ROBOT, what the correction in the inference leaves; +-2.5 leaves out 2 to 8 % of the fitted joints
+DEXGYM_FINGER_LAG = "0.005,0.06"          # s, ROBOT
+DEXGYM_FINGER_KV = "1.0,0.72,0.64,0.76,1.0,0.86,0.73,1.0,1.0,1.0,0.67,1.0,1.0,0.38,0.68,1.0,1.0,0.85,0.61,0.89,0.76,0.36,0.38,0.55,0.81,0.57,0.73,0.7,0.89,0.22,0.74,0.73,0.87,0.25,0.63,0.62,0.64,0.53,0.61,0.67"  # ROBOT
+DEXGYM_JOINT_FRICTION = "0.15,1.8"        # deg, ROBOT 0.2 to 1.4, FIT 0.24 to 1.1
+DEXGYM_MOTOR_AMPS = "1.5"                 # ROBOT, driver setting
+DEXGYM_FINGER_SPRING = "0.024,15"         # ROBOT, glove and cables at the finger roots
+DEXGYM_LITTLE_SPRING = "0.06,15"          # ROBOT
+DEXGYM_SPRING_SPREAD = "0.3,4"            # ROBOT
+DEXGYM_FINGER_SKIN = "0.1,3"
+DEXGYM_SKIN_RANGE = "0.1,3,0.9,1"         # TEST soft to hard; with this and the early contact 99 instead of 84 %, robot 6 of 6
+DEXGYM_SKIN_DRAW = "0.2,1"                # TEST (take6 14 -> 31 of 64), FIT hardness 0.65 to 0.94
+DEXGYM_GLOVE_MM = "1,3"                   # TEST with the line above, FIT 1.1 to 2.3
+DEXGYM_FINGER_OFFSET = "0.02"             # rad, ROBOT; 0.035 loads the finger tips more than twice as much as on the robot
+DEXGYM_HAND_REACH = "-5,1,0.5"            # deg; half of the short hands are short at index, middle and ring instead of middle, ring and little finger. OPEN
+DEXGYM_HAND_OFFSET = "4,1"                # mm, deg, ROBOT 2 to 3 mm left after the correction
+
+# slipping (chris 2026-12-25 20:01: fingers may slip on faces and at edges)
+DEXGYM_FINGER_SLIP = "3,0.1,0.4,0.1,0.6"  # FIT 1.4 to 1.7 per second for 0.22 s at 0.48 x; the rate is drawn from 0 to 3
+DEXGYM_FINGER_SLIP_FREE = "0.4"           # a share without any is needed: TEST 3 of 47 when every episode slips. The share itself is OPEN (0.2 or 0.4)
+
+# arms
+DEXGYM_ARM_DEAD = "3,6"                   # controls of 20 ms, ROBOT 80 ms, FIT 86 to 101 ms (3,5 leaves out 5 %)
+DEXGYM_ARM_LIMITS = "0.22,0.85,0.045"     # m/s, rad/s, s lag after the dead time, ROBOT
+DEXGYM_ARM_SPREAD = "0.4"
+DEXGYM_ARM_CALIBRATION = "3,1.5"
+DEXGYM_ARM_CALIBRATION_PIVOT = "0.04,-0.40,0.07"
+DEXGYM_COMMAND_DELAY_PROB = "0.3"
+DEXGYM_COMMAND_DELAY_MAX = "1"
+DEXGYM_WRIST_TURN_COST = "0.1"            # TEST (take6): with the smoothed reference no hand set passes the arm stop any more, 24 of 47 before. Not tried on the block turn
+
+# localisation (chris 2026-12-24 19:03: normal localisation only, no losses, no swapped ends)
+DEXGYM_VISION_RANGES = "0.84,1.2,0,1,1.2" # 42 to 60 Hz, 1 mm and 1.2 deg per picture; ROBOT 59.5 Hz, 0.6 mm, 0.9 deg
+DEXGYM_GT_OBJECT_DELAY = "1,3,1"          # 20 to 60 ms and the wait for the next picture, ROBOT median 36 ms
+DEXGYM_BAD_FRAMES = "0"
+DEXGYM_SPIN_ERROR = "0,0,5"
+DEXGYM_SENSING_NOISE = "1"
+DEXGYM_FINGER_NOISE_DEG = "0.25"          # ROBOT 0.07; the code's default is 0.57
+DEXGYM_WRIST_NOISE = "0.5,0.25"           # mm, deg, ROBOT 0.3 mm at most; the default is 1,0.5
+
+# disturbances
+DEXGYM_ACTION_MASK = "0.15,5,5"           # CHRIS
+DEXGYM_OBJECT_PUSH = "0.01,0.8,0.025,5,25"
+DEXGYM_DISTURBANCE_RAMP = "1"
+DEXGYM_RESET_RIGID = "15,15,0.35,0,{last_start}"
+DEXGYM_DOMAIN_DAMPING = "0.3"
+DEXGYM_DOMAIN_STIFFNESS = "0"             # the finger strength above replaces it
+DEXGYM_GAP_RAMP = "2500,5500"             # the hand's gaps grow last, after the pushes (500 to 4000) and the arm (1500 to 4000)
+
+# what the policy may do and is paid for, beside [trainer]
+DEXGYM_FINGER_STOP = "20,12,0.1,11.46"    # ROBOT protection values
+DEXGYM_FINGER_ROOM = "2"                  # TEST 28 deg around the human's angles (take6 34 -> 44 of 47, block 42 -> 46 of 47 within 30 deg); robot 7 of 9. OPEN against 6 of 6 without
+DEXGYM_HAND_IMITATION = "0.5"             # CHRIS direction (2026-12-25 16:27): do not force the human's hand shape
+DEXGYM_WM_HAND_CONTEXT = "1"              # TEST the world model knows the hand's strength, friction and skin
+
+# learner (chris 2026-12-26: many environments and 32 imagined steps are fixed)
+DEXGYM_WM_WARMUP_ITERS = "250"
+DEXGYM_LIGHT_CKPT = "1"
+DEXGYM_LIGHT_LEARNER_EVERY = "1000"
+DEXGYM_CAPTURE_ARENA_GB = "24"
+
+[trainer]
+num-envs = [12288]                        # CHRIS
+horizon = [32]                            # CHRIS
+wm-updates = [10]
+wm-batch = [2048]
+buffer-steps = [1000]
+evaluation-interval = [1000]
+external-evaluation = []
+finger-contact-weight = [0.09]
+finger-contact-min = [3]
+finger-contact-threshold-mm = [10]
+rotation-recovery = [0.20, 45]
+position-precision = [0.15, 10]
+rotation-precision = [0.30, 20]
+object-smoothness = [0.25, 1.0, 0.03]
+smoothness-scale = [12000]
+abd-penalty = [1.0]
+action-ema-alpha = [0.3]
+wrist-ema-alpha = [0.2]
+training-rotation-termination-deg = [45]
+recovery-seconds = [1e9]
+adaptive-reset-fraction = [0.6]
+adaptive-reset-first-fraction = [0.15]
+adaptive-reset-bounds = [0.2, 0.3]
+static-starts = [0.5]
+reset-object-noise = [12, 15, 0.5]
+object-kicks = [0.01, 0.1, 1.5]
+robustness-ramp = [500, 4000]
+arm-ramp = [1500, 4000]
+tf32-matmul = []
+wm-cuda-graph = []
+wm-small-matmul = []
