@@ -376,7 +376,9 @@ def version():
     git_status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True)
     return {"git_commit": result.stdout.strip(), "git_status": git_status.stdout.splitlines(),
             "torch": str(torch.__version__), "cuda": torch.version.cuda,
-            "gpu": torch.cuda.get_device_name(), "physical_dtype": "float32"}
+            "gpu": torch.cuda.get_device_name(), "physical_dtype": "float32",
+            # Every switch as this process sees it: several of them (finger room, loaded contact, arm speed cost, ...) appear nowhere else in the record.
+            "switches": {name: value for name, value in sorted(os.environ.items()) if name.startswith("DEXGYM_")}}
 
 
 def gpu_utilization():
