@@ -13,7 +13,8 @@ from types import SimpleNamespace as NS
 import numpy as np
 import torch
 
-from dexgym.tasks.direct.bimanual_hoi_s0 import mdp as M, sim_batch as SB
+from dexgym.tasks.direct.bimanual_hoi_s0 import env as E, mdp as M, sim_batch as SB
+from dexgym.tasks.direct.bimanual_hoi_s0.hand_engagement import object_credit
 from dexgym.tasks.direct.bimanual_hoi_s0.contact_transfer import ContactTransfer
 from dexgym.tasks.direct.bimanual_hoi_s0.domain import DomainRandomization, gap_level
 from dexgym.tasks.direct.bimanual_hoi_s0.env import EnvConfig, TrackingEnv
@@ -77,6 +78,14 @@ class Offline:
         geometry = HandObjectGeometry(model, mesh_distance=distance).to(device)
         env.finger_contact = FingerContactBonus(geometry, ref, device, FingerContactConfig(**ident["finger_contact"]))
         env.num_states = ref.num_states
+        # Per-hand design (DEXGYM_HAND_BRANCHES, DEXGYM_ROLE_CREDIT): its networks do not fit the checkpoint and stay as they are initialised.
+        self.per_hand = M.HAND_BRANCHES or M.ROLE_CREDIT
+        if self.per_hand:
+            env.hand_object_geometry = geometry
+            env.ref["hand_role"] = env._hand_roles()
+            env.ref["object_credit"] = object_credit(E._ENGAGEMENT[ref.sha256, env.num_states]).to(device)
+            if os.environ.get("ONE_HAND"):  # the clip uses both hands all the time: pretend the left one is idle in every second frame
+                env.ref["object_credit"][::2, 0] = 0.
         env.perception.landmarks = geometry.landmarks
         env.perception.contact_transfer = (env.contact_transfer, geometry)
         self.env, self.task = env, TA.CubeTask(env)
@@ -91,9 +100,11 @@ class Offline:
                                    mlp_bf16=False, batched_keypoints=False, assisted=False)
         engine.actor, engine.critic = OE.V1GActor().to(device), OE.V1GCritic().to(device)
         engine.target_critic = engine.critic
+        engine.action_owners = OE.ACTION_OWNERS.to(device)
         engine.fail_head = OE.FailureHead(self.task.command_dim, self.task.state_dim).to(device)
         for name, module in (("actor", engine.actor), ("wm", engine.wm), ("critic", engine.critic), ("fail_head", engine.fail_head)):
-            module.load_state_dict(e["modules"][name], strict=True)
+            if not (self.per_hand and name in ("actor", "critic")):
+                module.load_state_dict(e["modules"][name], strict=True)
             if name != "actor":
                 module.requires_grad_(False)
         engine.modules = lambda: dict(actor=engine.actor, wm=engine.wm, critic=engine.critic, fail_head=engine.fail_head)
@@ -129,7 +140,8 @@ class Offline:
         sim = env.domain.context(env)
         seen = env.perception.perceive(task.codec.decode(x), memory["perception"], progress.steps)
         obs = M.observation(seen, task.current_goal(memory), history, sim[:, :3])
-        error = float((obs - self.physical["observation"][offset:offset + self.batch].to(device)).abs().max())
+        stored = self.physical["observation"][offset:offset + self.batch].to(device)
+        error = float((obs[:, :stored.shape[1]] - stored).abs().max())
         one = x.new_tensor
         return (x, task.encode_memory(memory), task.auxiliary(memory), sim, one(self.engine.cfg.actor_bootstrap_weight),
                 one(0.), one(1.)), error

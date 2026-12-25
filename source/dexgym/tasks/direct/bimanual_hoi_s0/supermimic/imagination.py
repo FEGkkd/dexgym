@@ -62,9 +62,9 @@ def limit_gradient(k, *groups):
 class FusedImagination:
     def __init__(self, engine, *, backend="inductor"):
         cfg, task = engine.cfg, engine.task
-        if (ROLE_CREDIT or cfg.failure_head or getattr(engine.buffer, "assisted", False) or task.physical.perception is None
+        if (cfg.failure_head or getattr(engine.buffer, "assisted", False) or task.physical.perception is None
                 or not isinstance(engine.critic, V1GCritic)):
-            raise ValueError("Fused imagination covers the sensed wrist-frame task without role credit, failure head and assistance")
+            raise ValueError("Fused imagination covers the sensed wrist-frame task without failure head and assistance")
         self.engine = engine
         _channel_keys(engine.device)  # made before the compiler asks for it
         self.gradient_limit = ADJOINT_CLIP
@@ -123,12 +123,17 @@ class FusedImagination:
         truncated = outcome.transition.truncated & ~terminated
         discount = (~terminated).to(x1.dtype)
         reward = torch.where(alive, outcome.scores.total, 0.)
+        credited = ()
+        if ROLE_CREDIT:  # the reward of the hands' own motion, and how much each hand has to do with the object
+            hands = task.reward_config.hand_weight * outcome.scores.hand_tracking - outcome.scores.regularization
+            coming = (memory["cursor"] + 1).clamp_max(task.physical.limit(memory["cursor"]) - 1)
+            credited = torch.where(alive, hands, 0.), task.physical.ref["object_credit"][coming]
         advanced = task.advance_memory(x1, memory, raw, None, outcome, None)
         advanced["perception"] = perception.advance(memory["perception"], following, advanced["steps"], issued_q, issued_wrist)
         memory = {key: torch.where(alive.view(-1, *([1] * (value.ndim - 1))), advanced[key], value)
                   for key, value in memory.items()}
         return (own(memory[key] for key in self.keys), *own((task.auxiliary(memory),)), ~terminated & ~truncated,
-                survival * discount * (~truncated), reward, discount, truncated)
+                survival * discount * (~truncated), reward, discount, truncated, credited)
 
     def step(self, x, state, memory, aux, sim, alive, survival, probe, *, compiled=True):
         policy, dynamics, poses, judge = ((self.policy, self.dynamics, self.depth_poses, self.judge) if compiled else
@@ -168,11 +173,11 @@ class FusedImagination:
             for value, needed in zip(values, tracked, strict=True):
                 value.requires_grad_(needed)
         probes = [x.new_zeros((len(x), task.action_dim), requires_grad=True) for _ in range(horizon)]
-        features, rewards, masks, discounts, truncations, starts = [], [], [], [], [], []
+        features, rewards, masks, discounts, truncations, starts, credits = [], [], [], [], [], [], []
         for probe in probes:
             masks.append(alive)
             starts.append(survival)
-            x, state, memory, aux, alive, survival, reward, discount, truncated, obs = self.step(
+            x, state, memory, aux, alive, survival, reward, discount, truncated, credited, obs = self.step(
                 x, state, memory, aux, sim, alive, survival, probe)
             if self.gradient_limit:
                 (x, aux, survival), state, memory = limit_gradient(self.gradient_limit, (x, aux, survival), state, memory)
@@ -180,8 +185,10 @@ class FusedImagination:
             rewards.append(reward)
             discounts.append(discount)
             truncations.append(truncated)
+            credits.append(credited)
         features.append(self.observe(state, memory, sim))
-        return (*map(torch.stack, (features, rewards, discounts, truncations, starts, masks)), survival, probes)
+        return (*map(torch.stack, (features, rewards, discounts, truncations, starts, masks)), survival, probes,
+                tuple(map(torch.stack, zip(*credits))))
 
     def actor_gradient(self, x, encoded_memory, aux, sim, bootstrap_weight, use_failure, recalibration, zero_action_weight=None):
         if zero_action_weight is not None:
@@ -189,8 +196,8 @@ class FusedImagination:
         from .online_engine import lambda_targets
 
         engine, cfg = self.engine, self.engine.cfg
-        features, rewards, discounts, truncations, starts, alive_mask, survival, probes = self.rollout(x, encoded_memory, aux, sim)
-        features = engine.critic.simulation_input(features)
+        features, rewards, discounts, truncations, starts, alive_mask, survival, probes, credited = self.rollout(x, encoded_memory, aux, sim)
+        seen, features = features, engine.critic.simulation_input(features)
         values = engine.limit_value(engine.target_critic(features)) * recalibration
         gamma = engine.horizon_discounts
         objective = (gamma * starts * rewards).sum(0)
@@ -198,7 +205,17 @@ class FusedImagination:
         horizon_value = (cfg.gamma**cfg.horizon) * survival * values[-1]
         loss = -(objective + bootstrap_weight * (timeout_value + horizon_value)).mean()
         params = tuple(engine.actor.parameters())
-        gradients = torch.autograd.grad(loss, (*params, *probes))
+        if ROLE_CREDIT:  # as in _actor_gradient: the object's result teaches a hand only as far as that hand has part in it
+            hands, credit = credited
+            own_loss = -(gamma * starts.detach() * hands).sum(0).mean()
+            everything = torch.stack(torch.autograd.grad(loss, probes, retain_graph=True))
+            alone = torch.stack(torch.autograd.grad(own_loss, probes))
+            credit = credit[..., engine.action_owners]
+            routed = credit * everything + (1. - credit) * alone
+            again = engine.actor.simulation_action(seen[:-1].detach().flatten(0, 1))
+            gradients = (*torch.autograd.grad(again, params, routed.flatten(0, 1)), *routed)
+        else:
+            gradients = torch.autograd.grad(loss, (*params, *probes))
         act_grad = torch.stack(gradients[len(params):]).detach()
         act_denom = alive_mask.sum().clamp_min(1) * act_grad.shape[-1]
         stats = dict(
@@ -213,5 +230,9 @@ class FusedImagination:
             wrist_action_gradient_norm=act_grad[..., 40:].norm(),
             actor_bootstrap_weight=bootstrap_weight.detach(),
         )
+        if ROLE_CREDIT:
+            idle = (credit == 0) & alive_mask[..., None]
+            stats["idle_hand_object_pull"] = ((everything - alone).square() * idle).sum().sqrt()
+            stats["idle_hand_own_pull"] = (alone.square() * idle).sum().sqrt()
         targets = lambda_targets(rewards.detach(), discounts.detach(), truncations, values[1:].detach(), cfg.gamma, cfg.lam)
         return stats, gradients[:len(params)], (features[:-1].detach(), engine.limit_value(targets), starts.detach())
