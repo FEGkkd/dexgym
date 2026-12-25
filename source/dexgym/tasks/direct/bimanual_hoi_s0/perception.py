@@ -162,6 +162,8 @@ class PerceptionConfig:
     finger_zero_deg: tuple | None = _range("DEXGYM_FINGER_ZERO")
     # DEXGYM_HAND_REACH="LO,HI" (deg): middle, ring and little finger of one hand together stand this much more closed than they read, on top of their own zero error
     # (six robot runs of 2026-12-25: the right ones reach the block late or not at all, about 4 deg short).
+    # A third number INNER (0 to 1): the share of hands in which it is index, middle and ring finger instead (take6, 2026-12-25: with these three 6 deg short the
+    # left hand alone loses the block in 24 of 24 two-arm tries, the right hand with its outer three short in 4 of 24).
     hand_reach_deg: tuple | None = _range("DEXGYM_HAND_REACH")
     # Random action masking (DEXGYM_ACTION_MASK="PROB,JOINTS,STEPS", training only; chris, 2026-12-24): at every control without a running
     # mask, with PROB, JOINTS random finger joints of both hands together keep the last command that reached them for 1..STEPS controls
@@ -308,6 +310,9 @@ class Perception:
             raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
         if config.hand_reach_deg is not None and config.finger_zero_deg is None:
             raise ValueError("DEXGYM_HAND_REACH needs DEXGYM_FINGER_ZERO")
+        if config.hand_reach_deg is not None and not (len(config.hand_reach_deg) in (2, 3) and config.hand_reach_deg[0] <= config.hand_reach_deg[1]
+                                                      and (len(config.hand_reach_deg) == 2 or 0. <= config.hand_reach_deg[2] <= 1.)):
+            raise ValueError('DEXGYM_HAND_REACH="LO,HI[,INNER]" needs LO <= HI and INNER from 0 to 1')
         if config.action_mask is not None and (not WRIST_OBS or config.finger_lag_s is None):
             raise ValueError("DEXGYM_ACTION_MASK needs DEXGYM_WRIST_OBS=1 and the finger lag, which remembers the last command")
         self.config = config
@@ -481,10 +486,14 @@ class Perception:
         bending = torch.arange(40, device=state.device) % 4 != 1  # not the sideways joint
         zero = lo + (hi - lo) * u
         if self.config.hand_reach_deg is not None:
-            lo, hi = (radians(x) for x in self.config.hand_reach_deg)
+            lo, hi = (radians(x) for x in self.config.hand_reach_deg[:2])
             hand = hash_uniform(state[:, _SEED].round(), constant, torch.arange(660, 662, device=state.device))
-            outer = torch.arange(10, device=state.device) % 5 >= 2  # middle, ring, little
-            zero = zero + (lo + (hi - lo) * hand).repeat_interleave(5, dim=-1) * outer
+            finger = torch.arange(10, device=state.device) % 5
+            which = finger >= 2  # middle, ring, little
+            if len(self.config.hand_reach_deg) == 3 and self.config.hand_reach_deg[2] > 0.:
+                inner = hash_uniform(state[:, _SEED].round(), constant, torch.arange(662, 664, device=state.device)) < self.config.hand_reach_deg[2]
+                which = torch.where(inner.repeat_interleave(5, dim=-1), (finger >= 1) & (finger <= 3), which)
+            zero = zero + (lo + (hi - lo) * hand).repeat_interleave(5, dim=-1) * which
         return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * zero).repeat_interleave(4, dim=-1) * bending
 
     def sent_finger(self, state, issued_finger):
