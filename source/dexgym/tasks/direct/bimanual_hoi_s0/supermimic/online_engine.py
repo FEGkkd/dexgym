@@ -1,5 +1,6 @@
 """From-scratch Cube1 collection, D0 imagination and shared SuperMimic optimization."""
 
+import math
 import os
 import time
 from collections import deque
@@ -39,6 +40,8 @@ def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
     return torch.stack(result[::-1])
 
 
+# DEXGYM_ACTOR_LR_RAMP="SCALE,FIRST,LAST": see _ramp_actor_lr.
+ACTOR_LR_RAMP = tuple(float(x) for x in os.environ.get("DEXGYM_ACTOR_LR_RAMP", "").split(",") if x)
 # DEXGYM_AVERAGED_ACTOR=0.995: also keep this running average of the actor's weights and save it as checkpoint_N.averaged.actor.pt.
 AVERAGED_ACTOR = float(os.environ.get("DEXGYM_AVERAGED_ACTOR", 0))
 
@@ -650,6 +653,17 @@ class OnlineCubeEngine(SuperMimicEngine):
         )
         return reports
 
+    def _ramp_actor_lr(self):
+        """DEXGYM_ACTOR_LR_RAMP="SCALE,FIRST,LAST": SCALE times the run's learning rate until iteration FIRST, down to once at LAST (cosine)."""
+        scale, first, last = ACTOR_LR_RAMP
+        done = min(1., max(0., (self.iteration - first) / max(1., last - first)))
+        factor = 1. + (scale - 1.) * .5 * (1. + math.cos(math.pi * done))
+        for optimizer in self.optimizers_for("actor"):
+            for group in optimizer.param_groups:
+                base = group.setdefault("ramp_base_lr", group["lr"])
+                group["lr"] = base * factor
+        return torch.tensor(base * factor, device=self.device)
+
     @torch.no_grad()
     def _average_actor(self):
         """Running average of the actor's weights (normalizer and other buffers: the current ones), saved beside every checkpoint.
@@ -675,6 +689,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         stats, grads, critic_data = self._policy_gradient()
         stats = {name: value.clone() for name, value in stats.items()}
         bias_before = self.actor.net[-1].bias.detach().clone()
+        if ACTOR_LR_RAMP:
+            stats["actor_learning_rate"] = self._ramp_actor_lr()
         stats["actor_parameter_gradient_norm"] = self._apply("actor", stats["actor_loss"], grads)
         stats["actor_parameter_change"] = (self.actor.net[-1].bias.detach() - bias_before).abs().max()
         self.policy_updates += 1

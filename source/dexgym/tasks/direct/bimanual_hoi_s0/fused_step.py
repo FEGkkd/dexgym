@@ -11,6 +11,7 @@ from dataclasses import fields, is_dataclass
 import torch
 
 FUSED_STEP = os.environ.get("DEXGYM_FUSED_STEP") == "1"
+INTERVAL_GRAPH = os.environ.get("DEXGYM_INTERVAL_GRAPH", "1") == "1"  # with DEXGYM_FUSED_STEP
 
 
 def take_apart(value, tensors):
@@ -110,3 +111,7 @@ class StepParts:
         torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 32)
         for name in self.names:
             setattr(self, name, Fused(getattr(env, "_part_" + name), backend=backend))
+        if INTERVAL_GRAPH:
+            from .interval_graph import IntervalGraph, wrist_path
+
+            env.batch.interval = IntervalGraph(env.batch, Fused(wrist_path, backend=backend))

@@ -38,6 +38,34 @@ def timed(owner, name, label):
     setattr(owner, name, wrapper)
 
 
+def compare_intervals(batch):
+    """The same start state and command through the original substep loop twice and through the single graph: rounding only?"""
+    import warp as wp
+
+    from dexgym.tasks.direct.bimanual_hoi_s0.mdp import Command
+
+    data = batch.data
+    fields = [wp.to_torch(getattr(data, name)) for name in ("qpos", "qvel", "ctrl", "qacc_warmstart", "time", "act") if getattr(data, name).size]
+    fields.append(batch._previous_wrist)
+    with batch.stream():
+        saved = [f.clone() for f in fields]
+        command = Command(batch.ctrl[:, batch._actuator_ids].clone(), batch._previous_wrist.clone())
+        command.wrist_pose[..., 0] += .003
+        graph, results = batch.interval, []
+        for interval in (None, None, graph):
+            for f, value in zip(fields, saved, strict=True):
+                f.copy_(value)
+            batch.interval = interval
+            contact = type(batch).step(batch, command)
+            results.append([batch.qpos.clone(), batch.qvel.clone(), *(getattr(contact, n).float().clone() for n in contact.__dataclass_fields__)])
+        for f, value in zip(fields, saved, strict=True):
+            f.copy_(value)
+        batch.mjw.kinematics(batch._model, data)
+        names = ["qpos", "qvel", *contact.__dataclass_fields__]
+        for label, a in (("original again", results[1]), ("one graph", results[2])):
+            print("INTERVAL", label, {n: f"mean {float((x - y).abs().mean()):.1e} max {float((x - y).abs().max()):.1e}" for n, x, y in zip(names, a, results[0], strict=True)})
+
+
 def profile(args, engine, *_, **__):
     warm = int(os.environ.get("WARM", 6))
     steps = int(os.environ.get("STEPS", 10))
@@ -46,6 +74,8 @@ def profile(args, engine, *_, **__):
         engine.collect(2)
     physical = engine.env.physical_env
 
+    if physical.batch.interval is not None:
+        compare_intervals(physical.batch)
     if physical.fused is not None:
         parts = {name: getattr(physical.fused, name) for name in physical.fused.names}
         for part in parts.values():
@@ -64,6 +94,19 @@ def profile(args, engine, *_, **__):
 
     print("PLAIN ms per control step", [round(plain(steps), 1) for _ in range(3)], "envs", physical.num_envs, flush=True)
     batch = physical.batch
+    import warp as wp
+
+    used = []
+    for _ in range(12):  # how much of the simulator's buffers the training really fills
+        engine.collect(1)
+        rows, total = wp.to_torch(batch.data.nefc), int(wp.to_torch(batch.data.nacon)[0])
+        used.append((int(rows.max()), float(rows.float().mean()), total / physical.num_envs, int(wp.to_torch(batch.data.ncollision)[0]) / physical.num_envs))
+    print("BUFFERS constraints per world: limit", batch.constraints_per_world, "largest", max(u[0] for u in used), "mean", round(used[-1][1], 1),
+          "| contacts per world: limit", batch.contacts_per_world, "mean over worlds, largest", round(max(u[2] for u in used), 1),
+          "| pairs after the broad phase per world", round(max(u[3] for u in used), 1), "| overflow", int((batch._overflow != 0).sum()), flush=True)
+    opt = batch._model.opt
+    print("SOLVER", {k: (v.numpy().ravel()[:1].tolist() if hasattr(v, "numpy") else str(v)) for k in ("iterations", "ls_iterations", "ccd_iterations", "tolerance", "ls_tolerance", "ccd_tolerance", "cone", "solver", "jacobian", "integrator", "is_sparse")
+                     if (v := getattr(opt, k, getattr(batch._model, k, None))) is not None}, flush=True)
     timed(engine, "collect", "collect: actor, statistics")
     timed(engine.task, "read", "read state")
     timed(engine.buffer, "add", "replay add")

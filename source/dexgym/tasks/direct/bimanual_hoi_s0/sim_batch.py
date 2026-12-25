@@ -270,6 +270,8 @@ class WarpBatch:
         self.capture_physics = capture_physics
         self._solve_graph = None
         self._warmed_solver = False
+        self.interval = None  # fused_step.py: the whole control interval as one graph
+        self.interval_captured = False
         wp.init()
         enable_capture(self.device)
         self._stream = wp.Stream(str(self.device))
@@ -325,7 +327,7 @@ class WarpBatch:
         and the impedance at the surface and the depth in m of the fingers' skin, (worlds, 2),
         and factors on the slopes and shifts in rad of the rest angles of the 12 glove springs, two times (worlds, 12)."""
         if not hasattr(self, "_domain"):
-            if self._solve_graph is not None:
+            if self._solve_graph is not None or self.interval_captured:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
             self._domain = {}
             for name in _DOMAIN_FIELDS + (() if joint_friction is None else ("dof_frictionloss",)) + (
@@ -392,7 +394,7 @@ class WarpBatch:
         """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
         geom = self.layout.object_geom_id
         if not hasattr(self, "_block_size"):
-            if self._solve_graph is not None:
+            if self._solve_graph is not None or self.interval_captured:
                 raise RuntimeError("Enable block sizes before the physics graph is captured")
             array = self._model.geom_size
             single = wp.to_torch(array)
@@ -484,6 +486,8 @@ class WarpBatch:
         wp.capture_launch(self._solve_graph, stream=self._stream)
 
     def step(self, command):
+        if self.interval is not None and self._warmed_solver and getattr(self, "_wrench_substep_observer", None) is None:
+            return self.interval(command)
         n = self.num_envs
         start = self._previous_wrist
         goal = command.wrist_pose
