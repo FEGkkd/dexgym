@@ -142,6 +142,7 @@ with torch.inference_mode():
     obs = env.reset(torch.as_tensor(np.tile(frames0, G), dtype=torch.long, device=dev))
     alive = torch.ones(n, dtype=torch.bool, device=dev)
     good, at, why, trace = ~alive, torch.full((n,), -1, device=dev), torch.zeros(n, dtype=torch.long, device=dev), []
+    acts = []
     print("ready", round(time.time() - began), "s,", n, "robots", flush=True)
     for k in range(L - 1 + START_HOLD if not a.spread else 215):
         cursor = env.progress.cursor
@@ -161,6 +162,7 @@ with torch.inference_mode():
             row = torch.cat((mm[:, None], deg[:, None], 1e3 * (w[..., :3] - wr[..., :3]).norm(dim=-1), turn(w[..., 3:], wr[..., 3:]),
                              turn(inhand(w, x.object_pose), inhand(wr, ow))), -1)
             trace.append(torch.where(alive[:, None], row, torch.nan).float())
+            acts.append((100 * action).round().to(torch.int8))   # the policy's output, 100 = at its limit: 40 fingers (14.3 deg), wrists 6 + 6 (25 mm, 15 deg)
         alive = alive & ~done
         if not bool(alive.any()):
             break
@@ -186,7 +188,7 @@ for g, (i, c) in enumerate(groups):
                      good=good[s].astype(int).tolist(), at=at[s].tolist()))
 a.output.write_text(json.dumps(dict(seed=a.seed, rows=rows)) + "\n")
 if "hand_role" in env.ref: np.save(a.output.parent.parent / ("roles_" + os.environ["REF"] + ".npy"), env.ref["hand_role"].cpu().numpy())   # for the robot-side bundle (twoarm.sh)
-np.savez_compressed(a.output.with_suffix(".npz"), trace=trace.astype(np.float16), good=good, at=at, why=why)
+np.savez_compressed(a.output.with_suffix(".npz"), trace=trace.astype(np.float16), good=good, at=at, why=why, action=torch.stack(acts, 1).cpu().numpy())
 for i, x in enumerate(a.actors):
     mine = [w for w in rows if w["actor"] == str(x)]
     print(f"MASS {x.parent.name}/{x.name.split('.')[0]} s{a.seed} | " + " | ".join(f"{w['condition']} {w['ok']}/{m} {w['lost']}" for w in mine)
