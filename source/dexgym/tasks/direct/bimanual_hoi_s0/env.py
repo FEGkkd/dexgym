@@ -789,5 +789,7 @@ class TrackingEnv:
                 next_observation = self._reset(transition.done, None)
             else:
                 next_observation = final_observation
+            if self.domain is not None:
+                self.domain.slip(self)
         self.cycles += 1
         return EnvStep(next_observation, final_observation, solved, goal, scores, contacts, decoded, transition, error, dropped)

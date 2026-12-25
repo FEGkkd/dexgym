@@ -388,6 +388,12 @@ class WarpBatch:
             torque = (field("actuator_gainprm")[0][:, actuators, 0] * motor_rad)[..., None]
             tensor[:, actuators] = torch.minimum(torch.maximum(base[actuators][None], -torque), torque)
 
+    def set_finger_friction(self, factors):
+        """Another friction factor for every finger, (worlds, 10), between two controls; set_domain comes first."""
+        geoms, finger = self._finger_geoms
+        tensor, base = self._domain["geom_friction"]
+        tensor[:, geoms] = base[geoms] * factors[:, finger, None]
+
     def set_block_edges(self, edges_mm, largest_mm=0.):
         """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
         geom = self.layout.object_geom_id

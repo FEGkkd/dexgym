@@ -4,8 +4,9 @@ Why: at 48.6 deg/s the real joints stay 4.7 deg behind the command and the contr
 2.2 times that speed in a quarter of its frames.  Parts that are slow enough keep their timing; frame 0 and the start hold
 do not change, so the start banks stay valid.  The wrist path is first smoothed as in the package that runs on the robot
 (deploy/smooth_ref.py --wrist 3, 2026-12-23): the clip itself jumps up to 4 mm within one frame.  Writes the clip, its pins, the arm speed table and copies of the banks.
-usage (remote.sh, from the repository root): PYTHONPATH=source python slow_clip.py [SHARE=0.9]
-Reads artifacts/cube_new1, writes artifacts/cube_new1s.
+usage (remote.sh, from the repository root): PYTHONPATH=source python slow_clip.py [SHARE=0.9] [TAG=s NAME=slow]
+Reads artifacts/cube_new1, writes artifacts/cube_new1TAG. SHARE 99 with TAG=m NAME=smooth: the original timing, only the wrist path
+smoothed as on the robot (chris dropped the slowed motion on 2026-12-25 20:05).
 """
 from hashlib import sha256
 from pathlib import Path
@@ -17,8 +18,9 @@ from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial.transform import Rotation as R, RotationSpline
 
 SHARE = float(sys.argv[1]) if len(sys.argv) > 1 else .9
-OLD, NEW = "0fa188a9/000605_000995_easy", "0fa188a9/000605_000995_slow"
-a, b = Path("artifacts/cube_new1"), Path("artifacts/cube_new1s")
+TAG, NAME = (sys.argv[2], sys.argv[3]) if len(sys.argv) > 3 else ("s", "slow")
+OLD, NEW = "0fa188a9/000605_000995_easy", f"0fa188a9/000605_000995_{NAME}"
+a, b = Path("artifacts/cube_new1"), Path(f"artifacts/cube_new1{TAG}")
 table = np.load(a / "banks/arm_speed_new1_low.npz")
 P, cap = table["speed_per_twist"], float(table["cap_rad_s"])
 sys.path.insert(0, str(Path(__file__).parent / "deploy"))
@@ -58,7 +60,7 @@ n = len(w)
 f = gaussian_filter1d(maximum_filter1d(np.maximum(1, r.max(1) / SHARE), 9), 4)
 f[:30] = 1.
 t = np.r_[0, np.cumsum(f[:-1])]
-m = int(np.floor(t[-1])) + 1
+m = int(np.floor(t[-1] + 1e-6)) + 1
 T = np.interp(np.arange(m), t, np.arange(n)); T[-1] = n - 1
 old = np.arange(n)
 
@@ -118,7 +120,7 @@ for k in ("train_a", "test", "hard"): shutil.copy2(a / f"banks/{k}.npz", b / f"b
 w2 = line(w)
 for s in range(2): w2[:, s, 3:] = turn(w[:, s, 3:], False)
 P2 = np.stack([np.interp(T, old, c) for c in P.reshape(n, -1).T], 1).reshape(m, *P.shape[1:])
-np.savez(b / "banks/arm_speed_new1s_low.npz", speed_per_twist=P2.astype(P.dtype), cap_rad_s=table["cap_rad_s"], wrist_ref=w2.astype(table["wrist_ref"].dtype))
+np.savez(b / f"banks/arm_speed_new1{TAG}_low.npz", speed_per_twist=P2.astype(P.dtype), cap_rad_s=table["cap_rad_s"], wrist_ref=w2.astype(table["wrist_ref"].dtype))
 np.save(b / "old_frame_of_new.npy", T)
 r2 = rate(w2, P2)
 print("slowed: %d -> %d frames, %.1f -> %.1f s; peak %.2f, over the cap %.1f %%" % (n, m, n * .02, m * .02, r2.max(), 100 * (r2.max(1) > 1).mean()))
