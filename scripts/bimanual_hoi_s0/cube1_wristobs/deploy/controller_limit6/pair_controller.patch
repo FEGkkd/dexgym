@@ -1,0 +1,26 @@
+--- /home/ubuntu/teleop_ws/tools/sim2real/pair_controller_bak_20261225_1827.py.txt	2026-12-24 20:12:05.383868138 +0800
++++ /home/ubuntu/teleop_ws/tools/sim2real/pair_controller.py	2026-12-25 18:27:20.138715395 +0800
+@@ -36,6 +36,7 @@
+ CONTROL_RATE_HZ = 200.
+ RAW_STEP_RAD_250HZ = 0.031415926535897934   # 1.8 deg, manimux_position_real_no_head.yaml
+ POSE_VELOCITY_RATIO = 30                    # pose policy only: 180*30%*0.9 = 48.6 deg/s
++POSE_TRACKING_LIMIT_DEG = 6.                # pose policy only (yaml: 5): chris, 2026-12-25; the build in sim2real_pose accepts exactly this
+ CONTROL_RT_PRIORITY = 30                    # above the worker's 20; limits.d allows 40
+ 
+ 
+@@ -47,11 +48,12 @@
+             raise RuntimeError('缺少控制配置 '+name)
+     config = json.loads((WS/'tools/cube1_observe/frame_config.json').read_text())
+     offsets = [float(t[3]) for name in ('left','right') for t in config['tcp_from_palm'][name][:3]]
+-    # Pose policy (new 1), 2026-12-23: slower joints so that the arms stay within
+-    # the unchanged 5 deg tracking limit. R3 keeps its own program and 56.7 deg/s.
++    # Pose policy (new 1): slower joints (2026-12-23) and a 6 deg tracking limit
++    # (chris, 2026-12-25). R3 keeps its own program, 56.7 deg/s and 5 deg.
+     pose = os.environ.get('DEX_POSE_POLICY') == '1'
+     slower = ['-p','arm.analytic_sdk_velocity_ratio:=%d'%POSE_VELOCITY_RATIO,
+-              '-p','arm.max_command_rate_rad_sec:=%r'%math.radians(180.*POSE_VELOCITY_RATIO/100.*.9)] if pose else []
++              '-p','arm.max_command_rate_rad_sec:=%r'%math.radians(180.*POSE_VELOCITY_RATIO/100.*.9),
++              '-p','arm.max_tracking_error_rad:=%r'%math.radians(POSE_TRACKING_LIMIT_DEG)] if pose else []
+     return [str(WS/'build'/('sim2real_pose' if pose else 'sim2real_exclusive')/'whole_body_teleop_node'),'--ros-args',
+             '--params-file',str(CONFIG/'real_full.yaml'),
+             '--params-file',str(CONFIG/'manimux_position_real_no_head.yaml'),
