@@ -39,7 +39,10 @@ class _LimitGradient(torch.autograd.Function):
     def backward(ctx, *gradients):
         rows = len(gradients[0])
         norm = sum(g.reshape(rows, -1).square().sum(-1) for g in gradients).sqrt()
-        limit = ctx.k * torch.where(norm > 0, norm, torch.nan).nanmedian()
+        # The median by hand: sort and gather never read a value back, so a CUDA graph can record them.
+        active = norm > 0
+        middle = (active.sum() - 1).clamp_min(0) // 2
+        limit = ctx.k * torch.where(active, norm, torch.inf).sort().values.gather(0, middle[None])
         scale = torch.where(norm > limit, limit / norm.clamp_min(1e-30), 1.)
         return (None, *(g * scale.view(rows, *([1] * (g.ndim - 1))) for g in gradients))
 
