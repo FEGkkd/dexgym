@@ -1,0 +1,3 @@
+cd /DATA/dexgym/wristobs/tmp; echo 1000 > /proc/self/oom_score_adj; export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TRAJ=new1; S=scripts/bimanual_hoi_s0/cube1_wristobs; rm -f ../logs/idx46.done
+( cd /DATA/dexgym/wristobs/code; exec 9>/DATA/dexgym/wristobs/tmp/sim.lock; flock 9; date +%T; J=$(awk '/MemAvailable/{j=int(($2/1024-3500)/250); if(j>13)j=13; print (j<2?2:j)}' /proc/meminfo)
+  PART=stick CARD=1 nice -n 5 bash $S/sim2sim/run.sh ../../../../../tmp/sink/wrap.py ../tmp/sink/check_sim_hold.py artifacts/cube_new1/runs/new1_s/checkpoint_39000.actor.pt artifacts/cube_new1/deploy/new1_v_42000_low.npz artifacts/cube_new1/sim2sim/idx46 $J ../tmp/why/idx46.json ); date +%T; touch ../logs/idx46.done
