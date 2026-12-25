@@ -119,6 +119,14 @@ class ObjectSurface:
         return torch.cat((nearest, distance[..., :1]), -1)
 
 
+def require_box(model, layout):
+    """Block sizes change geom_size, which a mesh or an object of several parts does not follow: refuse instead of changing nothing."""
+    import mujoco
+
+    if len(layout.object_geom_ids) != 1 or model.geom_type[layout.object_geom_id] != mujoco.mjtGeom.mjGEOM_BOX:
+        raise ValueError("DEXGYM_BLOCK_EDGES and DEXGYM_GLOVE_MM only work for an object that is one box")
+
+
 class NativeBatch:
     """Adapter around the independent V1-A native control loop."""
 
@@ -178,6 +186,7 @@ class NativeBatch:
             raise ValueError("Native worlds share one model and need one block size")
         geom = self.layout.object_geom_id
         if not hasattr(self, "_block_base"):
+            require_box(self.model, self.layout)
             self._block_base = self.model.geom_size[geom].copy()
             if largest_mm > 0.:
                 half = self._block_base + .0005 * largest_mm
@@ -398,6 +407,7 @@ class WarpBatch:
         """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
         geom = self.layout.object_geom_id
         if not hasattr(self, "_block_size"):
+            require_box(self.model, self.layout)
             if self._solve_graph is not None:
                 raise RuntimeError("Enable block sizes before the physics graph is captured")
             array = self._model.geom_size
