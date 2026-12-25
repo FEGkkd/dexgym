@@ -1,4 +1,4 @@
-# bar_check.py LOG [BAR]: every "NAME ALL kept ..." line of LOG against the bar (fc_46000): each group kept and clean not below it, both totals above it (chris 2026-12-25 20:05)
+# bar_check.py LOG [BAR]: every "NAME ALL kept ..." line of LOG against the bar (fc_46000): both totals above it (chris 2026-12-25 20:05: reach and beat the best robot policy in the exams), and each group kept and clean not below it (added by me, not by chris; a paired comparison with a second exam is proposed instead, open with chris)
 import re,sys
 BAR=dict(main=(43,32),slip=(24,15),old=(46,42),wide=(31,29),slick=(24,12),short=(19,16)); TOT=(187,146)
 for l in open(sys.argv[1]):
