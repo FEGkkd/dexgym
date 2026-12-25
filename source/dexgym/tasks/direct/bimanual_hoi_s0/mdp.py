@@ -577,6 +577,20 @@ if not 1. <= FINGER_ROOM <= 4.:
     raise ValueError("DEXGYM_FINGER_ROOM must be 1 to 4")
 
 
+# Training-only cost on abrupt turns of the commanded wrists, per step (0 = off): the real arm joints accelerate by at most about 800 deg/s2,
+# and a wrist command that keeps changing direction leaves them more than 5 deg behind (robot stops of 2026-12-25).
+WRIST_TURN_COST = float(os.environ.get("DEXGYM_WRIST_TURN_COST", "0"))
+WRIST_TURN_ACCELERATION = 800. * pi / 180.  # rad/s2
+if not 0. <= WRIST_TURN_COST <= 1.:
+    raise ValueError("DEXGYM_WRIST_TURN_COST must be 0 to 1")
+
+
+def wrist_turn_cost(issued_twist: Tensor, previous_twist: Tensor) -> Tensor:
+    """Angular acceleration of the wrist commands against what the arms can do: x^2 / (1 + x^2 / 4), mean of both hands."""
+    x2 = ((issued_twist[..., 3:] - previous_twist[..., 3:]) / (CONTROL_DT * WRIST_TURN_ACCELERATION)).square().sum(dim=-1)
+    return (x2 / (1. + x2 / 4.)).mean(dim=-1)
+
+
 def bound_action(raw: Tensor) -> Tensor:
     """The allowed range of the normalized action."""
     if FINGER_ROOM == 1.:
@@ -919,6 +933,8 @@ def reward(state: TrackingState, goal: TrackingGoal, contacts: ContactSummary | 
         "wrist_residual": config.wrist_residual_weight * action[:, 40:].square().mean(dim=-1),
         "finger_boundary": config.boundary_weight * (requested.finger_q - decoded.issued.finger_q).abs().mean(dim=-1),
     }
+    if WRIST_TURN_COST:
+        regularizers["wrist_turn"] = WRIST_TURN_COST * wrist_turn_cost(decoded.issued_wrist_twist, history.previous_wrist_twist)
     penalizes_penetration = isinstance(config, V1GRewardConfig) and config.penalizes_penetration
     if penalizes_penetration:
         if not isinstance(termination_config, GradedPenetrationTerminationConfig):
