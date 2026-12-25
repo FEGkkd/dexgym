@@ -1,8 +1,9 @@
 # set5.py make NAME | sum NAME...: the fixed exam set of 2026-12-25 (chris 20:05: from zero; must reach and beat the best robot policy, fc_46000, in the tests; all at the original speed).
 # main  hands fitted with slipping as an unknown to 32 robot runs of five policies (msx_hands.npz), slipping on faces and edges as fitted
+# slip  32 old hands with harder slipping: every finger twice a second for 0.1-0.4 s, friction x 0.1-0.4 (closest to the robot in coverage.py)
 # old   the 47 hands of 2026-12-25 17:36, no slipping   | wide  32 hands with wide spread (mjw)
 # slick 24 old hands, all friction x 0.7                 | short 24 old hands, middle to little finger and left index 6 deg short
-import sys,json,copy,glob,os,numpy as np; W="/DATA/dexgym/wristobs/"; T=("main","old","wide","slick","short")
+import sys,json,copy,glob,os,numpy as np; W="/DATA/dexgym/wristobs/"; T=("main","slip","old","wide","slick","short")
 if sys.argv[1]=="make":
     sys.path.insert(0,W+"tmp/ruler"); import eki_mjn as M,eki_mjs as S; p=sys.argv[2]; O=[]; b=np.tile([1,0,1,1],10)
     def add(t,L):
@@ -10,10 +11,11 @@ if sys.argv[1]=="make":
     H=lambda n: dict(np.load(M.W+n+"_hands.npz")); h=H("msx"); L=S.cases(h,[p],range(len(h["hard"])))
     for j in L: j["seed"]+=6000
     add("main",L)
-    for t,n,N in (("old","mjs",47),("wide","mjw",32),("slick","mjs",24),("short","mjs",24)):
+    for t,n,N in (("slip","mjs",32),("old","mjs",47),("wide","mjw",32),("slick","mjs",24),("short","mjs",24)):
         L=M.cases(H(n),[p],range(N))
         for j in L:
             j["seed"]+=3000
+            if t=="slip": j["slips"]=[2,.1,.4,.1,.4]
             if t=="slick": j["mu"]*=.7; j["by_name"]={a:[c[0]*.7,c[1]] for a,c in j["by_name"].items()}
             if t=="short":
                 q=np.array(j["zero"],float) if np.ndim(j.get("zero")) else float(j.get("zero") or 0)*b
