@@ -9,7 +9,6 @@ Keys (all optional):
   reset_focus         null turns the fixed phase window off
   wm_batches          world-model updates per iteration
   replay_priority     [alpha_imagination, alpha_world_model]: phase-difficulty prioritized replay starts
-  actor_lr_scale      actor learning rate from here on, x the base rate (replaces --actor-lr-scale)
 """
 
 from dataclasses import asdict, replace
@@ -18,8 +17,6 @@ import os
 
 import numpy as np
 import torch
-
-from .online_observation import V1G_ACTOR_LR
 
 
 def load_stages():
@@ -64,14 +61,6 @@ def apply_stage(engine, stage):
     if "replay_priority" in stage:
         set_replay_priority(engine, *stage["replay_priority"])
         applied["replay_priority"] = stage["replay_priority"]
-    if "actor_lr_scale" in stage:
-        scale = float(stage["actor_lr_scale"])
-        if not 0. < scale <= 1.:
-            raise ValueError("actor_lr_scale of a stage must lie in (0, 1]")
-        for optimizer in engine.optimizers_for("actor"):
-            for group in optimizer.param_groups:
-                group["lr"] = V1G_ACTOR_LR * scale
-        applied["actor_lr_scale"] = scale
     tolerance = getattr(physical, "phase_tolerance", None)
     if "tolerance" in stage and tolerance is not None:
         tolerance.configure(**stage["tolerance"])
