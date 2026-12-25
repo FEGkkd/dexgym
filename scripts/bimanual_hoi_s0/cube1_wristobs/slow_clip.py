@@ -2,8 +2,10 @@
 
 Why: at 48.6 deg/s the real joints stay 4.7 deg behind the command and the controller stops at 5.0; the clip asks for up to
 2.2 times that speed in a quarter of its frames.  Parts that are slow enough keep their timing; frame 0 and the start hold
-do not change, so the start banks stay valid.  Writes the clip, its pins, the arm speed table and copies of the banks.
-usage: slow_clip.py [SHARE=0.9]      (from the repository root; reads artifacts/cube_new1, writes artifacts/cube_new1s)
+do not change, so the start banks stay valid.  The wrist path is first smoothed as in the package that runs on the robot
+(deploy/smooth_ref.py --wrist 3, 2026-12-23): the clip itself jumps up to 4 mm within one frame.  Writes the clip, its pins, the arm speed table and copies of the banks.
+usage (remote.sh, from the repository root): PYTHONPATH=source python slow_clip.py [SHARE=0.9]
+Reads artifacts/cube_new1, writes artifacts/cube_new1s.
 """
 from hashlib import sha256
 from pathlib import Path
@@ -18,7 +20,27 @@ SHARE = float(sys.argv[1]) if len(sys.argv) > 1 else .9
 OLD, NEW = "0fa188a9/000605_000995_easy", "0fa188a9/000605_000995_slow"
 a, b = Path("artifacts/cube_new1"), Path("artifacts/cube_new1s")
 table = np.load(a / "banks/arm_speed_new1_low.npz")
-P, cap, w = table["speed_per_twist"], float(table["cap_rad_s"]), table["wrist_ref"].astype(float)
+P, cap = table["speed_per_twist"], float(table["cap_rad_s"])
+sys.path.insert(0, str(Path(__file__).parent / "deploy"))
+from smooth_ref import smooth_pose
+from dexgym.tasks.direct.bimanual_hoi_s0.reference.cube1 import MOUNT_TO_WRIST_M, MOUNT_TO_WRIST_WXYZ
+src = a / "library/trajectories" / OLD
+z = dict(np.load(src / "robot.npz")); h = dict(np.load(src / "human.npz"))
+
+
+def wrist_of(mount):
+    """The wrist path (scalar last) of the hand mounts (scalar first), as the loader makes it."""
+    out = np.zeros_like(mount, float)
+    for s in range(2):
+        basis = R.from_quat(np.roll(mount[:, s, 3:], -1, -1))
+        out[:, s, :3] = mount[:, s, :3] + basis.apply(MOUNT_TO_WRIST_M[s])
+        out[:, s, 3:] = (basis * R.from_quat(np.roll(MOUNT_TO_WRIST_WXYZ[s], -1))).as_quat()
+    return out
+
+
+z["wrist_pose_ref"] = smooth_pose(z["wrist_pose_ref"].astype(float), 3.)
+w = wrist_of(z["wrist_pose_ref"])
+w[..., 3:] *= np.where((w[..., 3:] * table["wrist_ref"][..., 3:]).sum(-1, keepdims=True) < 0, -1., 1.)
 
 
 def rate(w, P):
@@ -54,9 +76,22 @@ def turn(q, first):
     return y * np.where((y * q[np.rint(T).astype(int)]).sum(-1, keepdims=True) < 0, -1., 1.)
 
 
+def tips(z):
+    """Fingertips from the hand model at the new frames: the loader accepts 0.02 mm, splines between frames are up to 1.5 mm off."""
+    from dexgym.tasks.direct.bimanual_hoi_s0.assets import load_object_asset
+    from dexgym.tasks.direct.bimanual_hoi_s0.physics.contract import Layout
+    from dexgym.tasks.direct.bimanual_hoi_s0.reference import cube1
+    from dexgym.tasks.direct.bimanual_hoi_s0.reference.rsi import layout_joint_names
+    layout = Layout(load_object_asset("cube1").load_model())
+    names = layout_joint_names(layout)
+    q = np.zeros((m, 40)); q[:, [names.index(x) for x in z["robot_joint_names"].ravel().tolist()]] = z["q_ref"]
+    points, depth = cube1._fk(layout, q, wrist_of(z["wrist_pose_ref"]), z["object_pose_ref"][:, [0, 1, 2, 4, 5, 6, 3]])
+    print("overlap max %.2f mm, frames over 2 mm %d of %d" % (1e3 * depth.max(), (depth.reshape(m, -1).max(1) > .002).sum(), m))
+    return points[:, :, 4::4]
+
+
 near = np.rint(T).astype(int)
-src = a / "library/trajectories" / OLD; dst = b / "library/trajectories" / NEW; dst.mkdir(parents=True, exist_ok=True)
-z = dict(np.load(src / "robot.npz")); h = dict(np.load(src / "human.npz"))
+dst = b / "library/trajectories" / NEW; dst.mkdir(parents=True, exist_ok=True)
 clock = int(z["timestamps_ns"][0]) + np.arange(m, dtype=np.int64) * 20_000_000
 wrist = line(z["wrist_pose_ref"]); obj = line(z["object_pose_ref"])
 for s in range(2): wrist[:, s, 3:] = turn(z["wrist_pose_ref"][:, s, 3:], True)
@@ -68,6 +103,7 @@ z.update(frame_ids=np.arange(m), timestamps_ns=clock, timestamps=np.arange(m) * 
 pose = np.tile(np.eye(4), (m, 1, 1)); pose[:, :3, 3] = line(h["object_pose"][:, :3, 3])
 pose[:, :3, :3] = RotationSpline(old, R.from_matrix(h["object_pose"][:, :3, :3]))(T).as_matrix()
 h.update(frame_ids=np.arange(m), timestamps=clock, nearest_source_frame_id=h["nearest_source_frame_id"][near], object_pose=pose, quality_verified=h["quality_verified"][near])
+z["robot_tip_positions_w"] = tips(z)
 np.savez(dst / "robot.npz", **z); np.savez(dst / "human.npz", **h)
 if not (b / "library/assets").exists(): shutil.copytree(a / "library/assets", b / "library/assets")
 digest = [sha256((dst / f"{k}.npz").read_bytes()).hexdigest() for k in ("robot", "human")]
