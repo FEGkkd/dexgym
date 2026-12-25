@@ -1,0 +1,2 @@
+# the hands on which every policy did what it did on the robot, with new noise: do they still sort the policies, and what do they say about h1 (robot 9 of 9, not used in the fit) and the new ones
+cd /DATA/dexgym/wristobs; sleep 20; for p in s_39000 v_42000 x_41000 h1_41000 k6_20000 fc_46000 k4_15000 k8_21000; do echo "$(date +%H:%M) mjs $(bash tmp/ruler/mjexam2.sh mjs 47 $p)"; done; touch logs/mjs.done
