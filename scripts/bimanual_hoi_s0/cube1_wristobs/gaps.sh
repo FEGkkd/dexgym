@@ -30,6 +30,7 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${HAND_IMITATION:-}" ] || export DEXGYM_HAND_IMITATION=$HAND_IMITATION  # share (0-1) of the reward for looking like the human's hands
 [ -z "${SKIN_RANGE:-}" ] || export DEXGYM_SKIN_RANGE=$SKIN_RANGE  # "D0,MM,D0,MM": the fingers' skin per episode between soft and hard, e.g. 0.1,3,0.9,1
 [ -z "${FINGER_SLIP:-}" ] || export DEXGYM_FINGER_SLIP=$FINGER_SLIP  # "RATE,S,S,F,F": every finger loses its hold RATE times per second for S to S seconds, friction x F to F, on faces and at edges (chris 2026-12-25 20:01)
+[ -z "${FINGER_SLIP_FREE:-}" ] || export DEXGYM_FINGER_SLIP_FREE=$FINGER_SLIP_FREE  # share of episodes without any slipping; the others draw their rate from 0 to RATE (from the take6 thread, 2026-12-25 22:22: a policy trained with constant slipping may come to need it)
 [ -z "${FINGER_OFFSET:-}" ] || export DEXGYM_FINGER_OFFSET=$FINGER_OFFSET  # rad, constant command error of every joint per episode; 0.035 loads the finger tips twice as much as on the robot (deploy/study_20261225/push.py)
 [ -z "${FINGER_NOISE_DEG:-}" ] || export DEXGYM_FINGER_NOISE_DEG=$FINGER_NOISE_DEG  # noise of one finger reading; the robot has 0.07 deg, the default is 0.57 (2026-12-25)
 [ -z "${WRIST_NOISE:-}" ] || export DEXGYM_WRIST_NOISE=$WRIST_NOISE  # "MM,DEG" noise of one hand position; the robot has at most 0.3 mm, the default is 1,0.5
