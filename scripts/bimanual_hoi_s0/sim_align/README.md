@@ -25,13 +25,14 @@ Data goes to `artifacts/sim_align/` (not in git). Python: `~/miniconda3/envs/man
 | finger delay | hand | exam `hlag`, training `DEXGYM_FINGER_LAG` | exam 0.0095 s instead of 0.035; training 0 to 0.025 s | fingers in the air: robot 32 ms, exam 60 ms, training about 20 ms slower than the robot |
 | dry joint friction | hand | exam `hfric`, training `DEXGYM_JOINT_FRICTION` | 1.64 x the measured table (exam had 0.76 x) | slow commands: joints stand still 30 % of the time on the robot, 15 to 19 % in the exam |
 | drag of a touching finger | hand and object surface | exam `stick`, training `DEXGYM_FINGER_STICK` | **off, do not use** | short replays: fitted again with and without it (friction at most 0.5 in both), kept-out runs of 2026-12-25 6.0 and 6.4 deg, eight unseen runs of 2026-12-24 the same. Whole runs, same 24 hands at 0, 0.15, 0.3, 0.45 N: 39000 fails more often, but at 4.1 s, where it was fine on the robot, and v_42000 loses the block in 16 to 20 of 24 runs (robot 1 of 7) |
+| resistance of the pads to rolling and to turning on the spot | hand and object surface | exam `roll`, `tors` (columns of sa1, sa2), training `DEXGYM_FINGER_PADS` (commit fd5c25aa, branch claude/project-thread-qfox6i, not in this branch) | exam about 6 and 5 mm x normal force; **the training has none** (condim 3). Suggested for training: 0 to 6 and 0 to 8 mm, one draw per episode | fitted again without rolling / without both (`OFF=roll`, `OFF=roll,spin`): kept-out runs 7.0 / 7.1 deg instead of 6.4, eight unseen runs of 2026-12-24 8.0 / 8.5 instead of 7.4. Whole runs: k8_22000 loses the block in 13 of 24 with it (at 9.6 to 10.9 s), in 1 and 0 without; robot 2 of 9, at 10.2 and 11.0 s. So it is what makes the third turn fail, and sa2 has rather too much of it |
 | sudden slips | hand and object surface | exam `srate`, `slong`, `sleft`, training `DEXGYM_FINGER_SLIP` | rate, length and strength are choices | **not measured**: with the jitter below, a touching finger moves more than 3 mm along the block in 0.1 s in 44 to 57 % of the time on the robot, 39 to 46 % in the exam with slips, 38 to 44 % without; kept blocks and turn errors are the same too (`slide.py`, 12 hands per policy) |
 | jitter of the localizer | sensing | `JIT` of `tracks.py`, analysis only | 0.8 mm and 1.6 deg per axis, not 0.35 and 0.8 | block pose while the hands are almost still, 0.1 to 0.8 s |
 
 The larger turn error of the robot is real and not an error of the localizer: moving the block so that all pushing fingers touch it changes the pose by 2.6 to 3.2 deg on the robot and 2.3 to 2.9 deg in the exam, and does not reduce the robot's error;
 a false turn of 8 deg put on the exam runs gives 6.3 to 6.7 deg (`pose_bias.py`). A steady error of a few degrees would not show.
 
-Not causes of the late turns: total finger push, gap compliance, rolling and spin resistance of the pads, creep of the contact solver, pad softness, pose timing.
+Not causes of the late turns: total finger push, gap compliance, creep of the contact solver, pad softness, pose timing.
 
 ## Exam hands (48 each)
 
