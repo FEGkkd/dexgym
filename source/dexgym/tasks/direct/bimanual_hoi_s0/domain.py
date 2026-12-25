@@ -34,6 +34,10 @@ WM_HAND_CONTEXT = os.environ.get("DEXGYM_WM_HAND_CONTEXT") == "1"
 SKIN_RANGE = _range("DEXGYM_SKIN_RANGE")
 if SKIN_RANGE is not None and not (len(SKIN_RANGE) == 4 and all(0. < x < .95 for x in SKIN_RANGE[::2]) and all(.5 <= x <= 5. for x in SKIN_RANGE[1::2])):
     raise ValueError('DEXGYM_SKIN_RANGE="D0,MM,D0,MM" needs impedances within 0 to 0.95 and depths within 0.5 to 5 mm')
+# DEXGYM_SKIN_DRAW="LO,HI": the part of that range (0 soft, 1 hard) the episodes are drawn from; what the world model is told keeps its meaning.
+SKIN_DRAW = _range("DEXGYM_SKIN_DRAW") or (0., 1.)
+if not (len(SKIN_DRAW) == 2 and 0. <= SKIN_DRAW[0] <= SKIN_DRAW[1] <= 1.) or (SKIN_RANGE is None and tuple(SKIN_DRAW) != (0., 1.)):
+    raise ValueError('DEXGYM_SKIN_DRAW="LO,HI" needs DEXGYM_SKIN_RANGE and 0 <= LO <= HI <= 1')
 # DEXGYM_SPRING_SPREAD="F,DEG": per episode and joint the slopes of DEXGYM_FINGER_SPRING and DEXGYM_LITTLE_SPRING x (1 +- F), their rest angles +- DEG
 # (robot, 2026-12-24: slopes 0.015 to 0.03, rest 8 to 19 deg).
 SPRING_SPREAD = _range("DEXGYM_SPRING_SPREAD")
@@ -176,6 +180,8 @@ class DomainConfig:
         for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
             if value is not None:
                 values[name] = list(value)
+        if tuple(SKIN_DRAW) != (0., 1.):
+            values["skin_draw"] = list(SKIN_DRAW)
         if WHOLE_HAND_STRENGTH > 0.:
             values["whole_hand_strength"] = WHOLE_HAND_STRENGTH
         if WM_HAND_CONTEXT:
@@ -252,7 +258,7 @@ class DomainRandomization:
             draw = self.gap * (2. * torch.rand((n, 24), generator=env.rng, device=env.device) - 1.)
             self.spring = draw if self.spring is None else torch.where(mask[:, None], draw, self.spring)
         if SKIN_RANGE is not None:
-            draw = self.gap * torch.rand(n, generator=env.rng, device=env.device)
+            draw = self.gap * (SKIN_DRAW[0] + (SKIN_DRAW[1] - SKIN_DRAW[0]) * torch.rand(n, generator=env.rng, device=env.device))
             self.skin_hardness = draw if self.skin_hardness is None else torch.where(mask, draw, self.skin_hardness)
         self.factors = torch.where(mask[:, None], fresh, self.factors)
         if self.config.block_edges_mm is not None or self.config.glove_mm is not None:

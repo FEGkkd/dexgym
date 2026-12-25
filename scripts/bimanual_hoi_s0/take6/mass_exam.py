@@ -29,7 +29,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cub
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import load_v1g_actor
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import action_scales_for_saved_contract
 
-FIT = np.load("artifacts/cube_take6/hands/fitted_ke3w.npz")
+FIT = np.load(os.environ.get("HANDS", "artifacts/cube_take6/hands/fitted_ke3w.npz"))  # hands fitted to the robot's recordings
 CONDITIONS = dict(robot=dict(fit=1), pushed=dict(fit=1, push=1),
                   soft=dict(hard=(0, 0), closer=(0, 0), stiff=(.5, 1.1), mu=(.3, .5)),
                   weak=dict(hard=(0, 1), closer=(0, 3), stiff=(.3, .6), mu=(.3, .5)),
