@@ -7,7 +7,7 @@ source $s/take6/robot_hand.sh
 case ${REF:-turn} in turn) export TRAJ=take6 ;; held) export TRAJ=take6held ;; paced) export TRAJ=take6paced ;; heldpaced) export TRAJ=take6heldpaced ;; heldhold) export TRAJ=take6heldhold ;; heldspin) export TRAJ=take6heldspin ;; heldcalm) export TRAJ=take6heldcalm ;; *) echo "REF?"; exit 1 ;; esac
 unset REF
 case $ARCH in one) unset DEXGYM_HAND_BRANCHES DEXGYM_ROLE_CREDIT DEXGYM_HAND_ENGAGEMENT ;; hands) export DEXGYM_HAND_BRANCHES=1 DEXGYM_ROLE_CREDIT=1 DEXGYM_HAND_ENGAGEMENT=1 ;; *) echo "ARCH?"; exit 1 ;; esac
-export CARD=1 DEXGYM_ACTOR_AVERAGE=0.998 DEXGYM_FRESH_RESETS=1 ROT_LIMIT=45
+export CARD=1 DEXGYM_ACTOR_AVERAGE=0.998 DEXGYM_FRESH_RESETS=1 ROT_LIMIT=${ROT_LIMIT:-45}
 jitter="--cube1-start-jitter 8 10 0.8"
 if [ -n "${FROM:-}" ]; then
   export WARM=$runs/$FROM.pt; test -s $WARM || exit 2
