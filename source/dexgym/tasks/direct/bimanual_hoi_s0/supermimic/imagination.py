@@ -10,12 +10,18 @@ import os
 
 import torch
 
-from ..mdp import ROLE_CREDIT, Command, TrackingState, observation
+from ..mdp import ROLE_CREDIT, Command, DecodedAction, TrackingState, observation
+from ..perception import _channel_keys
 from .online_observation import V1GCritic
 from .task_adapter import domain_columns, unpack_history
 
 FUSED = os.environ.get("DEXGYM_FUSED_IMAGINATION") == "1"
 STATE_FIELDS = ("finger_q", "finger_qd", "wrist_pose", "wrist_twist", "object_pose", "object_twist", "hand_points", "surface_distance")
+
+
+def own(values):
+    """Separate contiguous copies: a slice of a wider tensor has another stride and would be compiled again."""
+    return tuple(value.clone(memory_format=torch.contiguous_format) for value in values)
 
 
 class FusedImagination:
@@ -25,11 +31,13 @@ class FusedImagination:
                 or not isinstance(engine.critic, V1GCritic)):
             raise ValueError("Fused imagination covers the sensed wrist-frame task without role credit, failure head and assistance")
         self.engine = engine
+        _channel_keys(engine.device)  # made before the compiler asks for it
         self.keys = None  # order of the running-state tensors, fixed by the first rollout
+        self.tracked = None  # which running-state tensors carry a gradient once the rollout is under way
         torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 32)
         options = {"triton.cudagraphs": False} if backend == "inductor" else None
-        self.step = torch.compile(self._step, dynamic=False, fullgraph=True, backend=backend, options=options)
-        self.observe = torch.compile(self._observe, dynamic=False, fullgraph=True, backend=backend, options=options)
+        for name in ("policy", "dynamics", "judge", "observe"):
+            setattr(self, name, torch.compile(getattr(self, "_" + name), dynamic=False, fullgraph=True, backend=backend, options=options))
 
     def _observe(self, state, memory, sim):
         task = self.engine.task
@@ -37,7 +45,9 @@ class FusedImagination:
         sensed = task.physical.perception.perceive(state, memory["perception"], memory["steps"])
         return observation(sensed, task.current_goal(memory), unpack_history(memory), sim[:, :3], domain=domain_columns(sim))
 
-    def _step(self, x, state, memory, aux, sim, alive, survival, probe):
+    # One control interval in three compiled pieces: a single one needs minutes to compile, its cost grows faster than its size.
+
+    def _policy(self, state, memory, sim, probe):
         engine, task = self.engine, self.engine.task
         perception = task.physical.perception
         state, memory = TrackingState(*state), dict(zip(self.keys, memory, strict=True))
@@ -48,22 +58,51 @@ class FusedImagination:
         decoded = task.decode(action, memory, goal=goal)
         sent = Command(perception.hand_command(memory["perception"], decoded.issued.finger_q),
                        perception.sent_wrist(memory["perception"], state.wrist_pose, decoded.issued.wrist_pose, tracking=state))
-        command = task.commands.encode(sent)
-        x1 = torch.where(alive[:, None], engine.wm(x, command, aux, sim), x)
-        following = task.codec.decode(x1)
-        outcome = task.evaluate_transition(x1, memory, decoded, state=following, goal=goal, previous=state)
+        return obs, task.commands.encode(sent), (
+            decoded.raw_action, decoded.bounded_action, decoded.requested.finger_q, decoded.requested.wrist_pose,
+            decoded.issued.finger_q, decoded.issued.wrist_pose, decoded.issued_wrist_twist, decoded.command_infeasible)
+
+    def _dynamics(self, x, command, aux, sim, alive):
+        x1 = torch.where(alive[:, None], self.engine.wm(x, command, aux, sim), x)
+        following = self.engine.task.codec.decode(x1)
+        return x1, own(getattr(following, name) for name in STATE_FIELDS)
+
+    def _judge(self, x1, state, following, memory, decoded, alive, survival):
+        task = self.engine.task
+        perception = task.physical.perception
+        state, following = TrackingState(*state), TrackingState(*following)
+        memory = dict(zip(self.keys, memory, strict=True))
+        raw, bounded, q, wrist, issued_q, issued_wrist, twist, infeasible = decoded
+        decoded = DecodedAction(raw, bounded, Command(q, wrist), Command(issued_q, issued_wrist), twist, infeasible,
+                                task.physical.config.action)
+        outcome = task.evaluate_transition(x1, memory, decoded, state=following, goal=task.current_goal(memory), previous=state)
         terminated = outcome.transition.terminated | ~alive
         truncated = outcome.transition.truncated & ~terminated
-        discount = (~terminated).to(x.dtype)
+        discount = (~terminated).to(x1.dtype)
         reward = torch.where(alive, outcome.scores.total, 0.)
-        advanced = task.advance_memory(x1, memory, action, command, outcome, None)
-        advanced["perception"] = perception.advance(memory["perception"], following, advanced["steps"],
-                                                    decoded.issued.finger_q, decoded.issued.wrist_pose)
+        advanced = task.advance_memory(x1, memory, raw, None, outcome, None)
+        advanced["perception"] = perception.advance(memory["perception"], following, advanced["steps"], issued_q, issued_wrist)
         memory = {key: torch.where(alive.view(-1, *([1] * (value.ndim - 1))), advanced[key], value)
                   for key, value in memory.items()}
-        return (x1, tuple(getattr(following, name) for name in STATE_FIELDS), tuple(memory[key] for key in self.keys),
-                task.auxiliary(memory), ~terminated & ~truncated, survival * discount * (~truncated),
-                obs, reward, discount, truncated)
+        return (own(memory[key] for key in self.keys), *own((task.auxiliary(memory),)), ~terminated & ~truncated,
+                survival * discount * (~truncated), reward, discount, truncated)
+
+    def step(self, x, state, memory, aux, sim, alive, survival, probe, *, compiled=True):
+        policy, dynamics, judge = ((self.policy, self.dynamics, self.judge) if compiled else
+                                   (self._policy, self._dynamics, self._judge))
+        obs, command, decoded = policy(state, memory, sim, probe)
+        x1, following = dynamics(x, command, aux, sim, alive)
+        return x1, following, *judge(x1, state, following, memory, decoded, alive, survival), obs
+
+    def _track(self, x, state, memory, aux, sim, alive, survival):
+        """The gradient reaches the delayed and filtered quantities only after a few intervals, and the compiler makes a new
+        version of the step each time one more tensor carries it. An uncompiled rollout finds the final set; marking those
+        tensors from the first interval on leaves one version. Nothing asks for the gradient of the starting values."""
+        for _ in range(self.engine.cfg.horizon):
+            probe = x.new_zeros((len(x), self.engine.task.action_dim), requires_grad=True)
+            x, state, memory, aux, alive, survival, *_ = self.step(
+                x, state, memory, aux, sim, alive, survival, probe, compiled=False)
+        return tuple(tuple(value.requires_grad for value in values) for values in ((x, aux, survival), state, memory))
 
     def rollout(self, x, encoded_memory, aux, sim):
         """Every per-step tensor of _actor_gradient, stacked over the horizon, and the probes that carry the action gradient."""
@@ -75,15 +114,18 @@ class FusedImagination:
         first = task.codec.decode(x)
         state = tuple(getattr(first, name) for name in STATE_FIELDS)
         # Distinct contiguous buffers: the compiled step then sees the same layout at every interval.
-        memory = tuple(memory[key].contiguous().clone() for key in self.keys)
-        state = tuple(value.contiguous().clone() for value in state)
-        aux = aux.contiguous().clone()
+        memory, state, (x, aux, survival) = own(memory[key] for key in self.keys), own(state), own((x, aux, survival))
+        if self.tracked is None:
+            self.tracked = self._track(x, state, memory, aux, sim, alive, survival)
+        for values, tracked in zip(((x, aux, survival), state, memory), self.tracked, strict=True):
+            for value, needed in zip(values, tracked, strict=True):
+                value.requires_grad_(needed)
         probes = [x.new_zeros((len(x), task.action_dim), requires_grad=True) for _ in range(horizon)]
         features, rewards, masks, discounts, truncations, starts = [], [], [], [], [], []
         for probe in probes:
             masks.append(alive)
             starts.append(survival)
-            x, state, memory, aux, alive, survival, obs, reward, discount, truncated = self.step(
+            x, state, memory, aux, alive, survival, reward, discount, truncated, obs = self.step(
                 x, state, memory, aux, sim, alive, survival, probe)
             features.append(obs)
             rewards.append(reward)

@@ -269,6 +269,16 @@ def _mix(x):
     return x ^ (x >> 16)
 
 
+_CHANNEL_KEYS = {}  # per device: channel id times its constant, already reduced to 32 bits
+
+
+def _channel_keys(device):
+    """The compiler folds arange * constant into its 32-bit loop index, where this constant does not fit; a table has the same values."""
+    if device not in _CHANNEL_KEYS:
+        _CHANNEL_KEYS[device] = (torch.arange(1024, dtype=torch.int64, device=device) * 0xC2B2AE3D) & _MASK32
+    return _CHANNEL_KEYS[device]
+
+
 def hash_uniform(seed, step, channels):
     """Counter-based uniforms in (0, 1): (worlds,) seeds and steps, (C,) channel ids -> (worlds, C)."""
     seed = seed.to(torch.int64)[:, None]
@@ -276,7 +286,7 @@ def hash_uniform(seed, step, channels):
     channels = channels.to(device=seed.device, dtype=torch.int64)[None]
     x = _mix((seed * 0x9E3779B1) & _MASK32)
     x = _mix((x + (step + 7) * 0x85EBCA77) & _MASK32)
-    x = _mix((x + channels * 0xC2B2AE3D) & _MASK32)
+    x = _mix((x + (_channel_keys(x.device)[channels[0]][None] if torch.compiler.is_compiling() else channels * 0xC2B2AE3D)) & _MASK32)
     return ((x >> 8).to(torch.float32) + .5) / float(1 << 24)
 
 

@@ -161,7 +161,10 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_update_names = ("wm", "fail_head") if cfg.failure_head else ("wm",)
         self.wm_loss_keys = ("wm_loss", "failure_loss")[:len(self.wm_update_names)]
         self.wm_gradient_graph = WorldModelGradientGraph(self, names=self.wm_update_names) if graph else None
-        self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
+        from .imagination import FUSED, FusedImagination
+
+        actor_gradient = FusedImagination(self).actor_gradient if FUSED else self._actor_gradient
+        self.actor_gradient_graph = _PolicyGradientGraph(self, actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
         self._wm_update_graph = None
