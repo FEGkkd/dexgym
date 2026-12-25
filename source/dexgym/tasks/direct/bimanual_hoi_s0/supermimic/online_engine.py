@@ -1,5 +1,6 @@
 """From-scratch Cube1 collection, D0 imagination and shared SuperMimic optimization."""
 
+import os
 import time
 from collections import deque
 from dataclasses import asdict
@@ -36,6 +37,10 @@ def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
         tail = rewards[step] + gamma * discounts[step] * ((1 - lam) * next_value + lam * continuation)
         result.append(tail)
     return torch.stack(result[::-1])
+
+
+# DEXGYM_AVERAGED_ACTOR=0.995: also keep this running average of the actor's weights and save it as checkpoint_N.averaged.actor.pt.
+AVERAGED_ACTOR = float(os.environ.get("DEXGYM_AVERAGED_ACTOR", 0))
 
 
 class _PolicyGradientGraph:
@@ -163,7 +168,12 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_gradient_graph = WorldModelGradientGraph(self, names=self.wm_update_names) if graph else None
         from .imagination import FUSED, FusedImagination
 
+        from ..fused_step import FUSED_STEP, StepParts
+
+        if FUSED_STEP and self.device.type == "cuda":
+            self.task.physical.fused = StepParts(self.task.physical)
         actor_gradient = FusedImagination(self).actor_gradient if FUSED else self._actor_gradient
+        self.averaged_actor = None  # DEXGYM_AVERAGED_ACTOR
         self.actor_gradient_graph = _PolicyGradientGraph(self, actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
@@ -640,6 +650,22 @@ class OnlineCubeEngine(SuperMimicEngine):
         )
         return reports
 
+    @torch.no_grad()
+    def _average_actor(self):
+        """Running average of the actor's weights (normalizer and other buffers: the current ones), saved beside every checkpoint.
+        Training itself never uses it."""
+        actor = self.modules()["actor"]
+        parameters = [p.detach() for p in actor.parameters()]
+        if self.averaged_actor is None:
+            self.averaged_actor = [p.clone() for p in parameters]
+        torch._foreach_lerp_(self.averaged_actor, parameters, max(1. - AVERAGED_ACTOR, 1. / (1. + self.policy_updates)))
+
+    def averaged_actor_state(self):
+        state = {name: tensor.detach().cpu().clone() for name, tensor in self.modules()["actor"].state_dict().items()}
+        for (name, _), value in zip(self.modules()["actor"].named_parameters(), self.averaged_actor, strict=True):
+            state[name] = value.cpu().clone()
+        return state
+
     def policy_update(self):
         if self.iteration <= self.cfg.wm_only_iters:
             raise ValueError("Actor and critic are frozen during the WM-only phase")
@@ -652,6 +678,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         stats["actor_parameter_gradient_norm"] = self._apply("actor", stats["actor_loss"], grads)
         stats["actor_parameter_change"] = (self.actor.net[-1].bias.detach() - bias_before).abs().max()
         self.policy_updates += 1
+        if AVERAGED_ACTOR:
+            self._average_actor()
         critic_start = self.profile_time()
         features, targets, weight = (value.flatten(0, 1) for value in critic_data)
         count = len(targets)

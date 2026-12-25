@@ -46,6 +46,15 @@ def profile(args, engine, *_, **__):
         engine.collect(2)
     physical = engine.env.physical_env
 
+    if physical.fused is not None:
+        parts = {name: getattr(physical.fused, name) for name in physical.fused.names}
+        for part in parts.values():
+            part.checks = {}
+        engine.collect(4)
+        for name, part in parts.items():
+            print("PARITY", name, "versions", len(part.versions), "largest differences", [f"{part.checks[i]:.1e}" for i in sorted(part.checks)])
+            part.checks = None
+
     def plain(n):
         torch.cuda.synchronize()
         start = time.perf_counter()
@@ -67,16 +76,27 @@ def profile(args, engine, *_, **__):
         timed(batch, "contact_reduction", "contacts")
     timed(batch, "state", "batch state")
     timed(physical, "_observation", "observation")
+    if physical.fused is not None:
+        for name in physical.fused.names:
+            timed(physical.fused, name, "fused " + name)
+    timed(batch, "reset", "reset: simulator state")
+    timed(physical.perception, "reset", "reset: sensing model")
+    timed(physical, "_rigid_excursion", "reset: rigid excursion")
+    timed(physical, "_sample_execution", "reset: execution errors")
+    if physical.domain is not None:
+        timed(physical.domain, "reset", "reset: physics parameters")
+    timed(physical, "_executed", "delays, arm calibration")
     timed(physical, "_reset", "reset")
-    timed(physical, "_goal", "goal")
-    timed(physical, "contact_guidance", "contact guidance")
-    timed(env_module, "reward", "reward")
-    timed(env_module, "decode_action", "decode")
-    timed(env_module, "advance", "advance")
+    if physical.fused is None:  # inside the compiled parts nothing can be timed separately
+        timed(physical, "_goal", "goal")
+        timed(physical, "contact_guidance", "contact guidance")
+        timed(env_module, "reward", "reward")
+        timed(env_module, "decode_action", "decode")
+        timed(env_module, "advance", "advance")
+        for name in ("perceive", "advance", "hand_command", "sent_wrist"):
+            timed(physical.perception, name, "perception." + name)
     for name in ("_kick_object", "_push_object", "_slip_object"):
         timed(physical, name, "kicks, pushes")
-    for name in ("perceive", "advance", "hand_command", "sent_wrist"):
-        timed(physical.perception, name, "perception." + name)
     if physical.reset_sampler is not None:
         timed(physical.reset_sampler, "observe", "reset sampler")
     enabled[0] = True
