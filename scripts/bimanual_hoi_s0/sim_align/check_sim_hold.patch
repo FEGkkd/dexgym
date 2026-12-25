@@ -1,0 +1,39 @@
+--- a/check_sim_hold.py
++++ b/check_sim_hold.py
+@@ -90,6 +90,8 @@
+         d0 = mujoco.MjData(p.m); mujoco.mj_kinematics(p.m, d0)
+         for h, x in zip((0, 7), j['arm_mm']):
+             k = p.m.jnt_bodyid[p.m.actuator_trnid[p.arm_act[h], 0]]; p.m.body_pos[k] += d0.xmat[p.m.body_parentid[k]].reshape(3, 3).T@(1e-3*np.array(x))
++    if j.get('turn') is not None:            # [left, right] deg about the wrist's own axes: how the hands really sit on the arms, unknown to controller and policy
++        for n, x in zip(('l_wrist', 'r_wrist'), j['turn']): k = p.m.body(n).id; p.m.body_quat[k] = (Rot.from_quat(p.m.body_quat[k][[1, 2, 3, 0]])*Rot.from_rotvec(np.radians(x))).as_quat()[[3, 0, 1, 2]]
+     if j.get('tors'):                        # soft finger pads: the contact also resists turning about its normal (radius in m, x normal force); tors 2nd value: rolling
+         t = np.resize(j['tors'], 2) if np.ndim(j['tors']) else np.array([j['tors'], 0.]); hand = p.m.geom_priority == 1; p.m.geom_condim[hand] = 6 if t[1] else 4; p.m.geom_friction[hand, 1:] = t
+     if j.get('glove'):                       # [mm on the capsules, mm on the finger tips]: thicker fingers, as a contact margin of the hand geoms
+@@ -101,6 +103,7 @@
+             for g in range(p.m.ngeom):
+                 if p.m.geom_priority[g] == 1 and (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '').startswith(k): p.m.geom_friction[g, 0] = u; t and (p.m.geom_condim.__setitem__(g, 4), p.m.geom_friction.__setitem__((g, 1), t))
+     if j.get('impratio'): p.m.opt.impratio = j['impratio']   # below the lab's 10 the contact gives way sideways: the block lags and creeps behind the finger (loose glove, soft knobs)
++    if j.get('noslip'): p.m.opt.noslip_iterations = j['noslip']   # extra solver passes without the softness of friction: a finger that holds does not creep
+     if j.get('skin'):                        # [impedance at the surface, depth in mm]: the outer layer of the fingers gives way, from there on as hard as before; same outline
+         for g in range(p.m.ngeom):
+             if p.m.geom_priority[g] == 1 and '_finger' in (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or ''): p.m.geom_solimp[g, :3] = j['skin'][0], .95, j['skin'][1]/1000
+@@ -147,7 +150,18 @@
+     def slips():
+         if j.get('slips') and run0[0] is not None:
+             for G, h, q in zip(fing, hold0, plan): p.m.geom_friction[G, 0] = h*min([f for a, b, f in q if a <= L.t-run0[0] < b], default=1.)
+-    def tick(X, fc): slips(); tick0(X, fc); feedback(); pictures()
++    if j.get('stick'):                       # N, or 10 (one per finger): every finger resists sliding by this much on top of friction x normal force, so a finger that hardly touches still drags the block (friction capped at 1: above that a finger can jam on an edge)
++        sg = [[g for g in range(p.m.ngeom) if p.m.geom_priority[g] == 1 and (mujoco.mj_id2name(p.m, mujoco.mjtObj.mjOBJ_GEOM, g) or '').startswith(f'{x}_finger{i}_')] for x in 'lr' for i in range(1, 6)]; own = {g: k for k, G in enumerate(sg) for g in G}; mu0 = [p.m.geom_friction[G, 0].copy() for G in sg]; ad = np.resize(j['stick'], 10); c7 = np.zeros(6)
++    def stick():
++        if not j.get('stick'): return
++        N_ = np.zeros(10)
++        for i in range(p.d.ncon):
++            c = p.d.contact[i]
++            if p.m.geom_bodyid[c.geom1] == L.cb or p.m.geom_bodyid[c.geom2] == L.cb:
++                k = own.get(c.geom2 if p.m.geom_bodyid[c.geom1] == L.cb else c.geom1)
++                if k is not None: mj.mj_contactForce(p.m, p.d, i, c7); N_[k] += c7[0]
++        for k, G in enumerate(sg): p.m.geom_friction[G, 0] = np.minimum((p.m.geom_friction[G, 0] if j.get('slips') else mu0[k])+ad[k]/max(N_[k], .1), np.maximum(1., mu0[k]))
++    def tick(X, fc): slips(); stick(); tick0(X, fc); feedback(); pictures()
+     for k in range(1375):
+         u = rp.min_jerk(min(1., (k+1)/1000)); d.qpos[L.cq:L.cq+7] = (0, 2, .5, 1, 0, 0, 0); d.qvel[L.cv:L.cv+6] = 0
+         tick0([tf((1-u)*L.hw[s][:3, 3]+u*T0[s][:3, 3], Slerp([0, 1], Rot.concatenate([hR[s], Rot.from_matrix(T0[s][:3, :3])]))(u).as_matrix()) for s in range(2)], (1-u)*p.home_hand+u*q0[0])
