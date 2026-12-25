@@ -6,13 +6,14 @@
 # REF=heldpaced  held, slowed the same way
 # REF=heldhold  heldpaced, and the last pose kept for 1.5 s
 # REF=heldspin  heldpaced, and slower too where the fingers turn the block faster than 0.6 rad/s
+# REF=heldcalm  heldspin without its shaking: wrists, block and fingers smoothed together over 0.1 s
 # ARCH=B     one actor branch per hand, its role in the observation, the block's result teaches only working hands
 # ARCH=old   one network for both hands
 # ARCH=robot version 1 (chris, 2026-12-24): exactly the training task of the block-turning policy that runs on the robot, trained with
 #            ../cube1_wristobs/train.sh TRAJ=take6: one network, no per-hand engagement in the rewards
 here_t="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo_t="$(cd "$here_t/../../.." && pwd)"
 export REF=${REF:-held} ARCH=${ARCH:-B} GT=0 LIBRARY=$repo_t/artifacts/station_db
-case $REF in turn) export NEWCLIP=9cf0f33a/take6_turn; stretch=1.5 ;; held) export NEWCLIP=9cf0f33a/take6_held; stretch=1 ;; paced) export NEWCLIP=9cf0f33a/take6_paced; stretch=1 ;; heldpaced) export NEWCLIP=9cf0f33a/take6_heldpaced; stretch=1 ;; heldhold) export NEWCLIP=9cf0f33a/take6_heldhold; stretch=1 ;; heldspin) export NEWCLIP=9cf0f33a/take6_heldspin; stretch=1 ;; *) echo "REF?" >&2; exit 2 ;; esac
+case $REF in turn) export NEWCLIP=9cf0f33a/take6_turn; stretch=1.5 ;; held) export NEWCLIP=9cf0f33a/take6_held; stretch=1 ;; paced) export NEWCLIP=9cf0f33a/take6_paced; stretch=1 ;; heldpaced) export NEWCLIP=9cf0f33a/take6_heldpaced; stretch=1 ;; heldhold) export NEWCLIP=9cf0f33a/take6_heldhold; stretch=1 ;; heldspin) export NEWCLIP=9cf0f33a/take6_heldspin; stretch=1 ;; heldcalm) export NEWCLIP=9cf0f33a/take6_heldcalm; stretch=1 ;; *) echo "REF?" >&2; exit 2 ;; esac
 source "$here_t/../cube1_newclip/env.sh"
 export DEXGYM_CUBE1_TIME_STRETCH=$stretch Q=$repo_t/artifacts/cube_take6/qualify_$REF/rsi_qualification.json
 export DEXGYM_WRIST_OBS=1 DEXGYM_START_HOLD=10 DEXGYM_HAND_ENGAGEMENT=1
