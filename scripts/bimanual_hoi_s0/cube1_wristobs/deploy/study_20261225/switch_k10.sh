@@ -1,0 +1,6 @@
+# switch_k10.sh: my run k9 goes on from its checkpoint 21000 as new1_k10 with finger pads that resist turning (0 to 6 mm x normal force) and rolling (0 to 8 mm); the exam's hands have that since sa1, the training had not
+# (sim-align thread: kept-out robot runs 6.4 deg with it, 7.1 without; in the exam the losses in the third turn come only with it).  All else as in k9.
+cd /DATA/dexgym/wristobs; C=code/artifacts/cube_new1/runs/new1_k9/checkpoint_21000.pt; until [ -s $C ]; do sleep 5; pgrep -f "v1g_trai[n].*runs/new1_k9 " > /dev/null || { [ -s $C ] || { echo "k9 gone"; exit 1; }; }; done; sleep 12
+pkill -TERM -f "v1g_trai[n].*runs/new1_k9 "; for i in $(seq 60); do pgrep -f "v1g_trai[n].*runs/new1_k9 " > /dev/null || break; sleep 3; done
+for i in $(seq 60); do [ "$(nvidia-smi -i 0 --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 500 ] && break; sleep 3; done
+FINGER_PADS=0,6,0,8 FINGER_ROOM= HAND_IMITATION= LOADED_CONTACT= LR=0.25 FINGER_SLIP=3,0.1,0.4,0.1,0.6 FINGER_SLIP_FREE=0.2 bash code/scripts/bimanual_hoi_s0/cube1_wristobs/go_on.sh k10 k9 21000 ${1:-34000}; sleep 30; tail -2 logs/start_k10.log; date +%T; ROOM=1 GRUN=new1_k6 exec bash tmp/watch_zero.sh k10 22000 > logs/watch_k10.log 2>&1

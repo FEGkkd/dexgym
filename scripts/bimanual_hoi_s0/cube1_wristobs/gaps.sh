@@ -26,6 +26,7 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${HAND_OFFSET:-}" ] || export DEXGYM_HAND_OFFSET=$HAND_OFFSET  # "MM,DEG": each hand sits this far off where its arm believes it, per axis and episode (2-3 mm left on the robot)
 [ -z "${ARM_SPEED:-}" ] || export DEXGYM_ARM_SPEED=$ARM_SPEED  # "TABLE.npz,SOFT,WEIGHT": cost on wrist commands that ask an arm joint for more than SOFT x its 48.6 deg/s, e.g. artifacts/cube_new1/banks/arm_speed_new1_low.npz,0.8,0.02
 [ -z "${LOADED_CONTACT:-}" ] || export DEXGYM_LOADED_CONTACT=$LOADED_CONTACT  # "WEIGHT,DEPTH_MM[,FINGERS[,REACH_MM]]": reward for hands that press with that many fingers, whichever, loaded_contact.py
+[ -z "${FINGER_PADS:-}" ] || export DEXGYM_FINGER_PADS=$FINGER_PADS  # "S,S,R,R" mm: soft pads resist turning about the contact normal and rolling with this x normal force, one draw per episode (domain.py)
 [ -z "${FINGER_ROOM:-}" ] || export DEXGYM_FINGER_ROOM=$FINGER_ROOM  # how many times 0.25 rad the bending joints may leave the human's angles (mdp.py)
 [ -z "${HAND_IMITATION:-}" ] || export DEXGYM_HAND_IMITATION=$HAND_IMITATION  # share (0-1) of the reward for looking like the human's hands
 [ -z "${SKIN_RANGE:-}" ] || export DEXGYM_SKIN_RANGE=$SKIN_RANGE  # "D0,MM,D0,MM": the fingers' skin per episode between soft and hard, e.g. 0.1,3,0.9,1

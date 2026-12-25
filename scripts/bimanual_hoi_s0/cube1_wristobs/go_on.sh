@@ -6,5 +6,5 @@
 cd /DATA/dexgym/wristobs; N=${1:?name}; R=code/artifacts/cube_new1/runs; mkdir -p code/artifacts/cube_new1m/runs
 ln -sfn ../../cube_new1m/runs/new1_$N $R/new1_$N; ln -sfn ../../cube_new1m/runs/new1_$N.args $R/new1_$N.args
 export TRAJ=new1m FINGER_ROOM=${FINGER_ROOM-2} HAND_IMITATION=${HAND_IMITATION-0.5} LOADED_CONTACT=${LOADED_CONTACT-0.2,4,3} HAND_REACH=-5,1 ARM_SPEED=artifacts/cube_new1m/banks/arm_speed_new1m_low.npz,0.8,0.02
-export FINGER_OFFSET=0.02 FINGER_NOISE_DEG=0.25 WRIST_NOISE=0.5,0.25 VISION_RANGES=0.84,1.2,0,1,1.2 FINGER_SLIP=${FINGER_SLIP:?slip range} FINGER_SLIP_FREE=${FINGER_SLIP_FREE:-} FINGER_LAG=${FINGER_LAG:-0,0.025} JOINT_FRICTION=${JOINT_FRICTION:-0.15,2.2} LR=${LR:-1} END=${4:-17000}
+export FINGER_OFFSET=0.02 FINGER_NOISE_DEG=0.25 WRIST_NOISE=0.5,0.25 VISION_RANGES=0.84,1.2,0,1,1.2 FINGER_SLIP=${FINGER_SLIP:?slip range} FINGER_SLIP_FREE=${FINGER_SLIP_FREE:-} FINGER_PADS=${FINGER_PADS:-} FINGER_LAG=${FINGER_LAG:-0,0.025} JOINT_FRICTION=${JOINT_FRICTION:-0.15,2.2} LR=${LR:-1} END=${4:-17000}
 nohup setsid bash start_fine.sh $N ${2:?from} ${3:?iteration} 0 > logs/start_$N.log 2>&1 < /dev/null &

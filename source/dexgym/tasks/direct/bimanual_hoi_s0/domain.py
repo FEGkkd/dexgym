@@ -62,6 +62,14 @@ if FINGER_SLIP is not None and not (len(FINGER_SLIP) == 5 and 0. < FINGER_SLIP[0
 FINGER_SLIP_FREE = float(os.environ["DEXGYM_FINGER_SLIP_FREE"]) if os.environ.get("DEXGYM_FINGER_SLIP_FREE") else None
 if FINGER_SLIP_FREE is not None and not (FINGER_SLIP is not None and 0. <= FINGER_SLIP_FREE <= 1.):
     raise ValueError("DEXGYM_FINGER_SLIP_FREE is a probability and needs DEXGYM_FINGER_SLIP")
+# DEXGYM_FINGER_PADS="S,S,R,R" (mm): the soft finger pads resist turning about the contact normal with S to S and rolling with R to R mm x normal force, one draw
+# for all fingers of a world and episode; without it only sliding is resisted.  The two-arm exam's hands have it since sa1 (fitted to robot runs of the block task: 2 to 7
+# and 3 to 8 mm), the training had not: take6_r18_mix7@17500 lost the block before 15 s in 12 of 24 tries with it and in 0 without (2026-12-26).  An
+# evaluation with fixed factors has the middle of the ranges.  The world model is not told the draw.
+FINGER_PADS = _range("DEXGYM_FINGER_PADS")
+if FINGER_PADS is not None and not (len(FINGER_PADS) == 4 and 0. <= FINGER_PADS[0] <= FINGER_PADS[1] <= 20. and 0. <= FINGER_PADS[2] <= FINGER_PADS[3] <= 20. and FINGER_PADS[1] > 0.
+                                    and _range("DEXGYM_FINGER_FRICTION")):
+    raise ValueError('DEXGYM_FINGER_PADS="S,S,R,R" needs ranges within 0 to 20 mm, turning above 0 and DEXGYM_FINGER_FRICTION')
 # With DEXGYM_SKIN_RANGE the world model's hand context also has the hardness of the skin (0 to 1) and how much closer to the block the contact begins (mm per side).
 HAND_CONTEXT_DIM = (62 if SKIN_RANGE is not None else 60) if WM_HAND_CONTEXT else 0
 
@@ -111,7 +119,7 @@ def apply_hand_gaps(model, layout_of):
     """A copy of the model with the soft skin and room for joint friction; the model itself when neither is on."""
     skin, friction, spring = finger_skin(), DomainConfig().joint_friction_deg, finger_spring()
     little, damping = little_spring(), finger_damping()
-    if skin is None and friction is None and spring is None and little is None and damping is None:
+    if skin is None and friction is None and spring is None and little is None and damping is None and FINGER_PADS is None:
         return model
     model = copy.copy(model)
     layout = layout_of(model)
@@ -122,6 +130,12 @@ def apply_hand_gaps(model, layout_of):
         if not (model.geom_priority[geoms] == 1).all():
             raise ValueError("The finger geoms do not decide the contact softness")
         model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = surface, .001 * depth_mm
+    if FINGER_PADS is not None:  # more rows per contact; the values per world are set by set_domain
+        geoms = list(finger_geoms(model)[0])
+        if not (model.geom_priority[geoms] == 1).all():
+            raise ValueError("The finger geoms do not decide the contact friction")
+        model.geom_condim[geoms] = 6 if FINGER_PADS[3] > 0. else 4
+        model.geom_friction[geoms, 1:] = .0005 * (FINGER_PADS[0] + FINGER_PADS[1]), .0005 * (FINGER_PADS[2] + FINGER_PADS[3])
     for pull, which in ((spring, slice(0, None, 4)), (little, slice(17, None, 20))):  # ten root joints; two sideways joints of the little fingers
         if pull is None:
             continue
@@ -191,7 +205,7 @@ class DomainConfig:
         for name in ("finger_friction", "finger_grip", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
-        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("finger_slip", FINGER_SLIP), ("finger_slip_free", None if FINGER_SLIP_FREE is None else (FINGER_SLIP_FREE,)), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
+        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("finger_pads", FINGER_PADS), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("finger_slip", FINGER_SLIP), ("finger_slip_free", None if FINGER_SLIP_FREE is None else (FINGER_SLIP_FREE,)), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
             if value is not None:
                 values[name] = list(value)
         if tuple(SKIN_DRAW) != (0., 1.):
@@ -219,6 +233,7 @@ class DomainRandomization:
         self.finger_stiffness = None  # factor of every finger per world, with DEXGYM_FINGER_STIFFNESS
         self.finger_friction = None  # friction factor of every finger per world, with DEXGYM_FINGER_FRICTION
         self.skin_hardness = None    # 0 (soft) to 1 (hard) per world, with DEXGYM_SKIN_RANGE
+        self.pads = None             # (worlds, 2): resistance to turning and rolling in m, with DEXGYM_FINGER_PADS
         self.spring = None           # (worlds, 24): spread of the glove springs of ten root and two little-finger joints, with DEXGYM_SPRING_SPREAD
         self.joint_friction = None   # rad of command error per joint and world, with DEXGYM_JOINT_FRICTION
         self.slip_left = self.slip_factor = None  # controls left and friction factor of every finger's present slip, with DEXGYM_FINGER_SLIP
@@ -280,6 +295,11 @@ class DomainRandomization:
         if SKIN_RANGE is not None:
             draw = self.gap * (SKIN_DRAW[0] + (SKIN_DRAW[1] - SKIN_DRAW[0]) * torch.rand(n, generator=env.rng, device=env.device))
             self.skin_hardness = draw if self.skin_hardness is None else torch.where(mask, draw, self.skin_hardness)
+        if FINGER_PADS is not None:
+            lo, hi = (torch.tensor(FINGER_PADS[i::2], device=env.device) for i in (0, 1))
+            u = .5 if self.fixed is not None else torch.rand((n, 2), generator=env.rng, device=env.device)
+            draw = (.001 * (self.gap if self.fixed is None else 1.) * (lo + (hi - lo) * u)).expand(n, 2).clamp_min(1e-5)
+            self.pads = draw if self.pads is None else torch.where(mask[:, None], draw, self.pads)
         self.factors = torch.where(mask[:, None], fresh, self.factors)
         if self.config.block_edges_mm is not None or self.config.glove_mm is not None:
             a, b, c, d = self.config.block_edges_mm or (0., 0., 0., 0.)
@@ -326,6 +346,8 @@ class DomainRandomization:
         out = {name: getattr(self, name) for name in ("finger_friction", "joint_friction", "finger_stiffness") if getattr(self, name) is not None}
         if self.finger_friction is not None:
             out["finger_friction"] = self.friction_now()
+        if self.pads is not None:
+            out["pads"] = self.pads
         if self.spring is not None:
             factor, degrees = SPRING_SPREAD
             out["spring"] = (1. + factor * self.spring[:, :12], torch.deg2rad(degrees * self.spring[:, 12:]))
