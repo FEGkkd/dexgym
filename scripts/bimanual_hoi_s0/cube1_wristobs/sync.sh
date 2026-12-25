@@ -7,7 +7,7 @@ ssh -o BatchMode=yes $host "mkdir -p $root/code/artifacts/cube1_wristobs"
 list=$(mktemp); git ls-files -co --exclude-standard scripts source tests pyproject.toml pytest.ini > "$list"
 rsync -a --no-owner --no-group --files-from="$list" ./ $host:$root/code/; rm -f "$list"
 # only new or changed files travel; owners are mapped by the shared file system
-for a in cube1_wristobs cube_new1 cube_new1s; do for d in library qualify banks; do
+for a in cube1_wristobs cube_new1 cube_new1s cube_new1m; do for d in library qualify banks; do
   [ ! -d artifacts/$a/$d ] || rsync -a --no-owner --no-group --mkpath artifacts/$a/$d $host:$root/code/artifacts/$a/; done; done
 # the snapshot holds code only (until 2026-12-25 it also stored every checkpoint in .git, 64 GB)
 rev=$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +)

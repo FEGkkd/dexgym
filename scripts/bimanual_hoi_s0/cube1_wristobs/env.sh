@@ -8,6 +8,7 @@
 # TRAJ=take6heldspin: take6held slower where the wrists or the turn of the block in the fingers are fast.
 # TRAJ=take6heldhold: take6heldpaced with the last pose kept for 1.5 s, 1705 controls.
 # TRAJ=new1s: new1 with the parts slowed that need more than 90 % of the arm speed cap (slow_clip.py, 2026-12-25).
+# TRAJ=new1m: new1 with its own timing and only the wrist path smoothed as in the robot package (slow_clip.py 99 m smooth, 2026-12-25).
 # Response, arm and joint limits as in ../cube1_newclip/env.sh.
 here_w="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo_w="$(cd "$here_w/../../.." && pwd)"
 export TRAJ=${TRAJ:-no32} GT=0
@@ -22,6 +23,7 @@ case $TRAJ in
   take6heldspin) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_heldspin; stretch=1 ;;
   take6heldcalm) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_heldcalm; stretch=1 ;;
   new1s) export ART=artifacts/cube_new1s NEWCLIP=0fa188a9/000605_000995_slow EASY_APPROACH=0.354,0.354,0.866; stretch=1 ;;
+  new1m) export ART=artifacts/cube_new1m NEWCLIP=0fa188a9/000605_000995_smooth EASY_APPROACH=0.354,0.354,0.866; stretch=1 ;;
   *) echo "unknown TRAJ=$TRAJ" >&2; exit 2 ;;
 esac
 export LIBRARY=$repo_w/$ART/library

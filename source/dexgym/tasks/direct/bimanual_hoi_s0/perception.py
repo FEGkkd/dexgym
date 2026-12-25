@@ -82,6 +82,7 @@ def _range(name):
 
 # DEXGYM_SENSING_NOISE=F scales every noise and calibration error of the sensing below (not its delays); default 1.
 _NOISE = float(os.environ.get("DEXGYM_SENSING_NOISE", 1.))
+_WRIST_NOISE = tuple(float(x) for x in os.environ.get("DEXGYM_WRIST_NOISE", "1,0.5").split(","))
 _VISION = os.environ.get("DEXGYM_VISION_CUBE") == "1"
 if _VISION and not WRIST_OBS:
     raise ValueError("DEXGYM_VISION_CUBE=1 needs DEXGYM_WRIST_OBS=1")
@@ -135,11 +136,14 @@ class PerceptionConfig:
     dropout_probability: float = .005 if CAMERA_OBS else .02
     dropout_steps: tuple = (25, 50) if CAMERA_OBS else (2, 10)
     object_twist_alpha: float = .3
-    finger_sigma_rad: float = _NOISE * .01
+    # DEXGYM_FINGER_NOISE_DEG, DEXGYM_WRIST_NOISE="MM,DEG": noise of one reading.  The robot's (2026-12-25, second differences of five
+    # runs): fingers 0.07 deg, hand positions at most 0.3 mm.  The defaults are 8 and 3 times that, and the finger speed, a difference
+    # of two readings, gets 0.7 rad/s of noise instead of 0.15.
+    finger_sigma_rad: float = _NOISE * (radians(float(os.environ["DEXGYM_FINGER_NOISE_DEG"])) if os.environ.get("DEXGYM_FINGER_NOISE_DEG") else .01)
     finger_bias_rad: float = _NOISE * .02
     finger_velocity_sigma: float = _NOISE * .05
-    wrist_position_sigma_m: float = _NOISE * .001
-    wrist_rotation_sigma_rad: float = _NOISE * radians(.5)
+    wrist_position_sigma_m: float = _NOISE * _WRIST_NOISE[0] * 1e-3
+    wrist_rotation_sigma_rad: float = _NOISE * radians(_WRIST_NOISE[1])
     wrist_linear_velocity_sigma: float = _NOISE * .01
     wrist_angular_velocity_sigma: float = _NOISE * .05
     wrist_latency_probability: float = .5
