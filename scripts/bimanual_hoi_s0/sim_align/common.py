@@ -38,7 +38,7 @@ def error(M, k=None):
 
 def robot(run, poses=None, shift=0.):
     """poses: other block poses (time s after the first control, 4x4 in the camera frame) instead of the localizer's."""
-    d = DATA/"runs"/run; t0 = json.loads((d/"meta.json").read_text())["t0"]; P = np.load(d/"poses.npy"); P = P[P[:, 0] != 0]; s = np.load(d/"stamps.npy")[:N].astype(np.int64); n = int((s[:, 0] > 0).sum()); st = (s[:n, 0]-t0)/1e9
+    d = DATA/"runs"/run; d = d if (d/"meta.json").exists() else Path.home()/".local/state/dex-sim2real/pose_runs"/run; t0 = json.loads((d/"meta.json").read_text())["t0"]; P = np.load(d/"poses.npy"); P = P[P[:, 0] != 0]; s = np.load(d/"stamps.npy")[:N].astype(np.int64); n = int((s[:, 0] > 0).sum()); st = (s[:n, 0]-t0)/1e9
     T = P[:, 0]/1e9; X = np.stack([geometry.reference_camera@C.mat(p) for p in P[:, 2:]]); u, i = np.unique(T, return_index=True); T, X = u, X[i]; sy = equal(interpolate(T, X, st[8:9])[0])
     if poses is not None: T, X = poses[0]+st[0], np.stack([geometry.reference_camera@p for p in poses[1]])
     M = interpolate(T, X, st+.02+shift)@sy; j = np.load(d/"joints.npy")[:n]; c = np.load(d/"cmd.npy")[:n]

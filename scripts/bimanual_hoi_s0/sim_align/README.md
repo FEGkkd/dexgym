@@ -22,11 +22,13 @@ Data goes to `artifacts/sim_align/` (not in git). Python: `~/miniconda3/envs/man
 |---|---|---|---|---|
 | finger delay | hand | exam `hlag`, training `DEXGYM_FINGER_LAG` | exam 0.0095 s instead of 0.035; training 0 to 0.025 s | fingers in the air: robot 32 ms, exam 60 ms, training about 20 ms slower than the robot |
 | dry joint friction | hand | exam `hfric`, training `DEXGYM_JOINT_FRICTION` | 1.64 x the measured table (exam had 0.76 x) | slow commands: joints stand still 30 % of the time on the robot, 15 to 19 % in the exam |
-| drag of a touching finger | hand and object surface | exam `stick`, training `DEXGYM_FINGER_STICK` | 0 to 0.6 N, one value per episode | kept-out short replays 6.8 to 5.9 deg; 1.35 x friction does nearly the same (6.0), so the cause is open |
+| drag of a touching finger | hand and object surface | exam `stick`, training `DEXGYM_FINGER_STICK` | off; 0 to 0.6 N only as a harder extra | **weak**: the kept-out runs of 2026-12-25 improve (6.8 to 5.9 deg, 1.35 x friction does nearly the same), but eight runs of 2026-12-24 that no fit has seen do not (median 4.5 deg with and without, rms 8.3 and 7.9). Not a proven cause |
 
 Not causes of the late turns: total finger push, gap compliance, rolling and spin resistance of the pads, creep of the contact solver, pad softness, pose timing.
 
 ## Exam hands `sa1_hands.npz` (48 hands, 2026-12-26)
+
+The other columns were fitted **without** `stick`, so the file can be used with stick 0; the scores below are with it.
 
 Columns of `msx_hands.npz` plus `lag_s`, `turn_fit`, `roll`, `stick`; made by `hands_file.py fit/f3.npz sa1_hands.npz`. Runs that kept the block and stayed within 30 deg after 2 s (kept the block at all), group main, first 16 hands:
 

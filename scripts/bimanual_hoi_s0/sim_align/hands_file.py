@@ -1,7 +1,7 @@
 """hands_file.py FIT.npz OUT_hands.npz [STICK=0.6] [WIDE=2]: the fitted ensemble as a hands file for the two-arm exam (exam_cases.py).
 What the short replays do not fit (hardness of the skin, slips) is drawn from the exam hands msx.
-STICK: the drag of a touching finger is spread evenly over 0 to this many N, because it changed from day to day (0 fits the four runs of 2026-12-24, 0.3 to 0.6 N
-those of 2026-12-25).  WIDE: factor on the spread of the ensemble, which only knows the days it was fitted on."""
+STICK: the drag of a touching finger is spread evenly over 0 to this many N, as an open question: it helps the runs of 2026-12-25 and hardly those
+of 2026-12-24.  WIDE: factor on the spread of the ensemble, which only knows the days it was fitted on."""
 import sys
 from fit import *
 

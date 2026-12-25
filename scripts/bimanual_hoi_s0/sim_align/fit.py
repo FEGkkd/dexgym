@@ -27,7 +27,7 @@ def score(y): d = y[..., :62, :]; return "rms mm %.2f deg %.2f finger %.2f | deg
 if __name__ == "__main__":
     out, rounds, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 96; g = np.random.default_rng(0); mean, sd = np.zeros(len(SD0)), SD0.copy(); mean[73], sd[73] = LAG-.035, .004; 
     mean[78] = sd[78]   # STICK: guess and spread (N) of what a finger resists sliding with beyond friction x normal force; 0 leaves it out
-    if os.environ.get('START'): z = np.load(os.environ['START'])['mean']; keep = np.r_[np.arange(62), 72:78]; mean[keep] = z[keep]; sd[:62] *= .7
+    if os.environ.get('START'): z = np.load(os.environ['START'])['mean']; keep = np.r_[np.arange(62), 72:78] if not os.environ.get('FULL') else np.arange(78); mean[keep] = z[keep]; sd[:62] *= .7   # FULL=1: friction from there too
     X = mean+g.normal(size=(n, len(SD0)))*sd; 
     with Pool(int(os.environ.get("JOBS", 14))) as p:
         run = lambda X, R: np.stack(p.map(look1, [(x, r) for x in X for r in R], chunksize=1)).reshape(len(X), len(R), -1, 46)
