@@ -179,8 +179,11 @@ class Policy:
         ok = (_norm(error) <= residual+e*(1+residual)) & (_norm(velocity) <= speed+e*(1+speed)) & (_norm(velocity-prior[:, None]) <= step+e*(1+step))
         return cands[np.arange(2), ok.argmax(1)], ok.any(1)
 
+    def bound(self, raw):  # finger_room: the bending joints may go that many times as far (mdp.bound_action)
+        m = np.ones(52, np.float32); m[:40][np.arange(40) % 4 != 1] = self.a.get('finger_room', 1.); return np.clip(raw, -m, m).astype(np.float32)
+
     def decode(self, raw):
-        a, g = self.a, self.goal_frame(); prev = self.actions[0]; u = np.clip(raw, -1, 1).astype(np.float32); al = a['action_ema_alpha']; wa = a.get('wrist_ema_alpha'); wa = al if wa is None else wa
+        a, g = self.a, self.goal_frame(); prev = self.actions[0]; u = self.bound(raw); al = a['action_ema_alpha']; wa = a.get('wrist_ema_alpha'); wa = al if wa is None else wa
         u = np.concatenate((al*u[:40]+(1-al)*prev[:40], wa*u[40:]+(1-wa)*prev[40:])).astype(np.float32)
         t, r = self._cap(u[40:46].reshape(2, 3), 1.), self._cap(u[46:].reshape(2, 3), 1.); u = np.concatenate((u[:40], t.ravel(), r.ravel())).astype(np.float32)
         q = self.q_ref[g]+self.squeeze[g]+a['finger_rad']*u[:40]; ref = self.wrist_ref[g]; P, Q = ref[:, :3], ref[:, 3:]

@@ -160,6 +160,9 @@ class PerceptionConfig:
     # three bending joints. Commands and readings shift together, so the policy cannot see it (training only). Not measured on the robot:
     # six robot runs replayed in the lab stick like the robot at +1 to +3 deg and do not at 0 (2026-12-23).
     finger_zero_deg: tuple | None = _range("DEXGYM_FINGER_ZERO")
+    # DEXGYM_HAND_REACH="LO,HI" (deg): middle, ring and little finger of one hand together stand this much more closed than they read, on top of their own zero error
+    # (six robot runs of 2026-12-25: the right ones reach the block late or not at all, about 4 deg short).
+    hand_reach_deg: tuple | None = _range("DEXGYM_HAND_REACH")
     # Random action masking (DEXGYM_ACTION_MASK="PROB,JOINTS,STEPS", training only; chris, 2026-12-24): at every control without a running
     # mask, with PROB, JOINTS random finger joints of both hands together keep the last command that reached them for 1..STEPS controls
     # (the upper end grows from 1 with DEXGYM_GAP_RAMP). Late, unequal and lost motor commands; the policy is not told. Wrists go on.
@@ -220,6 +223,8 @@ class PerceptionConfig:
             del values["finger_offset_rad"]
         if self.finger_zero_deg is None:
             del values["finger_zero_deg"]
+        if self.hand_reach_deg is None:
+            del values["hand_reach_deg"]
         if self.action_mask is None:
             del values["action_mask"]
         if self.arm_dead_steps is None:
@@ -301,6 +306,8 @@ class Perception:
     def __init__(self, config=PerceptionConfig()):
         if config.finger_zero_deg is not None and not WRIST_OBS:
             raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
+        if config.hand_reach_deg is not None and config.finger_zero_deg is None:
+            raise ValueError("DEXGYM_HAND_REACH needs DEXGYM_FINGER_ZERO")
         if config.action_mask is not None and (not WRIST_OBS or config.finger_lag_s is None):
             raise ValueError("DEXGYM_ACTION_MASK needs DEXGYM_WRIST_OBS=1 and the finger lag, which remembers the last command")
         self.config = config
@@ -472,7 +479,13 @@ class Perception:
         constant = torch.full((len(state),), _EPISODE, dtype=torch.int64, device=state.device)
         u = hash_uniform(state[:, _SEED].round(), constant, torch.arange(650, 660, device=state.device))
         bending = torch.arange(40, device=state.device) % 4 != 1  # not the sideways joint
-        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * (lo + (hi - lo) * u)).repeat_interleave(4, dim=-1) * bending
+        zero = lo + (hi - lo) * u
+        if self.config.hand_reach_deg is not None:
+            lo, hi = (radians(x) for x in self.config.hand_reach_deg)
+            hand = hash_uniform(state[:, _SEED].round(), constant, torch.arange(660, 662, device=state.device))
+            outer = torch.arange(10, device=state.device) % 5 >= 2  # middle, ring, little
+            zero = zero + (lo + (hi - lo) * hand).repeat_interleave(5, dim=-1) * outer
+        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * zero).repeat_interleave(4, dim=-1) * bending
 
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
