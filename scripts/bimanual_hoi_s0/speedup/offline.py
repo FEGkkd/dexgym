@@ -22,6 +22,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.perception import Perception, _abd_limi
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import online_engine as OE, task_adapter as TA
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_online import open_cube1_scene
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import HandObjectGeometry, Layout
+from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.mesh_distance import MeshSignedDistance
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_dynamics import OnlineDynamics
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.small_matmul import configure_small_matmul
 
@@ -70,17 +71,24 @@ class Offline:
         env.position_precision = (.15, .01)
         env.rotation_precision = (.30, math.radians(20))
         env.rotation_recovery = (.20, math.radians(45))
-        geometry = HandObjectGeometry(model).to(device)
+        # MESH=1: treat the block like an object of any shape (sampled distance field, collision query), to test that path
+        self.mesh = os.environ.get("MESH") == "1"
+        distance = MeshSignedDistance(SB.ObjectSurface(model, layout, device, None)) if self.mesh else None
+        geometry = HandObjectGeometry(model, mesh_distance=distance).to(device)
         env.finger_contact = FingerContactBonus(geometry, ref, device, FingerContactConfig(**ident["finger_contact"]))
         env.num_states = ref.num_states
         env.perception.landmarks = geometry.landmarks
         env.perception.contact_transfer = (env.contact_transfer, geometry)
         self.env, self.task = env, TA.CubeTask(env)
+        if self.mesh:
+            self.task.codec = TA.StateCodec(geometry)
+            self.task._penetration_geometry = TA.CompoundDepth(model, geometry, contacts_per_world=96).to(device)
         engine = object.__new__(OE.OnlineCubeEngine)
         engine.task, engine.device = self.task, device
         engine.cfg = NS(**{**e["config"], "horizon": horizon, "pi_batch": batch})
         engine.buffer = NS(assisted=False)
-        engine.wm = OnlineDynamics(model, device, geometry=geometry, mlp_bf16=False, batched_keypoints=False, assisted=False)
+        engine.wm = OnlineDynamics(model, device, geometry=HandObjectGeometry(model).to(device),  # as in the checkpoint
+                                   mlp_bf16=False, batched_keypoints=False, assisted=False)
         engine.actor, engine.critic = OE.V1GActor().to(device), OE.V1GCritic().to(device)
         engine.target_critic = engine.critic
         engine.fail_head = OE.FailureHead(self.task.command_dim, self.task.state_dim).to(device)

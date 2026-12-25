@@ -12,6 +12,7 @@ import torch
 
 from ..mdp import ROLE_CREDIT, Command, DecodedAction, TrackingState, observation
 from ..perception import _channel_keys
+from .compound_depth import CompoundDepth
 from .online_observation import V1GCritic
 from .task_adapter import domain_columns, unpack_history
 
@@ -71,7 +72,7 @@ class FusedImagination:
         self.tracked = None  # which running-state tensors carry a gradient once the rollout is under way
         torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 32)
         options = {"triton.cudagraphs": False} if backend == "inductor" else None
-        for name in ("policy", "dynamics", "judge", "observe"):
+        for name in ("policy", "dynamics", "depth_poses", "judge", "observe"):
             setattr(self, name, torch.compile(getattr(self, "_" + name), dynamic=False, fullgraph=True, backend=backend, options=options))
 
     def _observe(self, state, memory, sim):
@@ -102,7 +103,13 @@ class FusedImagination:
         following = self.engine.task.codec.decode(x1)
         return x1, own(getattr(following, name) for name in STATE_FIELDS)
 
-    def _judge(self, x1, state, following, memory, decoded, alive, survival):
+    def _depth_poses(self, state, following, memory, issued_wrist):
+        """What to ask the collision query of an object that is not a single box."""
+        previous_wrist = dict(zip(self.keys, memory, strict=True))["previous_wrist_pose"]
+        return self.engine.task._penetration_geometry.interval_poses(
+            TrackingState(*state), TrackingState(*following), previous_wrist, issued_wrist)
+
+    def _judge(self, x1, state, following, memory, decoded, alive, survival, records):
         task = self.engine.task
         perception = task.physical.perception
         state, following = TrackingState(*state), TrackingState(*following)
@@ -110,7 +117,8 @@ class FusedImagination:
         raw, bounded, q, wrist, issued_q, issued_wrist, twist, infeasible = decoded
         decoded = DecodedAction(raw, bounded, Command(q, wrist), Command(issued_q, issued_wrist), twist, infeasible,
                                 task.physical.config.action)
-        outcome = task.evaluate_transition(x1, memory, decoded, state=following, goal=task.current_goal(memory), previous=state)
+        outcome = task.evaluate_transition(x1, memory, decoded, state=following, goal=task.current_goal(memory), previous=state,
+                                           depth_records=records)
         terminated = outcome.transition.terminated | ~alive
         truncated = outcome.transition.truncated & ~terminated
         discount = (~terminated).to(x1.dtype)
@@ -123,11 +131,15 @@ class FusedImagination:
                 survival * discount * (~truncated), reward, discount, truncated)
 
     def step(self, x, state, memory, aux, sim, alive, survival, probe, *, compiled=True):
-        policy, dynamics, judge = ((self.policy, self.dynamics, self.judge) if compiled else
-                                   (self._policy, self._dynamics, self._judge))
+        policy, dynamics, poses, judge = ((self.policy, self.dynamics, self.depth_poses, self.judge) if compiled else
+                                          (self._policy, self._dynamics, self._depth_poses, self._judge))
         obs, command, decoded = policy(state, memory, sim, probe)
         x1, following = dynamics(x, command, aux, sim, alive)
-        return x1, following, *judge(x1, state, following, memory, decoded, alive, survival), obs
+        depth, records = self.engine.task._penetration_geometry, None
+        if isinstance(depth, CompoundDepth):  # MuJoCo Warp, no gradient: between the compiled pieces
+            with torch.no_grad():
+                records = depth.query(*(value.detach().contiguous() for value in poses(state, following, memory, decoded[5])))
+        return x1, following, *judge(x1, state, following, memory, decoded, alive, survival, records), obs
 
     def _track(self, x, state, memory, aux, sim, alive, survival):
         """The gradient reaches the delayed and filtered quantities only after a few intervals, and the compiler makes a new

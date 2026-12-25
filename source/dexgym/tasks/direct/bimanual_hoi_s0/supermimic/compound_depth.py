@@ -202,26 +202,33 @@ class CompoundDepth(nn.Module):
         q, wrist, obj = q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)
         return self._attach(self.query(q, wrist, obj), q, wrist, obj[:, None].expand(-1, 2, -1)).reshape(*shape, 2)
 
-    def interval(self, previous, current, previous_command, issued):
+    @torch.no_grad()
+    def interval_poses(self, previous, current, previous_command, issued):
+        """The poses `interval` asks the collision query about, one after another for every row: the arguments of `query`."""
+        t = torch.arange(DEPTH_POSES, device=current.finger_q.device,
+                         dtype=current.finger_q.dtype)[None, :, None] / DEPTH_POSES
+        q = torch.lerp(previous.finger_q[:, None], current.finger_q[:, None], t)
+        obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t)
+        wrist = _pose_lerp(previous_command[:, None], issued[:, None], t.unsqueeze(-1))
+        return q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)
+
+    def interval(self, previous, current, previous_command, issued, records=None):
         """Estimate the pre-solve configurations of the real interval: all ten, or DEXGYM_DEPTH_POSES evenly spaced ones.
 
         On the bottle, five instead of ten change the depth by .012 mm on average (p99 .18 mm).
 
         Fingers and object are interpolated between 50 Hz WM predictions. Wrist
         poses at each solve use the controller's prescribed command trajectory.
+        `records`: the answer of `query` to `interval_poses`, if the caller has it already (the query cannot be compiled).
         """
-        n = len(current.finger_q)
+        if records is None:
+            records = self.query(*self.interval_poses(previous, current, previous_command, issued))
         with torch.no_grad():
-            t = torch.arange(DEPTH_POSES, device=current.finger_q.device,
-                             dtype=current.finger_q.dtype)[None, :, None] / DEPTH_POSES
-            q = torch.lerp(previous.finger_q[:, None], current.finger_q[:, None], t)
-            obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t)
-            wrist = _pose_lerp(previous_command[:, None], issued[:, None], t.unsqueeze(-1))
-            records = self.query(q.reshape(-1, 40), wrist.reshape(-1, 2, 7), obj.reshape(-1, 7)).reshape(n, -1, 2, 8)
+            records = records.reshape(len(current.finger_q), -1, 2, 8)
             # Only the deepest pose of each hand carries a derivative, so only that one needs forward kinematics.
             deepest = records[..., 0].argmax(1)
             records = records.gather(1, deepest[:, None, :, None].expand(-1, -1, -1, 8)).squeeze(1)
-            t = deepest.to(t.dtype) / DEPTH_POSES
+            t = deepest.to(current.finger_q.dtype) / DEPTH_POSES
         q = torch.lerp(previous.finger_q, current.finger_q, t.repeat_interleave(20, dim=1, output_size=40))
         obj = _pose_lerp(previous.object_pose[:, None], current.object_pose[:, None], t[..., None])
         wrist = _pose_lerp(previous_command, issued, t[..., None])
