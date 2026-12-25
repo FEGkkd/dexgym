@@ -18,7 +18,7 @@
 ## 二、数据在哪
 
 训练机 `root@172.16.130.162`，`/DATA/dexgym/wristobs`：
-- 实机记录：`tmp/flip/runs/2026*/`（`joints.npy`、`cmd.npy`、`stamps.npy`、`meta.json`，150 Hz，关节 14:54 是手指）。整理好的曲线在 `tmp/ruler/robot.npz`，列的定义在 `robot_feat.py`。本机原件在 `~/.local/state/dex-sim2real/pose_runs/`，只读。
+- 实机记录：`tmp/flip/runs/2026*/`（`joints.npy`、`cmd.npy`、`stamps.npy`、`meta.json`，50 Hz，只有前 714 行有数据，关节 14:54 是手指；第 k 行的关节读数在第 k 条指令**之前**，而考题 `hands.npz` 第 k 行的读数在指令执行完**之后**，差 20 毫秒）。整理好的曲线在 `tmp/ruler/robot.npz`，列的定义在 `robot_feat.py`。本机原件在 `~/.local/state/dex-sim2real/pose_runs/`，只读。
 - 仿真手：`tmp/m2/c/msx_hands.npz`（43 只，带打滑，现用）、`mjs_hands.npz`（47 只，不打滑）。
 - 考题结果：`code/artifacts/cube_new1/sim2sim/s5_策略名/`。
 
