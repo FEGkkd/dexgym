@@ -134,7 +134,7 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None):
         """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
         if not bool((factors == factors[:1]).all()):
             raise ValueError("Native worlds share one model and need identical domain factors")
@@ -156,6 +156,8 @@ class NativeBatch:
         if finger_friction is not None:
             geoms, finger = (np.asarray(x) for x in finger_geoms(model))
             model.geom_friction[geoms] = base["geom_friction"][geoms] * finger_friction[0].numpy()[finger][:, None]
+        if pads is not None:
+            model.geom_friction[np.asarray(finger_geoms(model)[0]), 1:] = pads[0].numpy()
         if skin is not None:
             geoms = np.asarray(finger_geoms(model)[0])
             model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = (float(x) for x in skin[0])
@@ -318,12 +320,13 @@ class WarpBatch:
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None):
         """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields; optionally another friction factor
         for every finger, (worlds, 10), dry friction of the finger joints as the command error in rad that moves them, (worlds, 40),
         a stiffness factor for every finger, (worlds, 10), and the command error in rad at which a finger motor reaches its limit, (40,);
         and the impedance at the surface and the depth in m of the fingers' skin, (worlds, 2),
-        and factors on the slopes and shifts in rad of the rest angles of the 12 glove springs, two times (worlds, 12)."""
+        and factors on the slopes and shifts in rad of the rest angles of the 12 glove springs, two times (worlds, 12);
+        and the fingers' resistance to turning and rolling in m, (worlds, 2)."""
         if not hasattr(self, "_domain"):
             if self._solve_graph is not None:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
@@ -364,6 +367,11 @@ class WarpBatch:
             geoms, finger = self._finger_geoms
             tensor, base = field("geom_friction")
             tensor[:, geoms] = base[geoms] * finger_friction[:, finger, None]
+        self._pads = pads
+        if pads is not None:
+            if not hasattr(self, "_finger_geoms"):
+                self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
+            field("geom_friction")[0][:, self._finger_geoms[0], 1:] = pads[:, None]
         if skin is not None:
             if not hasattr(self, "_finger_geoms"):
                 self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
@@ -392,7 +400,9 @@ class WarpBatch:
         """Another friction factor for every finger, (worlds, 10), between two controls; set_domain comes first."""
         geoms, finger = self._finger_geoms
         tensor, base = self._domain["geom_friction"]
-        tensor[:, geoms] = base[geoms] * factors[:, finger, None]
+        tensor[:, geoms, :1] = base[geoms, :1] * factors[:, finger, None]
+        if self._pads is None:
+            tensor[:, geoms, 1:] = base[geoms, 1:] * factors[:, finger, None]
 
     def set_block_edges(self, edges_mm, largest_mm=0.):
         """Per-world change of the block's (short, long) edges in mm. All worlds share the collision bounds: those of a block larger by largest_mm."""
