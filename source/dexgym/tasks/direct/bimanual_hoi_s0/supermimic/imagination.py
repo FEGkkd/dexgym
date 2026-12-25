@@ -71,6 +71,8 @@ class FusedImagination:
         self.keys = None  # order of the running-state tensors, fixed by the first rollout
         self.tracked = None  # which running-state tensors carry a gradient once the rollout is under way
         torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 32)
+        if ROLE_CREDIT:  # two backward passes through one rollout: the compiled backward must not reuse the memory of saved tensors
+            torch._functorch.config.donated_buffer = False
         options = {"triton.cudagraphs": False} if backend == "inductor" else None
         for name in ("policy", "dynamics", "depth_poses", "judge", "observe"):
             setattr(self, name, torch.compile(getattr(self, "_" + name), dynamic=False, fullgraph=True, backend=backend, options=options))

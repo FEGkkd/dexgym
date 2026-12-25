@@ -91,7 +91,7 @@ class Offline:
         self.env, self.task = env, TA.CubeTask(env)
         if self.mesh:
             self.task.codec = TA.StateCodec(geometry)
-            self.task._penetration_geometry = TA.CompoundDepth(model, geometry, contacts_per_world=96).to(device)
+            self.task._penetration_geometry = TA.CompoundDepth(TA.depth_query_model(model), geometry, contacts_per_world=96).to(device)
         engine = object.__new__(OE.OnlineCubeEngine)
         engine.task, engine.device = self.task, device
         engine.cfg = NS(**{**e["config"], "horizon": horizon, "pi_batch": batch})
