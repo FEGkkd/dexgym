@@ -20,6 +20,8 @@ if what == "reach":  # the reference itself as the recorded wrist commands, thro
     __file__ = str(deploy / "place.py")
     exec(compile(source, __file__, "exec"))  # in this module, so that its workers find its functions
 else:
+    if what == "places":
+        deploy = Path(__file__).resolve().parent
     if what == "check_sim":
         args[-1] = Path(args[-1]).read_text()
     sys.argv = [what, *args]
