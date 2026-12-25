@@ -64,9 +64,8 @@ if FINGER_SLIP_FREE is not None and not (FINGER_SLIP is not None and 0. <= FINGE
     raise ValueError("DEXGYM_FINGER_SLIP_FREE is a probability and needs DEXGYM_FINGER_SLIP")
 # DEXGYM_FINGER_STICK="LO,HI" (N, training only; hand mechanism, evidence for block turning alone): a touching finger resists sliding by this much on top
 # of friction x normal force, one draw per episode for all fingers, so a finger that hardly touches still drags the block along; the sum counts as a
-# friction coefficient of at most 1.  Weak evidence (2026-12-26): 0.2 s after release the block is 6.8 deg off without and 5.9 deg off with 0.3 N in the runs of
-# 2026-12-25 kept out of the fit, but eight runs of 2026-12-24 no fit has seen do not change (4.5 deg).  1.35 x the friction does nearly the same and tilting
-# measured only 0.3 to 0.53.  No training uses it; ask chris first.
+# friction coefficient of at most 1.  Off, no training uses it: robot records do not
+# support it (2026-12-26, scripts/bimanual_hoi_s0/sim_align/README.md).  Exam runs with it fail at 4.1 s, where the robot did not.  Ask chris first.
 FINGER_STICK = _range("DEXGYM_FINGER_STICK")
 STICK_LIMIT = 1.        # largest friction coefficient the drag may lead to; with 1.5 fingers jam on the block's edges
 STICK_LOAD = 1.6        # N, median load of a touching finger; at this load the world model is told the drag as friction
