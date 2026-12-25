@@ -92,3 +92,56 @@ def test_off_by_default(monkeypatch):
 
     monkeypatch.delenv("DEXGYM_LOADED_CONTACT", raising=False)
     assert loaded_contact_bonus(None, None) is None
+
+
+class Box:
+    """A 50 x 50 x 100 mm block at the origin; every landmark of finger f sits at the point q[4 f : 4 f + 3] (metres)."""
+
+    box_half_size, box_center = torch.tensor([.025, .025, .05]), torch.zeros(3)
+
+    def landmarks(self, q, wrist_pose):
+        p = q.unflatten(-1, (2, 5, 4))[..., None, :3].expand(*q.shape[:-1], 2, 5, 4, 3).flatten(-3, -2)
+        return torch.cat((torch.ones_like(p[..., :1, :]), p), -2)
+
+    def landmark_distances(self, points, object_pose):
+        from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import box_signed_distance, quat_to_matrix
+
+        local = ((points - object_pose[..., None, None, :3]).unsqueeze(-2) @ quat_to_matrix(object_pose[..., 3:])[..., None, None, :, :]).squeeze(-2)
+        return box_signed_distance(local, self.box_center, self.box_half_size)
+
+
+def test_edge_counts_less_than_face():
+    box, pose = Box(), torch.tensor([[.1, -.2, .3, .5, .5, .5, .5]])  # turned block: x -> y -> z -> x
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.geometry import quat_to_matrix
+
+    def finger(*local):
+        world = quat_to_matrix(pose[:, 3:])[0] @ torch.tensor(local) + pose[0, :3]
+        q = torch.full((1, 40), 1.)
+        q[:, 0:3] = world
+        return q
+
+    q = finger(.033, .0, .0)
+    reference = dict(hand_points_ref=box.landmarks(q, None), object_pose_ref=pose)
+    plain, faced = LoadedContactBonus(box, reference, .2, 4., 1.), LoadedContactBonus(box, reference, .2, 4., 1., 10., 8.)
+
+    def pay(bonus, at, to):
+        state = SimpleNamespace(hand_points=box.landmarks(finger(*at), None), wrist_pose=torch.zeros(1, 2, 7), object_pose=pose)
+        return float(bonus(state, finger(*to), torch.tensor([0])))
+
+    middle, near, over = ((.033, y, .0) for y in (.0, .021, .027))
+    press = lambda at: (at[0] - .006, *at[1:])
+    assert abs(float(faced.way_to_edge(box.landmarks(finger(*near), None), pose)[0, 0, 0]) - .004) < 1e-5
+    assert abs(pay(faced, middle, press(middle)) - pay(plain, middle, press(middle))) < 1e-6  # on the face: as before
+    assert abs(pay(faced, near, press(near)) / pay(plain, near, press(near)) - .5) < 1e-2  # 4 of 8 mm from the edge: half
+    assert pay(faced, over, press(over)) == 0. < pay(plain, near, press(near))  # past the edge: nothing
+    long_side = (.0, .033, .046)
+    assert abs(float(faced.way_to_edge(box.landmarks(finger(*long_side), None), pose)[0, 0, 0]) - .004) < 1e-5
+
+
+def test_edge_needs_a_box():
+    import pytest
+
+    slab, _ = make()
+    q = torch.full((3, 40), .008)
+    with pytest.raises(ValueError):
+        LoadedContactBonus(slab, dict(hand_points_ref=slab.landmarks(q, None), object_pose_ref=torch.zeros(3, 7)), .2, 4., 3., 10., 8.)
