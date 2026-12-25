@@ -5,6 +5,7 @@
 # TRAJ=take6held: the same block path and clock, working hands as a policy really held the block (../take6/build_reference.py).
 # TRAJ=take6paced: take6, slower only where a wrist is faster than the arms can follow (../take6/pace_reference.py), 1547 controls.
 # TRAJ=take6heldpaced: take6held slowed the same way, 1630 controls.
+# TRAJ=take6heldspin: take6held slower where the wrists or the turn of the block in the fingers are fast.
 # TRAJ=take6heldhold: take6heldpaced with the last pose kept for 1.5 s, 1705 controls.
 # Response, arm and joint limits as in ../cube1_newclip/env.sh.
 here_w="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; repo_w="$(cd "$here_w/../../.." && pwd)"
@@ -17,12 +18,13 @@ case $TRAJ in
   take6paced) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_paced; stretch=1 ;;
   take6heldpaced) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_heldpaced; stretch=1 ;;
   take6heldhold) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_heldhold; stretch=1 ;;
+  take6heldspin) export ART=artifacts/cube_take6 NEWCLIP=9cf0f33a/take6_heldspin; stretch=1 ;;
   *) echo "unknown TRAJ=$TRAJ" >&2; exit 2 ;;
 esac
 export LIBRARY=$repo_w/$ART/library
 [[ $TRAJ != take6* ]] || export LIBRARY=$repo_w/artifacts/station_db
 source "$here_w/../cube1_newclip/env.sh"
-export DEXGYM_CUBE1_TIME_STRETCH=$stretch Q=$repo_w/$ART/qualify$(case $TRAJ in take6held) echo _held ;; take6paced) echo _paced ;; take6heldpaced) echo _heldpaced ;; take6heldhold) echo _heldhold ;; esac)/rsi_qualification.json
+export DEXGYM_CUBE1_TIME_STRETCH=$stretch Q=$repo_w/$ART/qualify$(case $TRAJ in take6held) echo _held ;; take6paced) echo _paced ;; take6heldpaced) echo _heldpaced ;; take6heldhold) echo _heldhold ;; take6heldspin) echo _heldspin ;; esac)/rsi_qualification.json
 export DEXGYM_WRIST_OBS=1 DEXGYM_START_HOLD=10
 [ $TRAJ != new1 ] || export DEXGYM_VISION_CUBE=${DEXGYM_VISION_CUBE-1}  # live camera tracking: rate, drift, bad frames, losses
 # take6 starts with the ranges measured on the robot (gaps.sh, NARROW=1): 30 to 60 pictures a second, 20 to 60 ms late, no losses.

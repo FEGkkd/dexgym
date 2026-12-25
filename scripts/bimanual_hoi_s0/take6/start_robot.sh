@@ -1,10 +1,10 @@
 # take6 with the hand, localisation and disturbances of the policy that runs on the robot (robot_hand.sh), on from a policy trained without them.
 # The gaps to the real hand grow over GROW iterations.  Runs on card 1 only (chris, 2026-12-25).
-# usage on the training machine: ARCH=one|hands [REF=turn|held|paced|heldpaced|heldhold] FROM=run/checkpoint_05000 bash start_robot.sh NAME END [extra v1g_train options]
+# usage on the training machine: ARCH=one|hands [REF=turn|held|paced|heldpaced|heldhold|heldspin] FROM=run/checkpoint_05000 bash start_robot.sh NAME END [extra v1g_train options]
 cd /DATA/dexgym/take6/code; s=scripts/bimanual_hoi_s0; runs=$PWD/artifacts/cube_take6/runs
 name=$1; end=$2; shift 2
 source $s/take6/robot_hand.sh
-case ${REF:-turn} in turn) export TRAJ=take6 ;; held) export TRAJ=take6held ;; paced) export TRAJ=take6paced ;; heldpaced) export TRAJ=take6heldpaced ;; heldhold) export TRAJ=take6heldhold ;; *) echo "REF?"; exit 1 ;; esac
+case ${REF:-turn} in turn) export TRAJ=take6 ;; held) export TRAJ=take6held ;; paced) export TRAJ=take6paced ;; heldpaced) export TRAJ=take6heldpaced ;; heldhold) export TRAJ=take6heldhold ;; heldspin) export TRAJ=take6heldspin ;; *) echo "REF?"; exit 1 ;; esac
 unset REF
 case $ARCH in one) unset DEXGYM_HAND_BRANCHES DEXGYM_ROLE_CREDIT DEXGYM_HAND_ENGAGEMENT ;; hands) export DEXGYM_HAND_BRANCHES=1 DEXGYM_ROLE_CREDIT=1 DEXGYM_HAND_ENGAGEMENT=1 ;; *) echo "ARCH?"; exit 1 ;; esac
 export CARD=1 DEXGYM_ACTOR_AVERAGE=0.998 DEXGYM_FRESH_RESETS=1 ROT_LIMIT=45
