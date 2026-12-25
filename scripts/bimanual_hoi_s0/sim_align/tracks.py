@@ -1,9 +1,10 @@
 """tracks.py [GROUP...]: contact table of every run (hand.look at each control), robot and simulation treated alike: encoder angles plus the installed zero correction, nominal hand places plus the installed hand correction,
 block pose smoothed the same way.  The simulated block first gets the picture noise of the localizer.  -> DATA/tracks/NAME.npz: L (controls, 10, 15), W3/W5 (controls, 10, 3) = how far the finger's material contact point moves along the block within 3 / 5 controls (block axes, mm)."""
 from hand import *
+import os
 from multiprocessing import Pool
 from scipy.signal import savgol_filter
-JIT = (.35, .8)   # picture to picture noise of the localizer, mm and deg per axis (turns.py: what is faster than 0.1 s)
+JIT = tuple(float(x) for x in os.environ.get('JIT', '.35,.8').split(','))   # picture to picture noise of the localizer, mm and deg per axis (turns.py: what is faster than 0.1 s)
 
 
 def smooth(M):

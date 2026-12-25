@@ -23,6 +23,11 @@ Data goes to `artifacts/sim_align/` (not in git). Python: `~/miniconda3/envs/man
 | finger delay | hand | exam `hlag`, training `DEXGYM_FINGER_LAG` | exam 0.0095 s instead of 0.035; training 0 to 0.025 s | fingers in the air: robot 32 ms, exam 60 ms, training about 20 ms slower than the robot |
 | dry joint friction | hand | exam `hfric`, training `DEXGYM_JOINT_FRICTION` | 1.64 x the measured table (exam had 0.76 x) | slow commands: joints stand still 30 % of the time on the robot, 15 to 19 % in the exam |
 | drag of a touching finger | hand and object surface | exam `stick`, training `DEXGYM_FINGER_STICK` | off; 0 to 0.6 N only as a harder extra | **weak**: the kept-out runs of 2026-12-25 improve (6.8 to 5.9 deg, 1.35 x friction does nearly the same), but eight runs of 2026-12-24 that no fit has seen do not (median 4.5 deg with and without, rms 8.3 and 7.9). Not a proven cause |
+| sudden slips | hand and object surface | exam `srate`, `slong`, `sleft`, training `DEXGYM_FINGER_SLIP` | rate, length and strength are choices | **not measured**: with the jitter below, a touching finger moves more than 3 mm along the block in 0.1 s in 44 to 57 % of the time on the robot, 39 to 46 % in the exam with slips, 38 to 44 % without; kept blocks and turn errors are the same too (`slide.py`, 12 hands per policy) |
+| jitter of the localizer | sensing | `JIT` of `tracks.py`, analysis only | 0.8 mm and 1.6 deg per axis, not 0.35 and 0.8 | block pose while the hands are almost still, 0.1 to 0.8 s |
+
+The larger turn error of the robot is real and not an error of the localizer: moving the block so that all pushing fingers touch it changes the pose by 2.6 to 3.2 deg on the robot and 2.3 to 2.9 deg in the exam, and does not reduce the robot's error;
+a false turn of 8 deg put on the exam runs gives 6.3 to 6.7 deg (`pose_bias.py`). A steady error of a few degrees would not show.
 
 Not causes of the late turns: total finger push, gap compliance, rolling and spin resistance of the pads, creep of the contact solver, pad softness, pose timing.
 
@@ -32,13 +37,15 @@ The other columns were fitted **without** `stick`, so the file can be used with 
 
 Columns of `msx_hands.npz` plus `lag_s`, `turn_fit`, `roll`, `stick`; made by `hands_file.py fit/f3.npz sa1_hands.npz`. Runs that kept the block and stayed within 30 deg after 2 s (kept the block at all), group main, first 16 hands:
 
-| Policy | Robot | Exam before (43 hands) | Exam with sa1 (16 hands) |
-|---|---|---|---|
-| fc_46000 | 3 of 6 (6 of 6) | 74 % (100 %) | 50 % (81 %) |
-| k6_20000 | 0 of 4 (3 of 4) | 86 % (98 %) | 69 % (75 %) |
-| k8_22000 | 6 of 9 (7 of 9) | 91 % (100 %) | 62 % (69 %) |
-| v_42000 | 0 of 7 (6 of 7) | 28 % (60 %) | 12 % (31 %) |
-| s_39000 | 0 of 5 (0 of 5) | not run | 6 % (38 %) |
-| x_41000 | 0 of 2 (0 of 2) | not run | 6 % (44 %) |
+| Policy | Robot | Exam before (43 hands) | sa1 with `stick` (16 hands) | sa1, stick 0 (12 hands) | sa1, stick 0, no slips (12 hands) |
+|---|---|---|---|---|---|
+| fc_46000 | 3 of 6 (6 of 6) | 74 % (100 %) | 50 % (81 %) | 100 % (100 %) | 100 % (100 %) |
+| k6_20000 | 0 of 4 (3 of 4) | 86 % (98 %) | 69 % (75 %) | 92 % (92 %) | 100 % (100 %) |
+| k8_22000 | 6 of 9 (7 of 9) | 91 % (100 %) | 62 % (69 %) | 67 % (75 %) | 83 % (83 %) |
+| v_42000 | 0 of 7 (6 of 7) | 28 % (60 %) | 12 % (31 %) | 33 % (75 %) | 33 % (92 %) |
+| s_39000 | 0 of 5 (0 of 5) | not run | 6 % (38 %) | not run | not run |
+| x_41000 | 0 of 2 (0 of 2) | not run | 6 % (44 %) | not run | not run |
 
-Open: v_42000 keeps the block far less often than on the robot, k6_20000 tracks better than on the robot, and the block still does not stop and jump as on the robot at 10 to 11.4 s.
+Use it with **stick 0**: the share of kept blocks then fits the robot for these four policies, and v_42000 no longer drops the block too often.
+
+Open: with stick 0 the exam is too easy on the turns. fc_46000 and k6_20000 stay within 30 deg almost always, on the robot in 3 of 6 and 0 of 4 runs. The block on the robot stops and jumps at 10 to 11.4 s (stands still 19 to 26 % of the time, exam 2 to 11 %). The cause is not known.
