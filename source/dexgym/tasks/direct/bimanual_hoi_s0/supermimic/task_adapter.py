@@ -7,6 +7,7 @@ import torch
 from torch import nn
 
 from ..assets.object_assets import graph_object
+from ..extremes import largest
 from ..mdp import (
     ACTION_DIM, DOMAIN_FACTORS, FINGER_STOP, OBSERVATION_DIM, TEACHER_OBS, WRIST_OBS, WRIST_OLDER_ACTIONS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
@@ -264,7 +265,7 @@ class CubeTask:
         points = self.codec.decode(predicted).hand_points
         targets = self.codec.decode(measured).hand_points
         normalized = ((points - targets) / .004).square().sum(-1)
-        return .5 * (normalized.mean((-2, -1)) + normalized.amax((-2, -1)))
+        return .5 * (normalized.mean((-2, -1)) + largest(normalized, (-2, -1)))
 
     def context(self, x, memory, auxiliary, simulator_context):
         return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
@@ -327,9 +328,8 @@ class CubeTask:
         )
         if (contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig)
                 and (cfg.termination.terminate_on_penetration or penalizes_penetration)):
-            modeled_penetration = self.modeled_depth(
-                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose,
-            ).amax(dim=-1)
+            modeled_penetration = largest(self.modeled_depth(
+                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose))
         progress = unpack_progress(memory)
         limit = self.physical.limit(progress.cursor)
         scores = reward(state, goal, contacts, decoded, history, self.reward_config,

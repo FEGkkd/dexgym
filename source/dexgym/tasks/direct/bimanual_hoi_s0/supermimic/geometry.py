@@ -14,6 +14,7 @@ from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
 from torch import nn
 
+from ..extremes import largest, smallest
 from ..mdp import exp_so3
 from ..physics.contract import Layout
 from ..sim_batch import hand_landmarks
@@ -57,7 +58,7 @@ def _apply(matrix, vector, multiply=torch.matmul):
 
 def box_signed_distance(points, center, half_size):
     difference = (points - center).abs() - half_size
-    return torch.linalg.vector_norm(difference.clamp_min(0), dim=-1) + difference.amax(-1).clamp_max(0)
+    return torch.linalg.vector_norm(difference.clamp_min(0), dim=-1) + largest(difference).clamp_max(0)
 
 
 class HandObjectGeometry(nn.Module):
@@ -245,6 +246,6 @@ class CollisionClearance(nn.Module):
 
     def forward(self, body_position, body_rotation, object_pose):
         points = self.sample_points_in_box(body_position, body_rotation, object_pose)
-        inner_depth = ((self.box_half_size - points.abs()).amin(dim=-1) if self.mesh_distance is None
+        inner_depth = (smallest(self.box_half_size - points.abs()) if self.mesh_distance is None
                        else -self.mesh_distance(points))
-        return inner_depth.unflatten(-2, (2, 21)).amax(dim=(-2, -1)).clamp_min(0)
+        return largest(inner_depth.unflatten(-2, (2, 21)), (-2, -1)).clamp_min(0)
