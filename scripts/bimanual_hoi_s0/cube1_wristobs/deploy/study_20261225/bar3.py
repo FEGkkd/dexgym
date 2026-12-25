@@ -1,4 +1,4 @@
-# bar3.py NAME... [REF=fc_46000] [TAG=s6]: may a policy go to the robot?  The rule chris agreed to on 2026-12-26 01:28 (in place of "no group below", which was mine):
+# bar3.py NAME... [REF=fc_46000] [TAG=s7]: may a policy go to the robot?  The rule chris agreed to on 2026-12-26 01:28 (in place of "no group below", which was mine):
 # 1 both totals, block kept and never more than 30 deg off after 2 s, above the reference; 2 every group hand by hand against the reference on the same hands: worse only if the one-sided sign test gives p < 0.05, the main group only on "within 30 deg" (its hands were chosen as ones that 46000 keeps);
 # 3 the ONE chosen checkpoint and the reference take the set once more with new noise (other seeds) and must pass 1 and 2 again; at most two checkpoints of one training are sent there.  This script does 1 and 2 on whatever set TAG names.
 import sys,glob,os,numpy as np; from math import comb
@@ -16,7 +16,7 @@ def verdict(new,old):   # {(group, hand): (kept, clean)} of both, same keys -> (
     return not bad,"kept %d within 30 %d of %d | "%(*tot[0],len(K))+("PASSES 1 and 2" if not bad else "no: "+"; ".join(bad)),out
 if __name__=="__main__":
     src=open(W+"tmp/m2/track.py").read(); exec(src[:src.index("if __name__")])   # it sets many short names, so mine come after it
-    W="/DATA/dexgym/wristobs/"; opt=dict(a.split("=") for a in sys.argv[1:] if "=" in a); names=[a for a in sys.argv[1:] if "=" not in a]; ref=opt.get("REF","fc_46000"); tag=opt.get("TAG","s6"); EX=W+"code/artifacts/cube_new1/sim2sim/"
+    W="/DATA/dexgym/wristobs/"; opt=dict(a.split("=") for a in sys.argv[1:] if "=" in a); names=[a for a in sys.argv[1:] if "=" not in a]; ref=opt.get("REF","fc_46000"); tag=opt.get("TAG","s7"); EX=W+"code/artifacts/cube_new1/sim2sim/"
     def table(p,P):
         T={}
         for g in GROUPS:
