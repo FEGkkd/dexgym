@@ -80,7 +80,7 @@ def main(actor_path, out):
                 lower=np.asarray(layout.lower, float), upper=np.asarray(layout.upper, float), finger_range=np.asarray(model.jnt_range[layout.joint_ids], float),
                 gravity=np.asarray(model.opt.gravity, float), **lab_geometry(np.asarray(ref.wrist_pose_ref[0], float)))
     info = dict(schema='pose-policy-1', trajectory=os.environ.get('TRAJ', 'new1'), clip=os.environ['CLIP'], run=Path(actor_path).parent.name, iteration=int(meta['iteration']),
-                actor=Path(actor_path).name, actor_sha256=sha(actor_path), action=asdict(action), start_hold=mdp.START_HOLD, history=mdp.CAMERA_HISTORY,
+                actor=Path(actor_path).name, actor_sha256=sha(actor_path), action=dict(asdict(action), **({} if mdp.FINGER_ROOM == 1. else dict(finger_room=mdp.FINGER_ROOM))), start_hold=mdp.START_HOLD, history=mdp.CAMERA_HISTORY,
                 future=list(mdp.WRIST_FUTURE), older_actions=mdp.WRIST_OLDER_ACTIONS, observation=mdp.OBSERVATION_DIM, control_dt=mdp.CONTROL_DT,
                 total=int(ref.control_intervals)+mdp.START_HOLD, cube_size=[.05, .05, .10], finger_filter=dict(gain=2/3, dead=.02, abduction=[.31, .2]), lab_sha256=LAB_SHA, placement=PLACE)
     np.savez(out, info=json.dumps(info), **data)
