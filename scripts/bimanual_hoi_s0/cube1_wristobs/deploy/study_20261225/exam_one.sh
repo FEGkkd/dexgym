@@ -1,0 +1,3 @@
+# exam_one.sh RUN ITER: export the checkpoint and take the fixed exam set; the line goes to logs/watch_RUN.log
+cd /DATA/dexgym/wristobs; R=$1; F=$(printf %05d $2); S=scripts/bimanual_hoi_s0/cube1_wristobs; L=artifacts/cube_new1/deploy/new1_${R}_${F}_low.npz; until [ -s code/artifacts/cube_new1/runs/new1_$R/checkpoint_$F.actor.pt ]; do sleep 5; done; sleep 5
+(cd code; [ -s $L ] || bash $S/sim2sim/run.sh ../deploy/swap_net.py artifacts/cube_new1/deploy/n15_s3_a.npz artifacts/cube_new1/runs/new1_$R/checkpoint_$F.actor.pt $L > ../logs/${R}_export_$F.log 2>&1); bash tmp/set5.sh ${R}_$F >> logs/watch_$R.log
