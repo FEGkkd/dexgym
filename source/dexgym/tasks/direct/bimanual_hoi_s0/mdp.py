@@ -567,13 +567,32 @@ def _checked_wrist_command(requested: Tensor, reference: Tensor, prior: Tensor, 
     return safe_pose, infeasible
 
 
+# Room of the finger commands around the human's retargeted angles (DEXGYM_FINGER_ROOM, default 1 = 0.25 rad): the bending joints may go
+# ROOM times as far, the sideways joints keep 1.  On 2026-12-25 the policy of new 1 had at least one finger joint at this limit 90 % of the
+# time; while the block's end lifted on the robot, three left fingers wanted to close further and could not.  A normalized action keeps its
+# size (1 = 0.25 rad), so networks trained without the extra room go on unchanged.
+FINGER_ROOM = float(os.environ.get("DEXGYM_FINGER_ROOM", "1"))
+if not 1. <= FINGER_ROOM <= 4.:
+    raise ValueError("DEXGYM_FINGER_ROOM must be 1 to 4")
+
+
+def bound_action(raw: Tensor) -> Tensor:
+    """The allowed range of the normalized action."""
+    if FINGER_ROOM == 1.:
+        return raw.clamp(-1.0, 1.0)
+    fingers = raw[..., :40].unflatten(-1, (10, 4))
+    wide = [fingers[..., :1].clamp(-FINGER_ROOM, FINGER_ROOM), fingers[..., 1:2].clamp(-1.0, 1.0),
+            fingers[..., 2:].clamp(-FINGER_ROOM, FINGER_ROOM)]
+    return torch.cat((torch.cat(wide, dim=-1).flatten(-2), raw[..., 40:].clamp(-1.0, 1.0)), dim=-1)
+
+
 def decode_action(raw: Tensor, goal: TrackingGoal, history: ActionHistory, lower: Tensor, upper: Tensor,
                   scales: ActionScales = ActionScales(), *, progress: TaskProgress | None = None) -> DecodedAction:
     """Decode raw Gaussian samples; PPO stores raw samples for its log probability."""
     if raw.ndim != 2 or raw.shape[1] != ACTION_DIM:
         raise ValueError("Expected one 52D action per environment")
     finite_raw = torch.nan_to_num(raw, nan=0.0, posinf=0.0, neginf=0.0)
-    bounded = finite_raw.clamp(-1.0, 1.0)
+    bounded = bound_action(finite_raw)
     alpha = getattr(scales, "action_ema_alpha", 1.0)
     wrist_alpha = getattr(scales, "wrist_ema_alpha", None)
     if wrist_alpha is not None and wrist_alpha != alpha:

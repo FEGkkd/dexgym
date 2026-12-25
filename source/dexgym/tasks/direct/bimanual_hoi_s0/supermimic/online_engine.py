@@ -14,7 +14,7 @@ from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureH
 
 from ..assets.object_assets import graph_object
 from ..domain import gap_level
-from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, ROLE_CREDIT, Command, observation
+from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, ROLE_CREDIT, Command, bound_action, observation
 from .hand_branches import ACTION_OWNERS
 from .online_observation import (
     V1G_ACTOR_LR, V1G_INPUT_DIM, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
@@ -258,7 +258,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             if self.cfg.action_noise:
                 noise = torch.randn(action.shape, generator=self.generator, device=self.device)
                 std = self.cfg.action_noise if self.grouped_exploration is None else self.grouped_exploration
-                action = (action + std * noise.clamp(-2., 2.)).clamp(-1., 1.)
+                action = bound_action(action + std * noise.clamp(-2., 2.))
             observations, reward, terminated, truncated, info = self.env.step(action)
             cap = self.env.transition
             fields = cap["replay_fields"]

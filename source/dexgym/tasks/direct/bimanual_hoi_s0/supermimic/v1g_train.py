@@ -709,7 +709,7 @@ def train(args):
         physical.loaded_contact = loaded_contact_bonus(physical.hand_object_geometry, physical.ref)
         print(json.dumps(dict(event="loaded_contact", weight=physical.loaded_contact.weight, depth_m=physical.loaded_contact.depth,
                               reach_m=physical.loaded_contact.reach,
-                              fingers_asked=physical.loaded_contact.required.sum(-1).mean(0).tolist())), flush=True)
+                              fingers_asked=physical.loaded_contact.required.mean(0).tolist())), flush=True)
     if os.environ.get("DEXGYM_HAND_ENGAGEMENT") == "1":
         from ..hand_engagement import HandEngagement
 
@@ -729,6 +729,16 @@ def train(args):
         physical.config = replace(physical.config, reward=replace(
             physical.base_reward, action_rate_weight=physical.base_reward.action_rate_weight * args.smoothness_scale,
             action_acceleration_weight=physical.base_reward.action_acceleration_weight * args.smoothness_scale))
+    if os.environ.get("DEXGYM_HAND_IMITATION"):
+        # Training-only: share of the reward for looking like the human's hands (finger angles, hand points, wrists); 1 = as registered.
+        share = float(os.environ["DEXGYM_HAND_IMITATION"])
+        if not 0. <= share <= 1.:
+            raise ValueError("DEXGYM_HAND_IMITATION must be 0 to 1")
+        if not hasattr(physical, "base_reward"):
+            physical.base_reward = physical.config.reward
+        physical.config = replace(physical.config, reward=replace(
+            physical.config.reward, hand_weight=physical.config.reward.hand_weight * share))
+        print(json.dumps(dict(event="hand_imitation", weight=physical.config.reward.hand_weight)), flush=True)
     if args.penetration_penalty is not None:
         # Training-only graded hand-object penetration cost (physical reward on measured depth, imagined reward on
         # the modeled depth of the predicted state). The registered reward and every evaluation keep zero.

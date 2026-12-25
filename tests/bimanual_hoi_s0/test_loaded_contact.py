@@ -19,12 +19,12 @@ class Slab:
         return points[..., 2]
 
 
-def make(depth=4.):
+def make(depth=4., fingers=3.):
     slab = Slab()
     q = torch.full((3, 40), .05)
     q[:, 0:8] = .008  # the reference touches with the first two fingers of the left hand
     reference = dict(hand_points_ref=slab.landmarks(q, None), object_pose_ref=torch.zeros(3, 7))
-    return slab, LoadedContactBonus(slab, reference, .2, depth)
+    return slab, LoadedContactBonus(slab, reference, .2, depth, fingers)
 
 
 def value(slab, bonus, q, command, zero=None):
@@ -47,6 +47,31 @@ def test_pays_for_pressing_only():
     far = touch.clone()
     far[:, 0:8] = .03
     assert value(slab, bonus, far, press) < 1e-3  # a command inside the object does not count before the finger is there
+
+
+def test_any_finger_counts():
+    slab, bonus = make()
+    first, other = torch.full((1, 40), .05), torch.full((1, 40), .05)
+    first[:, 0:8] = .006
+    other[:, 12:20] = .006  # the ring and the little finger instead of the two that touch in the reference
+    a, b = value(slab, bonus, first, first - .004), value(slab, bonus, other, other - .004)
+    assert a > .08 and abs(a - b) < 1e-6
+    more = torch.full((1, 40), .006)
+    assert abs(value(slab, bonus, more, more - .004) - .1) < 1e-6  # not more than asked; the free right hand earns nothing
+    one = torch.full((1, 40), .05)
+    one[:, 0:4] = .006
+    assert abs(value(slab, bonus, one, one - .004) - a / 2) < 1e-3
+
+
+def test_finger_room(monkeypatch):
+    from dexgym.tasks.direct.bimanual_hoi_s0 import mdp
+
+    raw = torch.linspace(-3., 3., 104).reshape(2, 52)
+    assert torch.equal(mdp.bound_action(raw), raw.clamp(-1., 1.)) or mdp.FINGER_ROOM != 1.
+    monkeypatch.setattr(mdp, "FINGER_ROOM", 2.)
+    out, bend = mdp.bound_action(raw), torch.arange(40) % 4 != 1
+    assert torch.equal(out[:, :40][:, bend], raw[:, :40][:, bend].clamp(-2., 2.))
+    assert torch.equal(out[:, :40][:, ~bend], raw[:, :40][:, ~bend].clamp(-1., 1.)) and torch.equal(out[:, 40:], raw[:, 40:].clamp(-1., 1.))
 
 
 def test_zero_error_and_gradient():

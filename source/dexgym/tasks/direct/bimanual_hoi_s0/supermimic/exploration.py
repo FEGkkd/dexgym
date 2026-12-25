@@ -2,7 +2,7 @@
 
 import torch
 
-from ..mdp import ACTION_DIM, conjugate, log_so3, quaternion_product, rotate
+from ..mdp import ACTION_DIM, conjugate, log_so3, quaternion_product, rotate, bound_action
 from .codec import CommandCodec
 
 
@@ -88,7 +88,7 @@ class StructuredExplorer:
         kind = self.behavior_id[:, None]
         # Only the perturbation uses the bounded teacher as its center so it
         # can move back from saturated axes. The pure PPO mean stays raw.
-        perturbed = actor_raw.clamp(-1., 1.) + self.amplitude[0] * self.pulse
+        perturbed = bound_action(actor_raw) + self.amplitude[0] * self.pulse
         structured = self.amplitude[1] * self.pulse
         return torch.where(kind == 0, actor_raw,
                            torch.where(kind == 1, perturbed, torch.where(kind == 2, structured, 0.)))
