@@ -11,7 +11,9 @@ Data goes to `artifacts/sim_align/` (not in git). Python: `~/miniconda3/envs/man
 | `fit.py` | fits the hands (zero angles, place on the arm, strength, friction, thickness, delay, joint friction, drag) to short replays; half of the runs are kept out |
 | `hands_file.py` | fitted hands as a file for the two-arm exam |
 | `exam_cases.py`, `exam.sh`, `check_sim_hold.patch` | two-arm exam for a hands file; the patch adds the case keys `turn`, `stick`, `noslip` to `check_sim_hold.py` |
-| `compare.py`, `rank.py` | exam runs against robot runs; order of the policies |
+| `compare.py`, `rank.py`, `agree.py`, `when.py` | exam runs against robot runs: errors, order of the policies, probability of the robot's results, times of the losses |
+| `unseen_runs.py`, `variants.py`, `second_turn.py`, `block_height.py` | short replays of runs no fit has used; single changes of the contact; the second turn |
+| `slide.py`, `pose_bias.py` | sliding of the fingers; is the turn error an error of the localizer? |
 | `finger_delay.py`, `arm_delay.py`, `training_finger_delay.py`, `joint_stall.py`, `finger_push.py` | single measurements |
 
 **Which reading belongs to which command.** Robot: `joints.npy[k]` is read before command k (5 ms old). Exam: `hands.npz[k]` is the reading after command k, 20 ms later. Comparing both at the same index made the exam's finger delay 25 ms too long.
@@ -47,7 +49,17 @@ Short replays of kept-out runs: sa1 6.75 deg, sa2 6.39 deg. Exam group main, fir
 
 `agree.py` (log10 of the probability of the robot's results, higher is better, a perfect exam about -6): sa1 with stick 0 -17.4, with 0.15 / 0.3 / 0.45 N -14.4 / -12.2 / -14.5, sa2 -11.1.
 
-Open:
-- Second turn: fc_46000, k6_20000 and k4_15000 go more than 30 deg off at 4.2 to 4.5 s on the robot in 6 of 11 runs and catch up; hardly ever in the exam.
+## The second turn (open)
+
+fc_46000, k6_20000 and k4_15000 go more than 30 deg off at 4.2 to 4.5 s on the robot in 6 of 11 runs and catch up; hardly ever in the exam.
+
+- With the wrists and fingers where they are in the exam (within 1 to 3 mm, 1 to 3 deg), the robot's block is 4 to 9 mm higher from 4.2 to 4.5 s and 5 to 22 deg behind: it rolls over its edge on the right little finger more slowly, and the left little finger reaches it 0.2 to 0.3 s later (`block_height.py`).
+- `second_turn.py`: from the robot's state at 3.3 s and with its commands, the simulation of sa2's fit lags 6 to 20 deg where the robot lags 17 to 33.
+- `variants.py`: no single change of the contact closes it (block weight and size, rolling and spin resistance, hardness, friction, strength and thickness of single fingers, real outline of the links).
+- A fit with releases of 0.5 s and double weight on this turn (`LONG=1 W2=2`, started from a fit on this turn alone) closes it in the replays without anything new: kept-out runs 6.1 deg instead of 6.4 over the whole motion, second turn 0.5 s after release 6.7 instead of 9.8.
+  In whole exam runs it does not: fc_46000 lags 4 deg at 4.2 to 4.8 s (robot 17), and k6_20000 loses the block in 12 of 24 runs. So sa2 stays. How the block enters the turn matters as much as the contact in it.
+
+## Other open points
+
 - Third turn: the losses come at the right time now, but the typical error is still half to two thirds of the robot's, and the block stands still 3 to 9 % of the time at 10 to 11.4 s (robot 19 to 26 %).
 - sa2 is too strict with k8_22000 and too mild with 39000. Do not rank policies by small differences.
