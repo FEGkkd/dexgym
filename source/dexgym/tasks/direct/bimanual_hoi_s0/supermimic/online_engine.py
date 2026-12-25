@@ -1,5 +1,6 @@
 """From-scratch Cube1 collection, D0 imagination and shared SuperMimic optimization."""
 
+import copy
 import math
 import os
 import time
@@ -42,6 +43,9 @@ def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
 
 # DEXGYM_ACTOR_LR_RAMP="SCALE,FIRST,LAST": see _ramp_actor_lr.
 ACTOR_LR_RAMP = tuple(float(x) for x in os.environ.get("DEXGYM_ACTOR_LR_RAMP", "").split(",") if x)
+# DEXGYM_TARGET_CRITIC=0.98: values for the policy and for the critic's own targets come from a running average of the critic, moved by the
+# rest after every iteration (needs DEXGYM_FUSED_IMAGINATION=1).
+TARGET_CRITIC = float(os.environ.get("DEXGYM_TARGET_CRITIC", 0))
 # DEXGYM_AVERAGED_ACTOR=0.995: also keep this running average of the actor's weights and save it as checkpoint_N.averaged.actor.pt.
 AVERAGED_ACTOR = float(os.environ.get("DEXGYM_AVERAGED_ACTOR", 0))
 
@@ -143,6 +147,11 @@ class OnlineCubeEngine(SuperMimicEngine):
         with torch.no_grad():
             self.fail_head.net[-1].bias.fill_(-4.0)
             self.critic.net[-1].bias.zero_()
+        self.target_critic, self.target_critic_ready = self.critic, False  # not ready: also after loading a checkpoint
+        if TARGET_CRITIC:
+            if os.environ.get("DEXGYM_FUSED_IMAGINATION") != "1":
+                raise ValueError("DEXGYM_TARGET_CRITIC needs DEXGYM_FUSED_IMAGINATION=1")
+            self.target_critic = copy.deepcopy(self.critic).requires_grad_(False)
         self.policy_ema = None
         self.wm = world_model.to(self.device)
         self.buffer = replay
@@ -537,7 +546,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         obs = torch.where(valid[..., None], obs, 0.)
         terminal_obs = torch.where(valid[..., None], terminal_obs, 0.)
         reward = torch.where(valid, reward, 0.)
-        next_value = self.limit_value(self.critic(terminal_obs)) * critic_recalibration_fraction(self)
+        next_value = self.limit_value(self.target_critic(terminal_obs)) * critic_recalibration_fraction(self)
         # Continue along a measured transition only if the lane retained its episode.
         continued = (episode[1:] == episode[:-1]) & valid[1:] & ~done[:-1]
         cut = torch.cat((~continued, torch.ones_like(valid[-1:])), dim=0)
@@ -665,6 +674,15 @@ class OnlineCubeEngine(SuperMimicEngine):
         return torch.tensor(base * factor, device=self.device)
 
     @torch.no_grad()
+    def _follow_critic(self):
+        """The averaged critic: weights follow slowly, the input normalizer and other buffers are the current ones."""
+        torch._foreach_lerp_(list(self.target_critic.parameters()), [p.detach() for p in self.critic.parameters()],
+                             1. - TARGET_CRITIC if self.target_critic_ready else 1.)
+        self.target_critic_ready = True
+        for target, current in zip(self.target_critic.buffers(), self.critic.buffers(), strict=True):
+            target.copy_(current)
+
+    @torch.no_grad()
     def _average_actor(self):
         """Running average of the actor's weights (normalizer and other buffers: the current ones), saved beside every checkpoint.
         Training itself never uses it."""
@@ -686,6 +704,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         if self.real_critic_batch is None:
             raise RuntimeError("Collect a real segment under the active reward before updating the actor")
         start_time = self.profile_time()
+        if TARGET_CRITIC:
+            self._follow_critic()
         stats, grads, critic_data = self._policy_gradient()
         stats = {name: value.clone() for name, value in stats.items()}
         bias_before = self.actor.net[-1].bias.detach().clone()

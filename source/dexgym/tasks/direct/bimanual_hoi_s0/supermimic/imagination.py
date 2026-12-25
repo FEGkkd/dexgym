@@ -16,12 +16,43 @@ from .online_observation import V1GCritic
 from .task_adapter import domain_columns, unpack_history
 
 FUSED = os.environ.get("DEXGYM_FUSED_IMAGINATION") == "1"
+# DEXGYM_ADJOINT_CLIP=3: between imagined intervals, limit every sample's gradient to this multiple of the batch's typical one.
+ADJOINT_CLIP = float(os.environ.get("DEXGYM_ADJOINT_CLIP", 0))
 STATE_FIELDS = ("finger_q", "finger_qd", "wrist_pose", "wrist_twist", "object_pose", "object_twist", "hand_points", "surface_distance")
 
 
 def own(values):
     """Separate contiguous copies: a slice of a wider tensor has another stride and would be compiled again."""
     return tuple(value.clone(memory_format=torch.contiguous_format) for value in values)
+
+
+class _LimitGradient(torch.autograd.Function):
+    """Identity.  Backward: a sample's gradient with respect to all it carries into the next interval is scaled down to at most `k` times
+    the median over the samples that have one (ended samples have none and do not count).  After MimicNow's adjoint clipping."""
+
+    @staticmethod
+    def forward(ctx, k, *values):
+        ctx.k = k
+        return tuple(value.view_as(value) for value in values)
+
+    @staticmethod
+    def backward(ctx, *gradients):
+        rows = len(gradients[0])
+        norm = sum(g.reshape(rows, -1).square().sum(-1) for g in gradients).sqrt()
+        limit = ctx.k * torch.where(norm > 0, norm, torch.nan).nanmedian()
+        scale = torch.where(norm > limit, limit / norm.clamp_min(1e-30), 1.)
+        return (None, *(g * scale.view(rows, *([1] * (g.ndim - 1))) for g in gradients))
+
+
+def limit_gradient(k, *groups):
+    """`groups`: tuples of tensors; those that carry a gradient pass through _LimitGradient together."""
+    flat = [value for group in groups for value in group]
+    carried = [i for i, value in enumerate(flat) if value.requires_grad]
+    if carried:
+        for i, value in zip(carried, _LimitGradient.apply(k, *(flat[i] for i in carried)), strict=True):
+            flat[i] = value
+    flat = iter(flat)
+    return tuple(tuple(next(flat) for _ in group) for group in groups)
 
 
 class FusedImagination:
@@ -32,6 +63,7 @@ class FusedImagination:
             raise ValueError("Fused imagination covers the sensed wrist-frame task without role credit, failure head and assistance")
         self.engine = engine
         _channel_keys(engine.device)  # made before the compiler asks for it
+        self.gradient_limit = ADJOINT_CLIP
         self.keys = None  # order of the running-state tensors, fixed by the first rollout
         self.tracked = None  # which running-state tensors carry a gradient once the rollout is under way
         torch._dynamo.config.cache_size_limit = max(torch._dynamo.config.cache_size_limit, 32)
@@ -127,6 +159,8 @@ class FusedImagination:
             starts.append(survival)
             x, state, memory, aux, alive, survival, reward, discount, truncated, obs = self.step(
                 x, state, memory, aux, sim, alive, survival, probe)
+            if self.gradient_limit:
+                (x, aux, survival), state, memory = limit_gradient(self.gradient_limit, (x, aux, survival), state, memory)
             features.append(obs)
             rewards.append(reward)
             discounts.append(discount)
@@ -142,7 +176,7 @@ class FusedImagination:
         engine, cfg = self.engine, self.engine.cfg
         features, rewards, discounts, truncations, starts, alive_mask, survival, probes = self.rollout(x, encoded_memory, aux, sim)
         features = engine.critic.simulation_input(features)
-        values = engine.limit_value(engine.critic(features)) * recalibration
+        values = engine.limit_value(engine.target_critic(features)) * recalibration
         gamma = engine.horizon_discounts
         objective = (gamma * starts * rewards).sum(0)
         timeout_value = (cfg.gamma * gamma * starts * discounts * truncations * values[1:]).sum(0)
