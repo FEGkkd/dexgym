@@ -57,6 +57,11 @@ FINGER_SLIP = _range("DEXGYM_FINGER_SLIP")
 if FINGER_SLIP is not None and not (len(FINGER_SLIP) == 5 and 0. < FINGER_SLIP[0] <= 5. and .02 <= FINGER_SLIP[1] <= FINGER_SLIP[2] <= 2.
                                     and 0. < FINGER_SLIP[3] <= FINGER_SLIP[4] <= 1. and _range("DEXGYM_FINGER_FRICTION")):
     raise ValueError('DEXGYM_FINGER_SLIP="RATE,S,S,F,F" needs 0 < RATE <= 5 per second, 0.02 to 2 s, factors within 0 to 1 and DEXGYM_FINGER_FRICTION')
+# DEXGYM_FINGER_SLIP_FREE="P" (0 to 1): with probability P nothing slips in an episode, in the others every finger's rate is uniform from 0 to RATE.  Without it
+# every episode slips at RATE, and a policy may need the slipping: take6_r15_slip@17500 won 13 of 24 two-arm tries with it and 1 of 47 without (2026-12-25).
+FINGER_SLIP_FREE = float(os.environ["DEXGYM_FINGER_SLIP_FREE"]) if os.environ.get("DEXGYM_FINGER_SLIP_FREE") else None
+if FINGER_SLIP_FREE is not None and not (FINGER_SLIP is not None and 0. <= FINGER_SLIP_FREE <= 1.):
+    raise ValueError("DEXGYM_FINGER_SLIP_FREE is a probability and needs DEXGYM_FINGER_SLIP")
 # With DEXGYM_SKIN_RANGE the world model's hand context also has the hardness of the skin (0 to 1) and how much closer to the block the contact begins (mm per side).
 HAND_CONTEXT_DIM = (62 if SKIN_RANGE is not None else 60) if WM_HAND_CONTEXT else 0
 
@@ -186,7 +191,7 @@ class DomainConfig:
         for name in ("finger_friction", "finger_grip", "joint_friction_deg", "finger_stiffness", "motor_amps"):
             if values[name] is None:
                 del values[name]
-        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("finger_slip", FINGER_SLIP), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
+        for name, value in (("finger_skin", finger_skin()), ("finger_spring", finger_spring()), ("little_spring", little_spring()), ("finger_damping", finger_damping()), ("gap_ramp", _range("DEXGYM_GAP_RAMP")), ("finger_slip", FINGER_SLIP), ("finger_slip_free", None if FINGER_SLIP_FREE is None else (FINGER_SLIP_FREE,)), ("skin_range", SKIN_RANGE), ("spring_spread", SPRING_SPREAD)):
             if value is not None:
                 values[name] = list(value)
         if tuple(SKIN_DRAW) != (0., 1.):
@@ -217,6 +222,7 @@ class DomainRandomization:
         self.spring = None           # (worlds, 24): spread of the glove springs of ten root and two little-finger joints, with DEXGYM_SPRING_SPREAD
         self.joint_friction = None   # rad of command error per joint and world, with DEXGYM_JOINT_FRICTION
         self.slip_left = self.slip_factor = None  # controls left and friction factor of every finger's present slip, with DEXGYM_FINGER_SLIP
+        self.slip_rate = None  # (worlds, 1): this episode's rate as a share of RATE, with DEXGYM_FINGER_SLIP_FREE
         self._base_context = None
         self.friction_curriculum = None  # competence controller: easy friction where a phase is not learned yet
 
@@ -252,6 +258,8 @@ class DomainRandomization:
             self.finger_friction = draw if self.finger_friction is None else torch.where(mask[:, None], draw, self.finger_friction)
         if self.slip_left is not None:
             self.slip_left = torch.where(mask[:, None], 0, self.slip_left)
+            if self.slip_rate is not None:
+                self.slip_rate = torch.where(mask[:, None], self._slip_rate(env), self.slip_rate)
         if self.config.joint_friction_deg is not None:
             lo, hi = self.config.joint_friction_deg
             draw = torch.rand((n, 40), generator=env.rng, device=env.device)
@@ -290,6 +298,10 @@ class DomainRandomization:
         """Friction factor of every finger at this moment, (worlds, 10)."""
         return self.finger_friction if self.slip_left is None else self.finger_friction * torch.where(self.slip_left > 0, self.slip_factor, 1.)
 
+    def _slip_rate(self, env):
+        u = torch.rand((env.num_envs, 2), generator=env.rng, device=env.device)
+        return torch.where(u[:, :1] < FINGER_SLIP_FREE, 0., u[:, 1:])
+
     def slip(self, env):
         """Fingers that lose their hold for a moment; called after every control step, so sim_context and the next step see the same friction."""
         if FINGER_SLIP is None or self.fixed is not None or self.finger_friction is None:
@@ -301,8 +313,10 @@ class DomainRandomization:
         if self.slip_left is None:
             self.slip_left = torch.zeros(self.finger_friction.shape, dtype=torch.long, device=env.device)
             self.slip_factor = torch.ones_like(self.finger_friction)
+            if FINGER_SLIP_FREE is not None:
+                self.slip_rate = self._slip_rate(env)
         left = (self.slip_left - 1).clamp_min(0)
-        start = (left == 0) & (uniform() < rate * CONTROL_DT * self.gap)
+        start = (left == 0) & (uniform() < rate * CONTROL_DT * self.gap * (1. if self.slip_rate is None else self.slip_rate))
         self.slip_factor = torch.where(start, low + (high - low) * uniform(), self.slip_factor)
         self.slip_left = torch.where(start, ((shortest + (longest - shortest) * uniform()) / CONTROL_DT).round().long().clamp_min(1), left)
         env.batch.set_finger_friction(self.friction_now())

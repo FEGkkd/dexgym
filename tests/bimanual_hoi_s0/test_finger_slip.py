@@ -88,3 +88,18 @@ def test_bad_settings_are_refused(monkeypatch):
         importlib.reload(domain)
     monkeypatch.delenv("DEXGYM_FINGER_SLIP")
     importlib.reload(domain)
+
+
+def test_some_episodes_never_slip(monkeypatch):
+    monkeypatch.setattr(domain, "FINGER_SLIP_FREE", .4)
+    env, random = make(monkeypatch, (4., .1, .2, .2, .5), n=2000)
+    count = torch.zeros(env.num_envs)
+    for _ in range(300):
+        random.slip(env)
+        count += (random.slip_left > 0).float().mean(-1)
+    share, rate = count / 300, random.slip_rate[:, 0]
+    assert abs((rate == 0).float().mean() - .4) < .04 and (share[rate == 0] == 0).all() and (share[rate > .1] > 0).all()
+    assert torch.corrcoef(torch.stack((share, rate)))[0, 1] > .95 and .9 < rate.max() <= 1.
+    mask, before = torch.arange(env.num_envs) < 500, rate.clone()
+    random.reset(env, mask)
+    assert torch.equal(random.slip_rate[~mask, 0], before[~mask]) and (random.slip_rate[mask, 0] != before[mask]).float().mean() > .7
