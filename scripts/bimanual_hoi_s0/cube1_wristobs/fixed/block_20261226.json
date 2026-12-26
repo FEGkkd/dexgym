@@ -1,0 +1,919 @@
+{
+  "identity": {
+    "campaign": "remote_controller_v1g_from_scratch_online",
+    "run_id": "5562b879264c4e4bbd38f649660f2f0d",
+    "task_version": "Task-V1-G",
+    "actor_observation_dim": 1199,
+    "actor_architecture": {
+      "input_dim": 1199,
+      "hidden_dims": [
+        1024,
+        512,
+        256
+      ],
+      "output_dim": 52,
+      "hidden_activation": "ELU",
+      "output_activation": "Tanh",
+      "normalization": {
+        "type": "RunningNorm",
+        "eps": 0.01,
+        "max_count": null
+      },
+      "object_points": {
+        "count": 256,
+        "scale_m": 0.05,
+        "layers": [
+          3,
+          64,
+          128
+        ],
+        "pooling": "max",
+        "per_hand": 32,
+        "activation": "ELU"
+      }
+    },
+    "reward": {
+      "position_m": 0.03,
+      "rotation_rad": 0.3490658503988659,
+      "linear_velocity_m_s": 0.35,
+      "angular_velocity_rad_s": 5.0,
+      "finger_rad": 0.3,
+      "keypoint_m": 0.025,
+      "wrist_position_m": 0.045,
+      "wrist_rotation_rad": 0.5235987755982988,
+      "relative_position_m": 0.025,
+      "relative_rotation_rad": 0.5235987755982988,
+      "object_weight": 0.65,
+      "hand_weight": 0.35,
+      "action_rate_weight": 0.012,
+      "action_acceleration_weight": 0.004,
+      "wrist_residual_weight": 0.012,
+      "boundary_weight": 0.008,
+      "object_term_weights": [
+        0.35,
+        0.45,
+        0.1,
+        0.1
+      ],
+      "penetration_persistent_penalty": 0.0,
+      "penetration_immediate_penalty": 0.0
+    },
+    "reset": {
+      "first_frame_fraction": 0.15,
+      "uniform_rsi_fraction": 0.25,
+      "adaptive_rsi_fraction": 0.6,
+      "bin_width": 32,
+      "minimum_visits": 32,
+      "minimum_supported_bins": 4,
+      "prior_visits": 32,
+      "uniform_floor_fraction": 0.3,
+      "max_adaptive_bin_probability": 0.2,
+      "refresh_every": 16,
+      "forget_every": 256,
+      "start_credit": 0.0
+    },
+    "collection_exploration": {
+      "nominal_normalized_std": 0.1,
+      "finger_std_rad": 0.025,
+      "wrist_translation_std_m_per_axis": 0.002,
+      "wrist_rotation_std_rad_per_axis": 0.017453292519943295,
+      "independent_gaussian_clip_standard_deviations": 2.0
+    },
+    "physical": {
+      "asset_id": "cube1",
+      "scene_sha256": "4c70c5d780b6fa3b9b653d22cb171d9f8f33084f9bea1d8fcaa29f32ce2b5daf",
+      "asset_manifest_sha256": "4c70c5d780b6fa3b9b653d22cb171d9f8f33084f9bea1d8fcaa29f32ce2b5daf",
+      "collision_geom_count": 1,
+      "reference_sha256": "99f26056a4347e44e54673bb055069b53678f481648eb69d33389733e2b05db1",
+      "qualification_sha256": "09b2bec0259c7f355014c99855ff5aa7b3713bd7afdc2fd12078353865ec268e",
+      "reference_control_intervals": 704,
+      "num_envs": 12288,
+      "training_gravity": 1.0,
+      "physical_horizon": 704,
+      "control_substeps": 10,
+      "physics_context": [
+        0.0,
+        0.0,
+        -9.8100004196167,
+        0.0697299987077713,
+        7.263541920110583e-05,
+        7.263541920110583e-05,
+        2.905416658904869e-05,
+        0.6000000238418579,
+        0.004999999888241291,
+        9.999999747378752e-05
+      ],
+      "action": {
+        "finger_rad": 0.25,
+        "translation_m": 0.025,
+        "rotation_rad": 0.2617993877991494,
+        "linear_speed": 0.75,
+        "angular_speed": 8.0,
+        "linear_acceleration": 40.0,
+        "angular_acceleration": 260.0,
+        "reference_fallback": true,
+        "first_frame_wrist_ramp": 0,
+        "action_ema_alpha": 0.3,
+        "wrist_ema_alpha": 0.2
+      },
+      "termination": {
+        "position_m": 0.1,
+        "rotation_rad": 1.5707963267948966,
+        "persistence_steps": 10,
+        "terminate_on_penetration": false,
+        "abnormal_collision_m": 0.025,
+        "warning_m": 0.002,
+        "persistent_m": 0.003,
+        "immediate_m": 0.005,
+        "penetration_persistence_steps": 3
+      },
+      "cube1_response": {
+        "profile": "r17",
+        "sha256": "ca15c190411606114fc51c7f5acd3b9a5b49da7eab01392008167d7805751036"
+      }
+    },
+    "learner": {
+      "seed": 49,
+      "max_iterations": 17000,
+      "buffer_steps": 1000,
+      "warmup_steps": 64,
+      "utd": 0.5,
+      "wm_only_iters": 250,
+      "wm_window": 8,
+      "wm_failure_frac": 0.0,
+      "wm_failure_horizon": 16,
+      "final_state_weight": 1.0,
+      "contact_weight": 0.0,
+      "contact_partial_intervals": false,
+      "contact_depth_weight": 0.0,
+      "kinematic_loss_weight": 0.0,
+      "wm_batches": 10,
+      "wm_batch": 2048,
+      "wm_hidden": [
+        2048,
+        2048,
+        2048
+      ],
+      "isolate_wm_init": false,
+      "control_error_features": false,
+      "pi_batch": 1024,
+      "horizon": 32,
+      "imagination_start_reserve": null,
+      "actor_bootstrap_weight": 0.65,
+      "max_step_reward": null,
+      "critic_epochs": 5,
+      "critic_minibatches": 4,
+      "gamma": 0.99,
+      "lam": 0.95,
+      "lr": 0.0002,
+      "optimizer": "fused-adam",
+      "actor_lr": 0.0001,
+      "critic_lr": 0.0002,
+      "wm_optimizer": null,
+      "actor_optimizer": null,
+      "critic_optimizer": null,
+      "policy_ema_decay": null,
+      "lr_decay_iters": 250000,
+      "lr_final_ratio": 0.03,
+      "action_noise": 0.1,
+      "failure_warmup_iters": 0,
+      "failure_head": false,
+      "failure_clip": 0.1,
+      "amp": false,
+      "compile": false,
+      "compile_policy": false,
+      "profile_training": true,
+      "save_interval": 1000,
+      "log_interval": 1,
+      "holdout_fraction": 0.1
+    },
+    "execution_backend": "cuda_graph",
+    "evaluation_interval": 1000,
+    "training_smoke": false,
+    "fresh_initialization": {
+      "world_model": true,
+      "actor": true,
+      "critic": true,
+      "historical_replay": false,
+      "teacher": null
+    },
+    "cube1_contact_transfer": {
+      "version": 1,
+      "static_fraction_at_zero": 0.75,
+      "start_translation_m": 0.008,
+      "start_rotation_deg": 10.0,
+      "start_noise_probability": 0.8,
+      "wrist_spread_m_per_side": 0.004,
+      "near_m": 0.008,
+      "clear_m": 0.015,
+      "spin_weight": 0.08,
+      "spin_sigma_rad_s": 2.0,
+      "penetration_at_3mm": 0.03,
+      "penetration_at_5mm": 0.15
+    },
+    "performance": {
+      "fused_contacts": true,
+      "wm_small_matmul": true,
+      "compiled_world_model": true,
+      "async_evaluation": true,
+      "tf32_matmul": true
+    },
+    "reset_object_noise": {
+      "max_position_mm": 12.0,
+      "max_rotation_deg": 15.0,
+      "probability": 0.5
+    },
+    "object_kicks": {
+      "probability_per_control": 0.01,
+      "max_linear_m_s": 0.1,
+      "max_angular_rad_s": 1.5
+    },
+    "static_starts": {
+      "probability_at_nonzero_frames": 0.5
+    },
+    "start_hold": {
+      "controls": 10
+    },
+    "sim2real_robustness": {
+      "perception": {
+        "object_position_sigma_m": 0.001,
+        "object_position_bias_m": 0.005,
+        "object_rotation_sigma_rad": 0.020943951023931952,
+        "object_rotation_bias_rad": 0.06981317007977318,
+        "object_latency_steps": [
+          3,
+          8
+        ],
+        "object_refresh_steps": [
+          2,
+          4
+        ],
+        "dropout_probability": 0.005,
+        "dropout_steps": [
+          25,
+          50
+        ],
+        "object_twist_alpha": 0.3,
+        "finger_sigma_rad": 0.004363323129985824,
+        "finger_bias_rad": 0.02,
+        "finger_velocity_sigma": 0.05,
+        "wrist_position_sigma_m": 0.0005,
+        "wrist_rotation_sigma_rad": 0.004363323129985824,
+        "wrist_linear_velocity_sigma": 0.01,
+        "wrist_angular_velocity_sigma": 0.05,
+        "wrist_latency_probability": 0.5,
+        "finger_command_delay_probability": 0.0,
+        "finger_lag_s": [
+          0.0,
+          0.025
+        ],
+        "finger_deadband_rad": 0.02,
+        "finger_offset_rad": 0.02,
+        "finger_zero_deg": [
+          -2.5,
+          2.5
+        ],
+        "hand_reach_deg": [
+          -7.0,
+          1.0
+        ],
+        "hand_reach_index": "left",
+        "action_mask": [
+          0.15,
+          5.0,
+          5.0
+        ],
+        "abd_limits": [
+          0.31,
+          0.2
+        ],
+        "wrist_bias_position_m": 0.004,
+        "wrist_bias_rotation_rad": 0.017453292519943295,
+        "finger_velocity_from_position": true,
+        "finger_latency_ms": [
+          1.0,
+          9.3
+        ],
+        "landmarks_from_measured": true,
+        "arm_linear_speed_m_s": 0.22,
+        "arm_angular_speed_rad_s": 0.85,
+        "arm_lag_s": 0.045,
+        "arm_spread": 0.4,
+        "arm_dead_steps": [
+          3.0,
+          6.0
+        ],
+        "object_ground_truth": false,
+        "ground_truth_observation": false,
+        "gt_object_delay": [
+          1.0,
+          3.0,
+          1.0
+        ],
+        "gt_noise": false,
+        "gt_twist_sigma": [
+          0.02,
+          0.1
+        ],
+        "vision": {
+          "period_steps": [
+            0.84,
+            1.2
+          ],
+          "drift_steps": 20,
+          "drift_position_m": 0.0015,
+          "drift_rotation_rad": 0.03490658503988659,
+          "bad_frame_probability": 0.0,
+          "bad_frame_factor": 4.0,
+          "loss_window_steps": 50,
+          "loss_probability": 0.0,
+          "loss_steps": [
+            5,
+            15
+          ],
+          "spin_error": [
+            0.0,
+            0.0,
+            5.0
+          ]
+        }
+      },
+      "domain": {
+        "friction": 0.3,
+        "friction_up": 0.3,
+        "friction_factors": null,
+        "mass": 0.2,
+        "stiffness": 0.0,
+        "damping": 0.3,
+        "block_edges_mm": [
+          -0.5,
+          0.0,
+          -0.5,
+          0.0
+        ],
+        "glove_mm": [
+          0.0,
+          3.5
+        ],
+        "finger_friction": [
+          0.25,
+          0.55
+        ],
+        "finger_grip": [
+          0.8,
+          1.2,
+          1.0
+        ],
+        "joint_friction_deg": [
+          0.15,
+          2.2
+        ],
+        "finger_stiffness": [
+          0.5,
+          2.2
+        ],
+        "motor_amps": 1.5,
+        "finger_skin": [
+          0.1,
+          3.0
+        ],
+        "finger_spring": [
+          0.024,
+          15.0
+        ],
+        "little_spring": [
+          0.06,
+          15.0
+        ],
+        "finger_damping": [
+          1.0,
+          0.72,
+          0.64,
+          0.76,
+          1.0,
+          0.86,
+          0.73,
+          1.0,
+          1.0,
+          1.0,
+          0.67,
+          1.0,
+          1.0,
+          0.38,
+          0.68,
+          1.0,
+          1.0,
+          0.85,
+          0.61,
+          0.89,
+          0.76,
+          0.36,
+          0.38,
+          0.55,
+          0.81,
+          0.57,
+          0.73,
+          0.7,
+          0.89,
+          0.22,
+          0.74,
+          0.73,
+          0.87,
+          0.25,
+          0.63,
+          0.62,
+          0.64,
+          0.53,
+          0.61,
+          0.67
+        ],
+        "finger_pads": [
+          0.0,
+          6.0,
+          0.0,
+          8.0
+        ],
+        "gap_ramp": [
+          2500.0,
+          5500.0
+        ],
+        "finger_slip": [
+          3.0,
+          0.1,
+          0.4,
+          0.1,
+          0.6
+        ],
+        "finger_slip_free": [
+          0.2
+        ],
+        "skin_range": [
+          0.1,
+          3.0,
+          0.9,
+          1.0
+        ],
+        "spring_spread": [
+          0.3,
+          4.0
+        ],
+        "world_model_hand_context": true
+      },
+      "perception_ramp": [
+        500,
+        4000
+      ],
+      "arm_ramp": [
+        1500,
+        4000
+      ]
+    },
+    "wrist_observation": {
+      "groups": [
+        [
+          "left_future_wrist",
+          90
+        ],
+        [
+          "left_future_finger",
+          200
+        ],
+        [
+          "left_future_object",
+          90
+        ],
+        [
+          "left_object_history",
+          36
+        ],
+        [
+          "left_finger_state",
+          40
+        ],
+        [
+          "left_wrist_twist",
+          6
+        ],
+        [
+          "left_gravity",
+          3
+        ],
+        [
+          "left_actions",
+          130
+        ],
+        [
+          "right_future_wrist",
+          90
+        ],
+        [
+          "right_future_finger",
+          200
+        ],
+        [
+          "right_future_object",
+          90
+        ],
+        [
+          "right_object_history",
+          36
+        ],
+        [
+          "right_finger_state",
+          40
+        ],
+        [
+          "right_wrist_twist",
+          6
+        ],
+        [
+          "right_gravity",
+          3
+        ],
+        [
+          "right_actions",
+          130
+        ],
+        [
+          "right_wrist_in_left",
+          9
+        ],
+        [
+          "surface_geometry",
+          0
+        ]
+      ]
+    },
+    "abd_penalty": 1.0,
+    "camera_observation": true,
+    "abd_limits": [
+      0.31,
+      0.2
+    ],
+    "object_smoothness": {
+      "weight": 0.25,
+      "sigma_angular_rad_s": 1.0,
+      "sigma_linear_m_s": 0.03
+    },
+    "smoothness_scale": 12000.0,
+    "training_rotation_termination_deg": 45.0,
+    "rotation_recovery": {
+      "weight": 0.2,
+      "sigma_deg": 45.0
+    },
+    "position_precision": {
+      "weight": 0.15,
+      "sigma_mm": 10.0
+    },
+    "rotation_precision": {
+      "weight": 0.3,
+      "sigma_deg": 20.0
+    },
+    "finger_contact": {
+      "weight": 0.09,
+      "min_fingers": 3.0,
+      "threshold_m": 0.01,
+      "softness_m": 0.002
+    },
+    "cube1_reference": {
+      "library": "/DATA/dexgym/wristobs/code/artifacts/cube_new1m/library",
+      "clip": "0fa188a9/000605_000995_smooth",
+      "window": null,
+      "recording": "0fa188a9/000605_000995_smooth"
+    },
+    "task_fingerprint": "189983116ab01977a9a969494d8fe5b4747f779fd64ffd63ffef833f057af4fa"
+  },
+  "runtime": {
+    "git_commit": "43c2310b7419aa7dae24883de0f87ade54daa710",
+    "git_status": [
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/SIM2REAL_SETTINGS.md",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/deploy/__pycache__/pose_core.cpython-312.pyc",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/deploy/export_bundle.py",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/deploy/pose_core.py",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/README.md",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/track.py",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/deploy/swap_net.py",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/env.sh",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/gaps.sh",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/remote.sh",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/slow_clip.py",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/start_base.sh",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/sync.sh",
+      " M scripts/bimanual_hoi_s0/cube1_wristobs/train.sh",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/domain.cpython-312.pyc",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/mdp.cpython-312.pyc",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/perception.cpython-312.pyc",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/capture_memory.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/contact_transfer.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/domain.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/env.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/finger_contact.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/loaded_contact.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/mdp.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/perception.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/reference/cube_easy_start_20261223_pins.json",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/sim_batch.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/compound_depth.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/geometry.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/online_dynamics.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/online_engine.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/online_observation.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/online_training.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/stages.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/task_adapter.py",
+      " M source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/v1g_train.py",
+      " M tests/bimanual_hoi_s0/test_loaded_contact.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/__pycache__/point_arrays.cpython-312.pyc",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/controller_limit6/",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/controller_smoothing/",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/point_arrays.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/HANDOVER.md",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/__pycache__/",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/ab.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/ab2.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/allruns.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/armcmp3.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/armrep3.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/b6.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/b6.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/bar.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/bar3.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/bar_check.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/cmp6.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/cmpx.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/coverage.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/deep20.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/eki_mjs.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/eki_mjs.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/endrun.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/exam_m1.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/exam_one.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/fitcov.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/gap20.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/gapx.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/go_m1.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/go_slow.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/go_zero.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/jit.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/jit2.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/joints3.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/leadexam.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/lim3.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/lim6.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/lost5.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/mjs_hands.npz",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/mk_croll5.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/mkgap2.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/mkslip.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/pick_msx.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/points_used.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/push.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/quick.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/refedge.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/s7_from_s6.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/set5.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/set5.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/shiftfit.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/shiftsum.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/short6.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/short6.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/short7.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/slip.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/slip1.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/slipsum.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/slowexp.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_k10.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_k9.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_n2.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_n3.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_n4.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_n5.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/switch_n6.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/third.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/traincov.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/wait_exam.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/watch_m1.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/watch_slow.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/where_touch.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/where_touch_sum.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/study_20261225/why9.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/deploy/swap_clip.py",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/go_on.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/start_clean.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/start_points.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/watch_clean.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/watch_use.sh",
+      "?? scripts/bimanual_hoi_s0/cube1_wristobs/watch_zero.sh",
+      "?? scripts/bimanual_hoi_s0/speedup/",
+      "?? source/dexgym/algorithms/supermimic/__pycache__/",
+      "?? source/dexgym/algorithms/supermimic/dex_reference/__pycache__/",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/arm_speed.cpython-312.pyc",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/capture_memory.cpython-312.pyc",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/env.cpython-312.pyc",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/loaded_contact.cpython-312.pyc",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/ppo_train.cpython-312.pyc",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/__pycache__/sim_batch.cpython-312.pyc",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/assets/__pycache__/",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/extremes.py",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/fused_step.py",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/interval_graph.py",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/physics/__pycache__/",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/reference/__pycache__/",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/__pycache__/",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/basic_dynamics/__pycache__/",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/imagination.py",
+      "?? source/dexgym/tasks/direct/bimanual_hoi_s0/supermimic/object_points.py",
+      "?? tests/bimanual_hoi_s0/__pycache__/",
+      "?? tests/bimanual_hoi_s0/test_exam_bar.py",
+      "?? tests/bimanual_hoi_s0/test_finger_pads.py",
+      "?? tests/bimanual_hoi_s0/test_finger_slip.py",
+      "?? tests/bimanual_hoi_s0/test_hand_reach.py",
+      "?? tests/bimanual_hoi_s0/test_object_points.py",
+      "?? tests/bimanual_hoi_s0/test_stage_actor_rate.py"
+    ],
+    "torch": "2.11.0+cu130",
+    "cuda": "13.0",
+    "gpu": "NVIDIA RTX Pro 6000 Blackwell DC-96Q",
+    "physical_dtype": "float32",
+    "switches": {
+      "DEXGYM_ABD_LIMITS": "0.31,0.2",
+      "DEXGYM_ACTION_MASK": "0.15,5,5",
+      "DEXGYM_ARM_CALIBRATION": "3,1.5",
+      "DEXGYM_ARM_CALIBRATION_PIVOT": "0.04,-0.40,0.07",
+      "DEXGYM_ARM_DEAD": "3,6",
+      "DEXGYM_ARM_LIMITS": "0.22,0.85,0.045",
+      "DEXGYM_ARM_SPEED": "artifacts/cube_new1m/banks/arm_speed_new1m_low.npz,0.8,0.02",
+      "DEXGYM_ARM_SPREAD": "0.4",
+      "DEXGYM_AVERAGED_ACTOR": "0.995",
+      "DEXGYM_BAD_FRAMES": "0",
+      "DEXGYM_BLOCK_EDGES": "-0.5,0,-0.5,0",
+      "DEXGYM_CAMERA_OBS": "1",
+      "DEXGYM_CAPTURE_ARENA_GB": "18",
+      "DEXGYM_COMMAND_DELAY_MAX": "1",
+      "DEXGYM_COMMAND_DELAY_PROB": "0.3",
+      "DEXGYM_CUBE1_RESPONSE": "r17",
+      "DEXGYM_CUBE1_TIME_STRETCH": "1",
+      "DEXGYM_DISTURBANCE_RAMP": "1",
+      "DEXGYM_DOMAIN_DAMPING": "0.3",
+      "DEXGYM_DOMAIN_MASS": "0.2",
+      "DEXGYM_DOMAIN_STIFFNESS": "0",
+      "DEXGYM_EVAL_ARM": "1",
+      "DEXGYM_FINGER_FRICTION": "0.25,0.55",
+      "DEXGYM_FINGER_GRIP": "0.8,1.2,1",
+      "DEXGYM_FINGER_KV": "1.0,0.72,0.64,0.76,1.0,0.86,0.73,1.0,1.0,1.0,0.67,1.0,1.0,0.38,0.68,1.0,1.0,0.85,0.61,0.89,0.76,0.36,0.38,0.55,0.81,0.57,0.73,0.7,0.89,0.22,0.74,0.73,0.87,0.25,0.63,0.62,0.64,0.53,0.61,0.67",
+      "DEXGYM_FINGER_LAG": "0,0.025",
+      "DEXGYM_FINGER_NOISE_DEG": "0.25",
+      "DEXGYM_FINGER_OFFSET": "0.02",
+      "DEXGYM_FINGER_PADS": "0,6,0,8",
+      "DEXGYM_FINGER_SKIN": "0.1,3",
+      "DEXGYM_FINGER_SLIP": "3,0.1,0.4,0.1,0.6",
+      "DEXGYM_FINGER_SLIP_FREE": "0.2",
+      "DEXGYM_FINGER_SPRING": "0.024,15",
+      "DEXGYM_FINGER_STIFFNESS": "0.5,2.2",
+      "DEXGYM_FINGER_STOP": "20,12,0.1,11.46",
+      "DEXGYM_FINGER_ZERO": "-2.5,2.5",
+      "DEXGYM_FUSED_IMAGINATION": "1",
+      "DEXGYM_FUSED_STEP": "1",
+      "DEXGYM_GAP_RAMP": "2500,5500",
+      "DEXGYM_GLOVE_MM": "0,3.5",
+      "DEXGYM_GPU_CLOCKS_MHZ": "2617 14001",
+      "DEXGYM_GT_OBJECT_DELAY": "1,3,1",
+      "DEXGYM_HAND_OFFSET": "4,1",
+      "DEXGYM_HAND_REACH": "-7,1",
+      "DEXGYM_HAND_REACH_INDEX": "left",
+      "DEXGYM_JOINT_FRICTION": "0.15,2.2",
+      "DEXGYM_LIGHT_CKPT": "1",
+      "DEXGYM_LIGHT_LEARNER_EVERY": "1000",
+      "DEXGYM_LITTLE_SPRING": "0.06,15",
+      "DEXGYM_MOTOR_AMPS": "1.5",
+      "DEXGYM_OBJECT_POINTS": "256",
+      "DEXGYM_OBJECT_PUSH": "0.01,0.8,0.025,5,25",
+      "DEXGYM_PHYSICS_RUNTIME_OVERLAY": "/DATA/dexgym/runtime",
+      "DEXGYM_PYTHON": "/DATA/dexgym/venv/bin/python",
+      "DEXGYM_REPLAY_DEVICE": "cuda",
+      "DEXGYM_REPLAY_SCRATCH": "/DATA/dexgym/wristobs/scratch/wristobs.new1_z256",
+      "DEXGYM_RESET_BANK": "/DATA/dexgym/wristobs/code/artifacts/cube_new1m/banks/train_a.npz",
+      "DEXGYM_RESET_BANK_PROB": "0.2",
+      "DEXGYM_RESET_RIGID": "15,15,0.35,0,674",
+      "DEXGYM_ROOT": "/DATA/dexgym",
+      "DEXGYM_RUNTIME_OVERLAY": "/DATA/dexgym/none",
+      "DEXGYM_SCRATCH_ROOT": "/DATA/dexgym/wristobs/scratch",
+      "DEXGYM_SENSING_NOISE": "1",
+      "DEXGYM_SKIN_RANGE": "0.1,3,0.9,1",
+      "DEXGYM_SPIN_ERROR": "0,0,5",
+      "DEXGYM_SPRING_SPREAD": "0.3,4",
+      "DEXGYM_START_HOLD": "10",
+      "DEXGYM_VISION_CUBE": "1",
+      "DEXGYM_VISION_RANGES": "0.84,1.2,0,1,1.2",
+      "DEXGYM_WM_HAND_CONTEXT": "1",
+      "DEXGYM_WM_SMALL_MATMUL": "1",
+      "DEXGYM_WM_WARMUP_ITERS": "250",
+      "DEXGYM_WRIST_NOISE": "0.5,0.25",
+      "DEXGYM_WRIST_OBS": "1"
+    }
+  },
+  "config": {
+    "num_envs": 12288,
+    "device": "cuda:0",
+    "horizon": 704,
+    "gravity": 1.0,
+    "seed": 49,
+    "contacts_per_world": 128,
+    "constraints_per_world": 512,
+    "capture_physics": true,
+    "drop_distance_m": 0.15,
+    "wrist_release_radius_m": 0.2,
+    "action": {
+      "finger_rad": 0.25,
+      "translation_m": 0.025,
+      "rotation_rad": 0.2617993877991494,
+      "linear_speed": 0.75,
+      "angular_speed": 8.0,
+      "linear_acceleration": 40.0,
+      "angular_acceleration": 260.0,
+      "reference_fallback": true,
+      "first_frame_wrist_ramp": 0,
+      "action_ema_alpha": 0.3,
+      "wrist_ema_alpha": 0.2
+    },
+    "reward": {
+      "position_m": 0.03,
+      "rotation_rad": 0.3490658503988659,
+      "linear_velocity_m_s": 0.35,
+      "angular_velocity_rad_s": 5.0,
+      "finger_rad": 0.3,
+      "keypoint_m": 0.025,
+      "wrist_position_m": 0.045,
+      "wrist_rotation_rad": 0.5235987755982988,
+      "relative_position_m": 0.025,
+      "relative_rotation_rad": 0.5235987755982988,
+      "object_weight": 0.65,
+      "hand_weight": 0.35,
+      "action_rate_weight": 144.0,
+      "action_acceleration_weight": 48.0,
+      "wrist_residual_weight": 0.012,
+      "boundary_weight": 0.008,
+      "object_term_weights": [
+        0.35,
+        0.45,
+        0.1,
+        0.1
+      ],
+      "penetration_persistent_penalty": 0.03,
+      "penetration_immediate_penalty": 0.15
+    },
+    "termination": {
+      "position_m": 0.1,
+      "rotation_rad": 0.7853981633974483,
+      "persistence_steps": 10,
+      "terminate_on_penetration": false,
+      "abnormal_collision_m": 0.025,
+      "warning_m": 0.002,
+      "persistent_m": 0.003,
+      "immediate_m": 0.005,
+      "penetration_persistence_steps": 3
+    },
+    "full_reference_episode": true
+  },
+  "planned_formal_evaluations": [
+    1000,
+    2000,
+    3000,
+    4000,
+    5000,
+    6000,
+    7000,
+    8000,
+    9000,
+    10000,
+    11000,
+    12000,
+    13000,
+    14000,
+    15000,
+    16000,
+    17000
+  ],
+  "task_version": "Task-V1-G",
+  "warm_start": null,
+  "control_hz": 50,
+  "physics_hz": 500,
+  "initial_hashes": {
+    "actor": "182c5d79fa453d7b7eca30044b9bc658fd41df07d6b54ef204c4a7b0e0bd3973",
+    "wm": "29bb23c65ad7545e306f1ff33b5c9989a6f4099251bc729399fee337d83a8bb8",
+    "fail_head": "f3f450585f840a75676066523a82b276e431f44c72dc13983bfd86a02071faf4",
+    "critic": "e4c91198a8fe03a41abc92ea198dfbc980a5f32c918ed3f96434363f3c9c2663"
+  },
+  "reference": "data/hoi/processed/remote_control_0820_take01/reference_solver_compatible.npz",
+  "qualification": "/DATA/dexgym/wristobs/code/artifacts/cube_new1m/qualify/rsi_qualification.json",
+  "performance": {
+    "fused_contacts": true,
+    "wm_mlp_bf16": false,
+    "wm_small_matmul": true,
+    "batched_wm_keypoints": false,
+    "compiled_world_model": true,
+    "async_evaluation": true,
+    "tf32_matmul": true,
+    "wm_cuda_graph": true
+  }
+}
