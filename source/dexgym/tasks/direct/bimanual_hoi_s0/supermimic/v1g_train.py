@@ -147,6 +147,8 @@ def run_identity(args, engine, asset, reference, sampler, run_id, performance):
                                                  args.object_smoothness))
     if args.reset_focus is not None:
         identity["reset_focus"] = dict(zip(("first_frame", "last_frame", "probability"), args.reset_focus))
+        if SECOND_WINDOW is not None:
+            identity["reset_focus"]["second_window"] = SECOND_WINDOW
     if args.reset_focus_source is not None:
         first, last, probability = args.reset_focus_source
         identity["reset_focus_source"] = dict(first_sample=first, last_sample=last, probability=probability,
@@ -230,6 +232,25 @@ def source_sample_starts(reference, starts, first, last):
     frames = starts.cpu().numpy() if isinstance(starts, torch.Tensor) else np.asarray(starts)
     chosen = frames[(phase[frames] >= first - 1e-9) & (phase[frames] <= last + 1e-9)]
     return torch.as_tensor(chosen, dtype=torch.long, device=starts.device if isinstance(starts, torch.Tensor) else None)
+
+
+# DEXGYM_RESET_FOCUS_2="FIRST,LAST,PROB": a second window of practice starts beside --reset-focus.  PROB of all resets go there, the first window keeps its own share.
+SECOND_WINDOW = [float(x) for x in os.environ["DEXGYM_RESET_FOCUS_2"].split(",")] if os.environ.get("DEXGYM_RESET_FOCUS_2") else None
+
+
+def _with_second_window(starts, focus, probability, window=None):
+    """(start frames, probability) for the environment: one table drawn from uniformly, in which each window has as many rows as its share of the resets."""
+    window = SECOND_WINDOW if window is None else window
+    if window is None:
+        return focus, probability
+    first, last, more = window
+    other = starts[(starts >= first) & (starts <= last)]
+    if not len(other) or not 0. < more < 1. - probability + 1e-9:
+        raise ValueError("DEXGYM_RESET_FOCUS_2 needs qualified starts and a share that leaves room beside --reset-focus")
+    rows = 100_000
+    kept = round(rows * probability / (probability + more))
+    row = torch.arange(rows, device=starts.device)
+    return torch.cat((focus[row[:kept] % len(focus)], other[row[:rows - kept] % len(other)])), probability + more
 
 
 def _run_settings(args, ledger):
@@ -784,7 +805,7 @@ def train(args):
         focus = physical.starts[(physical.starts >= first) & (physical.starts <= last)]
         if not len(focus):
             raise ValueError("The reset focus window holds no qualified start")
-        physical.reset_focus = (focus, probability)
+        physical.reset_focus = _with_second_window(physical.starts, focus, probability)
     if args.reset_focus_source is not None:
         first, last, probability = args.reset_focus_source
         focus = source_sample_starts(reference, physical.starts, first, last)
