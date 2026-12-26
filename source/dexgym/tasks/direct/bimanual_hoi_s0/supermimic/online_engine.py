@@ -49,6 +49,25 @@ ACTOR_LR_RAMP = tuple(float(x) for x in os.environ.get("DEXGYM_ACTOR_LR_RAMP", "
 TARGET_CRITIC = float(os.environ.get("DEXGYM_TARGET_CRITIC", 0))
 # DEXGYM_AVERAGED_ACTOR=0.995: also keep this running average of the actor's weights and save it as checkpoint_N.averaged.actor.pt.
 AVERAGED_ACTOR = float(os.environ.get("DEXGYM_AVERAGED_ACTOR", 0))
+# DEXGYM_ACTOR_ANCHOR="FILE.actor.pt,WEIGHT": a run that goes on from a good policy to repair one place stays near it everywhere else.  Every imagined control
+# costs WEIGHT times the squared distance (summed over the 52 actions) between this policy's action and the one of the policy in FILE.  Why (take6, 2026-12-26):
+# without it the policy drifts at a constant pace, fastest at the turn at 4 s (squared distance there .20, .67, 1.02 after 500, 2000, 3000 iterations of r22), the
+# training reward stays flat and the exam loses 4, 10, 17 of 20 tries at that turn.
+ACTOR_ANCHOR = os.environ.get("DEXGYM_ACTOR_ANCHOR") or None
+if ACTOR_ANCHOR is not None:
+    ACTOR_ANCHOR = (ACTOR_ANCHOR.rpartition(",")[0], float(ACTOR_ANCHOR.rpartition(",")[2]))
+    if not ACTOR_ANCHOR[0] or not ACTOR_ANCHOR[1] > 0.:
+        raise ValueError('DEXGYM_ACTOR_ANCHOR="FILE.actor.pt,WEIGHT" needs a policy file and a weight above 0')
+
+
+def anchor_pull(actor, anchor, weight, seen, alive):
+    """Gradient of the anchor's cost with respect to the actor's parameters, and the mean squared distance.  seen: (time, batch, observation), the cost is summed over time and averaged over the batch as the policy's loss is."""
+    flat = seen.detach().flatten(0, 1)
+    action = actor.simulation_action(flat)
+    with torch.no_grad():
+        gap = (action - anchor.simulation_action(flat)) * alive.flatten()[:, None]
+        distance = gap.square().sum() / alive.sum().clamp_min(1)
+    return torch.autograd.grad(action, tuple(actor.parameters()), 2. * weight * gap / seen.shape[1]), distance
 
 
 class _PolicyGradientGraph:
@@ -186,8 +205,13 @@ class OnlineCubeEngine(SuperMimicEngine):
 
         if FUSED_STEP and self.device.type == "cuda":
             self.task.physical.fused = StepParts(self.task.physical)
-        actor_gradient = FusedImagination(self).actor_gradient if FUSED else self._actor_gradient
         self.averaged_actor = None  # DEXGYM_AVERAGED_ACTOR
+        self.anchor = None
+        if ACTOR_ANCHOR is not None:
+            from .online_observation import load_v1g_actor
+
+            self.anchor = load_v1g_actor(ACTOR_ANCHOR[0])[0].to(self.device).eval().requires_grad_(False)
+        actor_gradient = FusedImagination(self).actor_gradient if FUSED else self._actor_gradient
         self.actor_gradient_graph = _PolicyGradientGraph(self, actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
@@ -533,7 +557,14 @@ class OnlineCubeEngine(SuperMimicEngine):
             rewards.detach(), discounts.detach(), truncations, values[1:].detach(), cfg.gamma, cfg.lam,
         )
         critic_data = features[:-1].detach(), self.limit_value(targets), starts.detach()
-        return stats, gradients[:len(params)], critic_data
+        return stats, self.anchored(gradients[:len(params)], seen[:-1], alive_mask, stats), critic_data
+
+    def anchored(self, gradients, seen, alive, stats):
+        """The policy's gradients with the pull of DEXGYM_ACTOR_ANCHOR added; its distance goes into the statistics."""
+        if self.anchor is None:
+            return gradients
+        pull, stats["actor_anchor_distance"] = anchor_pull(self.actor, self.anchor, ACTOR_ANCHOR[1], seen, alive)
+        return tuple(a + b for a, b in zip(gradients, pull, strict=True))
 
     @torch.no_grad()
     def _real_targets(self, size):

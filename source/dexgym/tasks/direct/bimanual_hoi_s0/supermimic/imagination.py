@@ -237,4 +237,4 @@ class FusedImagination:
             stats["idle_hand_object_pull"] = ((everything - alone).square() * idle).sum().sqrt()
             stats["idle_hand_own_pull"] = (alone.square() * idle).sum().sqrt()
         targets = lambda_targets(rewards.detach(), discounts.detach(), truncations, values[1:].detach(), cfg.gamma, cfg.lam)
-        return stats, gradients[:len(params)], (features[:-1].detach(), engine.limit_value(targets), starts.detach())
+        return stats, engine.anchored(gradients[:len(params)], seen[:-1], alive_mask, stats), (features[:-1].detach(), engine.limit_value(targets), starts.detach())
