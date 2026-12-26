@@ -203,6 +203,7 @@ class TrackingEnv:
         self.history = None
         self._state = None
         self.cycles = 0
+        self.fused = None  # fused_step.StepParts: the same step with its tensor arithmetic compiled
         self.reset_sampler = None
         self.episode_cap = EpisodeCap.from_environment(self.num_envs, self.device)  # training only, see episode_cap.py
         self.set_curriculum(config.horizon, config.gravity)
@@ -598,12 +599,56 @@ class TrackingEnv:
             return self._reset(mask, frames)
 
     def _observation(self):
-        state = self._state
-        if self.perception is not None:
-            state = self.perception.perceive(state, self.perception_state, self.progress.steps)
-        return observation(state, self._goal(next_goal_index(self.progress, self.limit(self.progress.cursor)),
-                                             held(self.progress), self.progress),
-                           self.history, self.batch.gravity(), domain=self.privileged_domain())
+        observe = self._part_observe if self.fused is None else self.fused.observe
+        return observe(self._state, self.perception_state if self.perception is not None else None, self.progress, self.history,
+                       self.batch.gravity(), self.privileged_domain())
+
+    # The tensor arithmetic of a step, as functions of their arguments only: fused_step.py compiles them.
+
+    def _part_observe(self, state, perception_state, progress, history, gravity, domain):
+        if perception_state is not None:
+            state = self.perception.perceive(state, perception_state, progress.steps)
+        return observation(state, self._goal(next_goal_index(progress, self.limit(progress.cursor)), held(progress), progress),
+                           history, gravity, domain=domain)
+
+    def _part_decode(self, actions, progress, history):
+        goal = self._goal(next_goal_index(progress, self.limit(progress.cursor)), held(progress))
+        return goal, decode_action(actions, goal, history, self.lower, self.upper, self.config.action, progress=progress)
+
+    def _part_carry_out(self, perception_state, sent, state):
+        return Command(self.perception.hand_command(perception_state, sent.finger_q),
+                       self.perception.sent_wrist(perception_state, state.wrist_pose, sent.wrist_pose, tracking=state))
+
+    def _part_remember(self, perception_state, solved, steps, issued):
+        return self.perception.advance(perception_state, solved, steps, issued.finger_q, issued.wrist_pose)
+
+    def _part_judge(self, actions, decoded, goal, progress, history, prior_state, solved, contacts, perception_state):
+        limit = self.limit(progress.cursor)
+        rejected = decoded.command_infeasible
+        distance = torch.linalg.vector_norm(solved.object_pose[:, None, :3] - solved.wrist_pose[..., :3], dim=-1)
+        downward = goal.object_pose[:, 2] - solved.object_pose[:, 2]
+        dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
+        scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
+                        termination_config=self.config.termination,
+                        contact_guidance=self.contact_guidance(solved, next_goal_index(progress, limit),
+                                                              previous=prior_state,
+                                                              issued_finger=decoded.issued.finger_q),
+                        hand_engagement=self.engagement_at(next_goal_index(progress, limit)))
+        if FINGER_STOP is not None:
+            zero = None if perception_state is None else self.perception.finger_zero(perception_state)
+            stopped, cost = finger_stop(decoded.issued.finger_q, solved.finger_q, prior_state.finger_q, zero)
+            dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
+        if self.arm_speed is not None:
+            scores = replace(scores, total=scores.total - self.arm_speed(
+                decoded.issued_wrist_twist, next_goal_index(progress, limit)))
+        if self.loaded_contact is not None:
+            zero = None if perception_state is None else self.perception.finger_zero(perception_state)
+            scores = replace(scores, total=scores.total + self.loaded_contact(
+                solved, decoded.issued.finger_q, next_goal_index(progress, limit), zero))
+        transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
+                             command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
+                             num_states=limit, config=self.config.termination)
+        return scores, transition, object_errors(solved, goal), dropped
 
     @property
     def sim_context(self):
@@ -709,9 +754,8 @@ class TrackingEnv:
             progress, history = self.progress, self.history
             prior_state = self._state
             limit = self.limit(progress.cursor)
-            goal = self._goal(next_goal_index(progress, limit), held(progress))
-            decoded = decode_action(actions, goal, history, self.lower, self.upper, self.config.action,
-                                    progress=progress)
+            parts = self.fused
+            goal, decoded = (self._part_decode if parts is None else parts.decode)(actions, progress, history)
             rejected = decoded.command_infeasible
             if not auto_reset and bool(rejected.any()):
                 raise CommandInfeasible("No feasible wrist command at the next reference step")
@@ -724,9 +768,7 @@ class TrackingEnv:
                 rejected[:, None, None], 0., decoded.issued_wrist_twist))
             sent = self._executed(decoded.issued, history.previous_command)
             if self.perception is not None:
-                sent = Command(self.perception.hand_command(self.perception_state, sent.finger_q),
-                               self.perception.sent_wrist(self.perception_state, self._state.wrist_pose,
-                                                          sent.wrist_pose, tracking=self._state))
+                sent = (self._part_carry_out if parts is None else parts.carry_out)(self.perception_state, sent, self._state)
             self.sent_command = sent
             # Transitions moved by something the world model cannot see (kicks and pushes): kept out of its training data.
             self.unmodelled = torch.zeros(self.num_envs, dtype=torch.bool, device=self.device)
@@ -750,38 +792,17 @@ class TrackingEnv:
                 finally:
                     applied_slot.zero_()
             solved = self.batch.state()
-            distance = torch.linalg.vector_norm(solved.object_pose[:, None, :3] - solved.wrist_pose[..., :3], dim=-1)
-            downward = goal.object_pose[:, 2] - solved.object_pose[:, 2]
-            dropped = (downward > self.config.drop_distance_m) & (distance > self.config.wrist_release_radius_m).all(-1)
-            scores = reward(solved, goal, contacts, decoded, history, self.config.reward,
-                            termination_config=self.config.termination,
-                            contact_guidance=self.contact_guidance(solved, next_goal_index(progress, limit),
-                                                                  previous=prior_state,
-                                                                  issued_finger=decoded.issued.finger_q),
-                            hand_engagement=self.engagement_at(next_goal_index(progress, limit)))
-            if FINGER_STOP is not None:
-                zero = None if self.perception is None else self.perception.finger_zero(self.perception_state)
-                stopped, cost = finger_stop(decoded.issued.finger_q, solved.finger_q, prior_state.finger_q, zero)
-                dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
-            if self.arm_speed is not None:
-                scores = replace(scores, total=scores.total - self.arm_speed(
-                    decoded.issued_wrist_twist, next_goal_index(progress, limit)))
-            if self.loaded_contact is not None:
-                zero = None if self.perception is None else self.perception.finger_zero(self.perception_state)
-                scores = replace(scores, total=scores.total + self.loaded_contact(
-                    solved, decoded.issued.finger_q, next_goal_index(progress, limit), zero))
-            transition = advance(progress, solved, goal, contacts, self.config.horizon, dropped=dropped, raw_action=actions,
-                                 command_infeasible=rejected, orientation_relaxation=self.orientation_relaxation,
-                                 num_states=limit, config=self.config.termination)
+            sensing = self.perception_state if self.perception is not None else None
+            scores, transition, error, dropped = (self._part_judge if parts is None else parts.judge)(
+                actions, decoded, goal, progress, history, prior_state, solved, contacts, sensing)
             if self.episode_cap is not None and self.reset_sampler is not None and auto_reset:
                 transition = self.episode_cap.apply(transition)
-            error = object_errors(solved, goal)
             self.progress = transition.progress
             self.history = commit_history(history, decoded)
             self._state = solved
             if self.perception is not None:
-                self.perception_state = self.perception.advance(
-                    self.perception_state, solved, transition.progress.steps, decoded.issued.finger_q, decoded.issued.wrist_pose)
+                self.perception_state = (self._part_remember if parts is None else parts.remember)(
+                    self.perception_state, solved, transition.progress.steps, decoded.issued)
             final_observation = self._observation()
             # Masked CUDA reset avoids materializing dynamic world IDs in the learner hot path.
             if auto_reset:

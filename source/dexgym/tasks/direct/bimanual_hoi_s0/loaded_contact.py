@@ -21,6 +21,7 @@ from math import isfinite
 
 import torch
 
+from .extremes import smallest
 from .supermimic.geometry import quat_to_matrix
 
 
@@ -40,7 +41,7 @@ class LoadedContactBonus:
             self.asked, self.count = (self.required > 0.).float(), self.required.clamp_min(1.)
 
     def nearest(self, points, object_pose):
-        return self.geometry.landmark_distances(points, object_pose)[..., 1:].unflatten(-1, (5, 4)).amin(-1)
+        return smallest(self.geometry.landmark_distances(points, object_pose)[..., 1:].unflatten(-1, (5, 4)))
 
     def way_to_edge(self, points, object_pose):
         """Per finger (..., 2, 5): how far its closest landmark, seen from the face it is at, stands from that face's nearest edge (m, >= 0)."""

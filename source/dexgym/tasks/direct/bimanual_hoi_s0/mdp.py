@@ -183,7 +183,7 @@ class DecodedAction:
     issued: Command
     issued_wrist_twist: Tensor
     command_infeasible: Tensor
-    scales: ActionScales = ActionScales()
+    scales: ActionScales
 
 
 @dataclass(frozen=True)

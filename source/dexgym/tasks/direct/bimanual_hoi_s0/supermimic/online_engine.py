@@ -1,5 +1,8 @@
 """From-scratch Cube1 collection, D0 imagination and shared SuperMimic optimization."""
 
+import copy
+import math
+import os
 import time
 from collections import deque
 from dataclasses import asdict
@@ -37,6 +40,15 @@ def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
         tail = rewards[step] + gamma * discounts[step] * ((1 - lam) * next_value + lam * continuation)
         result.append(tail)
     return torch.stack(result[::-1])
+
+
+# DEXGYM_ACTOR_LR_RAMP="SCALE,FIRST,LAST": see _ramp_actor_lr.
+ACTOR_LR_RAMP = tuple(float(x) for x in os.environ.get("DEXGYM_ACTOR_LR_RAMP", "").split(",") if x)
+# DEXGYM_TARGET_CRITIC=0.98: values for the policy and for the critic's own targets come from a running average of the critic, moved by the
+# rest after every iteration (needs DEXGYM_FUSED_IMAGINATION=1).
+TARGET_CRITIC = float(os.environ.get("DEXGYM_TARGET_CRITIC", 0))
+# DEXGYM_AVERAGED_ACTOR=0.995: also keep this running average of the actor's weights and save it as checkpoint_N.averaged.actor.pt.
+AVERAGED_ACTOR = float(os.environ.get("DEXGYM_AVERAGED_ACTOR", 0))
 
 
 class _PolicyGradientGraph:
@@ -136,6 +148,11 @@ class OnlineCubeEngine(SuperMimicEngine):
         with torch.no_grad():
             self.fail_head.net[-1].bias.fill_(-4.0)
             self.critic.net[-1].bias.zero_()
+        self.target_critic, self.target_critic_ready = self.critic, False  # not ready: also after loading a checkpoint
+        if TARGET_CRITIC:
+            if os.environ.get("DEXGYM_FUSED_IMAGINATION") != "1":
+                raise ValueError("DEXGYM_TARGET_CRITIC needs DEXGYM_FUSED_IMAGINATION=1")
+            self.target_critic = copy.deepcopy(self.critic).requires_grad_(False)
         self.policy_ema = None
         self.wm = world_model.to(self.device)
         self.buffer = replay
@@ -163,7 +180,15 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_update_names = ("wm", "fail_head") if cfg.failure_head else ("wm",)
         self.wm_loss_keys = ("wm_loss", "failure_loss")[:len(self.wm_update_names)]
         self.wm_gradient_graph = WorldModelGradientGraph(self, names=self.wm_update_names) if graph else None
-        self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
+        from .imagination import FUSED, FusedImagination
+
+        from ..fused_step import FUSED_STEP, StepParts
+
+        if FUSED_STEP and self.device.type == "cuda":
+            self.task.physical.fused = StepParts(self.task.physical)
+        actor_gradient = FusedImagination(self).actor_gradient if FUSED else self._actor_gradient
+        self.averaged_actor = None  # DEXGYM_AVERAGED_ACTOR
+        self.actor_gradient_graph = _PolicyGradientGraph(self, actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
         self._wm_update_graph = None
@@ -523,7 +548,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         obs = torch.where(valid[..., None], obs, 0.)
         terminal_obs = torch.where(valid[..., None], terminal_obs, 0.)
         reward = torch.where(valid, reward, 0.)
-        next_value = self.limit_value(self.critic(terminal_obs)) * critic_recalibration_fraction(self)
+        next_value = self.limit_value(self.target_critic(terminal_obs)) * critic_recalibration_fraction(self)
         # Continue along a measured transition only if the lane retained its episode.
         continued = (episode[1:] == episode[:-1]) & valid[1:] & ~done[:-1]
         cut = torch.cat((~continued, torch.ones_like(valid[-1:])), dim=0)
@@ -639,20 +664,62 @@ class OnlineCubeEngine(SuperMimicEngine):
         )
         return reports
 
+    def _ramp_actor_lr(self):
+        """DEXGYM_ACTOR_LR_RAMP="SCALE,FIRST,LAST": SCALE times the run's learning rate until iteration FIRST, down to once at LAST (cosine)."""
+        scale, first, last = ACTOR_LR_RAMP
+        done = min(1., max(0., (self.iteration - first) / max(1., last - first)))
+        factor = 1. + (scale - 1.) * .5 * (1. + math.cos(math.pi * done))
+        for optimizer in self.optimizers_for("actor"):
+            for group in optimizer.param_groups:
+                base = group.setdefault("ramp_base_lr", group["lr"])
+                group["lr"] = base * factor
+        return torch.tensor(base * factor, device=self.device)
+
+    @torch.no_grad()
+    def _follow_critic(self):
+        """The averaged critic: weights follow slowly, the input normalizer and other buffers are the current ones."""
+        torch._foreach_lerp_(list(self.target_critic.parameters()), [p.detach() for p in self.critic.parameters()],
+                             1. - TARGET_CRITIC if self.target_critic_ready else 1.)
+        self.target_critic_ready = True
+        for target, current in zip(self.target_critic.buffers(), self.critic.buffers(), strict=True):
+            target.copy_(current)
+
+    @torch.no_grad()
+    def _average_actor(self):
+        """Running average of the actor's weights (normalizer and other buffers: the current ones), saved beside every checkpoint.
+        Training itself never uses it."""
+        actor = self.modules()["actor"]
+        parameters = [p.detach() for p in actor.parameters()]
+        if self.averaged_actor is None:
+            self.averaged_actor = [p.clone() for p in parameters]
+        torch._foreach_lerp_(self.averaged_actor, parameters, max(1. - AVERAGED_ACTOR, 1. / (1. + self.policy_updates)))
+
+    def averaged_actor_state(self):
+        state = {name: tensor.detach().cpu().clone() for name, tensor in self.modules()["actor"].state_dict().items()}
+        for (name, _), value in zip(self.modules()["actor"].named_parameters(), self.averaged_actor, strict=True):
+            state[name] = value.cpu().clone()
+        return state
+
     def policy_update(self):
         if self.iteration <= self.cfg.wm_only_iters:
             raise ValueError("Actor and critic are frozen during the WM-only phase")
         if self.real_critic_batch is None:
             raise RuntimeError("Collect a real segment under the active reward before updating the actor")
         start_time = self.profile_time()
+        if TARGET_CRITIC:
+            self._follow_critic()
         stats, grads, critic_data = self._policy_gradient()
         stats = {name: value.clone() for name, value in stats.items()}
         bias_before = self.actor.net[-1].bias.detach().clone()
+        if ACTOR_LR_RAMP:
+            stats["actor_learning_rate"] = self._ramp_actor_lr()
         stats["actor_parameter_gradient_norm"] = self._apply("actor", stats["actor_loss"], grads)
         stats["actor_parameter_change"] = (self.actor.net[-1].bias.detach() - bias_before).abs().max()
         if self.actor_average is not None:
             self.actor_average.update(self.actor)
         self.policy_updates += 1
+        if AVERAGED_ACTOR:
+            self._average_actor()
         critic_start = self.profile_time()
         features, targets, weight = (value.flatten(0, 1) for value in critic_data)
         count = len(targets)

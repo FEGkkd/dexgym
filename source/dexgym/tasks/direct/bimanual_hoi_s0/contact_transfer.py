@@ -2,6 +2,8 @@
 from dataclasses import dataclass, replace
 import torch
 
+from .extremes import largest, smallest
+
 
 @dataclass(frozen=True)
 class ContactTransfer:
@@ -41,7 +43,7 @@ class ContactTransfer:
         # A bounded proxy for grasp compliance, not a second temporal filter.
         # Both hands must be near the cube. One per-episode scalar, shared by
         # the two arms. Preserve midpoint and orientation.
-        gap = distance[..., 1:].amin(dim=-1).amax(dim=-1)
+        gap = largest(smallest(distance[..., 1:]))
         gate = ((self.clear_m - gap) / (self.clear_m - self.near_m)).clamp(0., 1.)
         axis = torch.nn.functional.normalize(current[:, 1, :3] - current[:, 0, :3], dim=-1, eps=1.e-5)
         delta = axis * (self.wrist_spread_m_per_side * gate * sample)[:, None]
