@@ -871,3 +871,20 @@ MiroHand 的 .uv_cache 单删只能释放约 0.02 GiB。与其 .venv 同时退�
 - 复核原清单的 SHA-256、路径、设备与 inode、大小、时间、归属及链接。两次检查可见进程未发现占用，3 个同用户进程权限受限。清理后复查 6,546 项受保护文件的元数据，包含 734 份 .pt 和 12 份 .zst，均未改变。相机、实时方块定位和遥操作进程的 PID 与启动时间未变。检查期间未见新增匹配的介质读错。未对其他批次、原始录制或系统日志做清理。
 
 Ubuntu 记录保存在 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/cleanup_20261226_1738/`。before.json、removed.txt、summary.json 记录执行前后与删除范围，protected.json.gz 记录保护清单，sha256.json 与 range.json 保存副本摘要、下载地址及抽检信息。
+
+## 2026-12-26 17:55 起 · 第二批空间与实时定位依赖复核（仅检查）
+
+17:58:17 根分区可用约 51.93 GiB，使用率 98%。没有删除候选文件、停止进程或改变当前环境。
+
+|范围|可释放 GiB|建议|
+|---|---:|---|
+|view_ablation_20261221/third_party/mirohand 下的 .venv 和 .uv_cache 一起退役|7.340|在不需要马上重跑旧视角对比实验时，可优先处理。保留代码、权重、MANO 资产、原片、结果与依赖版本。|
+|Chrome Default 配置下 Service Worker/CacheStorage|10.001|浏览器仍在用该配置。离线数据用途未确认，暂留。|
+|方块定位旧录制 88 份|2.573|全部 17,593 帧都有位姿。静置抖动分析有用，建议先备份。|
+|机器人视频原始分片 13 份|0.384|全部 2,600 帧都有位姿，保留原片。|
+
+MiroHand 两目录合计 50,500 个文件路径，去重后 27,560 个 inode，合计独占 7,881,744,384 字节。共享硬链接只计一次。仅清 .uv_cache 约 0.020 GiB，仅清 .venv 约 0.089 GiB。两次检查同用户可见进程的命令、工作目录、映射、环境和文件占用，未发现使用 MiroHand 的任务。3 个进程权限受限。实时定位使用 hoi_mocap/third_party/metric6d_eval/venv，未发现与待退役环境共享的文件或指向 MiroHand 的软链接。相机、定位及遥操作入口进程启动时间与检查前相同。
+
+旧实验的 run_mirohand.sh 依赖 .venv。已记录 Python 3.11 环境中 74 个发行包版本。12,044 份带安装记录的 .py、.pyi、.sh、.pth 文件与 RECORD 摘要相符。decord 的 top_level.txt 长度与安装记录不一致。检查镜像索引可见 torch 2.7.1+cu128、torchvision 0.22.1+cu128、chumpy、decord 和 onnxruntime-gpu 对应发布项，未完整下载或试装。实际复建仍需准备首批已清理的对应模型依赖。未运行 setup_mirohand.sh 或启动 GPU 作业。
+
+明细位于 Ubuntu `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1755_zgqg/`。mirohand-py311-freeze.txt 的 SHA-256 为 `3698caecd60db00b1526e82c86a67418f266146c8c06c7d301e0ed41f0b1d809`。镜像索引初次未解析 HTML 编码的加号，复查结果见 mirror_verified.json。
