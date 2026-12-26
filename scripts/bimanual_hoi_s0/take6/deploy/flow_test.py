@@ -17,6 +17,7 @@ class Client(pose_frame0.PoseDriveClient):
 
 
 pose_frame0.PoseDriveClient = Client; policy = take6_frame0.Take6FrameZero(); b = policy.bundle; D = b.d; robot = fake.Fake(fake_ros.Node(), DIR/'policies'/policy.input['policy'], fake.profile())
+for q in (*robot.pa.values(), *robot.ph.values()): q.publish = (lambda send, first: lambda m: (setattr(m, 'effort', [first+.01*k for k in range(len(m.position))]), send(m)))(q.publish, 1. if 'arm' in q.topic else 2.)     # loads for the recording
 robot.arm, robot.hand = D['home'].copy(), np.zeros(40); stop = threading.Event(); port = base.MemoryPort(); dev = base.Device(); say = lambda *a: print(*a, flush=True); t = time.monotonic(); n = 0; late = []; ok = True
 
 
@@ -75,4 +76,4 @@ el = time.monotonic()-t0; p = lambda x: np.percentile(x, [50, 95, 99, 100]).roun
 if script == 'lost': w = policy.drive_state().get('warnings'); check('block lost: stands still, does not go on by itself', s.phase == 'running' and paused > 150 and any('停止' in x for x in w), 'step', s.k, 'paused ticks', paused, w)
 else: check('run to the end', s.phase == 'holding' and s.k == policy.total, 'step', s.k, 'of', policy.total, 'in %.1f s' % el, 'packets', len(port.frames)-first, 'paused ticks', paused); tick(100); check('holds after the end', s.phase == 'holding')
 check('wrist path near the reference', max(track) < 60, 'mm', p(track)); say('     whole tick ms', p(late), ' policy ms', p(inf), 'missed steps', sum('跳过' in e['message'] for e in s.events), 'clamped ticks', getattr(s, 'clamp_total', 0)); act('stop'); check('stop', not s.drive, s.phase); say('events', [e['message'] for e in s.events][-12:])
-run = sorted(Path(os.environ['POSE_DRIVE_RUNS']).iterdir())[-1]; o, i = np.load(run/'obs.npy', mmap_mode='r'), np.load(run/'info.npy', mmap_mode='r'); steps = int(((i[:, 0] > 0) & (i[:, 1] == 0)).sum()); check('recording', o.shape[1] == 1205 and steps == s.k and np.abs(o[steps//2]).max() > 0, o.shape, steps); stop.set(); time.sleep(.1); say('ALL OK' if ok else 'FAILED'); os._exit(0 if ok else 1)
+run = sorted(Path(os.environ['POSE_DRIVE_RUNS']).iterdir())[-1]; o, i = np.load(run/'obs.npy', mmap_mode='r'), np.load(run/'info.npy', mmap_mode='r'); steps = int(((i[:, 0] > 0) & (i[:, 1] == 0)).sum()); e = np.load(run/'effort.npy', mmap_mode='r')[steps//2]; check('recording', o.shape[1] == 1205 and steps == s.k and np.abs(o[steps//2]).max() > 0, o.shape, steps, '%.0f MB' % (sum(x.stat().st_size for x in run.iterdir())/1e6)); check('loads in the recording', np.allclose(e, np.r_[1+.01*np.arange(7), 1+.01*np.arange(7), 2+.01*np.arange(20), 2+.01*np.arange(20)]), e[[0, 7, 14, 34]]); stop.set(); time.sleep(.1); say('ALL OK' if ok else 'FAILED'); os._exit(0 if ok else 1)

@@ -5,7 +5,8 @@ One hand, two hands, the other hand, 40.4 s. The left hand holds the block from 
 | File | What |
 |---|---|
 | `pose_core.py` | The inference code the block task has installed, plus one network part per hand (package with `hand_role`, 1205 columns). Not included: the shared copy's correction of swapped block ends, which is not installed either. |
-| `pose_drive.py` | The installed policy process; the recorder takes the number of columns from the package (it was fixed at 1199, take6 would have run without a recording). |
+| `pose_drive.py` | The installed policy process; the recorder takes the number of columns from the package (it was fixed at 1199, take6 would have run without a recording), also keeps the motor loads, reserves its disk room at the start, and no run starts without room for a record. |
+| `read_run.py` | Reads one record: block, fingers and load over the whole run and in the four stretches where the simulated drops begin. |
 | `pose_input.json` | Policy name; topic, limits and measured finger and hand corrections as for the block task. |
 | `platform/` | `take6_frame0.py` (mode), `take6_local.py` (launcher), patches of `session.py`, `worker.py` and the page, `test_take6_frame0.py`. |
 | `install.sh` | `check` (dry run), `install`, `undo`. |
@@ -16,6 +17,12 @@ One hand, two hands, the other hand, 40.4 s. The left hand holds the block from 
 ## Order of a run
 
 Prepare: both arms go to the start, both hands stay 15 deg wider open than the start shape. The block goes into the left hand, palm up, long side across the palm, and somebody keeps hold of it. Close. Let go. Start. After 2021 controls the last command stays until Stop; the fingers lose their force then, so catch the block first.
+
+## Records
+
+Every run leaves `~/.local/state/dex-sim2real/pose_runs/<start time>/` (45 MB), 50 rows a second from Start to Stop: `poses.npy` every block pose as it arrived, `cmd.npy` the command (two wrist poses, 40 fingers), `joints.npy` the measured angles (14 arm, 40 finger), `effort.npy` arm torque and finger reading of the drivers in the same order, `obs.npy`, `info.npy`, `meta.json` with the columns. The finger command after the platform's own limits and the time before Start are in `trace-<session>.jsonl` one folder up. The hand driver does not name the unit of its reading; in the recordings of 2026-12 it ends at 1.5, where the drives are limited to 1.5 A. The joint commands the controller solves for the arms are not recorded here.
+
+Look first at 3.7-4.1, 14-17.6, 23-27.5 and 28-29 s after Start: `python3 read_run.py` (newest record).
 
 ## Tests (all without ROS: the platform may be open)
 

@@ -10,7 +10,7 @@ try() { patch --dry-run -s -d "$S/../.." -p0 "$@" < "$here/platform/sim2real_tak
 case $what in
   check) try && echo "补丁都能打上；策略包 $(sha256sum "$B" | cut -c1-12)；磁盘剩 $(df -h --output=avail "$HOME" | tail -1)" ;;
   install) closed; try; t=$(date +%Y%m%d_%H%M); for f in "$S/session.py" "$S/worker.py" "$F/src/pages/Sim2RealPage.tsx" "$F/src/pages/Sim2RealPage.test.tsx"; do cp "$f" "${f%.*}_bak_$t.${f##*.}.txt"; done; cp -r "$F/dist" "$F/dist_bak_$t"
-    mkdir -p "$D/policies"; for f in pose_core.py pose_drive.py run_pose.sh pose_input.json; do cp "$here/$f" "$D/$f"; done; chmod +x "$D/run_pose.sh"; cp "$B" "$D/policies/"; cp "$here"/platform/{take6_frame0,take6_local,test_take6_frame0}.py "$S/"
+    mkdir -p "$D/policies"; for f in pose_core.py pose_drive.py read_run.py run_pose.sh pose_input.json; do cp "$here/$f" "$D/$f"; done; chmod +x "$D/run_pose.sh"; cp "$B" "$D/policies/"; cp "$here"/platform/{take6_frame0,take6_local,test_take6_frame0}.py "$S/"
     patch -s -d "$S/../.." -p0 < "$here/platform/sim2real_take6.patch"; patch -s -d "$F" -p0 < "$here/platform/frontend_take6.patch"; (cd "$F" && npm run build); echo "装好了。先运行 python3 $S/take6_local.py（只检查，不动）" ;;
   undo) closed; try -R; patch -s -R -d "$S/../.." -p0 < "$here/platform/sim2real_take6.patch"; patch -s -R -d "$F" -p0 < "$here/platform/frontend_take6.patch"; rm "$S/take6_frame0.py" "$S/take6_local.py" "$S/test_take6_frame0.py"; (cd "$F" && npm run build); echo "平台已恢复，$D 还留着" ;;
   *) echo 'check | install | undo'; exit 2 ;;

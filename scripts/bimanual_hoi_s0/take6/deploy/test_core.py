@@ -3,6 +3,7 @@
 python3 test_core.py [runs]   (reads ~/dexgym/tools/pose_policy and ~/.local/state/dex-sim2real/pose_runs, writes nothing)
 """
 import hashlib, importlib.util, json, sys
+import os; [os.environ.setdefault(k, '1') for k in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS')]     # five processes share the workstation with the platform
 from multiprocessing import Pool
 from pathlib import Path
 import numpy as np

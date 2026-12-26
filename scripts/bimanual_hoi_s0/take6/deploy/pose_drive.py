@@ -9,7 +9,7 @@ Without a cube pose for max_age_ms the policy is paused: step keeps answering th
 It goes on when the pose is back within resume_s; later, or when the block was seen away from the hands, it stays paused until the operator stops.
 Missing or stale joint feedback is an error, never a command.
 """
-import argparse, gc, hashlib, json, os, select, socket, sys, time
+import argparse, gc, hashlib, json, os, select, shutil, socket, sys, time
 from collections import deque
 from pathlib import Path
 
@@ -29,7 +29,7 @@ def fast_cores():
 
 import numpy as np
 import pose_core as C
-from r3_io import CAL, Feedback, accepted, profile, read
+from r3_io import CAL, NAMES, Feedback, accepted, profile, read
 
 ROOT = Path.home()/'.local/state/dex-sim2real'
 SOCK = Path(os.environ.get('POSE_DRIVE_SOCK', ROOT/'pose-drive.sock'))
@@ -43,11 +43,24 @@ def digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 class Joints(Feedback):
     """The four checked feedback streams of the R3 sidecar; every arm sample also goes into the pairing buffer."""
 
-    def __init__(self, node, cube): self.cube = cube; super().__init__(node, skew_ms=50)
+    def __init__(self, node, cube): self.cube = cube; self.newest = {}; super().__init__(node, skew_ms=50)
 
     def add(self, kind, side, m, now):
-        super().add(kind, side, m, now); s = self.samples.get((kind, side))
+        super().add(kind, side, m, now); s = self.samples.get((kind, side)); self.newest[kind, side] = m
         if kind == 'arm' and s is not None: self.cube.joints(C.SIDES.index(side), s[0], s[1])
+
+    def load(self):
+        """The `effort` of the newest arm and hand messages in the order of the positions, only for the recording: arms the measured joint torque of the Marvin SDK, fingers what the hand SDK
+        reports (its limit is set in amperes, the unit of the reading is not documented).  NaN where the driver marks it invalid or sends none."""
+        out = np.full(54, np.nan)
+        for i, side in enumerate(C.SIDES):
+            for kind, at, names in (('arm', 7*i, [f'{side}_j{k}' for k in range(1, 8)]), ('hand', 14+20*i, NAMES[20*i:20*i+20])):
+                try:
+                    m = self.newest[kind, side]; e = np.array(m.effort, float); own = list(m.name if kind == 'arm' else m.joint_names)
+                    if kind == 'hand': e[~np.array(m.effort_valid, bool)] = np.nan
+                    out[at:at+len(names)] = e[[own.index(x) for x in names]]
+                except (KeyError, AttributeError, TypeError, ValueError, IndexError): pass
+        return out
 
 
 class Recorder:
@@ -55,14 +68,27 @@ class Recorder:
 
     def __init__(self): self.f = None
 
+    @staticmethod
+    def blocker():
+        """Every take6 run has to leave a record: no start without room for it (one run is about 45 MB)."""
+        try:
+            RUNS.mkdir(parents=True, exist_ok=True); free = shutil.disk_usage(RUNS).free
+            if not os.access(RUNS, os.W_OK): return '记录文件夹不能写：'+str(RUNS)
+            if free < 1e9: return '磁盘只剩 %.1f GB，这次会没有记录，请先腾出空间' % (free/1e9)
+        except OSError as e: return '记录文件夹不能用：'+str(e)
+
     def start(self, total, meta, columns):
         self.f = None
         try:
             from numpy.lib.format import open_memmap
             d = RUNS/time.strftime('%Y%m%dT%H%M%S'); d.mkdir(parents=True, exist_ok=True); n = 3*total
-            mm = lambda k, shape, t, n=n: open_memmap(d/(k+'.npy'), mode='w+', dtype=t, shape=(n,)+shape)
-            self.f = dict(joints=mm('joints', (54,), '<f8'), stamps=mm('stamps', (6,), '<i8'), wrist=mm('wrist', (2, 7), '<f8'), twist=mm('twist', (2, 6), '<f8'), qd=mm('qd', (40,), '<f8'), seen=mm('seen', (4, 2, 7), '<f8'), obs=mm('obs', (columns,), '<f4'), action=mm('action', (52,), '<f4'), cmd=mm('cmd', (54,), '<f8'), info=mm('info', (5,), '<f8'), poses=mm('poses', (9,), '<f8', 4*n))
-            (d/'meta.json').write_text(json.dumps(dict(meta, columns=dict(stamps='now,arm_l,arm_r,hand_l,hand_r,picture', info='step,paused,cube_age_ms,cube_held,compute_ms', poses='picture_ns-t0,arrival_ns-t0,xyz,xyzw'), t0=time.time_ns()), ensure_ascii=False)); self.t0 = json.loads((d/'meta.json').read_text())['t0']; self.k = self.p = 0
+
+            def mm(k, shape, t, n=n):
+                a = open_memmap(d/(k+'.npy'), mode='w+', dtype=t, shape=(n,)+shape)
+                with open(d/(k+'.npy'), 'r+b') as g: os.posix_fallocate(g.fileno(), 0, os.fstat(g.fileno()).st_size)     # room now: a full disk later would kill this process on a write
+                return a
+            self.f = dict(joints=mm('joints', (54,), '<f8'), stamps=mm('stamps', (6,), '<i8'), wrist=mm('wrist', (2, 7), '<f8'), twist=mm('twist', (2, 6), '<f8'), qd=mm('qd', (40,), '<f8'), seen=mm('seen', (4, 2, 7), '<f8'), obs=mm('obs', (columns,), '<f4'), action=mm('action', (52,), '<f4'), cmd=mm('cmd', (54,), '<f8'), effort=mm('effort', (54,), '<f4'), info=mm('info', (5,), '<f8'), poses=mm('poses', (9,), '<f8', 4*n))
+            (d/'meta.json').write_text(json.dumps(dict(meta, columns=dict(stamps='now,arm_l,arm_r,hand_l,hand_r,picture', info='step,paused,cube_age_ms,cube_held,compute_ms', poses='picture_ns-t0,arrival_ns-t0,xyz,xyzw', joints='arm_l 7,arm_r 7,hand_l 20,hand_r 20 measured rad', cmd='wrist_l xyz xyzw,wrist_r xyz xyzw,hand_l 20,hand_r 20', effort='as joints: arm torque of the SDK, finger reading of the hand SDK (unit not documented)'), t0=time.time_ns()), ensure_ascii=False)); self.t0 = json.loads((d/'meta.json').read_text())['t0']; self.k = self.p = 0
         except Exception as e: print('record off: '+str(e), file=sys.stderr, flush=True); self.f = None
 
     def tick(self, **v):
@@ -130,11 +156,14 @@ class Drive:
                 far = '方块离起始位置 %.0f mm、%.0f°' % (r['mm'], r['deg'])
                 if r['mm'] > start['block_mm'] or r['deg'] > start['block_deg']: blockers.append(far+'，请先放到手里')
                 elif r['mm'] > start['hint_mm'] or r['deg'] > start['hint_deg']: warnings.append('提示（不阻断）：'+far)
+            if self.rec.blocker(): blockers.append(self.rec.blocker())
             if self.cfg.get('correction'): warnings.append('提示：已补上实测偏差（'+self.cfg['correction'].get('note', '手指零位、双手位置')+'）')
             if not accepted(self.cal): warnings.append('提示：手眼标定未验收（仅提示，不阻断）')
             K = np.array(self.cal['camera']['K']).ravel(); i = self.info
             if i and (i[1], i[2]) == (self.cal['camera']['width'], self.cal['camera']['height']) and np.abs(np.array(i[3])-K).max() > 1.: warnings.append('提示：相机内参和标定时不同')
-        elif self.paused: warnings.append(self.pause_text(now))
+        else:
+            if self.paused: warnings.append(self.pause_text(now))
+            if self.rec.f is None: warnings.append('这次运行没有留下记录')
         return dict(ok=True, ready=not self.error, error=self.error, step=self.n, total=self.core.total, start=0, blockers=blockers, warnings=warnings, links=[] if self.running else self.links(now), pose=r, backend='CPU', policy=self.core.b.label, policy_sha=self.sha[:12], calibration=self.cal['profile_id'], calibration_accepted=accepted(self.cal), paused=bool(self.paused), inference_ms=round(float(np.median(self.ms)), 2) if self.ms else None)
 
     def pause_text(self, now):
@@ -165,12 +194,12 @@ class Drive:
             # Far finds since the last good pose: the block fell out of the hands and people reach for it (2026-12-23 22:37). Never go on by itself then.
             self.gone = self.gone or self.cube.away >= 3
             if why or self.gone or now-self.paused > self.cfg['resume_s']*1e9:
-                self.core.state.update(arm, hand, st[:2], st[2:]); self.rec.tick(joints=np.r_[arm, hand], stamps=[now, *st, 0], cmd=self.last, info=[self.n, 1, 0, 0, 0])
+                self.core.state.update(arm, hand, st[:2], st[2:]); self.rec.tick(joints=np.r_[arm, hand], stamps=[now, *st, 0], cmd=self.last, effort=self.fb.load(), info=[self.n, 1, 0, 0, 0])
                 return dict(reply, step=self.n, cmd=self.last.tolist(), paused=True, warnings=[self.pause_text(now)], inference_ms=0., total_ms=1e3*(time.perf_counter()-t0))
             self.paused = None
         t1 = time.perf_counter(); r = self.core.step(arm, hand, st[:2], st[2:], now); ms = 1e3*(time.perf_counter()-t1); self.ms.append(ms); cmd = r['cmd']
         if not np.isfinite(cmd).all(): raise RuntimeError('策略输出无效')
-        self.n, self.last = r['step'], cmd; self.rec.tick(joints=np.r_[arm, hand], stamps=[now, *st, r['cube_stamp']], wrist=r['wrist'], twist=r['twist'], qd=r['qd'], seen=r['seen'], obs=r['obs'], action=r['action'], cmd=cmd, info=[self.n, 0, r['cube_age_ms'], r['cube_held'], ms])
+        self.n, self.last = r['step'], cmd; self.rec.tick(joints=np.r_[arm, hand], stamps=[now, *st, r['cube_stamp']], wrist=r['wrist'], twist=r['twist'], qd=r['qd'], seen=r['seen'], obs=r['obs'], action=r['action'], cmd=cmd, effort=self.fb.load(), info=[self.n, 0, r['cube_age_ms'], r['cube_held'], ms])
         return dict(reply, step=self.n, cmd=cmd.tolist(), paused=False, inference_ms=ms, total_ms=1e3*(time.perf_counter()-t0), cube_age_ms=round(r['cube_age_ms'], 1), depth_age_ms=round(r['cube_age_ms'], 1))
 
     def idle(self):
