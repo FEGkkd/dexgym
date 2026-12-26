@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import os
 import struct
 import xml.etree.ElementTree as ET
 from collections import Counter
@@ -162,7 +163,77 @@ def _add_cube(world, asset, config):
     ))
 
 
-def _assemble(*, ground):
+RESPONSE_JSON = ROOT / "cube1_response_20261112.json"
+RESPONSE_SHA = "ca15c190411606114fc51c7f5acd3b9a5b49da7eab01392008167d7805751036"
+
+
+def response_profile():
+    mode = os.environ.get("DEXGYM_CUBE1_RESPONSE", "legacy")
+    if mode not in {"legacy", "nov12", "r17"}:
+        raise ValueError("Invalid DEXGYM_CUBE1_RESPONSE")
+    return mode
+
+
+def apply_hand_response(root, *, compensate):
+    """Fit for Hand 2.2 only. Leave force limits and all contact parameters intact."""
+    payload = RESPONSE_JSON.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != RESPONSE_SHA:
+        raise ValueError("Unexpected hand response calibration")
+    cfg = json.loads(payload)
+    gains = dict(zip(cfg["joint_names"], zip(cfg["kp"], cfg["kd"], strict=True), strict=True))
+    for _, _, _, joint, name in ACTUATOR_BINDINGS:
+        node = _get(root, f"actuator/*[@name='{name}']")
+        if node.tag != "general" or node.get("joint") != joint or node.get("biastype") != "affine":
+            raise ValueError(f"Unexpected Hand 2.2 servo {name}")
+        kp, kd = gains[joint]
+        node.set("gainprm", str(kp))
+        node.set("biasprm", numbers([0, -kp, -kd]))
+    if compensate:
+        # The full teleop plant already supplies full bias. The floating native hands do not.
+        for side in ("left", "right"):
+            wrist = _get(root, f"worldbody/body[@name='{side}_wrist']")
+            for body in wrist.iter("body"):
+                body.set("gravcomp", "1")
+
+
+def _add_library_object(world, assets, meshes, config, directory):
+    """A registered rigid object: visual mesh, convex collision parts and asset.json mass properties.
+
+    The free body and geom names stay those of the cube slot, so every consumer of the scene layout is unchanged.
+    """
+    record = json.loads((directory / "asset.json").read_text(encoding="utf-8"))
+    parts = json.loads((directory / "collision.json").read_text(encoding="utf-8"))["geoms"]
+    files = [("cube1_mesh", record["mesh"])]
+    if not parts or any(part["type"] != "mesh" for part in parts):
+        raise ValueError(f"{directory} needs convex mesh collision parts")
+    files += [(f"object_part_{i:02d}", part["file"]) for i, part in enumerate(parts)]
+    for name, relative in files:
+        payload = (directory / relative).read_bytes()
+        if name == "cube1_mesh" and _sha256(payload) != record["mesh_sha256"]:
+            raise ValueError(f"{directory / relative} differs from the registered mesh")
+        meshes[f"object_{Path(relative).name}"] = payload
+        ET.SubElement(assets, "mesh", dict(name=name, file=f"object_{Path(relative).name}"))
+    mass = float(record["mass_kg"])
+    inertia = [[value * mass for value in row] for row in record["inertia_per_kg_m2"]]
+    body = ET.SubElement(world, "body", {"name": "cube1", "pos": "0 0 0.82"})
+    ET.SubElement(body, "freejoint", {"name": "cube1_free", "align": "false"})
+    ET.SubElement(body, "inertial", dict(
+        pos=numbers(record["center_of_mass_m"]), mass=str(mass),
+        fullinertia=numbers([inertia[0][0], inertia[1][1], inertia[2][2], inertia[0][1], inertia[0][2],
+                             inertia[1][2]])))
+    ET.SubElement(body, "geom", dict(name="cube1_visual", type="mesh", mesh="cube1_mesh", contype="0", conaffinity="0",
+                                     mass="0", group="1", rgba="0.34 0.54 0.79 1"))
+    contact = config["contact"]  # same solver and friction settings as the cube
+    for i in range(len(parts)):
+        ET.SubElement(body, "geom", dict(
+            name="cube1_collision" if i == 0 else f"object_collision_{i:02d}", type="mesh", mesh=f"object_part_{i:02d}",
+            mass="0", rgba="0.34 0.54 0.79 0.25", group="2", friction=numbers(contact["friction"]),
+            solref=numbers(contact["solref"]), solimp=numbers(contact["solimp"]), condim=str(contact["condim"]),
+            priority=str(contact["priority"]), margin=str(contact["margin_m"]), gap=str(contact["gap_m"]),
+            contype=str(contact["contype"]), conaffinity=str(contact["conaffinity"])))
+
+
+def _assemble(*, ground, object_directory=None):
     template, config, provenance, stl, _ = _inputs()
     root = ET.Element("mujoco", {"model": "bimanual_hoi_s0_v1a"})
     compiler = deepcopy(_get(template, "compiler"))
@@ -190,8 +261,11 @@ def _assemble(*, ground):
             referenced.remove(ident)
     if referenced:
         raise ValueError(f"Missing referenced Hand2.2 assets: {sorted(referenced)}")
-    _add_cube(world, assets, config)
-    meshes[config["stl"]["path"]] = stl
+    if object_directory is None:
+        _add_cube(world, assets, config)
+        meshes[config["stl"]["path"]] = stl
+    else:
+        _add_library_object(world, assets, meshes, config, Path(object_directory))
     if ground:
         ET.SubElement(world, "geom", dict(
             name="ground", type="plane", pos="0 0 0", size="2 2 0.02", rgba="0.24 0.28 0.33 1",
@@ -214,15 +288,21 @@ def _assemble(*, ground):
         if node.get("joint") != joint:
             raise ValueError(f"Source actuator {actuator} does not target {joint}")
         actuators.append(node)
+    if response_profile() != "legacy":
+        apply_hand_response(root, compensate=True)
     ET.indent(root)
     return ET.tostring(root, encoding="unicode") + "\n", meshes
 
 
-def load_model(*, ground=False):
-    """Compile the shared scene from an in-memory MuJoCo virtual filesystem."""
+def load_model(*, ground=False, object_directory=None):
+    """Compile the shared scene from an in-memory MuJoCo virtual filesystem.
+
+    ``object_directory`` puts a registered object (asset.json, mesh, convex parts) in place of the cube and
+    ``ground`` adds the table: a plane at world z = 0.
+    """
     import mujoco
 
-    xml, payloads = _assemble(ground=ground)
+    xml, payloads = _assemble(ground=ground, object_directory=object_directory)
     return mujoco.MjModel.from_xml_string(xml, dict(payloads))
 
 
@@ -271,6 +351,8 @@ def build_scene(output_dir, *, ground=False):
     saved_meshes = {name: (meshes / name).read_bytes() for name in payloads}
     model = mujoco.MjModel.from_xml_string(path.read_text(encoding="utf-8"), saved_meshes)
     manifest = joint_manifest(model)
+    if response_profile() != "legacy":
+        manifest["cube1_response"] = dict(profile=response_profile(), sha256=RESPONSE_SHA)
     manifest["xml_sha256"] = _sha256(xml.encode("utf-8"))
     manifest["mesh_sha256"] = {name: _sha256(payload) for name, payload in sorted(payloads.items())}
     (output / "joint_manifest.json").write_bytes((json.dumps(manifest, indent=2) + "\n").encode())

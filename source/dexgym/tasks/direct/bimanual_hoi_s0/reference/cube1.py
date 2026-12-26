@@ -3,11 +3,12 @@
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 
 import mujoco
 import numpy as np
-from scipy.spatial.transform import Rotation
+from scipy.spatial.transform import Rotation, Slerp
 
 from ..physics.contract import Layout
 from ..sim_batch import landmark_indices
@@ -30,14 +31,23 @@ V3_SCHEMA = "v3_20261208"
 # Built by scripts/data/build_cube_trajectory_db.py, which also writes these pins.
 DB_SCHEMA = "cube_db_20261209"
 DB_PINS = Path(__file__).with_name("cube_db_20261209_pins.json")
+# Held-out cube database (2026-12-20): same layout, takes never used for the 2026-12-09 database.
+HELDOUT_DB_SCHEMA = "cube_db_heldout_20261220"
+HELDOUT_DB_PINS = Path(__file__).with_name("cube_db_heldout_20261220_pins.json")
+# One clip whose start pose lets a person lay the cube into the closed hands (scripts/bimanual_hoi_s0/cube_easy3).
+EASY_SCHEMA = "cube_easy_start_20261223"
+EASY_PINS = Path(__file__).with_name("cube_easy_start_20261223_pins.json")
 
 
 def _pinned_clips(schema):
     if schema == V3_SCHEMA:
         return V3_CLIPS
-    if schema == DB_SCHEMA:
-        pins = json.loads(DB_PINS.read_text())
-        if pins["schema_version"] != DB_SCHEMA:
+    if schema == V3ABD_SCHEMA:
+        return V3ABD_CLIPS
+    files = {DB_SCHEMA: DB_PINS, HELDOUT_DB_SCHEMA: HELDOUT_DB_PINS, EASY_SCHEMA: EASY_PINS}
+    if schema in files:
+        pins = json.loads(files[schema].read_text())
+        if pins["schema_version"] != schema:
             raise ValueError("The cube database pin file belongs to another schema")
         return {clip: tuple(values) for clip, values in pins["clips"].items()}
     return None
@@ -52,6 +62,12 @@ V3_CLIPS = {
                                "92b5b0ac766dc7a10c35df63e1ddc166105910bb42ac29ef209f10769bc6e4d3", 624),
     "3456ebf3/002408_002971": ("b5d1d886578b7c7f8f59eaed4eb30dc91a4ca97432e9076249b80cf03f399354",
                                "990ff3512fdbad0a112455c1aee5d1f55cd77b39ee985837d691c1e263a200c8", 941),
+}
+# v3 re-optimized under the Wuji hand's abduction limits (|J1| <= 0.30 rad, adjacent difference <= 0.19 rad).
+V3ABD_SCHEMA = "v3_abd_20261211"
+V3ABD_CLIPS = {
+    "3456ebf3/002030_002401": ("41ddc471585fbfee887ba36113bac9de05624a33411fd4ba9ea987c7ad775d01",
+                               "92b5b0ac766dc7a10c35df63e1ddc166105910bb42ac29ef209f10769bc6e4d3", 624),
 }
 POINT_NAMES = ("wrist", *(f"{digit}_{part}" for digit in ("thumb", "index", "middle", "ring", "pinky")
                           for part in ("base", "middle", "distal", "tip")))
@@ -89,6 +105,74 @@ def _fk(layout, q, wrists, objects):
         depths.append(contact_depths(layout.contact(c.geom, c.pos, c.frame, c.dist, c.friction, None)
                                     for c in data.contact))
     return np.stack(points), np.stack(depths)
+
+
+def time_stretch():
+    """Slow-motion factor for the Cube1 reference (DEXGYM_CUBE1_TIME_STRETCH, default 1 = original speed)."""
+    value = float(os.environ.get("DEXGYM_CUBE1_TIME_STRETCH", "1"))
+    if not 1. <= value <= 4.:
+        raise ValueError("The Cube1 time stretch must lie in [1, 4]")
+    return value
+
+
+def _resample(values, source, target):
+    flat = values.reshape(len(values), -1)
+    return np.stack([np.interp(target, source, column) for column in flat.T], axis=-1).reshape(
+        len(target), *values.shape[1:])
+
+
+def _resample_pose(poses, source, target):
+    """Linear positions and slerped XYZW orientations, with continuous quaternion signs."""
+    position = _resample(poses[..., :3], source, target)
+    shape = poses.shape[1:-1]
+    flat = poses[..., 3:].reshape(len(poses), -1, 4)
+    rotations = [Slerp(source, Rotation.from_quat(flat[:, index]))(target).as_quat() for index in range(flat.shape[1])]
+    return _pose(position, np.stack(rotations, axis=1).reshape(len(target), *shape, 4))
+
+
+def assemble_reference(layout, *, q, wrist, obj, tips, human_points, nearest, source_joint_names, joint_names, path, sha,
+                       recording, asset_id, stage, finger_squeeze=None):
+    """Check the wrist conversion by fingertip FK, apply the time stretch and build the 50 Hz reference."""
+    n, reference_sha = len(q), sha
+    frame_ids = np.arange(n)
+    timestamps = frame_ids * CONTROL_DT
+    points, depth = _fk(layout, q, wrist, obj)
+    tip_error = float(np.linalg.norm(points[:, :, 4::4] - tips, axis=-1).max())
+    if tip_error > 2e-5:
+        raise ValueError(f"Wrist conversion disagrees with source fingertip FK: {tip_error:.6f} m")
+    stretch = time_stretch()
+    if stretch != 1.:
+        # Slow motion: the same path over stretch times the duration, sampled at the same 50 Hz control clock.
+        source = np.arange(n, dtype=np.float64)
+        n = int(round((n - 1) * stretch)) + 1
+        target = np.minimum(np.arange(n) / stretch, n and source[-1])
+        q = _resample(q, source, target).astype(q.dtype)
+        if finger_squeeze is not None:
+            finger_squeeze = _resample(finger_squeeze, source, target)
+        wrist = _resample_pose(wrist, source, target)
+        obj = _resample_pose(obj[:, None], source, target)[:, 0]
+        human_points = _resample(human_points, source, target)
+        nearest = np.rint(_resample(nearest.astype(np.float64), source, target)).astype(nearest.dtype)
+        frame_ids = np.arange(n)
+        timestamps = frame_ids * CONTROL_DT
+        points, depth = _fk(layout, q, wrist, obj)
+        reference_sha = sha256(f"{reference_sha}:stretch:{stretch:g}".encode()).hexdigest()
+        recording = f"{recording}@x{stretch:g}"
+
+    reference = Reference(
+        path=path, sha256=reference_sha, object_asset_id=asset_id, reference_stage=stage,
+        joint_names=joint_names, source_joint_names=source_joint_names, hand_order=("left", "right"),
+        hand_point_names=POINT_NAMES, q_ref=_immutable(q), qd_ref=_immutable(np.gradient(q, timestamps, axis=0)),
+        wrist_pose_ref=_immutable(wrist), wrist_twist_ref=_immutable(world_twist(wrist, timestamps)),
+        object_pose_ref=_immutable(obj), object_twist_ref=_immutable(world_twist(obj, timestamps)),
+        hand_points_ref=_immutable(points), hand_points_human=_immutable(human_points), contact_mask=None,
+        contact_valid=None, native_geometry_peak_depth_m=_immutable(depth), timestamps=_immutable(timestamps),
+        frame_ids=_immutable(frame_ids), actual_mesh_peak_depth_m=None, object_to_hand_peak_depth_m=None,
+        geometry_valid_mask=_immutable((depth <= .002).all(axis=-1)), archived_twist_max_error=None,
+        archived_qd_max_error=None, fps=50., recording=recording,
+        finger_squeeze=None if finger_squeeze is None else _immutable(finger_squeeze),
+    )
+    return reference, dict(stretch=stretch, tip_error_m=tip_error)
 
 
 def load_cube1_reference(library_root, model, clip_id=None, window=None):
@@ -186,28 +270,17 @@ def load_cube1_reference(library_root, model, clip_id=None, window=None):
                                      - CAMERA_TO_WORLD @ human_box[:, :3, :3]).max())
     if max(position_error, orientation_error) > 2e-6:
         raise ValueError("The archived block pose disagrees with the synchronized human object motion")
-    points, depth = _fk(layout, q, wrist, obj)
-    tip_error = float(np.linalg.norm(points[:, :, 4::4] - tips, axis=-1).max())
-    if tip_error > 2e-5:
-        raise ValueError(f"Cube1 wrist conversion disagrees with source fingertip FK: {tip_error:.6f} m")
-
-    reference = Reference(
-        path=path, sha256=reference_sha, object_asset_id="cube1", reference_stage="toporetarget_library_50hz",
-        joint_names=joint_names, source_joint_names=names, hand_order=("left", "right"),
-        hand_point_names=POINT_NAMES, q_ref=_immutable(q), qd_ref=_immutable(np.gradient(q, timestamps, axis=0)),
-        wrist_pose_ref=_immutable(wrist), wrist_twist_ref=_immutable(world_twist(wrist, timestamps)),
-        object_pose_ref=_immutable(obj), object_twist_ref=_immutable(world_twist(obj, timestamps)),
-        hand_points_ref=_immutable(points), hand_points_human=_immutable(human_points), contact_mask=None,
-        contact_valid=None, native_geometry_peak_depth_m=_immutable(depth), timestamps=_immutable(timestamps),
-        frame_ids=_immutable(frame_ids), actual_mesh_peak_depth_m=None, object_to_hand_peak_depth_m=None,
-        geometry_valid_mask=_immutable((depth <= .002).all(axis=-1)), archived_twist_max_error=None,
-        archived_qd_max_error=None, fps=50., recording=recording,
-    )
+    reference, facts = assemble_reference(
+        layout, q=q, wrist=wrist, obj=obj, tips=tips, human_points=human_points, nearest=nearest,
+        source_joint_names=names, joint_names=joint_names, path=path, sha=reference_sha, recording=recording,
+        asset_id="cube1", stage="toporetarget_library_50hz")
+    reference_sha, n = reference.sha256, reference.num_states
+    stretch, tip_error, depth = facts["stretch"], facts["tip_error_m"], reference.native_geometry_peak_depth_m
     return reference, dict(
         clip=clip_id, library_schema=manifest.get("schema_version", "original"),
         library_manifest_sha256=sha256(manifest_bytes).hexdigest(), robot_sha256=robot_sha,
         human_sha256=human_sha, clip_frame_count=clip_frames, window=None if window is None else list(window),
-        reference_sha256=reference_sha, frame_count=n, duration_s=reference.duration_s,
+        reference_sha256=reference_sha, frame_count=n, time_stretch=stretch, duration_s=reference.duration_s,
         source_frame_range=[int(nearest[0]), int(nearest[-1])], human_quality_verified_frames=human_quality_count,
         source_mount_to_dexgym_wrist_m=MOUNT_TO_WRIST_M.tolist(),
         source_mount_to_dexgym_wrist_wxyz=MOUNT_TO_WRIST_WXYZ.tolist(),

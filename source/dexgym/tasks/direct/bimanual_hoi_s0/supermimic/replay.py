@@ -101,7 +101,8 @@ class PhysicalReplayEnv:
             )
             truncated = transition.truncated & full
             action = decoded.raw_action
-            issued = self._codec.encode(decoded.issued)
+            # The command that reached the solver (a delayed finger command differs from the issued one).
+            issued = self._codec.encode(decoded.issued if env.sent_command is None else env.sent_command)
             applied = self._codec.encode(self._applied)
             self._auto_reset = transition.done
             self._episode += self._auto_reset

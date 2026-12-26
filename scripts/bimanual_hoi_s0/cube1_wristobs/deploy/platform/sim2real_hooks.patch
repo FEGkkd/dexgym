@@ -1,0 +1,115 @@
+--- session_bak_20261223_1922.py.txt	2026-12-22 23:00:52.536323726 +0800
++++ session.py	2026-12-23 19:28:49.275720158 +0800
+@@ -117,7 +117,10 @@
+         if self.frame_zero:
+             if not self.paired:
+                 raise ValueError('R3 第 0 帧需要独占配对会话')
+-            from r3_air_station import AirStation, close_evidence, SOURCE
++            if hasattr(policy, 'station_parts'):       # pose policy: cube pose of the real-time localizer
++                AirStation, close_evidence, SOURCE = policy.station_parts()
++            else:
++                from r3_air_station import AirStation, close_evidence, SOURCE
+             # Home/Enable: wait (bounded by the step deadlines) instead of faulting
+             # on transient state mismatches, out-of-order or repeated samples.
+             commission.lenient = True
+@@ -132,6 +135,8 @@
+             policy.bind(output)
+             if isinstance(output, Output) and hasattr(policy, 'start_drive'):
+                 policy.start_drive()
++        # The pose policy shares every R3 stage below; only the wording differs.
++        self.say = getattr(policy, 'say', str)
+         self.r3_miss = 0
+         self.r3_last = None
+         self.clamp_n = 0
+@@ -166,6 +171,7 @@
+         self.change('observing','开始实物只读采样')
+ 
+     def event(self, message):
++        message = getattr(self, 'say', str)(message)
+         row = dict(time=datetime.now(STAMP).isoformat(timespec='seconds'),message=message)
+         self.events.append(row)
+         if self.audit:
+@@ -329,6 +335,7 @@
+         self.policy.reset()
+ 
+     def halt(self, msg, fault=True):
++        msg = getattr(self, 'say', str)(msg)
+         verify=bool(self.mode=='real' and self.commission and self.drive)
+         self.disarm()
+         if verify:
+@@ -700,6 +707,8 @@
+             issues.append('重力方向偏差过大，请检查标定')
+         if self.output and self.output.ready:
+             issues.append('独占控制端提前就绪，请先撤销使能')
++        if hasattr(self.policy,'prepare_issues'):
++            issues.extend(self.policy.prepare_issues())
+         if not issues:
+             actions.extend(('prepare',) if self.frame_zero else ('home','prepare'))
+         return actions,issues+hints
+@@ -738,7 +747,7 @@
+         elif a=='close':
+             issues = self.close_issues()
+             if issues:
+-                raise ValueError('不满足合拢条件：'+'；'.join(issues))
++                raise ValueError(self.say('不满足合拢条件：'+'；'.join(issues)))
+             start = np.asarray(self.open_q,dtype=float)
+             end = np.asarray(self.goal['q'],dtype=float)
+             # Smoothstep peaks at 1.5x its mean rate: size the ramp for CLOSE_RAD_S.
+@@ -752,7 +761,7 @@
+                 # The finger command filter continues from the grasp actually commanded.
+                 self.policy.drive_reset(self.last_target if self.last_target is not None else self.hand_target())
+             except Exception as exc:
+-                raise ValueError('R3 策略边车复位失败：'+str(exc))
++                raise ValueError(self.say('R3 策略边车复位失败：'+str(exc)))
+             self.k = self.repeats = self.r3_miss = 0
+             self.hold_ticks = 0
+             # A missed first step resends the grasp hold command.
+@@ -1211,7 +1220,7 @@
+         self.output.commit_frame(frame,valid_until_ns=int(r['feedback_ns'])+100_000_000)
+         self.r3_timing = dict(r3_total_ms=r.get('total_ms'),r3_inputs_ms=r.get('inputs_ms'),
+                               r3_inference_ms=r.get('inference_ms'),depth_age_ms=r.get('depth_age_ms'),
+-                              r3_step=r.get('step'))
++                              r3_step=r.get('step'),paused=r.get('paused'))
+         self.note_frame(q)
+         self.r3_timing = None
+         self.k = int(r['step'])
+@@ -1222,6 +1231,7 @@
+ 
+     def status(self):
+         allowed,blockers = self.options()
++        blockers = [self.say(x) for x in blockers]
+         # Derive display time from the execution deadline. Never expose the local challenge.
+         confirmation_ms = None
+         if (self.mode=='real' and self.phase=='preparing' and self.commission and
+@@ -1264,7 +1274,7 @@
+                     allowed=allowed,blockers=blockers,events=list(self.events),policy=self.policy.label if self.frame_zero else 'r27_pose · 15500 · 817D',
+                     frame=self.k,total=self.policy.total,hz=round(hz,2),feedback_age_ms=age,
+                     inference_ms=self.policy.last_ms,metrics=metrics,
+-                    limits=dict(LIMITS,object_mm=5.,object_deg=5.) if self.frame_zero else LIMITS,
++                    limits=dict(LIMITS,**dict(zip(('object_mm','object_deg'),getattr(self.policy,'cube_limits',(5.,5.))))) if self.frame_zero else LIMITS,
+                     peak=self.peak,
+                     actual=actual,target=payload(self.stage_goal()),hand_stage=self.hand_stage(),size_m=self.policy.size,cube_m=self.policy.size[0],
+                     frame_id='table_world' if self.mode=='real' else 'mujoco_world',
+--- worker_bak_20261223_1922.py.txt	2026-12-22 20:50:23.152303429 +0800
++++ worker.py	2026-12-23 19:22:04.978621875 +0800
+@@ -315,7 +315,19 @@
+             commission=Commission(WebApproval())
+         # A paired run uses the page workflow: Connect, Home, frame 0, policy, Stop.
+         requested = os.environ.get('DEX_R3_FRAME0')
+-        if requested is not None:
++        pose = os.environ.get('DEX_POSE_POLICY')
++        if pose is not None:
++            # Pose policy (clip new 1): the localizer's cube pose instead of point clouds.
++            if not paired or pose != '1' or requested is not None:
++                raise RuntimeError('位姿策略模式仅用于正式配对会话')
++            from pose_frame0 import PoseFrameZero
++            import pose_station
++            for name in ('r3_placement','r3_frame0','r3_air_station','r3_air_check','r3_diagnose','pose_frame0','pose_station'):
++                if Path(sys.modules[name].__file__).resolve().parent != HERE:
++                    raise ImportError('unexpected control module: '+name)
++            policy = PoseFrameZero()
++            print(policy.label+'，策略进程随会话启动',flush=True)
++        elif requested is not None:
+             if not paired or requested != '1':
+                 raise RuntimeError('R3 第 0 帧模式仅用于正式配对会话')
+             from r3_frame0 import FrameZero

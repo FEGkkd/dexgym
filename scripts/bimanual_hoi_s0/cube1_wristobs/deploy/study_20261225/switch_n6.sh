@@ -1,0 +1,5 @@
+# switch_n6.sh FROM ITER: stop my run n5 and go on from new1_FROM's checkpoint ITER as new1_n6 with the finger delay and joint friction the sim-align thread measured, the localisation noise of 1 mm / 1.2 deg, and a quarter of the actor's learning rate
+cd /DATA/dexgym/wristobs; F=$(printf %05d ${2:?iteration}); C=code/artifacts/cube_new1/runs/new1_${1:?run}/checkpoint_$F.pt; until [ -s $C ]; do sleep 5; pgrep -f "v1g_trai[n].*runs/new1_$1 " > /dev/null || { [ -s $C ] || { echo "no checkpoint $F"; exit 1; }; }; done; sleep 12
+pkill -TERM -f "v1g_trai[n].*runs/new1_n5 "; for i in $(seq 60); do pgrep -f "v1g_trai[n].*runs/new1_n5 " > /dev/null || break; sleep 3; done
+for i in $(seq 60); do [ "$(nvidia-smi -i 0 --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 500 ] && break; sleep 3; done
+LR=0.25 FINGER_SLIP=3,0.1,0.4,0.1,0.6 FINGER_SLIP_FREE=0.2 bash code/scripts/bimanual_hoi_s0/cube1_wristobs/go_on.sh n6 $1 $2 ${3:-25000}; sleep 30; tail -2 logs/start_n6.log; date +%T; exec bash tmp/watch_zero.sh n6 $(( $2/1000*1000+1000 )) > logs/watch_n6.log 2>&1

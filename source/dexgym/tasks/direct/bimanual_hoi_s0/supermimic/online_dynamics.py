@@ -4,10 +4,11 @@ import torch
 from torch.nn import functional as F
 
 from .basic_dynamics.delta_codec import GROUP_NAMES, GROUP_WIDTHS
-from .basic_dynamics.state_features import StateFeatures, object_rotation
+from .basic_dynamics.state_features import FEATURE_DIM, FEATURE_SLICES, StateFeatures, object_rotation
 from .basic_dynamics.world_model import BasicWorldModel, _keypoints, fit_normalizers, rollout_loss
 from .codec import HYBRID_DELTA_DIM
 from .geometry import HandObjectGeometry
+from ..domain import HAND_CONTEXT_DIM
 
 
 class AssistedStateFeatures(StateFeatures):
@@ -26,16 +27,90 @@ class AssistedStateFeatures(StateFeatures):
         return torch.cat((ordinary, local.flatten(-2)), dim=-1)
 
 
+class TeacherContextFeatures(StateFeatures):
+    """D0 features unchanged; the context also carries the Teacher's four randomization factors, which only the
+    policy reads. The world model never predicts them (they are constant within an episode)."""
+
+    context_dim = 14
+
+    def forward(self, x, issued, previous_wrist, sim):
+        return super().forward(x, issued, previous_wrist, sim[..., :10])
+
+
+class HandContextFeatures(StateFeatures):
+    """D0 features, then the episode's hand (10 finger strengths, 10 finger frictions, 40 joint frictions, see
+    DomainRandomization.context) and the part of every finger's control error that the weaker finger does not answer."""
+
+    context_dim = 10 + HAND_CONTEXT_DIM
+    feature_dim = FEATURE_DIM + 40 + HAND_CONTEXT_DIM  # 100 more, 102 with DEXGYM_SKIN_RANGE (skin hardness, closer contact) at the end
+
+    def forward(self, x, issued, previous_wrist, sim):
+        ordinary = super().forward(x, issued, previous_wrist, sim[..., :10])
+        hand = sim[..., 10:].expand(*x.shape[:-1], sim.shape[-1] - 10)
+        missing = hand[..., :10].repeat_interleave(4, dim=-1) * ordinary[..., FEATURE_SLICES["finger_control"]]
+        return torch.cat((ordinary, hand[..., :60], missing, hand[..., 60:]), dim=-1)
+
+
+def hand_context_std(std):
+    """The scale of the inputs after the FEATURE_DIM ordinary ones: they are built to be about 0 to 2 in size (DomainRandomization.context)."""
+    return torch.cat((std.new_ones(60), std[FEATURE_SLICES["finger_control"]], std.new_ones(HandContextFeatures.feature_dim - FEATURE_DIM - 100)))
+
+
+def fix_hand_context_scale(wm):
+    """Give a world model that starts from zero the known scale of the hand context instead of the one measured in the prefill.
+
+    With DEXGYM_GAP_RAMP the prefill has the nominal hand: finger strength, joint friction and skin hardness are 0 in every episode, so their
+    measured spread is the floor of .01, and once the ramp begins these 91 inputs arrive a hundred times too large. take6_z1 and the block runs
+    new1_k1 to new1_k10 were trained like that (2026-12-26): the error of the world model tripled during the ramp."""
+    if not isinstance(wm.features, HandContextFeatures):
+        return 0
+    measured = wm.input_std[FEATURE_DIM:].clone()
+    wm.input_mean[FEATURE_DIM:] = 0.
+    wm.input_std[FEATURE_DIM:] = hand_context_std(wm.input_std)
+    return int((measured <= wm.input_std_floor * 1.001).sum())
+
+
+def widen_for_hand_context(modules, optimizers):
+    """Let a world model trained without the hand context read it: zero weights, so the same function at the start."""
+    from ..domain import WM_HAND_CONTEXT
+
+    state = modules["wm"]
+    known = state["input_mean"].numel()
+    extra = HandContextFeatures.feature_dim - known
+    if not WM_HAND_CONTEXT or extra <= 0:
+        return False
+    if known not in (FEATURE_DIM, FEATURE_DIM + 100):
+        raise ValueError(f"No hand context migration from {known} inputs")
+    wider = lambda value: torch.cat((value, value.new_zeros(len(value), extra)), dim=-1)
+    std = state["input_std"]
+    state["input_mean"] = torch.cat((state["input_mean"], std.new_zeros(extra)))
+    state["input_std"] = torch.cat((std, hand_context_std(std)[known - FEATURE_DIM:]))
+    state["net.0.weight"] = wider(state["net.0.weight"])
+    optimizer = optimizers["wm"]
+    slots = optimizer["state"].get(optimizer["param_groups"][0]["params"][0], {})
+    for key, value in list(slots.items()):
+        if isinstance(value, torch.Tensor) and value.ndim == 2:
+            slots[key] = wider(value)
+    return True
+
+
 class OnlineDynamics(BasicWorldModel):
     """The fixed V1-F 370-input D0, including analytic wrists and SO(3) deltas."""
 
     def __init__(self, mujoco_model, device, *, geometry=None, mlp_bf16=False, batched_keypoints=False, assisted=False):
         if geometry is None:
             geometry = HandObjectGeometry(mujoco_model)
-        feature_type = AssistedStateFeatures if assisted else StateFeatures
+        from ..domain import WM_HAND_CONTEXT
+        from ..mdp import TEACHER_OBS
+
+        if assisted and (TEACHER_OBS or WM_HAND_CONTEXT):
+            raise ValueError("The Teacher and hand contexts are not defined for assisted dynamics")
+        feature_type = (AssistedStateFeatures if assisted else TeacherContextFeatures if TEACHER_OBS else
+                        HandContextFeatures if WM_HAND_CONTEXT else StateFeatures)
+        features_wide = 470 + max(0, HAND_CONTEXT_DIM - 60)
         features = feature_type(geometry, mode="object", control_error=True)
         super().__init__(features, variant="d0", hidden=(2048, 2048, 2048), mlp_bf16=mlp_bf16)
-        if features.feature_dim != (376 if assisted else 370) or HYBRID_DELTA_DIM != 92:
+        if features.feature_dim != (376 if assisted else features_wide if WM_HAND_CONTEXT else 370) or HYBRID_DELTA_DIM != 92:
             raise RuntimeError("V1-F requires the 370-input, 92-delta D0 contract")
         self.batched_keypoints = batched_keypoints
         self.to(device)
@@ -113,6 +188,8 @@ def fit_prefill_normalizers(wm, fail_head, replay, sim_context, *, batch_size=81
         report = dict(split="train", fitted_transitions=inherited_count, source="warm_start_world_model")
     else:
         report = fit_normalizers(wm, batches())
+        report["hand_context_inputs_without_spread"] = fix_hand_context_scale(wm)
+        report.update(input_mean=wm.input_mean.tolist(), input_std=wm.input_std.tolist())
         report["source"] = "scratch_physical_prefill"
     failure_count = int(fail_head.norm.count)
     if not failure_count:

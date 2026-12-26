@@ -1,0 +1,2 @@
+bash brep.sh m2b_off_h2_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 300 1 80 8 "h2_off66={\"arm\":[3,3,0,-3,-3,0],\"bundle\":\"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz\"}" "h2_off44mid={\"arm\":[2,2,0,-2,-2,0],\"add40\":{\"28\":-2,\"29\":-2},\"bundle\":\"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz\"}"; sleep 1
+bash brep.sh m2b_n2_x1 artifacts/cube_new1/deploy/new1_h1_41000_low.npz 300 1 100 8 "h1_n2={\"arm\":[-0.6,-7.2,2.2,1.6,3.3,-0.5]}" "h2_n2={\"arm\":[-0.6,-7.2,2.2,1.6,3.3,-0.5],\"bundle\":\"/DATA/dexgym/wristobs/tmp/m2/b/h2_175.npz\"}"

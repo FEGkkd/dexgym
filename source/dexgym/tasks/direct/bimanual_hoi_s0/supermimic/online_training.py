@@ -35,7 +35,7 @@ from .train import LIBRARY, module_hash
 from .wm_breakdown import WorldModelBreakdown
 
 FORMAL_ITERATIONS = tuple(range(5000, 50001, 1500))
-WARMUP_ITERATION = 500
+WARMUP_ITERATION = int(os.environ.get("DEXGYM_WM_WARMUP_ITERS", 500))  # world-model-only iterations from scratch
 TASK_VERSION = "Task-R0"
 WATCHDOG_REFRESH = 25
 WATCHDOG_REPAIR_LIMIT = 150
@@ -57,6 +57,10 @@ def json_metadata(value):
 def hash_file(path):
     with path.open("rb") as stream:
         return sha256_stream(stream)
+
+
+# After a warm start onto a new clip, adapt the world model alone until DEXGYM_WM_ONLY_UNTIL (absolute iteration).
+_WM_ONLY_UNTIL = int(os.environ.get("DEXGYM_WM_ONLY_UNTIL", 0))
 
 
 def sha256_stream(stream):
@@ -126,12 +130,31 @@ def pointers(output):
 
 
 def _trained_reward(identity):
-    """The reward the learner optimized: the registered reward with any Cube1 smoothness multiplier applied."""
+    """The reward the learner optimized: the registered reward with Cube1 training-only changes applied."""
     reward, scale = identity["reward"], identity.get("smoothness_scale")
+    transfer = identity.get("cube1_contact_transfer")
+    if transfer is not None:
+        reward = dict(reward, penetration_persistent_penalty=transfer["penetration_at_3mm"],
+                      penetration_immediate_penalty=transfer["penetration_at_5mm"])
+    penetration = identity.get("penetration_penalty")
+    if penetration is not None:
+        reward = dict(reward, penetration_persistent_penalty=penetration["at_3mm"],
+                      penetration_immediate_penalty=penetration["at_5mm"])
     if scale is None:
         return reward
     return dict(reward, action_rate_weight=reward["action_rate_weight"] * scale,
                 action_acceleration_weight=reward["action_acceleration_weight"] * scale)
+
+
+def _replay_scratch(output):
+    """Optional private scratch filesystem for uncompressed replay only."""
+    path = os.environ.get("DEXGYM_REPLAY_SCRATCH")
+    if not path:
+        return output
+    scratch = Path(path)
+    if not scratch.is_absolute() or not scratch.is_dir():
+        raise ValueError("DEXGYM_REPLAY_SCRATCH requires a private absolute directory")
+    return scratch
 
 
 def load_checkpoint(output, path, identity, device, *, exact_run=False):
@@ -170,7 +193,7 @@ def load_checkpoint(output, path, identity, device, *, exact_run=False):
     sidecar = path.parent / payload["replay"]["file"]
     if hash_file(sidecar) != payload["replay"]["sha256"]:
         raise ValueError("Online replay archive SHA-256 differs from checkpoint")
-    with TemporaryDirectory(prefix=".replay-restore-", dir=output) as folder:
+    with TemporaryDirectory(prefix=".replay-restore-", dir=_replay_scratch(output)) as folder:
         raw = Path(folder) / "replay.pt"
         subprocess.run(["zstd", "-q", "-d", "-f", str(sidecar), "-o", str(raw)], check=True)
         replay = OnlineReplay.load(raw, device=device, identity=source_identity)
@@ -201,7 +224,71 @@ def initialize_from_checkpoint(engine, path, identity):
                 restored_modules=["actor", "wm"], fresh_modules=["critic", "fail_head"], optimizer="fresh")
 
 
+def applied_disturbances(env):
+    """What the simulator really carries now: friction of the running episodes and the active pushes and twists."""
+    out = {}
+    if getattr(env, "domain", None) is not None:
+        friction = .7 * env.domain.factors[:, 0]  # the hand geoms have contact priority
+        out["friction_min_mean_max"] = [float(x) for x in (friction.min(), friction.mean(), friction.max())]
+        for name, unit in (("finger_friction", .7), ("finger_stiffness", 1.), ("joint_friction", 180. / 3.141592653589793)):
+            value = getattr(env.domain, name, None)
+            if value is not None:
+                out[f"{name}_min_mean_max"] = [round(unit * float(x), 3) for x in (value.min(), value.mean(), value.max())]
+        if os.environ.get("DEXGYM_GAP_RAMP"):
+            out["gap_level"] = [float(env.perception.gap), float(env.domain.gap)]
+        if getattr(env.domain, "block_edges", None) is not None:
+            out["block_edge_change_mm_min_mean_max"] = [[float(x) for x in (e.min(), e.mean(), e.max())] for e in env.domain.block_edges.T]
+    if getattr(env, "unmodelled", None) is not None:
+        out["left_out_of_world_model"] = float(env.unmodelled.float().mean())
+    wrench = getattr(env.batch, "training_object_wrench", None)
+    if wrench is not None:
+        force, torque = wrench[:, :3].norm(dim=-1), wrench[:, 3:].norm(dim=-1)
+        out.update(pushed_share=float((force + torque > 0).float().mean()), max_force_n=float(force.max()),
+                   max_torque_nm=float(torque.max()))
+    return out
+
+
+def save_averaged_actor(output, stem, engine, metadata):
+    if engine.averaged_actor is not None:  # DEXGYM_AVERAGED_ACTOR
+        torch.save({"metadata": metadata, "actor_state_dict": engine.averaged_actor_state()}, output / (stem + ".averaged.actor.pt"))
+
+
+def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
+    """DEXGYM_LIGHT_CKPT=1: no replay sidecar (not resumable, warm-startable); learner state only at the last
+    iteration, actor bundle at every save. Saves take seconds instead of minutes and ~6 MB instead of ~10 GB."""
+    iteration = engine.iteration
+    stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
+    # DEXGYM_LIGHT_LEARNER_EVERY=N: also keep the learner state (~300 MB) at every multiple of N, so a run that
+    # stops early can be warm-started close to where it was.
+    every = int(os.environ.get("DEXGYM_LIGHT_LEARNER_EVERY", 0))
+    final = iteration >= engine.cfg.max_iterations or bool(every and milestone and iteration % every == 0)
+    actor_bundle = output / (stem + ".actor.pt")
+    if "actor_architecture" in identity:
+        metadata = v1g_actor_metadata(identity, iteration)
+        actor_state = {name: tensor.detach().cpu().clone()
+                       for name, tensor in engine.state_dict()["modules"]["actor"].items()}
+        torch.save({"metadata": metadata, "actor_state_dict": actor_state}, actor_bundle)
+        save_averaged_actor(output, stem, engine, metadata)
+    checkpoint = output / (stem + ".pt")
+    if final:
+        state = dict(
+            schema=1, identity=identity, reward_config=asdict(engine.task.reward_config),
+            task_version=engine.task_version,
+            engine=cpu_tree(engine.state_dict()), physical=capture_physical_checkpoint(engine.env),
+            rng=get_rng(), prefill=prefill, totals=totals, replay=None,
+            evaluation_pending=False, watchdog=list(watchdog), watchdog_hold=hold,
+        )
+        torch.save(state, checkpoint)
+    write_json(pointers(output), dict(iteration=iteration, checkpoint=checkpoint.name if final else None,
+                                      replay=None, milestone=milestone, light=True,
+                                      actor={"file": actor_bundle.name}))
+    return actor_bundle if not final else checkpoint
+
+
 def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
+    if os.environ.get("DEXGYM_LIGHT_CKPT") == "1":
+        return save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, hold,
+                                     milestone=milestone, evaluation_pending=evaluation_pending)
     iteration = engine.iteration
     stem = f"checkpoint_{iteration:05d}" if milestone else f"recovery_{iteration:05d}"
     checkpoint = output / (stem + ".pt")
@@ -210,16 +297,22 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
         raise FileExistsError(checkpoint)
     pointer = pointers(output)
     previous = json.loads(pointer.read_text(encoding="utf-8")) if pointer.exists() else {}
-    temp_raw = output / ("." + stem + ".replay.pt")
+    scratch = _replay_scratch(output)
+    temp_raw = scratch / ("." + stem + ".replay.pt")
     temp_sidecar = output / ("." + sidecar.name + ".tmp")
     temp_checkpoint = output / ("." + checkpoint.name + ".tmp")
     actor_bundle = output / (stem + ".actor.pt")
     temp_actor = output / ("." + actor_bundle.name + ".tmp")
     retained_bytes = engine.buffer.capacity_bytes * engine.buffer.size / engine.buffer.capacity
-    if shutil.disk_usage(output).free < (2.1 * retained_bytes + (512 << 20)):
+    split = scratch.stat().st_dev != output.stat().st_dev
+    if split and shutil.disk_usage(scratch).free < 1.1 * retained_bytes + (512 << 20):
+        raise OSError("Insufficient replay scratch space")
+    if shutil.disk_usage(output).free < ((0 if split else 2.1 * retained_bytes) + (512 << 20)):
         raise OSError("Insufficient storage to atomically preserve the exact online replay")
     try:
         engine.buffer.save(temp_raw, identity=identity)
+        if split and shutil.disk_usage(output).free < 1.02 * temp_raw.stat().st_size + (1024 << 20):
+            raise OSError("Insufficient disk for a worst-case zstd replay and learner")
         subprocess.run(["zstd", "-q", "-T2", "-3", "-f", str(temp_raw), "-o", str(temp_sidecar)], check=True)
         replay_record = dict(file=sidecar.name, sha256=hash_file(temp_sidecar), bytes=temp_sidecar.stat().st_size)
         state = dict(
@@ -242,6 +335,7 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
         temp_checkpoint.replace(checkpoint)
         if actor_record:
             temp_actor.replace(actor_bundle)
+            save_averaged_actor(output, stem, engine, metadata)
         checkpoint_hash = hash_file(checkpoint)
         write_json(pointer, dict(iteration=iteration, checkpoint=checkpoint.name, sha256=checkpoint_hash,
                                  replay=replay_record, milestone=milestone, **actor_record))
@@ -250,6 +344,7 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
             (output / previous["replay"]["file"]).unlink(missing_ok=True)
             if "actor" in previous:
                 (output / previous["actor"]["file"]).unlink(missing_ok=True)
+                (output / previous["checkpoint"]).with_suffix(".averaged.actor.pt").unlink(missing_ok=True)
     finally:
         temp_raw.unlink(missing_ok=True)
         temp_sidecar.unlink(missing_ok=True)
@@ -289,7 +384,9 @@ def version():
     git_status = subprocess.run(["git", "status", "--porcelain"], capture_output=True, text=True, check=True)
     return {"git_commit": result.stdout.strip(), "git_status": git_status.stdout.splitlines(),
             "torch": str(torch.__version__), "cuda": torch.version.cuda,
-            "gpu": torch.cuda.get_device_name(), "physical_dtype": "float32"}
+            "gpu": torch.cuda.get_device_name(), "physical_dtype": "float32",
+            # Every switch as this process sees it: several of them (finger room, loaded contact, arm speed cost, ...) appear nowhere else in the record.
+            "switches": {name: value for name, value in sorted(os.environ.items()) if name.startswith("DEXGYM_")}}
 
 
 def gpu_utilization():
@@ -505,9 +602,25 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     pending = None
     if frozen_for_study:
         engine.freeze_policy_normalizers = True
+    from .stages import apply_stage, load_stages, refresh_replay_priority
+
+    stages = load_stages()
+    from ..capture_memory import arena_used
+    from .competence import attach
+
+    competence = attach(engine.task.physical, engine)
+    for at in sorted(stages):
+        if at <= engine.iteration:  # a resumed run re-applies stages it already passed
+            apply_stage(engine, stages[at])
     for step in range(engine.iteration + 1, max_iteration + 1):
         t0 = perf_counter()
         engine.iteration = step
+        if step % 16 == 0 and getattr(engine.buffer, "phase_weights", None) is not None:
+            refresh_replay_priority(engine)
+        if step in stages:
+            applied = apply_stage(engine, stages[step])
+            print(json.dumps(dict(event="stage", iteration=step, applied=applied)), flush=True)
+            append_log(ledger, dict(event="stage", iteration=step, applied=applied))
         if getattr(engine.buffer, "gravity_ramp", None) is not None:
             engine.set_study_gravity(step)
         relaxation = getattr(engine.task.physical, "orientation_relaxation", None)
@@ -521,11 +634,12 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
         t_collect = perf_counter()
         if wm_breakdown is not None:
             wm_breakdown.reset()
-        wm_metrics = metrics(average([fit_world_model() for _ in range(cfg.wm_batches)]))
+        wm_metrics = metrics(average([fit_world_model() for _ in range(getattr(engine, "wm_batches_override", None) or cfg.wm_batches)]))
         t_wm = perf_counter()
         if wm_breakdown is not None:
             wm_breakdown_wall_unix_s = time()
-        if step > cfg.wm_only_iters and not args.smoke and not frozen_for_study and (hold or watch_state(watchdog)):
+        if (step > max(cfg.wm_only_iters, _WM_ONLY_UNTIL) and not args.smoke and not frozen_for_study
+                and (hold or watch_state(watchdog))):
             from .evaluation_manager import matched_watchdog
 
             if hold is None:
@@ -537,7 +651,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                 append_log(output / "watchdog.jsonl", dict(iteration=step, event="matched_physical_probe", **check))
                 if check["compatible"]:
                     hold = None
-        if step > cfg.wm_only_iters and hold is None and not frozen_for_study:
+        if step > cfg.wm_only_iters and hold is None and not frozen_for_study and step > _WM_ONLY_UNTIL:
             policy_metrics = metrics(engine.policy_update())
         else:
             policy_metrics = {}
@@ -565,9 +679,21 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                    wm_seconds=t_wm - t_collect, iteration_seconds=elapsed,
                    attempted_intervals_per_second=engine.env.num_envs * round(1/cfg.utd) / elapsed,
                    gpu=dict(used_bytes=total - free, peak_torch_bytes=torch.cuda.max_memory_allocated(),
-                            utilization_percent_sampled=latest_gpu),
+                            capture_arena_used_bytes=arena_used(engine.device), utilization_percent_sampled=latest_gpu),
                    wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
                    replay=engine.buffer.counts())
+        perception = getattr(engine.task.physical, "perception", None)
+        if perception is not None:
+            from ..perception import _ARM_SCALE
+
+            # Curriculum levels for new episodes, and the arm scale the running episodes actually carry.
+            if competence is not None:
+                row["competence"] = competence.metrics()
+            row["sim2real"] = dict(perception_scale=float(torch.as_tensor(perception.scale).float().mean()),
+                                   arm_scale=float(torch.as_tensor(perception.arm_scale).float().mean()),
+                                   episode_arm_scale_mean=float(
+                                       engine.task.physical.perception_state[:, _ARM_SCALE].mean()))
+            row["sim2real"]["applied"] = applied_disturbances(engine.task.physical)
         if wm_breakdown is not None:
             row["wm_breakdown"] = wm_breakdown.metrics(t_wm - t_collect)
             row["wm_breakdown_wall_unix_s"] = wm_breakdown_wall_unix_s

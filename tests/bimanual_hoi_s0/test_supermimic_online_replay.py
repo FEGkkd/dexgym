@@ -225,3 +225,56 @@ def test_round3_replay_preserves_measured_training_wrench(tmp_path):
     values = batch["reference_cursor"][valid].float() * 100
     torch.testing.assert_close(context[..., 10][valid],
                                values + batch["env"][:, None].expand_as(valid)[valid] * 6)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+def test_gpu_ring_samples_the_same_transitions_as_the_host_ring(monkeypatch):
+    def filled():
+        replay = OnlineReplay(6, 16, "cuda", seed=3)
+        g = torch.Generator(device="cuda").manual_seed(0)
+        for step in range(9):  # wraps around
+            row = {}
+            for name, (width, dtype) in replay._fields.items():
+                shape = (16, width) if width else (16,)
+                if dtype == torch.bool:
+                    row[name] = torch.zeros(shape, dtype=dtype, device="cuda")
+                elif dtype.is_floating_point:
+                    row[name] = torch.rand(shape, generator=g, device="cuda", dtype=dtype)
+                else:
+                    row[name] = torch.zeros(shape, dtype=dtype, device="cuda")
+            row["valid"] = torch.rand(16, generator=g, device="cuda") > .2
+            row["imagination_valid"] = row["valid"].clone()
+            row["reference_cursor"] = torch.full((16,), step, device="cuda", dtype=row["reference_cursor"].dtype)
+            row["next_reference_cursor"] = row["reference_cursor"] + 1
+            replay.add(row)
+        replay.phase_weights, replay.phase_bin_width = torch.linspace(0, 1, 4), 3
+        replay.phase_alpha = {True: .5, False: .5}
+        return replay.sample(32, 4), replay.sample_starts(32), replay.counts()
+
+    host = filled()
+    monkeypatch.setenv("DEXGYM_REPLAY_DEVICE", "cuda")
+    ring = filled()
+    assert host[2] == ring[2]
+    for a, b in zip(host[:2], ring[:2]):
+        assert a.keys() == b.keys()
+        for name in a:
+            assert torch.equal(a[name], b[name].to(a[name].device)), name
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs CUDA")
+def test_gpu_ring_visits_the_prefill_like_the_host_ring(monkeypatch):
+    def batches():
+        replay = OnlineReplay(6, 16, "cuda", seed=3)
+        g = torch.Generator(device="cuda").manual_seed(0)
+        for _ in range(4):
+            replay.add({name: (torch.rand((16, width) if width else (16,), generator=g, device="cuda") * 2).to(dtype)
+                        for name, (width, dtype) in replay._fields.items()})
+        return list(replay.prefill_batches(24))
+
+    host = batches()
+    monkeypatch.setenv("DEXGYM_REPLAY_DEVICE", "cuda")
+    ring = batches()
+    assert len(host) == len(ring) == 3
+    for a, b in zip(host, ring):
+        for name in a:
+            assert torch.equal(a[name], b[name]), name

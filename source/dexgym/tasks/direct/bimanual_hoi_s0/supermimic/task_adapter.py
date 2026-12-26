@@ -6,25 +6,31 @@ from dataclasses import dataclass, replace
 import torch
 from torch import nn
 
+from ..assets.object_assets import graph_object
+from ..extremes import largest
 from ..mdp import (
-    ACTION_DIM, OBSERVATION_DIM, ActionHistory, Command, GradedPenetrationProgress,
+    ACTION_DIM, DOMAIN_FACTORS, FINGER_STOP, OBSERVATION_DIM, TEACHER_OBS, WRIST_OBS, WRIST_OLDER_ACTIONS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
     TaskProgress, TrackingGoal, Transition, advance, commit_history, decode_action,
-    next_goal_index, object_errors, observation, reward, trajectory_twist,
+    finger_stop, held, next_goal_index, object_errors, observation, reward, trajectory_twist,
 )
 from ..ppo_train import PPOConfig, make_models, to_observation
 from .codec import COMMAND_DIM, DELTA_DIM, STATE_DIM, CommandCodec, StateCodec
 from .geometry import CollisionClearance, HandObjectGeometry
-from .compound_depth import CompoundDepth
+from .compound_depth import CompoundDepth, depth_query_model
 
 
 PROGRESS_KEYS = ("cursor", "steps", "position_failure_steps", "rotation_failure_steps")
 PENETRATION_PROGRESS_KEY = "hand_object_penetration_steps"
+PERCEPTION_KEY = "perception"
 HISTORY_KEYS = (
     "previous_finger_q", "previous_wrist_pose", "previous_wrist_twist",
     "previous_action", "previous_previous_action",
 )
 MEMORY_WIDTHS = (1, 1, 1, 1, 40, 14, 12, 52, 52)
+if WRIST_OBS:  # the wrist-frame observation shows the last five actions
+    HISTORY_KEYS += ("older_actions",)
+    MEMORY_WIDTHS += (WRIST_OLDER_ACTIONS * ACTION_DIM,)
 MEMORY_DIM = sum(MEMORY_WIDTHS)
 GRADED_MEMORY_DIM = MEMORY_DIM + 1
 WRIST_CONTEXT_DIM = 24
@@ -55,6 +61,8 @@ def task_memory(progress, history):
         "previous_action": history.previous_action,
         "previous_previous_action": history.previous_previous_action,
     }
+    if history.older_actions is not None:
+        memory["older_actions"] = history.older_actions
     if isinstance(progress, GradedPenetrationProgress):
         memory[PENETRATION_PROGRESS_KEY] = progress.hand_object_penetration_steps
     return memory
@@ -68,8 +76,8 @@ def unpack_progress(memory):
 
 
 def unpack_history(memory):
-    q, wrist, twist, previous, before = (memory[key] for key in HISTORY_KEYS)
-    return ActionHistory(Command(q, wrist), twist, previous, before)
+    q, wrist, *rest = (memory[key] for key in HISTORY_KEYS)
+    return ActionHistory(Command(q, wrist), *rest)
 
 
 def pack_memory(memory):
@@ -78,25 +86,39 @@ def pack_memory(memory):
     fields.extend((memory["previous_finger_q"], memory["previous_wrist_pose"].flatten(-2),
                    memory["previous_wrist_twist"].flatten(-2), memory["previous_action"],
                    memory["previous_previous_action"]))
+    if WRIST_OBS:
+        fields.append(memory["older_actions"])
     if PENETRATION_PROGRESS_KEY in memory:
         fields.append(memory[PENETRATION_PROGRESS_KEY].to(dtype=dtype).unsqueeze(-1))
+    if PERCEPTION_KEY in memory:
+        if PENETRATION_PROGRESS_KEY not in memory:
+            raise ValueError("The perception running state follows the graded-penetration memory")
+        fields.append(memory[PERCEPTION_KEY].to(dtype=dtype))
     return torch.cat(fields, dim=-1)
 
 
 def decode_memory(encoded):
-    cursor, steps, position, rotation, fingers, wrists, twist, past, before = (
+    cursor, steps, position, rotation, fingers, wrists, twist, *past = (
         encoded[..., :MEMORY_DIM].split(MEMORY_WIDTHS, dim=-1)
     )
     counters = tuple(counter.squeeze(-1).long() for counter in (cursor, steps, position, rotation))
-    if encoded.shape[-1] == GRADED_MEMORY_DIM:
+    width = encoded.shape[-1]
+    if width >= GRADED_MEMORY_DIM:
         progress = GradedPenetrationProgress(*counters, encoded[..., MEMORY_DIM].long())
-    elif encoded.shape[-1] == MEMORY_DIM:
+    elif width == MEMORY_DIM:
         progress = TaskProgress(*counters)
     else:
         raise ValueError("Unexpected packed Cube1 running-state width")
     history = ActionHistory(Command(fingers, wrists.unflatten(-1, (2, 7))),
-                            twist.unflatten(-1, (2, 6)), past, before)
-    return task_memory(progress, history)
+                            twist.unflatten(-1, (2, 6)), *past)
+    memory = task_memory(progress, history)
+    if width > GRADED_MEMORY_DIM:
+        from ..perception import PERCEPTION_WIDTH
+
+        if width != GRADED_MEMORY_DIM + PERCEPTION_WIDTH:
+            raise ValueError("Unexpected packed Cube1 perception width")
+        memory[PERCEPTION_KEY] = encoded[..., GRADED_MEMORY_DIM:]
+    return memory
 
 
 def previous_wrist_context(history):
@@ -111,8 +133,21 @@ def physics_context(env):
         gravity = env.batch.gravity().clone()
     constants = gravity.new_tensor(
         [float(model.body_mass[body]), *model.body_inertia[body], *model.geom_friction[geom]]
+        + ([1.] * DOMAIN_FACTORS if TEACHER_OBS else [])
     )
     return torch.cat((gravity, constants.expand(len(gravity), -1)), dim=-1)
+
+
+def domain_columns(sim):
+    """Teacher only: the per-episode randomization factors stored after the ten world-model context columns.
+
+    They are constant within an episode, so imagination carries them unchanged from the replayed start.
+    """
+    if not TEACHER_OBS:
+        return None
+    if sim.shape[-1] < SIM_CONTEXT_DIM + DOMAIN_FACTORS:
+        raise ValueError("The Teacher context must carry the four randomization factors")
+    return sim[..., SIM_CONTEXT_DIM:SIM_CONTEXT_DIM + DOMAIN_FACTORS]
 
 
 class ExactPPOActor(nn.Module):
@@ -168,7 +203,10 @@ class CubeTask:
             if geometry.mesh_distance is None:
                 self._penetration_geometry = CollisionClearance(physical_env.model).to(self.device)
             else:
-                self._penetration_geometry = CompoundDepth(physical_env.model, geometry).to(self.device)
+                library = graph_object(physical_env.reference.object_asset_id)
+                self._penetration_geometry = (
+                    CompoundDepth(depth_query_model(physical_env.model), geometry, contacts_per_world=96) if library
+                    else CompoundDepth(physical_env.model, geometry)).to(self.device)
         self.commands = CommandCodec()
         self.simulator_context = physics_context(physical_env)
         self.encoder_bias = self.simulator_context.new_empty((physical_env.num_envs, 0))
@@ -196,15 +234,16 @@ class CubeTask:
 
     def read(self):
         memory = task_memory(self.physical.progress, self.physical.history)
+        if self.physical.perception is not None:
+            memory[PERCEPTION_KEY] = self.physical.perception_state
         return self.state(), memory, self.auxiliary(memory)
 
     def current_goal(self, memory):
-        return self.goal(next_goal_index(unpack_progress(memory), self.physical.num_states))
+        progress = unpack_progress(memory)
+        return self.goal(next_goal_index(progress, self.physical.limit(progress.cursor)), held(progress), progress)
 
-    def goal(self, indices):
-        ref = self.physical.ref
-        return TrackingGoal(ref["q_ref"][indices], ref["wrist_pose_ref"][indices], ref["object_pose_ref"][indices],
-                            ref["object_twist_ref"][indices], ref["hand_points_ref"][indices])
+    def goal(self, indices, hold=None, progress=None):
+        return self.physical._goal(indices, hold, progress)
 
     @staticmethod
     def auxiliary(memory):
@@ -226,16 +265,16 @@ class CubeTask:
         points = self.codec.decode(predicted).hand_points
         targets = self.codec.decode(measured).hand_points
         normalized = ((points - targets) / .004).square().sum(-1)
-        return .5 * (normalized.mean((-2, -1)) + normalized.amax((-2, -1)))
+        return .5 * (normalized.mean((-2, -1)) + largest(normalized, (-2, -1)))
 
     def context(self, x, memory, auxiliary, simulator_context):
         return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
-                           simulator_context[:, :3])
+                           simulator_context[:, :3], domain=domain_columns(simulator_context))
 
     def policy_observation(self, x, memory, auxiliary):
         # Gravity is fixed within this physical contract.
         return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
-                           self.simulator_context[0, :3])
+                           self.simulator_context[0, :3], domain=domain_columns(self.simulator_context[0]))
 
     @staticmethod
     def critic(context):
@@ -266,16 +305,16 @@ class CubeTask:
         command = self.commands.encode(self.decode(action, memory).issued)
         return command, command
 
-    def modeled_depth(self, state, previous=None, previous_command=None, issued=None):
+    def modeled_depth(self, state, previous=None, previous_command=None, issued=None, records=None):
         geometry = self._penetration_geometry
         if isinstance(geometry, CompoundDepth):
             if previous is None:
                 return geometry(state.finger_q, state.wrist_pose, state.object_pose)
-            return geometry.interval(previous, state, previous_command, issued)
+            return geometry.interval(previous, state, previous_command, issued, records)
         frames = self.codec.geometry.body_frames(state.finger_q, state.wrist_pose)
         return geometry(*frames, state.object_pose)
 
-    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None, previous=None):
+    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None, previous=None, depth_records=None):
         state = self.codec.decode(x1) if state is None else state
         goal = self.current_goal(memory) if goal is None else goal
         history = unpack_history(memory)
@@ -289,19 +328,34 @@ class CubeTask:
         )
         if (contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig)
                 and (cfg.termination.terminate_on_penetration or penalizes_penetration)):
-            modeled_penetration = self.modeled_depth(
-                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose,
-            ).amax(dim=-1)
+            modeled_penetration = largest(self.modeled_depth(
+                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose, depth_records))
         progress = unpack_progress(memory)
+        limit = self.physical.limit(progress.cursor)
         scores = reward(state, goal, contacts, decoded, history, self.reward_config,
                         termination_config=cfg.termination, modeled_object_penetration=modeled_penetration,
                         contact_guidance=self.physical.contact_guidance(
-                            state, next_goal_index(progress, self.physical.num_states), previous=previous))
+                            state, next_goal_index(progress, limit), previous=previous,
+                            issued_finger=decoded.issued.finger_q),
+                        hand_engagement=self.physical.engagement_at(next_goal_index(progress, limit)))
+        if FINGER_STOP is not None:
+            perception = self.physical.perception if "perception" in memory else None
+            zero = None if perception is None else perception.finger_zero(memory["perception"])
+            stopped, cost = finger_stop(decoded.issued.finger_q, state.finger_q, None if previous is None else previous.finger_q, zero)
+            dropped, scores = dropped | stopped, replace(scores, total=scores.total - cost)
+        if self.physical.arm_speed is not None:
+            scores = replace(scores, total=scores.total - self.physical.arm_speed(
+                decoded.issued_wrist_twist, next_goal_index(progress, limit)))
+        if self.physical.loaded_contact is not None:
+            perception = self.physical.perception if "perception" in memory else None
+            zero = None if perception is None else perception.finger_zero(memory["perception"])
+            scores = replace(scores, total=scores.total + self.physical.loaded_contact(
+                state, decoded.issued.finger_q, next_goal_index(progress, limit), zero))
         outcome = advance(progress, state, goal, contacts, cfg.horizon,
                           dropped=dropped, raw_action=decoded.raw_action, command_infeasible=decoded.command_infeasible,
                           modeled_object_penetration=modeled_penetration,
                           orientation_relaxation=self.physical.orientation_relaxation,
-                          num_states=self.physical.num_states, config=cfg.termination)
+                          num_states=limit, config=cfg.termination)
         return EvaluatedStep(scores, outcome, commit_history(history, decoded))
 
     def reward(self, x1, memory, action, issued, contact, torque, soft=False):
@@ -327,7 +381,7 @@ class CubeTask:
         return outcome.transition.terminated.to(dtype=outcome.scores.total.dtype)
 
     def imagination_start_mask(self, memory, reserve):
-        return ((memory["cursor"] + reserve < self.physical.num_states - 1)
+        return ((memory["cursor"] + reserve < self.physical.limit(memory["cursor"]) - 1)
                 & (memory["steps"] + reserve < self.physical.config.horizon))
 
     @staticmethod

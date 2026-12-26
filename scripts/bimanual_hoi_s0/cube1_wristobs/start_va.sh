@@ -1,0 +1,7 @@
+# start_va.sh [CARD]: one network for the whole clip, on from new1_v@42000 with the wide ranges (the narrowed ones were worse in the hard set: new1_pb 574/1024, new1_pa 784, start 852; 2026-12-24 20:10)
+# and the real friction (finger friction 0.25-0.55 x 0.8-1.2). Gentler than new1_pa, which fell to 265/1024 in its first 700 policy iterations: actor rate x 0.25 instead of 0.5 (as in new1_v),
+# 600 instead of 300 iterations for the world model first, half of the extra weight on 5.8 to 13 s. Saves every 1000; about 80 min.
+cd /DATA/dexgym/wristobs; R=code/artifacts/cube_new1/runs; N=new1_va; F=42000; C=$R/new1_v/checkpoint_$F.pt; [ -s $C ] || exit 2; [ ! -e $R/$N ] || { echo "$N exists"; exit 3; }
+G=${1:-0}; [ "$(nvidia-smi -i $G --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 500 ] || { echo "card $G is busy"; exit 4; }
+B=/DATA/dexgym/wristobs/tmp/hard_a.npz; [ -s $B ] || exit 5; KV=$(cat code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy/finger_kv.txt)
+BANK=$B BANK_PROB=0.2 CARD=$G EXTRA_ARGS="--actor-lr-scale 0.25 --reset-focus 281 640 0.3" ROT_LIMIT=45 MEASURED=1 FINGER_ZERO=-3,3 FINGER_STIFFNESS=0.3,1.1 JOINT_FRICTION=0.15,1.8 FINGER_LAG=0.005,0.06 FINGER_KV=$KV HAND_OFFSET=4,1 FINGER_GRIP=0.8,1.2,1 FINGER_STOP=20,12,0.1 FINGER_SKIN=0.1,3 LITTLE_SPRING=0.06,15 OBJECT_PUSH=0.01,0.8,0.025,5,25 HAND_CONTEXT=1 NAME=$N WARM=/DATA/dexgym/wristobs/$C WMO=$((F+600)) GAP_RAMP=0,1 END=$((F+3600)) exec bash start_gap.sh > logs/$N.log 2>&1

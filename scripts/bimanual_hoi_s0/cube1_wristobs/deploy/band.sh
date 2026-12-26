@@ -1,0 +1,4 @@
+# band.sh OUT BAND_RAD "RUN ITER" ...: as conf.sh (64 runs, correction code, 1, 2, 3 x friction), with the finger command kept within BAND_RAD of the measured finger instead of 0.30.
+# The finger motors reach their 1.5 A at 0.15 rad of command error (0.107 at the third joint), so a larger distance gives no more force but brings a finger pushed by the block to the controller's 0.35 rad stop.
+cd /DATA/dexgym/wristobs; D=code/scripts/bimanual_hoi_s0/cube1_wristobs/deploy; P=/DATA/dexgym/venv/bin/python; O=logs/$1; B=$2; shift 2; rm -f $O
+for x in "$@"; do set -- $x; for g in 1 2 3; do for z in 8 16; do T=band${B}_$1_$2_x${g}_$z; [ -s code/artifacts/cube_new1/sim2sim/$T/stick.json ] || env EXTRA="{\"clamp\": $B}" SEED0=$z GRIP=$g RUN=$1 ITER=$2 GROUPS=corr bash $D/gap_closed.sh $T 8; echo "band $B $1 $2 x$g seeds from $z: $($P $D/gap_closed_sum.py $T | cut -c1-130)" >> $O; done; done; done; echo done >> $O

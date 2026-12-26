@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import deque
 from itertools import accumulate, pairwise
 from pathlib import Path
+import os
 from time import perf_counter_ns
 from typing import TYPE_CHECKING, NamedTuple
 from uuid import uuid4
@@ -64,6 +65,8 @@ _ARCHIVE_ALIASES = (
     _ArchiveAlias("previous_previous_action", "m", _SECOND_ACTION, "m", _PREVIOUS_ACTION, -1),
 )
 _MEMORY_BASE_COLUMNS = (slice(0, _PREVIOUS_FINGER.start), slice(_PREVIOUS_FINGER.stop, _SECOND_ACTION.start))
+if _SECOND_ACTION.stop < MEMORY_DIM:  # older actions of the wrist-frame observation, stored literally
+    _MEMORY_BASE_COLUMNS += (slice(_SECOND_ACTION.stop, MEMORY_DIM),)
 
 
 def _archive_base_fields(records):
@@ -79,8 +82,9 @@ def _bit_values(storage, field, columns):
 
 
 def _archived_memory_columns(memory):
-    if memory.shape[-1] == GRADED_MEMORY_DIM:
-        return (*_MEMORY_BASE_COLUMNS, slice(MEMORY_DIM, GRADED_MEMORY_DIM))
+    if memory.shape[-1] >= GRADED_MEMORY_DIM:
+        # The graded counter and any perception running state are stored literally.
+        return (*_MEMORY_BASE_COLUMNS, slice(MEMORY_DIM, memory.shape[-1]))
     return _MEMORY_BASE_COLUMNS
 
 
@@ -170,7 +174,8 @@ class OnlineReplay:
     positions in the sampled window.
     """
 
-    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None, assisted=False):
+    def __init__(self, capacity, num_envs, device, *, seed=49, graded_penetration=False, gravity_ramp=None, assisted=False,
+                 perception_width=0, domain=False):
         if capacity < 1 or num_envs < 1:
             raise ValueError("Replay capacity and environment count must be positive")
         self.capacity = capacity
@@ -179,15 +184,33 @@ class OnlineReplay:
         self.graded_penetration = graded_penetration
         self.gravity_ramp = gravity_ramp
         self._fields = (_FIELDS | {"m": (GRADED_MEMORY_DIM, torch.float32)} if graded_penetration else _FIELDS)
+        if perception_width:
+            if not graded_penetration:
+                raise ValueError("The perception running state follows the graded-penetration memory")
+            self._fields = self._fields | {"m": (GRADED_MEMORY_DIM + perception_width, torch.float32)}
+        self.perception_width = perception_width
         self.assisted = assisted
         if assisted:
             self._fields = self._fields | {"support_wrench": (6, torch.float32)}
+        # Domain randomization stores each transition's world-model context.
+        self.domain = domain
+        if domain:
+            from ..domain import HAND_CONTEXT_DIM
+            from ..mdp import DOMAIN_FACTORS, TEACHER_OBS
+
+            # The Teacher context appends the four randomization factors the policy observes.
+            self._fields = self._fields | {"sim": (10 + HAND_CONTEXT_DIM + (DOMAIN_FACTORS if TEACHER_OBS else 0), torch.float32)}
         self.device = torch.device(device)
         if self.device.type not in ("cpu", "cuda"):
             raise ValueError("Physical replay supports CPU and CUDA")
         if self.device.type == "cuda" and self.device.index is None:
             self.device = torch.device("cuda", torch.cuda.current_device())
         self.generator = torch.Generator(device="cpu").manual_seed(seed)
+        # Difficulty-adaptive replay: per-phase-bin acceptance weights in [0, 1] (CPU) and the prioritized share
+        # for imagination starts (actor/critic) and world-model windows. None keeps uniform sampling.
+        self.phase_weights = None
+        self.phase_bin_width = 32
+        self.phase_alpha = {True: 0., False: 0.}
         self.steps_added = 0
         self.sampled_wm_sequences = 0
         self.sampled_wm_positions = 0
@@ -195,15 +218,18 @@ class OnlineReplay:
         self._valid_transitions = 0
         self._imagination_starts = 0
         self._row_counts = [(0, 0)] * capacity
-        self._storage = self._allocate(capacity, num_envs)
+        # DEXGYM_REPLAY_DEVICE=cuda keeps the ring in GPU memory (about 20 GB for 1000 x 4096) instead of host RAM.
+        on_gpu = os.environ.get("DEXGYM_REPLAY_DEVICE") == "cuda" and self.device.type == "cuda"
+        self.storage_device = self.device if on_gpu else torch.device("cpu")
+        self._storage = self._allocate(capacity, num_envs, device=self.storage_device)
         self._free_staging = deque()
         self._pending = deque()
-        if self.device.type == "cuda":
+        if self.device.type == "cuda" and not on_gpu:
             self._free_staging.extend((self._allocate(num_envs, pin_memory=True), torch.cuda.Event())
                                       for _ in range(2))
 
-    def _allocate(self, *batch, pin_memory=False):
-        return {name: torch.empty(_row_shape(width, *batch), device="cpu", dtype=dtype, pin_memory=pin_memory)
+    def _allocate(self, *batch, pin_memory=False, device="cpu"):
+        return {name: torch.empty(_row_shape(width, *batch), device=device, dtype=dtype, pin_memory=pin_memory)
                 for name, (width, dtype) in self._fields.items()}
 
     @property
@@ -265,7 +291,7 @@ class OnlineReplay:
                 raise ValueError(f"Replay field {name} must have dtype {dtype}")
             if name in ("reference_cursor", "next_reference_cursor") and value.dtype not in (torch.int32, torch.int64):
                 raise ValueError(f"Replay field {name} must contain integer cursor indices")
-        if self.device.type == "cuda":
+        if self.device.type == "cuda" and self.storage_device.type == "cpu":
             if not self._free_staging:
                 self._flush_one()
             staging, event = self._free_staging.popleft()
@@ -290,7 +316,7 @@ class OnlineReplay:
         return flat.reshape(*ids.shape, *storage.shape[1:])
 
     def _transfer(self, batch):
-        if self.device.type == "cpu":
+        if self.device == self.storage_device:
             return batch
         return {name: value.pin_memory().to(self.device, non_blocking=True) for name, value in batch.items()}
 
@@ -317,11 +343,20 @@ class OnlineReplay:
         remaining = batch
         for _ in range(4):
             draw_count = min(max(remaining, 2 * remaining * population // eligible_count), 32 * batch)
-            ids = torch.randint(population, (draw_count,), generator=self.generator)
+            if self.phase_alpha[imagination] > 0 and self.phase_weights is not None:
+                draw_count = min(2 * draw_count, 64 * batch)
+            ids = torch.randint(population, (draw_count,), generator=self.generator).to(self.storage_device)
             indices = self._indices(ids)
             valid = self._take("valid", indices)
             if imagination:
                 valid &= self._take("imagination_valid", indices)
+            alpha = self.phase_alpha[imagination]
+            if alpha > 0 and self.phase_weights is not None:
+                # Rejection-sample toward difficult reference phases: accept with (1 - a) + a * w(phase).
+                cursor = self._take("reference_cursor", indices).long()
+                bins = cursor.div(self.phase_bin_width, rounding_mode="floor").clamp(0, len(self.phase_weights) - 1)
+                accept = (1. - alpha) + alpha * self.phase_weights.to(bins.device)[bins]
+                valid &= torch.rand(len(ids), generator=self.generator).to(accept.device) < accept
             take = ids[valid][:remaining]
             accepted.append(take)
             remaining -= len(take)
@@ -335,7 +370,7 @@ class OnlineReplay:
         ring_row, env = valid.nonzero(as_tuple=True)
         first = max(self.steps_added - self.capacity, 0)
         ids = (ring_row - first).remainder(self.capacity) * self.num_envs + env
-        accepted.append(ids[torch.randint(len(ids), (remaining,), generator=self.generator)])
+        accepted.append(ids[torch.randint(len(ids), (remaining,), generator=self.generator).to(ids.device)])
         return torch.cat(accepted)
 
     def sample(self, batch, window, *, timing: WorldModelBreakdown | None = None):
@@ -348,7 +383,7 @@ class OnlineReplay:
         if timing is not None:
             started_ns = perf_counter_ns()
         anchors = self._starts(batch)
-        timeline = anchors[:, None] + torch.arange(window) * self.num_envs
+        timeline = anchors[:, None] + torch.arange(window, device=anchors.device) * self.num_envs
         available = timeline < self.size * self.num_envs
         chronological = torch.where(available, timeline, anchors[:, None])
         indices = self._indices(chronological)
@@ -358,6 +393,8 @@ class OnlineReplay:
         mask = self._clip_window(indices, available)
         result = {"env": anchors.remainder(self.num_envs), "mask": mask}
         fields = (*_WINDOW_FIELDS, "support_wrench") if self.assisted else _WINDOW_FIELDS
+        if self.domain:
+            fields = (*fields, "sim")
         for name in fields:
             value = self._take(name, indices)
             width, dtype = self._fields[name]
@@ -378,7 +415,7 @@ class OnlineReplay:
         """Sample valid current states with memory and one real pre-reset target for calibration."""
         anchors = self._starts(batch, imagination=True)
         indices = self._indices(anchors)
-        result = {name: self._take(name, indices) for name in _FIELDS}
+        result = {name: self._take(name, indices) for name in self._fields}
         result["env"] = anchors.remainder(self.num_envs)
         if self.gravity_ramp is not None:
             result["gravity_z"] = self.gravity_ramp.replay_z(
@@ -395,10 +432,12 @@ class OnlineReplay:
             raise ValueError("Initial replay prefills must remain in the ring until normalization")
         for start in range(0, self.size * self.num_envs, batch_size):
             stop = min(start + batch_size, self.size * self.num_envs)
-            indices = torch.arange(start, stop)
+            indices = torch.arange(start, stop, device=self.storage_device)
             batch = {name: self._take(name, indices) for name in (*_DYNAMICS_FIELDS, "safety_failure")}
             if self.assisted:
                 batch["support_wrench"] = self._take("support_wrench", indices)
+            if self.domain:
+                batch["sim"] = self._take("sim", indices)
             batch["mask"] = self._take("valid", indices)
             batch["env"] = indices.remainder(self.num_envs)
             yield self._transfer(batch)
@@ -410,14 +449,19 @@ class OnlineReplay:
         temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
         # torch.save writes the whole underlying storage. The packer owns copies of
         # active partial-ring base slices, so unused storage is never serialized.
-        records = {name: tensor[:self.size] for name, tensor in self._storage.items()}
-        storage, aliases = _pack_archive(records, self.steps_added, owns_storage=self.size == self.capacity)
+        records = {name: tensor[:self.size].cpu() for name, tensor in self._storage.items()}
+        owned = self.size == self.capacity or self.storage_device.type != "cpu"
+        storage, aliases = _pack_archive(records, self.steps_added, owns_storage=owned)
         payload = dict(format_version=_FORMAT_VERSION, identity=identity, capacity=self.capacity,
                        num_envs=self.num_envs, steps_added=self.steps_added, sampler_state=self.generator.get_state(),
                        sampled_wm_sequences=self.sampled_wm_sequences, sampled_wm_positions=self.sampled_wm_positions,
                        sampled_imagination_starts=self.sampled_imagination_starts, storage=storage, aliases=aliases)
         if self.graded_penetration:
             payload["graded_penetration"] = True
+        if self.perception_width:
+            payload["perception_width"] = self.perception_width
+        if self.domain:
+            payload["domain"] = True
         try:
             torch.save(payload, temporary)
             temporary.replace(path)
@@ -493,7 +537,8 @@ class OnlineReplay:
         if assisted != ("support_wrench" in payload["storage"]):
             raise ValueError("Replay training support does not match its checkpoint identity")
         replay = cls(payload["capacity"], payload["num_envs"], device, graded_penetration=graded,
-                     gravity_ramp=gravity_ramp, assisted=assisted)
+                     gravity_ramp=gravity_ramp, assisted=assisted,
+                     perception_width=payload.get("perception_width", 0), domain=payload.get("domain", False))
         for count in ("steps_added", "sampled_wm_sequences", "sampled_wm_positions", "sampled_imagination_starts"):
             value = payload[count]
             if not isinstance(value, int) or value < 0:

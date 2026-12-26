@@ -1,0 +1,20 @@
+--- /home/ubuntu/teleop_ws/tools/sim2real/pair_controller.py	2026-12-24 20:12:05.383868138 +0800
++++ /tmp/claude-1000/s/019176107356/scratchpad/ctrl/stage/pair_controller.py	2026-12-25 18:25:01.659413058 +0800
+@@ -36,6 +36,7 @@
+ CONTROL_RATE_HZ = 200.
+ RAW_STEP_RAD_250HZ = 0.031415926535897934   # 1.8 deg, manimux_position_real_no_head.yaml
+ POSE_VELOCITY_RATIO = 30                    # pose policy only: 180*30%*0.9 = 48.6 deg/s
++POSE_SMOOTHING_HZ = 4.                      # pose policy only (yaml: 10): no full-speed reversal within a tick, 2026-12-25
+ CONTROL_RT_PRIORITY = 30                    # above the worker's 20; limits.d allows 40
+ 
+ 
+@@ -51,7 +52,8 @@
+     # the unchanged 5 deg tracking limit. R3 keeps its own program and 56.7 deg/s.
+     pose = os.environ.get('DEX_POSE_POLICY') == '1'
+     slower = ['-p','arm.analytic_sdk_velocity_ratio:=%d'%POSE_VELOCITY_RATIO,
+-              '-p','arm.max_command_rate_rad_sec:=%r'%math.radians(180.*POSE_VELOCITY_RATIO/100.*.9)] if pose else []
++              '-p','arm.max_command_rate_rad_sec:=%r'%math.radians(180.*POSE_VELOCITY_RATIO/100.*.9),
++              '-p','arm.command_velocity_lowpass_hz:=%r'%POSE_SMOOTHING_HZ] if pose else []
+     return [str(WS/'build'/('sim2real_pose' if pose else 'sim2real_exclusive')/'whole_body_teleop_node'),'--ros-args',
+             '--params-file',str(CONFIG/'real_full.yaml'),
+             '--params-file',str(CONFIG/'manimux_position_real_no_head.yaml'),

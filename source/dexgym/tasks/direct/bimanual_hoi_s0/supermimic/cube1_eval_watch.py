@@ -18,20 +18,26 @@ from .v1g_contract import REWARD_CONFIG, action_scales_for_saved_contract
 from .v1g_evaluate import evaluate_native_actor
 
 
-def robustness(args, iteration):
+# Script arguments after host.sh that run the robustness suite; a launcher that patches the reference replaces it.
+ROBUSTNESS_ENTRY = ["-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_robustness"]
+
+
+def robustness(args, iteration, deploy=False):
     """Run the 59-case multi-start/perturbation suite on the same milestone actor."""
-    target = args.run / "evaluations" / f"{iteration:05d}" / "robustness"
+    target = args.run / "evaluations" / f"{iteration:05d}" / ("robustness_deploy" if deploy else "robustness")
     if (target / "robustness.json").exists():
         return
-    command = ["bash", str(Path(__file__).resolve().parents[6] / "scripts/supermimic/host.sh"), "-m", "dexgym.tasks.direct.bimanual_hoi_s0.supermimic.cube1_robustness",
+    command = ["bash", str(Path(__file__).resolve().parents[6] / "scripts/supermimic/host.sh"), *ROBUSTNESS_ENTRY,
                "--library", str(args.library), "--clip", args.clip, "--qualification", str(args.qualification),
                "--actor", str(args.run / f"checkpoint_{iteration:05d}.actor.pt"), "--output", str(target),
-               "--workers", str(args.robustness_workers)]
+               "--workers", str(args.robustness_workers), "--start-stride", str(args.robustness_stride)]
     if args.window:
         command += ["--window", *map(str, args.window)]
+    if deploy:
+        command.append("--deploy")
     result = subprocess.run(command, capture_output=True, text=True)
     summary = [line for line in result.stdout.splitlines() if line.startswith(("multi_start", "perturb"))]
-    print(json.dumps(dict(iteration=iteration, robustness=summary, returncode=result.returncode,
+    print(json.dumps(dict(iteration=iteration, deploy=deploy, robustness=summary, returncode=result.returncode,
                           error=result.stderr[-1500:] if result.returncode else None)), flush=True)
 
 
@@ -62,6 +68,10 @@ def main():
     parser.add_argument("--iterations", type=int, nargs="+", required=True)
     parser.add_argument("--robustness", action="store_true", help="Also run the multi-start/perturbation suite")
     parser.add_argument("--robustness-workers", type=int, default=8)
+    parser.add_argument("--robustness-stride", type=int, default=25,
+                        help="Reference frames between multi-start cases")
+    parser.add_argument("--deploy", action="store_true",
+                        help="Also run the suite with full sensing perturbations and fixed physics corners")
     parser.add_argument("--pid", type=int, help="Stop waiting once this training process has exited")
     args = parser.parse_args()
     torch.set_num_threads(1)
@@ -79,6 +89,8 @@ def main():
             evaluate_one(args.run, iteration, scene)
             if args.robustness:
                 robustness(args, iteration)
+            if args.deploy:
+                robustness(args, iteration, deploy=True)
             pending.pop(0)
             continue
         if args.pid is not None:

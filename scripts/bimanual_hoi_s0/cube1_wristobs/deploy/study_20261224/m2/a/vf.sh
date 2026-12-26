@@ -1,0 +1,2 @@
+# whole runs from the start with a lower arm joint speed cap (the only change), s39000 / joined / x41000; vf.sh VEL SEED0 NSEEDS
+cd /DATA/dexgym/wristobs/tmp/m2/a; D=artifacts/cube_new1/deploy/new1_; bash sim_a.sh mv_$1_$2 1 $2 $3 /DATA/dexgym/wristobs/tmp/sink/cases.py "s39_v$1={\"bundle\":\"${D}s_39000_low.npz\",\"vel\":$1}" "h1_v$1={\"bundle\":\"${D}h1_41000_low.npz\",\"vel\":$1}" "x41_v$1={\"bundle\":\"${D}x_41000_low.npz\",\"vel\":$1}"

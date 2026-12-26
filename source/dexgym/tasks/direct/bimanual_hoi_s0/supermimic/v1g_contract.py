@@ -18,6 +18,8 @@ STUDY_TASKS.update({name: f"Task-V1-I-{name.upper()}" for name in ROUND3_VARIANT
 HISTORICAL_ACTION_SCALES = ReferenceFallbackActionScales(finger_rad=.25, translation_m=.06, rotation_rad=1.)
 ACTION_SCALES = replace(HISTORICAL_ACTION_SCALES, translation_m=.025, rotation_rad=radians(15.))
 E3D_ACTION_SCALES = replace(ACTION_SCALES, finger_rad=.4, translation_m=.04, rotation_rad=radians(25.))
+# Wider wrist residual with the standard finger range: on held-out clips the 25 mm limit saturates (DEXGYM_WIDE_WRIST=1).
+WIDE_WRIST_ACTION_SCALES = replace(ACTION_SCALES, translation_m=.045, rotation_rad=radians(25.))
 HISTORICAL_REWARD_CONFIG = V1GRewardConfig()
 REWARD_CONFIG = replace(HISTORICAL_REWARD_CONFIG, penetration_persistent_penalty=0., penetration_immediate_penalty=0.)
 R018_REWARD_CONFIG = replace(REWARD_CONFIG, wrist_residual_weight=.018)
@@ -79,7 +81,7 @@ def action_scales_for_saved_contract(saved):
         base = action_scales_for_saved_contract({k: v for k, v in saved.items() if k not in filters})
         return FilteredActionScales(**asdict(base), action_ema_alpha=saved["action_ema_alpha"],
                                     wrist_ema_alpha=saved.get("wrist_ema_alpha"))
-    for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES, E3D_ACTION_SCALES):
+    for scales in (ACTION_SCALES, HISTORICAL_ACTION_SCALES, E3D_ACTION_SCALES, WIDE_WRIST_ACTION_SCALES):
         if saved == asdict(scales):
             return scales
     raise ValueError("Checkpoint uses an unregistered V1-G action contract")

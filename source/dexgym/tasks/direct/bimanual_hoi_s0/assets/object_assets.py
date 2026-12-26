@@ -33,6 +33,9 @@ class ObjectAsset:
     # The asset id the motion reference was authored with. A collision-only variant keeps the
     # reference's object frame, inertia and visual mesh, so it may track the same reference.
     reference_asset_id: str | None = None
+    # A registered library object: asset.json, visual mesh and convex parts; ``table`` adds a plane at z = 0.
+    library_directory: Path | None = None
+    table: bool = False
 
     @property
     def tracks_reference_asset_id(self):
@@ -67,6 +70,10 @@ class ObjectAsset:
         return verified
 
     def load_model(self):
+        if self.library_directory is not None:
+            from .build_assets import load_model
+
+            return load_model(ground=self.table, object_directory=self.library_directory)
         if self.scene_path is None:
             from .build_assets import load_model
 
@@ -77,8 +84,37 @@ class ObjectAsset:
         return mujoco.MjModel.from_xml_string(scene, meshes)
 
 
+_LIBRARY_ASSETS = {}
+
+
+def register_library_asset(directory, *, table):
+    """Register one object folder of a clip library for this process and return its asset."""
+    directory = Path(directory).resolve()
+    record = json.loads((directory / "asset.json").read_text(encoding="utf-8"))
+    parts = json.loads((directory / "collision.json").read_text(encoding="utf-8"))["geoms"]
+    asset = ObjectAsset(record["asset_id"], directory / "asset.json", collision_geom_count=len(parts),
+                        library_directory=directory, table=bool(table))
+    if asset.asset_id == "cube1" or asset.asset_id in REMOTE_COLLISION_VARIANTS.values():
+        raise ValueError(f"{asset.asset_id} is a built-in asset")
+    if _LIBRARY_ASSETS.setdefault(asset.asset_id, asset) != asset:
+        raise ValueError(f"{asset.asset_id} is already registered from another folder")
+    return asset
+
+
+def library_asset_digest(asset):
+    """SHA-256 over every file that defines the simulated object."""
+    directory = asset.library_directory
+    record, parts = asset.metadata, json.loads((directory / "collision.json").read_text(encoding="utf-8"))["geoms"]
+    digest = hashlib.sha256()
+    for name in ("asset.json", "collision.json", record["mesh"], *(part["file"] for part in parts)):
+        digest.update(name.encode() + b"\0" + hashlib.sha256((directory / name).read_bytes()).digest())
+    return digest.hexdigest()
+
+
 def load_object_asset(asset_id="cube1"):
-    """Resolve the legacy Cube1 or exact remote-control asset by identifier."""
+    """Resolve the legacy Cube1, the exact remote-control asset or a registered library object by identifier."""
+    if asset_id in _LIBRARY_ASSETS:
+        return _LIBRARY_ASSETS[asset_id]
     if asset_id == "cube1":
         return ObjectAsset(asset_id, ASSETS / "cube1_physics.json")
     if asset_id == REMOTE_CONTROL_ASSET_ID:
@@ -125,3 +161,8 @@ def load_remote_control_asset(reference_asset_id=REMOTE_CONTROL_ASSET_ID):
     if asset.tracks_reference_asset_id != reference_asset_id:
         raise ValueError("The selected collision variant does not belong to the reference object")
     return asset
+
+
+def graph_object(asset_id):
+    """Objects whose learner may capture the world-model update as one CUDA graph: the cube and clip library objects."""
+    return asset_id == "cube1" or asset_id in _LIBRARY_ASSETS

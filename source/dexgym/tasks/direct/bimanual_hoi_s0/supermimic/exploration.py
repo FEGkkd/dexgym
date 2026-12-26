@@ -2,7 +2,7 @@
 
 import torch
 
-from ..mdp import ACTION_DIM, conjugate, log_so3, quaternion_product, rotate
+from ..mdp import ACTION_DIM, conjugate, log_so3, quaternion_product, rotate, bound_action
 from .codec import CommandCodec
 
 
@@ -88,7 +88,7 @@ class StructuredExplorer:
         kind = self.behavior_id[:, None]
         # Only the perturbation uses the bounded teacher as its center so it
         # can move back from saturated axes. The pure PPO mean stays raw.
-        perturbed = actor_raw.clamp(-1., 1.) + self.amplitude[0] * self.pulse
+        perturbed = bound_action(actor_raw) + self.amplitude[0] * self.pulse
         structured = self.amplitude[1] * self.pulse
         return torch.where(kind == 0, actor_raw,
                            torch.where(kind == 1, perturbed, torch.where(kind == 2, structured, 0.)))
@@ -139,7 +139,10 @@ def coverage_report(replay, *, effect_floor=.02, row_chunk=64):
             "contact_fraction", "penetration_m", "truncated", "reference_end", "episode_id", "generation_id"
         )}
         index = d["next_reference_cursor"]
-        executed = executed_residual(d["u"], env.ref["q_ref"][index], env.ref["wrist_pose_ref"][index], env.config.action)
+        finger_base = env.ref["q_ref"][index]
+        if "finger_squeeze" in env.ref:
+            finger_base = finger_base + env.ref["finger_squeeze"][index]
+        executed = executed_residual(d["u"], finger_base, env.ref["wrist_pose_ref"][index], env.config.action)
         loaded = (d["contact_fraction"].unflatten(-1, (2, 6)) > 0).any(-1)
         ncontacts = loaded.sum(-1)
         prior = (replay.data["contact_fraction"][previous].to(device).unflatten(-1, (2, 6)) > 0).any(-1)

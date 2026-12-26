@@ -1,5 +1,6 @@
 """From-scratch Cube1 collection, D0 imagination and shared SuperMimic optimization."""
 
+import os
 import time
 from collections import deque
 from dataclasses import asdict
@@ -12,11 +13,16 @@ from dexgym.algorithms.supermimic.dex_reference.engine import SuperMimicEngine
 from dexgym.algorithms.supermimic.dex_reference.execution import WorldModelGradientGraph
 from dexgym.algorithms.supermimic.dex_reference.networks import Critic, FailureHead
 
-from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, observation
+from ..assets.object_assets import graph_object
+from ..domain import gap_level
+from ..mdp import OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE, ROLE_CREDIT, Command, bound_action, observation
+from .hand_branches import ACTION_OWNERS
 from .online_observation import (
-    V1G_ACTOR_LR, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
+    V1G_ACTOR_LR, V1G_INPUT_DIM, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
     migrate_actor_state, module_digest,
 )
+from .object_points import OBJECT_POINTS, object_surface_points
+from .task_adapter import domain_columns
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
 from .task_adapter import CubeTask, unpack_history
@@ -32,6 +38,10 @@ def lambda_targets(rewards, discounts, truncated, next_values, gamma, lam):
         tail = rewards[step] + gamma * discounts[step] * ((1 - lam) * next_value + lam * continuation)
         result.append(tail)
     return torch.stack(result[::-1])
+
+
+# DEXGYM_AVERAGED_ACTOR=0.995: also keep this running average of the actor's weights and save it as checkpoint_N.averaged.actor.pt.
+AVERAGED_ACTOR = float(os.environ.get("DEXGYM_AVERAGED_ACTOR", 0))
 
 
 class _PolicyGradientGraph:
@@ -115,6 +125,7 @@ class OnlineCubeEngine(SuperMimicEngine):
                 raise ValueError("V1-G requires its fixed actor learning rate and collection exploration")
             self.task_version = STUDY_TASKS.get(study_variant, TASK_VERSION)
             self.actor = V1GActor().to(self.device)
+            self.action_owners = ACTION_OWNERS.to(self.device)
             action_scale = physical_env.config.action
             std = study_exploration(study_variant)
             self.grouped_exploration = self.actor.net[-1].bias.new_tensor(
@@ -126,6 +137,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             self.actor = OnlineActor(actor_observation_dim).to(self.device)
         self.critic = (V1GCritic() if v1g else Critic(self.task.context_dim, amp=False)).to(self.device)
         self.critic_calibration_source = None
+        self.object_points = None
+        if v1g and OBJECT_POINTS:
+            self.object_points = torch.from_numpy(object_surface_points(physical_env.model, OBJECT_POINTS))
+            self._place_object_points()
         self.fail_head = FailureHead(self.task.command_dim, self.task.state_dim).to(self.device)
         with torch.no_grad():
             self.fail_head.net[-1].bias.fill_(-4.0)
@@ -156,10 +171,24 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.wm_update_names = ("wm", "fail_head") if cfg.failure_head else ("wm",)
         self.wm_loss_keys = ("wm_loss", "failure_loss")[:len(self.wm_update_names)]
         self.wm_gradient_graph = WorldModelGradientGraph(self, names=self.wm_update_names) if graph else None
-        self.actor_gradient_graph = _PolicyGradientGraph(self, self._actor_gradient, uses_reward=True) if graph else None
+        from .imagination import FUSED, FusedImagination
+
+        from ..fused_step import FUSED_STEP, StepParts
+
+        if FUSED_STEP and self.device.type == "cuda":
+            self.task.physical.fused = StepParts(self.task.physical)
+        actor_gradient = FusedImagination(self).actor_gradient if FUSED else self._actor_gradient
+        self.averaged_actor = None  # DEXGYM_AVERAGED_ACTOR
+        self.actor_gradient_graph = _PolicyGradientGraph(self, actor_gradient, uses_reward=True) if graph else None
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
         self._wm_update_graph = None
+
+    def _place_object_points(self):
+        """DEXGYM_OBJECT_POINTS: both networks look at the object of this task, also after loading a checkpoint of another object."""
+        if self.object_points is not None:
+            for module in (self.actor, self.critic):
+                module.object_points.points.copy_(self.object_points)
 
     def use_compiled_world_model(self):
         """Fuse the FP32 WM rollout loss with TorchInductor.
@@ -188,7 +217,7 @@ class OnlineCubeEngine(SuperMimicEngine):
         if self._wm_update_graph is not None:
             return
         if (self.device.type != "cuda" or not self.compiled_world_model
-                or not self.v1g or self.task.physical.reference.object_asset_id != "cube1"
+                or not self.v1g or not graph_object(self.task.physical.reference.object_asset_id)
                 or self.wm_update_names != ("wm",)):
             raise ValueError("The WM update graph requires the CUDA Cube1 learner with a single compiled WM loss")
         (optimizer,) = self.optimizers_for("wm")
@@ -208,8 +237,38 @@ class OnlineCubeEngine(SuperMimicEngine):
             raise ValueError("Collection requires at least one physical control interval")
         stats = []
         real_critic_rows = deque(maxlen=self.cfg.wm_window)
+        physical = self.task.physical
+        competence = getattr(self, "competence", None)
+        phased = competence is not None and competence.config.phase_levels
+        ramp = None if phased else getattr(self, "robustness_ramp", None)
+        if ramp is not None:
+            # New episodes start with the curriculum's current noise and randomization level.
+            first, last = ramp
+            level = min(1., max(0., (self.iteration - first) / max(1, last - first)))
+            # Physics randomization runs at full range from the prefill on, so the frozen world-model
+            # normalizers see its context spread; only the sensing perturbations follow the ramp.
+            if physical.perception is not None:
+                physical.perception.scale = level
+        arm = None if phased else getattr(self, "arm_ramp", None)
+        if arm is not None and physical.perception is not None:
+            first, last = arm
+            # The modeled arm tightens from a nearly instantaneous wrist to the real limits.
+            physical.perception.arm_scale = min(1., max(.05, (self.iteration - first) / max(1, last - first)))
+        if physical.perception is not None:
+            physical.perception.set_gap(self.iteration, self.device)
+        if getattr(physical, "domain", None) is not None:
+            physical.domain.gap = gap_level(self.iteration)
+        if phased:
+            competence.iteration = self.iteration
+            if competence.config.late_wm_batches and float(competence.levels.mean()) >= .95:
+                self.wm_batches_override = competence.config.late_wm_batches
+        elif competence is not None and competence.config.gate_disturbance and physical.perception is not None:
+            physical.perception.scale, physical.perception.arm_scale = competence.advance_level(self.iteration)
+            if competence.level >= 1. and competence.config.late_wm_batches:
+                self.wm_batches_override = competence.config.late_wm_batches
         for _ in range(steps):
             x, memory, aux = self.task.read()
+            context = physical.sim_context
             packed_memory = self.task.encode_memory(memory)
             current = self.obs
             observed = torch.isfinite(current).all(-1) & torch.isfinite(x).all(-1)
@@ -223,7 +282,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             if self.cfg.action_noise:
                 noise = torch.randn(action.shape, generator=self.generator, device=self.device)
                 std = self.cfg.action_noise if self.grouped_exploration is None else self.grouped_exploration
-                action = (action + std * noise.clamp(-2., 2.)).clamp(-1., 1.)
+                action = bound_action(action + std * noise.clamp(-2., 2.))
             observations, reward, terminated, truncated, info = self.env.step(action)
             cap = self.env.transition
             fields = cap["replay_fields"]
@@ -235,12 +294,17 @@ class OnlineCubeEngine(SuperMimicEngine):
             self.obs = observations["policy"]
             applied = ({"support_wrench": self.task.physical.applied_training_wrench}
                        if getattr(self.buffer, "assisted", False) else {})
+            if getattr(self.buffer, "domain", False):
+                applied["sim"] = context
+            # The critic still learns from the real returns of pushed steps; the world model would only learn noise.
+            unmodelled = getattr(self.task.physical, "unmodelled", None)
+            predictable = valid if unmodelled is None else valid & ~unmodelled
             self.buffer.add(dict(
                 x=x, x1=cap["x1"], u=cap["c"], aux=aux, m=packed_memory, reward=reward,
-                done=done, terminated=terminated, truncated=truncated, valid=valid,
+                done=done, terminated=terminated, truncated=truncated, valid=predictable,
                 safety_failure=cap["safety_failure"], episode_id=fields["episode_id"],
                 reference_cursor=fields["reference_cursor"], next_reference_cursor=fields["next_reference_cursor"],
-                imagination_valid=valid & ~fields["command_infeasible"] & ~cap["safety_failure"],
+                imagination_valid=predictable & ~fields["command_infeasible"] & ~cap["safety_failure"],
                 **applied,
             ))
             terminal = info["terminal_observation"]
@@ -296,7 +360,8 @@ class OnlineCubeEngine(SuperMimicEngine):
     def _apply(self, name, loss, gradients):
         parameters = tuple(self.modules()[name].parameters())
         for parameter, gradient in zip(parameters, gradients, strict=True):
-            parameter.grad = gradient
+            # The fused optimizers need the memory order of the parameter; einsum gradients can come transposed.
+            parameter.grad = gradient if gradient.stride() == parameter.stride() else gradient.contiguous()
         norm = nn.utils.clip_grad_norm_(parameters, 1.)
         torch._assert_async(torch.isfinite(loss.detach()) & torch.isfinite(norm), f"Nonfinite {name} update")
         for optimizer in self.optimizers_for(name):
@@ -354,19 +419,29 @@ class OnlineCubeEngine(SuperMimicEngine):
         cfg, task = self.cfg, self.task
         memory = task.decode_memory(encoded_memory)
         features, actions, rewards = [], [], []
+        own_rewards, credits = [], []  # role credit: rewards of the hands' own motion, object credit of each hand
         masks, discounts, truncations, starts = [], [], [], []
-        alive = memory["cursor"] < task.physical.num_states - 1
+        alive = memory["cursor"] < task.physical.limit(memory["cursor"]) - 1
         survival = alive.to(x.dtype)
+        domain = domain_columns(sim)
         state = task.codec.decode(x)
+        perception = task.physical.perception if "perception" in memory else None
+        sensed = ((lambda state, memory: state) if perception is None else
+                  (lambda state, memory: perception.perceive(state, memory["perception"], memory["steps"])))
         for _ in range(cfg.horizon):
             goal = task.current_goal(memory)
-            obs = observation(state, goal, unpack_history(memory), sim[:, :3])
+            obs = observation(sensed(state, memory), goal, unpack_history(memory), sim[:, :3], domain=domain)
             action = self.actor.simulation_action(obs)
             decoded = task.decode(action, memory, goal=goal)
-            command = task.commands.encode(decoded.issued)
+            sent = decoded.issued
+            if perception is not None:
+                sent = Command(perception.hand_command(memory["perception"], sent.finger_q),
+                               perception.sent_wrist(memory["perception"], state.wrist_pose,
+                                                     sent.wrist_pose, tracking=state))
+            command = task.commands.encode(sent)
             command_context = sim
             if getattr(self.buffer, "assisted", False):
-                cursor = (memory["cursor"] + 1).clamp_max(task.physical.num_states - 1)
+                cursor = (memory["cursor"] + 1).clamp_max(task.physical.limit(memory["cursor"]) - 1)
                 wrench = task.physical.assisted_wrench(state, goal, cursor)
                 command_context = torch.cat((sim, torch.where(decoded.command_infeasible[:, None], 0., wrench)), dim=-1)
             predicted = self.wm(x, command, aux, command_context)
@@ -382,11 +457,19 @@ class OnlineCubeEngine(SuperMimicEngine):
             features.append(obs)
             actions.append(action)
             rewards.append(torch.where(alive, outcome.scores.total, 0.))
+            if ROLE_CREDIT:
+                own = task.reward_config.hand_weight * outcome.scores.hand_tracking - outcome.scores.regularization
+                own_rewards.append(torch.where(alive, own, 0.))
+                following = (memory["cursor"] + 1).clamp_max(task.physical.limit(memory["cursor"]) - 1)
+                credits.append(task.physical.ref["object_credit"][following])
             masks.append(alive)
             discounts.append(discount)
             truncations.append(truncated)
             starts.append(survival)
             advanced = task.advance_memory(x1, memory, action, command, outcome, None)
+            if perception is not None:
+                advanced["perception"] = perception.advance(memory["perception"], state, advanced["steps"],
+                                                            decoded.issued.finger_q, decoded.issued.wrist_pose)
             memory = {
                 key: torch.where(alive.view(-1, *([1] * (value.ndim - 1))), advanced[key], value)
                 for key, value in memory.items()
@@ -395,8 +478,9 @@ class OnlineCubeEngine(SuperMimicEngine):
             x = x1
             alive = ~terminated & ~truncated
             survival = survival * discount * (~truncated)
-        features.append(observation(state, task.current_goal(memory), unpack_history(memory), sim[:, :3]))
-        features = torch.stack(features)
+        features.append(observation(sensed(state, memory), task.current_goal(memory), unpack_history(memory),
+                                    sim[:, :3], domain=domain))
+        features = seen = torch.stack(features)
         if isinstance(self.critic, V1GCritic):
             features = self.critic.simulation_input(features)
         values = self.limit_value(self.critic(features)) * recalibration
@@ -412,7 +496,16 @@ class OnlineCubeEngine(SuperMimicEngine):
             action_l2 = (torch.stack(actions).square().mean(-1) * alive_mask).sum() / alive_mask.sum().clamp_min(1)
             loss = loss + zero_action_weight * action_l2
         params = tuple(self.actor.parameters())
-        gradients = torch.autograd.grad(loss, (*params, *actions))
+        if ROLE_CREDIT:
+            own_loss = -(gamma * starts.detach() * torch.stack(own_rewards)).sum(0).mean()
+            everything = torch.stack(torch.autograd.grad(loss, actions, retain_graph=True))
+            own = torch.stack(torch.autograd.grad(own_loss, actions))
+            credit = torch.stack(credits)[..., self.action_owners]
+            routed = credit * everything + (1. - credit) * own
+            again = self.actor.simulation_action(seen[:-1].detach().flatten(0, 1))
+            gradients = (*torch.autograd.grad(again, params, routed.flatten(0, 1)), *routed)
+        else:
+            gradients = torch.autograd.grad(loss, (*params, *actions))
         act_grad = torch.stack(gradients[len(params):]).detach()
         act_denom = alive_mask.sum().clamp_min(1) * act_grad.shape[-1]
         stats = dict(
@@ -427,6 +520,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             wrist_action_gradient_norm=act_grad[..., 40:].norm(),
             actor_bootstrap_weight=bootstrap_weight.detach(),
         )
+        if ROLE_CREDIT:  # how hard the object's result pulled at hands that have no part in it, before the routing
+            idle = (credit == 0) & alive_mask[..., None]
+            stats["idle_hand_object_pull"] = ((everything - own).square() * idle).sum().sqrt()
+            stats["idle_hand_own_pull"] = (own.square() * idle).sum().sqrt()
         if zero_action_weight is not None:
             stats.update(zero_action_l2=action_l2.detach(), zero_action_weight=zero_action_weight.detach())
         targets = lambda_targets(
@@ -564,6 +661,22 @@ class OnlineCubeEngine(SuperMimicEngine):
         )
         return reports
 
+    @torch.no_grad()
+    def _average_actor(self):
+        """Running average of the actor's weights (normalizer and other buffers: the current ones), saved beside every checkpoint.
+        Training itself never uses it."""
+        actor = self.modules()["actor"]
+        parameters = [p.detach() for p in actor.parameters()]
+        if self.averaged_actor is None:
+            self.averaged_actor = [p.clone() for p in parameters]
+        torch._foreach_lerp_(self.averaged_actor, parameters, max(1. - AVERAGED_ACTOR, 1. / (1. + self.policy_updates)))
+
+    def averaged_actor_state(self):
+        state = {name: tensor.detach().cpu().clone() for name, tensor in self.modules()["actor"].state_dict().items()}
+        for (name, _), value in zip(self.modules()["actor"].named_parameters(), self.averaged_actor, strict=True):
+            state[name] = value.cpu().clone()
+        return state
+
     def policy_update(self):
         if self.iteration <= self.cfg.wm_only_iters:
             raise ValueError("Actor and critic are frozen during the WM-only phase")
@@ -576,6 +689,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         stats["actor_parameter_gradient_norm"] = self._apply("actor", stats["actor_loss"], grads)
         stats["actor_parameter_change"] = (self.actor.net[-1].bias.detach() - bias_before).abs().max()
         self.policy_updates += 1
+        if AVERAGED_ACTOR:
+            self._average_actor()
         critic_start = self.profile_time()
         features, targets, weight = (value.flatten(0, 1) for value in critic_data)
         count = len(targets)
@@ -618,6 +733,7 @@ class OnlineCubeEngine(SuperMimicEngine):
             wm_updates=self.wm_updates, policy_updates=self.policy_updates, critic_updates=self.critic_updates,
             solver_substeps=self.solver_substeps,
             wall_seconds=self.wall_offset + time.perf_counter() - self.started_at,
+            **({} if self.averaged_actor is None else {"averaged_actor": self.averaged_actor}),
         )
 
     def load_state_dict(self, state, *, migrate_actor_observation=False):
@@ -636,7 +752,8 @@ class OnlineCubeEngine(SuperMimicEngine):
             optimizers = dict(optimizers) | {"actor": migrate_actor_optimizer(optimizers["actor"])}
         self.critic_calibration_source = state.get("critic_calibration_source")
         calibrated = None
-        if self.v1g and modules["critic"]["net.0.weight"].shape[-1] == OBSERVATION_DIM:
+        if (self.v1g and V1G_INPUT_DIM != OBSERVATION_DIM
+                and modules["critic"]["net.0.weight"].shape[-1] == OBSERVATION_DIM):
             source = modules["critic"]
             sidecar = self.log_dir / f"critic745_{state['iteration']:05d}.pt"
             if sidecar.is_file():
@@ -661,11 +778,12 @@ class OnlineCubeEngine(SuperMimicEngine):
                 graph.reset()
         for name, module in self.modules().items():
             module.load_state_dict(modules[name])
+        self._place_object_points()
         for name, optimizer in self.optimizers.items():
             optimizer.load_state_dict(optimizers[name])
         # Fused Adam keeps its step and moments on CUDA in either mode. The
         # saved capturable bit is an execution detail of the source run.
-        if self.v1g and self.task.physical.reference.object_asset_id == "cube1":
+        if self.v1g and graph_object(self.task.physical.reference.object_asset_id):
             for group in self.optimizers["wm"].param_groups:
                 if group.get("fused"):
                     group["capturable"] = self._wm_update_graph is not None
@@ -690,6 +808,8 @@ class OnlineCubeEngine(SuperMimicEngine):
         for name in ("iteration", "sim_steps", "wm_updates", "policy_updates", "critic_updates"):
             setattr(self, name, state[name])
         self.solver_substeps.copy_(state["solver_substeps"])
+        averaged = state.get("averaged_actor") if AVERAGED_ACTOR else None  # None: the average begins at the loaded weights
+        self.averaged_actor = None if averaged is None else [value.to(self.device) for value in averaged]
         self.wall_offset = state["wall_seconds"]
         self.reward_calibration_start_policy_update = state.get("reward_calibration_start_policy_update")
         self.task_version = state.get("task_version", "Task-R0")

@@ -105,6 +105,8 @@ def guidance(geometry, state, cursor, contact_schedule):
 
 
 def orientation_limits(relaxation, cursor, normal_radians, normal_steps):
+    if hasattr(relaxation, "limits_at"):  # per-phase tolerance (supermimic/competence.py)
+        return relaxation.limits_at(cursor, normal_radians, normal_steps)
     if not isinstance(relaxation, OrientationRelaxation):
         relaxation = OrientationRelaxation(relaxation)
     relaxed = relaxation.active[cursor]

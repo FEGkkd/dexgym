@@ -5,6 +5,7 @@ from copy import deepcopy
 from dataclasses import asdict
 from hashlib import file_digest
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -69,6 +70,19 @@ class _TrialAudit:
 
 
 def _make_env(model, reference, starts, device, controls, *, reward_config, action_config):
+    env = _tracking_env(model, reference, starts, device, controls, reward_config=reward_config,
+                        action_config=action_config)
+    if os.environ.get("DEXGYM_EVAL_ARM") == "1":
+        # Policies trained with the real-arm wrist model are evaluated on it: arm on, sensing exact.
+        from ..perception import Perception
+
+        env.perception = Perception()
+        env.perception.scale = 0.
+        env.perception.arm_scale = 1.
+    return env
+
+
+def _tracking_env(model, reference, starts, device, controls, *, reward_config, action_config):
     return TrackingEnv(
         EnvConfig(num_envs=1, device=device, gravity=1., horizon=controls,
                   contacts_per_world=CONTACTS_PER_WORLD, constraints_per_world=CONSTRAINTS_PER_WORLD,
@@ -203,7 +217,7 @@ def _score_trial(trace, report, reference, layout, audit, controls, initial_pose
         exact_control_count_and_end=(
             report["complete"] and observed == controls
             and np.array_equal(trace["frame_index"], np.arange(controls + 1))
-            and (controls != min(FULL_HORIZON, reference.control_intervals) or bool(trace["reference_end"][-1]))
+            and (controls != reference.control_intervals or bool(trace["reference_end"][-1]))
         ),
         exact_solver_substeps=audit.solver_substeps == controls * SUBSTEPS,
         initialized_at_frame_zero=bool(
@@ -297,7 +311,7 @@ def _cohort(scene):
 def evaluate_native_actor(asset, model, reference, starts, actor, output, *, limit=FULL_HORIZON,
                           reward_config=REWARD_CONFIG, action_config=ACTION_SCALES):
     """Run one same-policy Native rollout at a training milestone."""
-    if not isinstance(actor, V1GActor) or not 1 <= limit <= FULL_HORIZON:
+    if not isinstance(actor, V1GActor) or not 1 <= limit <= max(FULL_HORIZON, reference.control_intervals):
         raise ValueError("Expected a V1-G actor and a valid milestone control count")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)

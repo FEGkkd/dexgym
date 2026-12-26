@@ -26,6 +26,9 @@ class GravityRamp:
 
 
 def sampled_context(batch, context):
+    if "sim" in batch:
+        # Domain-randomized replay stores each transition's own context.
+        return batch["sim"]
     sim = context[batch["env"]]
     if "gravity_z" not in batch:
         return sim

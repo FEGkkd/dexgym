@@ -6,6 +6,7 @@ from pathlib import Path
 
 from dexgym.algorithms.supermimic.dex_reference.config import SuperMimicConfig
 
+from ..assets import load_object_asset
 from ..cube1_tracking import make_env
 from ..env import EnvConfig, TrackingEnv
 from ..contact_reduce import WarpContactReduction
@@ -39,6 +40,15 @@ def make_physical_env(model, reference, starts, *, num_envs=512, device="cuda:0"
         # A v3-library Cube1 clip under the V1-G contract; one box collider needs fewer constraint rows.
         config = EnvConfig(num_envs=num_envs, device=device, seed=seed, horizon=horizon,
                            gravity=R0_GRAVITY, contacts_per_world=128, constraints_per_world=512,
+                           reward=reward_config, action=action_config, termination=termination_config)
+        env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
+        if fused_remote_contacts and env.device.type == "cuda":
+            with env.batch.stream():
+                env.batch._contacts = WarpContactReduction(env.batch)
+    elif load_object_asset(reference.object_asset_id).library_directory is not None:
+        # A registered object with convex parts, on a table when the clip was recorded on one.
+        config = EnvConfig(num_envs=num_envs, device=device, seed=seed, horizon=horizon,
+                           gravity=R0_GRAVITY, contacts_per_world=192, constraints_per_world=1024,
                            reward=reward_config, action=action_config, termination=termination_config)
         env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
         if fused_remote_contacts and env.device.type == "cuda":
