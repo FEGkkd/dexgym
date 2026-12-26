@@ -1,0 +1,128 @@
+--- src/pages/Sim2RealPage.tsx
++++ src/pages/Sim2RealPage.tsx
+@@ -42,9 +42,18 @@
+   ["start", "开始策略", "先把方块放进双手里、定位偏差变绿，再开始；714 拍后保持最后指令"],
+ ] as const;
+ 
++// take6 (one hand, two hands, the other hand): the block goes into the slightly open left hand first, then the hands close.
++const take6Steps = [
++  ["connect", "连接", "检查双臂和双手的实际反馈"],
++  ["prepare", "准备第 0 帧", "回零并使能，双腕到第 0 帧、双手微张保持"],
++  ["close", "合拢", "先把方块放进左手并一直扶住，再合拢到第 0 帧手型；右手是空的"],
++  ["start", "开始策略", "左手握住后松手离开、定位偏差变绿，再开始；714 拍后保持最后指令"],
++] as const;
++
+ function isPose(s: Snapshot | null) {
+   return s?.mode === "real" && s.paired_workflow === true && s.policy.startsWith("位姿策略 · ");
+ }
++const isTake6 = (s: Snapshot | null) => isPose(s) && s!.policy.startsWith("位姿策略 · take6 · ");
+ function isR3(s: Snapshot | null) {
+   return s?.mode === "real" && s.paired_workflow === true
+     && (s.policy.startsWith("L4 R3 · ") || isPose(s));
+@@ -104,13 +113,18 @@
+   close: "双手将平滑合拢到第 0 帧手型并保持，手腕不动。手里可以没有方块。",
+   start: "策略按 50 Hz 读方块定位和关节反馈推理，并真实下发双腕和手指指令，共 714 拍。请确认方块已在双手里、人手已离开。定位丢失超过 0.6 秒会原地保持。执行完保持最后指令，点「停止」结束。",
+ };
++const TAKE6_TEXT: Partial<Record<Confirmable, string>> = {
++  close: "请确认方块已在左手里，并且有人扶着。双手将平滑合拢到第 0 帧手型并保持，手腕不动。合拢完成后再松手离开。",
++  start: "策略按 50 Hz 读方块定位和关节反馈推理，并真实下发双腕和手指指令，共 714 拍：左手单独拿，双手一起拿，最后右手单独拿。请确认左手已握住方块、人手已离开。定位丢失超过 0.6 秒会原地保持。执行完保持最后指令，先接住方块再点「停止」。",
++};
+ function phaseName(s: Snapshot) {
+   return r3t(basePhaseName(s), s);
+ }
+ 
+ function basePhaseName(s: Snapshot) {
+   if (isR3(s) && s.phase === "placing") return s.exclusive_paired === true && s.arrival_confirmed && s.hand_stage === "open"
+-    ? isPose(s) ? "双手张开保持中 · 可合拢" : "双手张开保持中 · 可放方块" : "未确认张开到位";
++    ? isTake6(s) ? "双手微张保持中 · 把方块放进左手并扶住，再合拢" : isPose(s) ? "双手张开保持中 · 可合拢" : "双手张开保持中 · 可放方块" : "未确认张开到位";
++  if (isTake6(s) && s.phase === "grasped") return "已合拢 · 确认左手握住后松手离开";
+   if (isPose(s) && s.phase === "grasped") return "双手已合拢 · 把方块放进手里";
+   if (isPose(s) && s.phase === "running") return `${s.r3_drive?.paused ? "定位丢失，暂停保持" : "位姿策略运行中"} · ${s.frame} / ${s.total}`;
+   if (isR3(s) && s.phase === "running") return `R3 策略运行中 · ${s.frame} / ${s.total}`;
+@@ -198,7 +212,8 @@
+       <div>到位判据 · 收到末帧发布回执后，连续达标的本体反馈 {s.arrival_count ?? "—"} / {s.arrival_required ?? "—"} 拍</div>
+       {s.arrival_issues?.length ? <Blockers items={s.arrival_issues}/> : null}
+     </>}
+-    {isPose(s) ? <div>双手张开保持后点「合拢」，再把方块放进双手里，位置对好后人手离开，点「开始策略」。随时可点「停止」。</div>
++    {isTake6(s) ? <div>双手微张保持后，把方块放进左手并一直扶住，再点「合拢」。合拢完成、左手握住后松手离开，点「开始策略」。随时可点「停止」。</div>
++      : isPose(s) ? <div>双手张开保持后点「合拢」，再把方块放进双手里，位置对好后人手离开，点「开始策略」。随时可点「停止」。</div>
+       : isR3(s) ? <div>双手张开保持后放方块，点「合拢」；合拢完成后点「开始策略」。随时可点「停止」。</div> : s.paired_workflow
+       ? <div>双手张开保持后把物体悬空放到抓取位置，再点「合拢」；合拢完成后点「开始策略」前人员撤离运动区域。随时可点「停止」。</div>
+       : <div>勿伸手进入运动区域，禁止徒手摆放方块。位姿偏差仅供观察。</div>}
+@@ -285,6 +300,7 @@
+ 
+ function preparationMessage(state: Snapshot) {
+   if (state.mode !== "real") return "双臂和双手将移动到起点。";
++  if (isTake6(state)) return "双臂双手将回零、使能并移至第 0 帧，双手微张保持。到位后先把方块放进左手并扶住，再点「合拢」。";
+   if (isPose(state)) return "双臂双手将回零、使能并移至第 0 帧，双手张开保持。到位后点「合拢」，再放方块。";
+   if (isR3(state)) return r3t("双臂双手将回零、使能并移至第 0 帧，双手张开保持。到位后放方块，再点「合拢」。", state);
+   if (state.paired_workflow) return "双臂双手将回零、使能，然后双腕移至第 0 帧、双手张开并保持。到位后把物体悬空放到抓取位置，再点「合拢」。";
+@@ -303,9 +319,9 @@
+   return <div className="s2r-confirm" role="group" aria-label="操作确认"
+     onKeyDown={e => { if (e.key === "Escape") cancel(); }}>
+     <strong>{real ? "实物" : "独立仿真"} · {r3t(title, state)}</strong>
+-    <p>{prepare ? preparationMessage(state) : isR3(state) && r3t((isPose(state) ? POSE_TEXT : R3_TEXT)[action] ?? "", state) || message} {state.policy}</p>
++    <p>{prepare ? preparationMessage(state) : isR3(state) && r3t((isTake6(state) ? TAKE6_TEXT : isPose(state) ? POSE_TEXT : R3_TEXT)[action] ?? "", state) || message} {state.policy}</p>
+     <label><input type="checkbox" checked={checked} onChange={e => setChecked(e.target.checked)}/>
+-      {real ? "已核对实机、运动区域和现场急停，人员已撤离" : "已核对仿真环境和策略"}</label>
++      {isTake6(state) && action === "close" ? "已核对现场急停，除扶着方块的手以外人员已撤离" : real ? "已核对实机、运动区域和现场急停，人员已撤离" : "已核对仿真环境和策略"}</label>
+     <div className="s2r-row"><button autoFocus onClick={cancel}>取消</button>
+       <button className="s2r-go" disabled={!checked} onClick={submit}>{button}</button>
+     </div>
+@@ -394,7 +410,7 @@
+   const vision = live ? visionChip(live) : null;
+   const beat: [string, Tone] = heartbeat.confirmed ? ["已确认", "ok"] : heartbeat.sending ? ["等待确认", "warn"] : ["未发送", "idle"];
+   const poseMode = isPose(live);
+-  const flow = r3 ? (poseMode ? poseSteps : r3Steps).map(([a, t, d]) => [a, r3t(t, live), r3t(d, live)] as const) : live?.paired_workflow ? pairedSteps : steps;
++  const flow = r3 ? (isTake6(live) ? take6Steps : poseMode ? poseSteps : r3Steps).map(([a, t, d]) => [a, r3t(t, live), r3t(d, live)] as const) : live?.paired_workflow ? pairedSteps : steps;
+   const next = flow.find(([action]) => can(action) && !confirm)?.[0];
+   const alerting = !!(error || result || heartbeat.error || s?.blockers.length || s?.online === false || live?.phase === "fault" || !connection.connected);
+   return <main className="app-shell s2r-shell"><div className="page-container">
+--- src/pages/Sim2RealPage.test.tsx
++++ src/pages/Sim2RealPage.test.tsx
+@@ -634,3 +634,45 @@
+     expect(screen.getByRole("region", { name:"位姿策略" })).not.toHaveTextContent("离起始位置");
+   });
+ });
++
++describe("Sim2Real take6 policy", () => {
++  it("puts the block into the left hand before the hands close, lets go before the start, names the whole length", async () => {
++    vi.useFakeTimers();
++    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
++    let s: Snapshot = { ...sample, policy:"位姿策略 · take6 · take6_r21_long@20000 · 准备 / 放方块 / 合拢 / 开始策略 · cal", mode:"real", phase:"observing",
++      exclusive_paired:true, paired_workflow:true, home_confirmed:true, holding:false, allowed:["prepare"], r3_start:0, total:2021, blockers:[],
++      r3_drive:{ ready:true, error:"", policy:"take6_r21_long@20000", blockers:[], warnings:[], pose:{ rate_hz:58, age_ms:40, latency_ms:44, mm:4, deg:3 } } };
++    const after: Record<string, Partial<Snapshot>> = {
++      prepare: { phase:"placing", holding:true, arrival_confirmed:true, hand_stage:"open", allowed:["close", "stop"] },
++      close: { phase:"grasped", hand_stage:"closed", allowed:["start", "stop"] }, start: { phase:"running", frame:3, allowed:["stop"] } };
++    const done: string[] = [];
++    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
++      if (url === "/api/sim2real/action") { const { action } = JSON.parse(String(init?.body)); done.push(action); s = { ...s, ...after[action], revision:s.revision+1 }; }
++      const reply = s;
++      return { ok:true, json: async () => reply };
++    }));
++    render(<Sim2RealPage/>);
++    const advance = (n: number) => act(async () => { await vi.advanceTimersByTimeAsync(n); });
++    const dialog = () => screen.getByRole("group", { name:"操作确认" });
++    const yes = async (name: string) => { fireEvent.click(screen.getByRole("checkbox")); fireEvent.click(button(name)); await advance(700); };
++    await advance(600);
++    fireEvent.click(button(/双手微张保持/));
++    expect(dialog()).toHaveTextContent("先把方块放进左手并扶住，再点「合拢」");
++    await yes("确认准备");
++    expect(screen.getByText(/把方块放进左手并扶住，再合拢/)).toBeInTheDocument();
++    expect(button(/左手握住后松手离开/)).toBeDisabled();
++    fireEvent.click(button(/先把方块放进左手并一直扶住/));
++    expect(dialog()).toHaveTextContent("请确认方块已在左手里，并且有人扶着");
++    expect(dialog()).toHaveTextContent("除扶着方块的手以外人员已撤离");
++    await yes("确认合拢");
++    expect(screen.getByText(/确认左手握住后松手离开/)).toBeInTheDocument();
++    fireEvent.click(button(/左手握住后松手离开、定位偏差变绿/));
++    expect(dialog()).toHaveTextContent("共 2021 拍");
++    expect(dialog()).toHaveTextContent("先接住方块再点「停止」");
++    expect(dialog()).toHaveTextContent("现场急停，人员已撤离");
++    await yes("确认开始");
++    expect(screen.getByText(/位姿策略运行中 · 3 \/ 2021/)).toBeInTheDocument();
++    expect(done).toEqual(["prepare", "close", "start"]);
++    expect(document.body.textContent).not.toMatch(/手里可以没有方块|放进双手|714/);
++  });
++});

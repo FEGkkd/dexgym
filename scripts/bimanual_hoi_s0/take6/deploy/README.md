@@ -1,0 +1,25 @@
+# take6 on the robot
+
+One hand, two hands, the other hand, 40.4 s. The left hand holds the block from the start, the right hand has it at the end. Nothing here is installed until chris says so; the block task's files stay as they are.
+
+| File | What |
+|---|---|
+| `pose_core.py` | The inference code the block task has installed, plus one network part per hand (package with `hand_role`, 1205 columns). Not included: the shared copy's correction of swapped block ends, which is not installed either. |
+| `pose_drive.py` | The installed policy process; the recorder takes the number of columns from the package (it was fixed at 1199, take6 would have run without a recording). |
+| `pose_input.json` | Policy name; topic, limits and measured finger and hand corrections as for the block task. |
+| `platform/` | `take6_frame0.py` (mode), `take6_local.py` (launcher), patches of `session.py`, `worker.py` and the page, `test_take6_frame0.py`. |
+| `install.sh` | `check` (dry run), `install`, `undo`. |
+| `test_core.py` | Recorded robot runs of the block task through the installed code and this one: must give the same bits. |
+| `flow_test.sh`, `flow_test.py`, `fake_ros.py` | The whole run through Session and policy process without a robot and without any ROS node. |
+| `sim_local.sh`, `sim_local.py`, `sim_table.py` | The two-arm simulation on the workstation, with the platform's own way from Home and a person who lets go before the start. |
+
+## Order of a run
+
+Prepare: both arms go to the start, both hands stay 15 deg wider open than the start shape. The block goes into the left hand, palm up, long side across the palm, and somebody keeps hold of it. Close. Let go. Start. After 2021 controls the last command stays until Stop; the right hand opens then, so catch the block first.
+
+## Tests (all without ROS: the platform may be open)
+
+    python3 -B test_core.py                                            58 recorded runs, about 80 s
+    flow_test.sh SIM2REAL_COPY POLICY_DIR ok|gap|lost                  about 80 s each, in real time
+    TAKE6_DIR=POLICY_DIR python -B test_take6_frame0.py                in a patched copy of the platform folder
+    sim_local.sh BUNDLE.npz OUT_DIR WORKERS CASES.json                 cases from ../twoarm_cases.py, new fields in sim_local.py

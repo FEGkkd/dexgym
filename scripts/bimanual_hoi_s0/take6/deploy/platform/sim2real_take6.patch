@@ -1,0 +1,33 @@
+--- tools/sim2real/session.py
++++ tools/sim2real/session.py
+@@ -780,7 +780,8 @@
+         elif a=='prepare':
+             if self.mode=='real':
+                 if self.staged:
+-                    opened = open_shape(self.goal['q'],getattr(self.policy,'open_scale',None) if self.frame_zero else None)
++                    own = getattr(self.policy,'open_hand',None) if self.frame_zero else None   # take6: its own opening
++                    opened = own(self.goal['q']) if own else open_shape(self.goal['q'],getattr(self.policy,'open_scale',None) if self.frame_zero else None)
+                     if self.hand_geometry is not None:
+                         gap = self.hand_geometry.gap_mm(self.goal['wrist'],opened)
+                         if not np.isfinite(gap) or gap<=0:
+--- tools/sim2real/worker.py
++++ tools/sim2real/worker.py
+@@ -325,7 +325,17 @@
+             for name in ('r3_placement','r3_frame0','r3_air_station','r3_air_check','r3_diagnose','pose_frame0','pose_station'):
+                 if Path(sys.modules[name].__file__).resolve().parent != HERE:
+                     raise ImportError('unexpected control module: '+name)
+-            policy = PoseFrameZero()
++            task = os.environ.get('DEX_POSE_TASK')
++            if task == 'take6':
++                # One hand, two hands, the other hand: own policy directory, texts and hand opening.
++                import take6_frame0
++                if Path(take6_frame0.__file__).resolve().parent != HERE:
++                    raise ImportError('unexpected control module: take6_frame0')
++                policy = take6_frame0.Take6FrameZero()
++            elif task is None:
++                policy = PoseFrameZero()
++            else:
++                raise RuntimeError('未知的位姿策略任务 '+task)
+             print(policy.label+'，策略进程随会话启动',flush=True)
+         elif requested is not None:
+             if not paired or requested != '1':
