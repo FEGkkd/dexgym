@@ -971,3 +971,39 @@ MiroHand 两目录合计 50,500 个文件路径，去重后 27,560 个 inode，�
 
 - 旧 Claude CLI 2.1.285 和桌面组件 2.1.335 合计 0.615 GiB，当前入口及四个可见 CLI 进程使用 2.1.354。删除会损失旧版回退，建议保留。桌面端网页与 JS 缓存约 1.56 GiB，仍有打开的文件，待正常退出后再查。
 - 公共 /tmp/torchinductor_ubuntu 有 21 个进程引用，包括定位进程。9 个禁用 Snap 版本均有第二个硬链接。模拟移除旧内核涉及 NVIDIA 驱动变动。均排除。未触碰模型、Actor、恢复点、实验结果、标定资产、原始录制或数据库。
+
+## 2026-12-26 18:54 至 19:10 · 五类历史资产筛查（仅检查）
+
+19:10 根分区剩余约 67.81 GiB，使用率 97%。本轮未删除、移动、压缩或停用任何候选，未更改运行环境。总计 **54.198 GiB 条件性候选**（58,194,710,528 字节）。其中 45.611 GiB 依赖旧环境退役，8.586 GiB 依赖工作树副本复验和 Git 保护。未列出可立即整批删除的项目。历史 NVMe 介质故障尚未排除，未做全盘内容比对。
+
+### 旧环境与视觉工具
+
+按文件分配块计算，限单链接常规文件。排除含 Actor、Replay、checkpoint 的文件名、权重与数据类后缀、配置及 Conda 元数据等。下表是退役空间估算，不能按后缀局部删包，否则会损坏环境。先确认对应工作流停用，在健康异盘备份，另建隔离环境验证依赖、扩展和本地安装包可用后，再按完整环境处理。包目录名记录不等价于可恢复备份。
+
+|相对家目录路径|候选 GiB|需保留或确认的用途|
+|---|---:|---|
+|miniconda3/envs/wuji|7.696|旧 Wuji 开发及 IsaacLab 本地依赖|
+|miniconda3/envs/manus_wuji_real|8.117|旧 MANUS 实机开发及本地重定向包|
+|hoi_ws/object_scanner_runtime/.bundlesdf|6.995|物体扫描与重建|
+|hoi_ws/object_scanner_runtime/.bundlesdf-fast|6.583|扫描加速版，未证明与上项互换|
+|hoi_ws/hoi_mocap/envs/wilor|7.159|旧单目手姿推理入口，保留模型|
+|h2o3d_bimanual_rl/.venv|1.059|旧双手任务|
+|manus_wuji_real/.venv|1.025|另一套 MANUS 本地环境|
+|d435-depth-benchmark/.pose-venv|1.057|旧 D435 基准环境，另行验证复现入口|
+|hoi_ws/hoi_mocap/third_party/doper_eval/DOPER/.venv|5.921|旧 DOPER 评测，有 uv.lock，保留源码、权重和结果|
+
+未计入 allo_track（6 组历史实验共 42 条链接）、anyhand（脚本中 111 个文件引用）、teleop、DexGym 主环境、FoundationPose、Metric6D、Isaac Sim 和定位系统。ISAACSIM_ROOT 出现在 7 个进程的环境中，含遥操作入口。未见直接加载该目录，但运行时仍可能调用。Isaac Sim 6.0.1 约 26.16 GiB 单链接文件全部保留。针对主要定位和遥操作目录抽查启动脚本、软链接与环境变量，未见直接依赖入选项。不可据此推断全部历史工作流可用。
+
+### Git 工作树
+
+57 条登记，43 个实际目录参与索引检查。排除有可见占用、索引或跟踪文件元数据异常、未跟踪结果或独有工作内容的目录。近期使用的 bimanual-core 另行保留。按路径、索引 blob、长度、inode、时间及链接数筛选非候选工作树中的对照副本。排除模型权重、Actor、Replay、恢复点等，不计整个目录。以下文件仍受 Git 跟踪，禁止直接按清单删除。待异盘备份并逐项比对实物内容后，优先采用受 Git 管理的退役或稀疏检出。
+
+- 3 处共 9,073 项，2.584 GiB。bimanual-hoi-v1g-campaign.xP3ll6、s0-teacher-student-gt16-d435、wholebody_s0_precision_2026-11-13 的提交可从本地 origin 跟踪引用到达。尚未在新克隆中验证恢复。
+- 5 处共 19,563 项，6.003 GiB。bimanual-hoi-depth-perf.bXBaXn、bimanual-hoi-v1f、bimanual-hoi-v1g-round3-e3a、bimanual-hoi-v1g-round3-series、cube1-gemv-bf16-20261210 的提交未被现有本地分支和远端跟踪分支覆盖。须先固定游离提交，验证归档可恢复。未创建分支或操作工作树。
+
+### Replay、视觉权重和运行任务
+
+- 在训练、工具及有关工作树等目标目录中按文件名含 replay 且至少 8 MiB 筛选，102 个路径按设备与 inode 去重后 66 份，约 292.19 GiB。46 份 checkpoint 或 recovery 类型均有对应模型，另有独立数据和历史运行记录。22k 测速 Replay 的 30 个硬链接仅占一份约 3.99 GiB。无充分证据可注销恢复点，全部保留。
+- 旧单目 SAM3 和两份 SAM-3D 生成器合计约 14.01 GiB，模型清单有摘要且文件长度一致，未验证重新下载或恢复。检测到四组同尺寸权重，含不同场景模型和 best、last 文件。仅长度相同不能证明内容相同，全部排除。
+- 低优先级检查，可见同用户进程未发现直接占用最终入选路径，3 个进程权限受限。相机、定位、遥操作的 PID 和启动时间一致。检查期间未发现新增同类磁盘错误。初次分类脚本的文件名类型错误已修复，统计采用成功重跑结果。
+- Ubuntu 清单位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1854/`。decision.gz 保存环境和工作树统计，keep-copies.gz 保存候选与保留副本对照，dist-names.gz 记录安装包目录，dep.gz、refs.gz、replays.gz、weights.gz 保存依赖和元数据。以上为审核记录，不是删除脚本。
