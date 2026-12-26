@@ -8,7 +8,7 @@
 # TRAJ=new1 (chris, 2026-12-23): the policy itself will run on the real robot with live camera tracking of the cube, no
 # distillation. The cube pose therefore has the tracker's errors (DEXGYM_VISION_CUBE) at full size and is always 2-8 controls
 # late; pushes, hits, start offsets and command delays stay at DISTURB=mid.  Hand-placed starts from the clip's bank.
-# STAGES: in-process switches (supermimic/stages.py).
+# STAGES: in-process switches (supermimic/stages.py).  ENTRY=script.py: a check that takes the same arguments instead of the training.
 # FRICTION=0.2857,1.7143 FRICTION_POWER=1.5 (new1_d, 2026-12-23): block-on-finger friction 0.2-1.2 instead of 0.2-0.4, slippery end drawn more
 # often. In three robot runs the block did not turn in the hands; the lab shows the same at friction 1.0, never at 0.2-0.6.
 # usage (training machine, inside remote.sh): [TRAJ=new1] [WARM=checkpoint.pt] train.sh NAME END_ITER [extra v1g_train args...]
@@ -57,7 +57,7 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
  --abd-penalty 1.0 --training-rotation-termination-deg ${ROT_LIMIT:-45} --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
  --static-starts 0.5 "${hits[@]}" --recovery-seconds 1e9)
 { echo "WARM=${WARM:-none} END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
-exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
+exec bash scripts/supermimic/host.sh ${ENTRY:--m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train} --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" --evaluation-interval 1000 \
   --external-evaluation --wm-updates ${WM_UPDATES:-10} --wm-batch ${WM_BATCH:-2048} \
   --horizon ${HORIZON:-32} --num-envs ${ENVS:-12288} --buffer-steps ${BUFFER:-1000} "${start[@]}" "${args[@]}" "$@"
