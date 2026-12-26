@@ -80,7 +80,7 @@ def main(actor_path, out):
                 actor=Path(actor_path).name, actor_sha256=sha(actor_path), action=asdict(action), start_hold=mdp.START_HOLD, history=mdp.CAMERA_HISTORY,
                 future=list(mdp.WRIST_FUTURE), older_actions=mdp.WRIST_OLDER_ACTIONS, observation=mdp.OBSERVATION_DIM, control_dt=mdp.CONTROL_DT,
                 total=int(ref.control_intervals)+mdp.START_HOLD, cube_size=[.05, .05, .10], finger_filter=dict(gain=2/3, dead=.02, abduction=[.31, .2]), lab_sha256=LAB_SHA)
-    from point_arrays import point_arrays; point_arrays(actor, info, data)
+    sys.path.insert(0, str(Path(__file__).resolve().parent)); from point_arrays import point_arrays; point_arrays(actor, info, data)
     np.savez(out, info=json.dumps(info), **data)
     print(json.dumps(info, indent=1)); print('sha256', sha(out), 'bytes', Path(out).stat().st_size)
 
