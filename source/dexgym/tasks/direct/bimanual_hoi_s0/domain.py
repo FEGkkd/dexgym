@@ -2,6 +2,7 @@
 
 import copy
 from dataclasses import asdict, dataclass
+import json
 import os
 
 import numpy as np
@@ -91,6 +92,20 @@ def finger_spring():
     return _range("DEXGYM_FINGER_SPRING")
 
 
+def spring_table():
+    """DEXGYM_SPRING_TABLE="FILE.json" with slope and rest_deg of all 40 finger joints: the joints without one of the two springs above get theirs from it,
+    the same in every episode.  The two-arm exam's hands have a spring on 34 of the 40 joints, the training only on 12 (without both thumbs' sideways joints)."""
+    path = os.environ.get("DEXGYM_SPRING_TABLE")
+    if not path:
+        return None
+    with open(path) as file:
+        table = json.load(file)
+    slope, rest = np.asarray(table["slope"], float), np.asarray(table["rest_deg"], float)
+    if not (slope.shape == rest.shape == (40,) and (0. <= slope).all() and (slope <= .1).all() and (abs(rest) <= 90.).all()):
+        raise ValueError("DEXGYM_SPRING_TABLE needs 40 slopes within 0 to 0.1 and 40 rest angles within 90 deg")
+    return slope, rest
+
+
 def little_spring():
     """DEXGYM_LITTLE_SPRING="SLOPE,DEG": the glove holds both little fingers back sideways, towards DEG with SLOPE deg of command error per deg
     (eight robot runs of 2026-12-23 and 24: 3.1 deg rms off the command, without this 1.5 in the simulation; no other sideways joint differs)."""
@@ -135,8 +150,8 @@ def pad_geoms(model):
 def apply_hand_gaps(model, layout_of):
     """A copy of the model with the soft skin and room for joint friction; the model itself when neither is on."""
     skin, friction, spring = finger_skin(), DomainConfig().joint_friction_deg, finger_spring()
-    little, damping = little_spring(), finger_damping()
-    if skin is None and friction is None and spring is None and little is None and damping is None and FINGER_PADS is None:
+    little, damping, table = little_spring(), finger_damping(), spring_table()
+    if skin is None and friction is None and spring is None and little is None and damping is None and FINGER_PADS is None and table is None:
         return model
     model = copy.copy(model)
     layout = layout_of(model)
@@ -162,6 +177,11 @@ def apply_hand_gaps(model, layout_of):
             raise ValueError("These finger joints already have a spring")
         model.jnt_stiffness[joints] = slope * model.actuator_gainprm[actuators[which], 0]
         model.qpos_spring[model.jnt_qposadr[joints]] = np.radians(rest)
+    if table is not None:
+        joints = model.dof_jntid[dofs]
+        free = model.jnt_stiffness[joints] == 0.
+        model.jnt_stiffness[joints[free]] = (table[0] * model.actuator_gainprm[actuators, 0])[free]
+        model.qpos_spring[model.jnt_qposadr[joints[free]]] = np.radians(table[1])[free]
     if damping is not None:
         model.actuator_biasprm[actuators, 2] *= np.asarray(damping)
     if friction is not None:  # a value above 0 here reserves the constraint rows; set per world by set_domain
@@ -204,12 +224,16 @@ class DomainConfig:
     # "LO,HI": dry friction of every finger joint as the command error in deg that just moves it (robot: 0.2 to 1.3, from motor currents).
     joint_friction_deg: tuple | None = _range("DEXGYM_JOINT_FRICTION")
     # "LO,HI": stiffness of every finger on its own, x nominal, uniform per episode (robot: 0.3 to 1.0 at the root joints, mostly below 0.6).
+    # "LO,HI,LO,HI": another range for the right hand (the two-arm exam's hands, 2026-12-26: left 0.6 to 1.2, right 1.2 to 2.8, its thumb around 2.2).
     finger_stiffness: tuple | None = _range("DEXGYM_FINGER_STIFFNESS")
     motor_amps: float | None = float(os.environ.get("DEXGYM_MOTOR_AMPS", 0.)) or None  # current limit of the finger motors, see AMPS_PER_RAD
 
     def __post_init__(self):
         if self.block_edges_mm is not None and not all(-5. <= x <= 0. for x in self.block_edges_mm):
             raise ValueError("DEXGYM_BLOCK_EDGES may only make the block smaller, by at most 5 mm")
+        k = self.finger_stiffness
+        if k is not None and not (len(k) in (2, 4) and all(0. < lo <= hi <= 4. for lo, hi in zip(k[::2], k[1::2]))):
+            raise ValueError("DEXGYM_FINGER_STIFFNESS needs LO,HI or LO,HI,LO,HI above 0 and up to 4")
         if self.glove_mm is not None and not (len(self.glove_mm) == 2 and 0. <= self.glove_mm[0] <= self.glove_mm[1] <= 4.):
             raise ValueError("DEXGYM_GLOVE_MM needs LO,HI within 0 to 4 mm")
 
@@ -231,6 +255,8 @@ class DomainConfig:
             values["whole_hand_strength"] = WHOLE_HAND_STRENGTH
         if PALM_PADS:
             values["palm_pads"] = True
+        if (table := spring_table()) is not None:
+            values["spring_table"] = [x.tolist() for x in table]
         if WM_HAND_CONTEXT:
             values["world_model_hand_context"] = True
         return values
@@ -300,7 +326,9 @@ class DomainRandomization:
             draw = self.gap * torch.deg2rad(lo + (hi - lo) * draw)
             self.joint_friction = draw if self.joint_friction is None else torch.where(mask[:, None], draw, self.joint_friction)
         if self.config.finger_stiffness is not None:
-            lo, hi = self.config.finger_stiffness
+            lo, hi = self.config.finger_stiffness[:2]
+            if len(self.config.finger_stiffness) == 4:  # "LO,HI,LO,HI": left hand, right hand
+                lo, hi = (torch.tensor(self.config.finger_stiffness[i::2], device=env.device).repeat_interleave(5) for i in (0, 1))
             u = torch.rand((n, 10), generator=env.rng, device=env.device)
             if WHOLE_HAND_STRENGTH > 0.:
                 pick = torch.rand((n, 2), generator=env.rng, device=env.device)
