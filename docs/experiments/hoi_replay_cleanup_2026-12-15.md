@@ -861,3 +861,13 @@ Ubuntu 本机清单保存在 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_
 MiroHand 的 .uv_cache 单删只能释放约 0.02 GiB。与其 .venv 同时退役时按 inode 去重约 7.34 GiB，run_mirohand.sh 依赖该环境，暂不计入。家目录大文件扫描未能读取 Documents/Kit/shared/screenshots。未观察到新增匹配的磁盘介质错误。
 
 本机清单位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1730/review.json`，含版本地址、抽检结果与文件身份。SHA-256 为 `4fcf9244f22481c14797495fc3c6518777afffd27f22efb090a663fa5d3a8b1c`。
+
+## 2026-12-26 17:40 · 清理第一批旧视觉权重和重复缓存
+
+按用户确认的 17:30 清单删除 8 个单链接文件和 4 条仅指向上述缓存的快照软链接。文件原占 19,229,433,856 字节（17.91 GiB）。17:40:06 至 17:40:20（UTC+8）根分区可用空间从 36,525,998,080 增至 55,755,423,744 字节（34.02 → 51.93 GiB）。
+
+- 删除 MiroHand 专属 .hf_home 的 4 个重复缓存对象及相应软链接。重新核验了完整 SHA-256，保留 weights 内 4 份独立工作副本和任务模型。
+- 删除上一节列出的 Wan2.2 主干及 VAE、SpatialTrackerV2 前端和 MoGe 旧权重。删除前再次直连固定版本，分别取回前 65,536 字节与本地逐字节对照。未更改代理设置，未进行完整下载恢复。再次使用这些旧推理路径前需按固定版本和清单中的哈希恢复大文件。保留配置、下载脚本、环境及实验输出。
+- 复核原清单的 SHA-256、路径、设备与 inode、大小、时间、归属及链接。两次检查可见进程未发现占用，3 个同用户进程权限受限。清理后复查 6,546 项受保护文件的元数据，包含 734 份 .pt 和 12 份 .zst，均未改变。相机、实时方块定位和遥操作进程的 PID 与启动时间未变。检查期间未见新增匹配的介质读错。未对其他批次、原始录制或系统日志做清理。
+
+Ubuntu 记录保存在 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/cleanup_20261226_1738/`。before.json、removed.txt、summary.json 记录执行前后与删除范围，protected.json.gz 记录保护清单，sha256.json 与 range.json 保存副本摘要、下载地址及抽检信息。
