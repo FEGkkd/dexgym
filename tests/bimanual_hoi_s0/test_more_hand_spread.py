@@ -12,7 +12,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.sim_batch import WarpBatch
 
 
 def draws(monkeypatch, n=2000, **settings):
-    base = dict(FINGER_PADS=None, SKIN_RANGE=(.1, 3., .9, 1.), SKIN_DRAW=(0., 1.), SPRING_SPREAD=(.3, 4.), SKIN_TIME=None, SPREAD_ALL=False)
+    base = dict(FINGER_PADS=None, SKIN_RANGE=(.1, 3., .9, 1.), SKIN_DRAW=(0., 1.), SPRING_SPREAD=(.3, 4.), SKIN_TIME=None, SPREAD_ALL=False, BLOCK_COM=0.)
     for name, value in {**base, **settings}.items():
         monkeypatch.setattr(domain, name, value)
     seen = {}
@@ -58,6 +58,34 @@ def test_simulator_columns(monkeypatch):
         assert torch.allclose(ref[:, :changed, 0], torch.tensor([.012, .015, .02, .025])[:, None].expand(4, changed)) and (ref[:, changed:, 0] == .02).all() and (ref[..., 1] == 1.5).all()
         assert torch.allclose(imp[:, :changed, 0], torch.tensor(.3)) and torch.allclose(imp[:, changed:, 0], torch.tensor(.9))
         assert int((batch._domain["jnt_stiffness"][0][0] == 1.2).sum()) == int((batch._domain["qpos_spring"][0][0] > 0).sum()) == k
+
+
+def test_center_of_mass(monkeypatch):
+    old, new = draws(monkeypatch), draws(monkeypatch, BLOCK_COM=2.)
+    com = 1e3 * new["block_com"]
+    assert "block_com" not in old and com.shape == (2000, 3) and 1.95 < com.amax(0).min() and com.amin(0).max() < -1.95 and com.abs().max() <= 2.
+    assert torch.equal(old["skin"], new["skin"]) and torch.equal(old["spring"][0], new["spring"][0])
+
+
+def test_free_fall_does_not_turn_the_block(monkeypatch):
+    import mujoco
+    from dexgym.tasks.direct.bimanual_hoi_s0.assets.build_assets import load_model
+
+    def turned(model, com):
+        b = model.body("cube1").id; q = model.jnt_qposadr[model.body_jntadr[b]]; data = mujoco.MjData(model)
+        model.body_ipos[b] += com; data.qpos[q:q + 7] = (0., 0., 5., 1., 0., 0., 0.)
+        for _ in range(100):
+            mujoco.mj_step(model, data)
+        return float(np.degrees(2. * np.arccos(min(1., abs(data.qpos[q + 3]))))), 5. - data.qpos[q + 2]
+
+    monkeypatch.delenv("DEXGYM_BLOCK_COM", raising=False)
+    plain = load_model()
+    monkeypatch.setenv("DEXGYM_BLOCK_COM", "2")
+    movable = load_model()
+    b = plain.body("cube1").id
+    assert plain.body_simple[b] == 1 and movable.body_simple[b] == 0 and np.array_equal(plain.body_ipos, movable.body_ipos)
+    angle, fell = turned(movable, (.002, -.001, .002))
+    assert angle < 1e-3 and abs(fell - .5 * 9.81 * .2 ** 2) < .004
 
 
 def test_sideways_zero(monkeypatch):

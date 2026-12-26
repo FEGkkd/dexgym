@@ -303,7 +303,37 @@ def load_model(*, ground=False, object_directory=None):
     import mujoco
 
     xml, payloads = _assemble(ground=ground, object_directory=object_directory)
-    return mujoco.MjModel.from_xml_string(xml, dict(payloads))
+    model = mujoco.MjModel.from_xml_string(xml, dict(payloads))
+    return with_movable_center(model, xml, dict(payloads)) if float(os.environ.get("DEXGYM_BLOCK_COM") or 0.) else model
+
+
+def with_movable_center(model, xml, payloads, body="cube1"):
+    """The same scene, compiled so that the object's center of mass may be moved afterwards (body_ipos per world, DEXGYM_BLOCK_COM).
+
+    A free body whose center of mass is its origin compiles as "simple": its mass matrix keeps the diagonal only, and a center of mass moved later turns
+    the body in free fall (2 mm: 22 deg in 0.2 s).  Compiled 1e-6 m off it gets the full 6 x 6 block; the values themselves are then put back.
+    """
+    import mujoco
+    import numpy as np
+
+    spec = mujoco.MjSpec.from_string(xml, assets=payloads)
+    node, b = spec.body(body), model.body(body).id
+    node.explicitinertial = True
+    node.mass, node.inertia, node.iquat = float(model.body_mass[b]), model.body_inertia[b].copy(), model.body_iquat[b].copy()
+    node.ipos = model.body_ipos[b] + (1e-6, 0., 0.)
+    full = spec.compile()
+    dofs = slice(full.body_dofadr[b], full.body_dofadr[b] + 6)
+    if full.body_simple[b] or full.M_rownnz[dofs].tolist() != [1, 2, 3, 4, 5, 6]:
+        raise ValueError("The object still compiles as a simple body")
+    full.body_ipos[b] = model.body_ipos[b]
+    for name in ("body_mass", "body_inertia", "body_ipos", "body_iquat", "body_pos", "geom_size", "geom_pos", "geom_quat", "geom_friction", "geom_solref", "geom_solimp", "geom_condim",
+                 "geom_priority", "geom_margin", "jnt_range", "jnt_stiffness", "qpos_spring", "dof_damping", "dof_armature", "dof_frictionloss", "actuator_gainprm", "actuator_biasprm",
+                 "actuator_forcerange", "actuator_ctrlrange", "mesh_vert", "qpos0"):
+        if not np.allclose(getattr(full, name), getattr(model, name), rtol=1e-6, atol=1e-9):
+            raise ValueError(f"Compiled again, the scene differs in {name}")
+    if full.names != model.names:
+        raise ValueError("Compiled again, the scene has other names")
+    return full
 
 
 def joint_manifest(model):

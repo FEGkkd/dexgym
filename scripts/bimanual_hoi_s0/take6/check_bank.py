@@ -53,6 +53,15 @@ def settings():
     f = wp.to_torch(m.geom_friction); print("palms", [names[g] for g in palms], "rows per contact", [int(model.geom_condim[g]) for g in palms], "| turning mm", pct(1e3 * f[:, palms, 1]), "| rolling mm", pct(1e3 * f[:, palms, 2]), "| fingers", sorted({int(model.geom_condim[g]) for g in fingers}), "turning mm", pct(1e3 * f[:, fingers, 1]), "| palms as the fingers in every world", bool((f[:, palms[:1], 1:] == f[:, fingers + palms, 1:]).all()))
     k = env.domain.finger_stiffness; print("stiffness left", pct(k[:, :5]), "| right", pct(k[:, 5:])); print("springs on", int((wp.to_torch(m.jnt_stiffness)[0] > 0).sum()), "joints")
     size = 1e3 * (wp.to_torch(m.geom_size)[:, env.batch.layout.object_geom_id, 0] - .025); print("block thicker per side mm (glove, block's own edges)", pct(size)); print("hand offset per axis: mm %.1f, deg %.2f" % (1e3 * env.perception.config.wrist_bias_position_m, np.degrees(env.perception.config.wrist_bias_rotation_rad) / 3 ** .5), flush=True)
+    solref, solimp, frict = wp.to_torch(m.geom_solref), wp.to_torch(m.geom_solimp), wp.to_torch(m.dof_frictionloss); drawn = lambda x: x.shape[0] == n
+    print("pads' time constant ms, fingers", pct(1e3 * solref[:, fingers, 0]), "| palms", pct(1e3 * solref[:, palms, 0]), "| palms equal to the fingers", bool((solref[:, palms, 0] == solref[:, fingers[:1], 0]).all()))
+    print("skin at the surface, fingers", pct(solimp[:, fingers, 0]), "| palms", pct(solimp[:, palms, 0]), "| depth mm, fingers", pct(1e3 * solimp[:, fingers, 2]), "| palms", pct(1e3 * solimp[:, palms, 2]))
+    joints = model.dof_jntid[np.asarray(env.batch.layout.finger_qvel)]; adr = model.jnt_qposadr[joints]; js, qs = wp.to_torch(m.jnt_stiffness)[:, joints].cpu(), wp.to_torch(m.qpos_spring)[:, adr].cpu(); base = torch.as_tensor(model.jnt_stiffness[joints]); on = base > 0
+    ratio, shift = js[:, on] / base[on], torch.rad2deg(qs[:, on] - torch.as_tensor(model.qpos_spring[adr])[on]); wide = ratio.amax(0) - ratio.amin(0) > .3
+    print("springs that vary", int(wide.sum()), "of", int(on.sum()), "| slope factor", pct(ratio), "| rest angle shift deg", pct(shift))
+    kp = wp.to_torch(m.actuator_gainprm)[:, torch.as_tensor(np.asarray(env.batch.layout.actuator_ids).astype(np.int64)), 0]; print("joint friction, command error in deg", pct(torch.rad2deg(frict[:, torch.as_tensor(np.asarray(env.batch.layout.finger_qvel).astype(np.int64))] / kp)))
+    com = 1e3 * wp.to_torch(m.body_ipos)[:, env.batch.layout.object_body_id]; print("block's centre of mass mm, x y z", *(pct(com[:, i]) for i in range(3)), "| simple body", int(model.body_simple[env.batch.layout.object_body_id]))
+    zero = torch.rad2deg(env.perception.finger_zero(env.perception_state)); side = torch.arange(40, device=dev) % 4 == 1; print("zero error deg, sideways joints", pct(zero[:, side]), "| bending joints", pct(zero[:, ~side]))
 
 
 settings()

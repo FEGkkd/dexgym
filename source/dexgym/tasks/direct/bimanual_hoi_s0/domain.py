@@ -79,6 +79,11 @@ if SKIN_TIME is not None and not (len(SKIN_TIME) == 2 and .005 <= SKIN_TIME[0] <
 PALM_SKIN = os.environ.get("DEXGYM_PALM_SKIN", "0") == "1"
 if PALM_SKIN and SKIN_RANGE is None:
     raise ValueError("DEXGYM_PALM_SKIN needs DEXGYM_SKIN_RANGE")
+# DEXGYM_BLOCK_COM=MM: the block's center of mass lies up to this far from its middle on each axis, one draw per world and episode (an estimate, never measured).
+# assets/build_assets.py compiles the scene for it; poses, velocities and the world model go by the block's own frame and stay as they are.
+BLOCK_COM = float(os.environ.get("DEXGYM_BLOCK_COM") or 0.)
+if not 0. <= BLOCK_COM <= 10.:
+    raise ValueError("DEXGYM_BLOCK_COM needs 0 to 10 mm")
 # DEXGYM_SPREAD_ALL=1: DEXGYM_SPRING_SPREAD also varies the springs of DEXGYM_SPRING_TABLE, not only the 12 of the root and little fingers' sideways joints.
 SPREAD_ALL = os.environ.get("DEXGYM_SPREAD_ALL", "0") == "1"
 if SPREAD_ALL and not (SPRING_SPREAD is not None and os.environ.get("DEXGYM_SPRING_TABLE")):
@@ -280,6 +285,8 @@ class DomainConfig:
             values["palm_pads"] = True
         if SKIN_TIME is not None:
             values["skin_time"] = list(SKIN_TIME)
+        if BLOCK_COM:
+            values["block_com_mm"] = BLOCK_COM
         for name, on in (("palm_skin", PALM_SKIN), ("spread_all", SPREAD_ALL)):
             if on:
                 values[name] = True
@@ -305,6 +312,7 @@ class DomainRandomization:
         self.gap = gap_level(0)  # finger friction, joint friction and finger stiffness go from what was trained before (0) to their ranges (1)
         self.finger_stiffness = None  # factor of every finger per world, with DEXGYM_FINGER_STIFFNESS
         self.finger_friction = None  # friction factor of every finger per world, with DEXGYM_FINGER_FRICTION
+        self.block_com = None        # (worlds, 3): center of mass of the block in its own frame in m, with DEXGYM_BLOCK_COM
         self.skin_time = None        # contact time constant of the pads in s per world, with DEXGYM_SKIN_TIME
         self.skin_hardness = None    # 0 (soft) to 1 (hard) per world, with DEXGYM_SKIN_RANGE
         self.pads = None             # (worlds, 2): resistance to turning and rolling in m, with DEXGYM_FINGER_PADS
@@ -374,6 +382,9 @@ class DomainRandomization:
         if SKIN_TIME is not None:
             draw = .02 + self.gap * (SKIN_TIME[0] + (SKIN_TIME[1] - SKIN_TIME[0]) * torch.rand(n, generator=env.rng, device=env.device) - .02)
             self.skin_time = draw if self.skin_time is None else torch.where(mask, draw, self.skin_time)
+        if BLOCK_COM:
+            draw = .001 * BLOCK_COM * (self.gap if self.fixed is None else 0.) * (2. * torch.rand((n, 3), generator=env.rng, device=env.device) - 1.)
+            self.block_com = draw if self.block_com is None else torch.where(mask[:, None], draw, self.block_com)
         if FINGER_PADS is not None:
             lo, hi = (torch.tensor(FINGER_PADS[i::2], device=env.device) for i in (0, 1))
             u = .5 if self.fixed is not None else torch.rand((n, 2), generator=env.rng, device=env.device)
@@ -433,6 +444,8 @@ class DomainRandomization:
             out["spring"] = (1. + factor * self.spring[:, :half], torch.deg2rad(degrees * self.spring[:, half:]))
         if self.skin_time is not None:
             out["skin_time"] = self.skin_time
+        if self.block_com is not None:
+            out["block_com"] = self.block_com
         if self.skin_hardness is not None:
             soft, hard = (torch.tensor((d, .001 * mm), device=self.factors.device) for d, mm in (SKIN_RANGE[:2], SKIN_RANGE[2:]))
             out["skin"] = torch.lerp(soft, hard, self.skin_hardness[:, None])

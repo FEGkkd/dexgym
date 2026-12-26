@@ -134,7 +134,7 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None, skin_time=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None, skin_time=None, block_com=None):
         """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
         if not bool((factors == factors[:1]).all()):
             raise ValueError("Native worlds share one model and need identical domain factors")
@@ -163,6 +163,9 @@ class NativeBatch:
             model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = (float(x) for x in skin[0])
         if skin_time is not None:
             model.geom_solref[np.asarray(skin_geoms(model)), 0] = float(skin_time[0])
+        if block_com is not None:
+            _require_movable_center(model, body)
+            model.body_ipos[body] = base.setdefault("body_ipos", model.body_ipos.copy())[body] + block_com[0].numpy()
         if spring is not None:
             if "jnt_stiffness" not in base:
                 base.update({name: getattr(model, name).copy() for name in ("jnt_stiffness", "qpos_spring")})
@@ -254,6 +257,11 @@ class NativeBatch:
         return ContactSummary(fraction / SUBSTEPS, force, depth[:, 0], depth[:, 1], depth[:, 2], fault, flag)
 
 
+def _require_movable_center(model, body):
+    if model.body_simple[body]:
+        raise ValueError("DEXGYM_BLOCK_COM needs the scene compiled by build_assets.with_movable_center")
+
+
 _DOMAIN_FIELDS = ("geom_friction", "body_mass", "body_inertia", "actuator_gainprm", "actuator_biasprm", "dof_damping")
 
 
@@ -324,20 +332,21 @@ class WarpBatch:
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None, skin_time=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None, skin_time=None, block_com=None):
         """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields; optionally another friction factor
         for every finger, (worlds, 10), dry friction of the finger joints as the command error in rad that moves them, (worlds, 40),
         a stiffness factor for every finger, (worlds, 10), and the command error in rad at which a finger motor reaches its limit, (40,);
         and the impedance at the surface and the depth in m of the fingers' skin, (worlds, 2),
         and factors on the slopes and shifts in rad of the rest angles of the 12 glove springs, two times (worlds, 12);
         and the fingers' resistance to turning and rolling in m, (worlds, 2);
-        and the contact time constant of the pads in s, (worlds,)."""
+        and the contact time constant of the pads in s, (worlds,);
+        and the object's center of mass in its own frame in m, (worlds, 3)."""
         if not hasattr(self, "_domain"):
             if self._solve_graph is not None or self.interval_captured:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
             self._domain = {}
             for name in _DOMAIN_FIELDS + (() if joint_friction is None else ("dof_frictionloss",)) + (
-                    () if motor_rad is None else ("actuator_forcerange",)) + (() if skin is None else ("geom_solimp",)) + (() if skin_time is None else ("geom_solref",)) + (() if spring is None else ("jnt_stiffness", "qpos_spring")):
+                    () if motor_rad is None else ("actuator_forcerange",)) + (() if skin is None else ("geom_solimp",)) + (() if skin_time is None else ("geom_solref",)) + (() if block_com is None else ("body_ipos",)) + (() if spring is None else ("jnt_stiffness", "qpos_spring")):
                 array = getattr(self._model, name)
                 single = wp.to_torch(array)
                 if single.shape[0] != 1:
@@ -346,6 +355,8 @@ class WarpBatch:
                 setattr(self._model, name, wp.from_torch(batched, dtype=array.dtype))
                 self._domain[name] = (batched, single[0].clone())
             layout = self.layout
+            if block_com is not None:
+                _require_movable_center(self.model, layout.object_body_id)
             self._domain_ids = (layout.object_body_id, self._actuator_ids, self._finger_qvel)
         body, actuators, dofs = self._domain_ids
         friction, mass, stiffness, damping = (factors[:, i] for i in range(4))
@@ -382,6 +393,9 @@ class WarpBatch:
             field("geom_solimp")[0][:, geoms[:, None], torch.tensor((0, 2), device=self.device)] = skin[:, None].expand(-1, len(geoms), -1)
         if skin_time is not None:
             field("geom_solref")[0][:, self._skin_ids(), 0] = skin_time[:, None]
+        if block_com is not None:
+            tensor, base = field("body_ipos")
+            tensor[:, body] = base[body] + block_com
         if spring is not None:
             if not hasattr(self, "_spring_joints"):
                 qvel = np.asarray(self.layout.finger_qvel)
