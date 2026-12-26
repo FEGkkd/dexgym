@@ -16,7 +16,7 @@ def feat(p,O,stretch=1.):
         q=(s[:,None,:3]+np.einsum('pk,tkj->tpj',P,R))/.05
         v=elu(elu(q@p['p_w0'].T+p['p_b0'])@p['p_w1'].T).max(1) if False else elu((elu(q@p['p_w0'].T+p['p_b0'])@p['p_w1'].T).max(1)+p['p_b1'])
         m=np.tile(np.float32([h==0,h==1]),(len(O),1)); out.append(elu(np.concatenate((v,m),1)@p['p_w2'].T+p['p_b2']))
-    return np.concatenate(out,1)
+    f=np.concatenate(out,1); return (f-p['p_middle'])*p['p_scale'] if 'p_middle' in p else f
 def act(p,O,f=None):
     a=((O-p['norm_mean'])/p['norm_std'])@p['w0'].T+p['b0']; g=0 if f is None else f@p['p_enter'].T
     x=elu(a+g)
@@ -26,7 +26,7 @@ R=sorted(glob.glob(W+'tmp/flip/runs/20261225T13*')); O=np.concatenate([np.load(r
 O=O[np.isfinite(O).all(1)&(np.abs(O[:,380:389]).max(1)>.5)][::4]; print(len(R),'robot runs',O.shape,'last recorded action',np.abs(np.load(R[0]+'/action.npy')).mean().round(2))
 base=load('k10_33000'); A0=act(base,O)[0]
 d=lambda A,B:'fingers mean %.2f deg, p95 %.2f | wrist mean %.2f mm'%(14*np.abs(A-B)[:,:40].mean(),14*np.percentile(np.abs(A-B)[:,:40],95),25*np.abs(A-B)[:,40:43].mean())
-for n in('p256_34000','p256_36000','p256_38000','p256a_38000'):
+for n in sys.argv[1:] or('p256_34000','p256_36000','p256_38000','p256a_38000'):
     p=load(n); f=feat(p,O); A,a,g=act(p,O,f); print(n)
     print('  size of the points part against the rest at the first layer: %.3f'%(np.std(g,0).mean()/np.std(a,0).mean()))
     print('  points held at their mean     ',d(A,act(p,O,np.tile(f.mean(0),(len(O),1)))[0]))
