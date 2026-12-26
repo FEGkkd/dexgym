@@ -10,6 +10,8 @@ from dataclasses import asdict, dataclass
 
 import torch
 
+from .extremes import smallest
+
 
 @dataclass(frozen=True)
 class FingerContactConfig:
@@ -24,7 +26,7 @@ class FingerContactConfig:
 
 def soft_finger_count(geometry, hand_points, object_pose, config):
     distance = geometry.landmark_distances(hand_points, object_pose)  # (..., 2, 21)
-    nearest = distance[..., 1:].unflatten(-1, (5, 4)).amin(-1)
+    nearest = smallest(distance[..., 1:].unflatten(-1, (5, 4)))
     return torch.sigmoid((config.threshold_m - nearest) / config.softness_m).sum(-1)  # (..., 2)
 
 

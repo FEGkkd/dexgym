@@ -263,6 +263,9 @@ def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, h
         actor_state = {name: tensor.detach().cpu().clone()
                        for name, tensor in engine.state_dict()["modules"]["actor"].items()}
         torch.save({"metadata": metadata, "actor_state_dict": actor_state}, actor_bundle)
+        if engine.averaged_actor is not None:
+            torch.save({"metadata": metadata, "actor_state_dict": engine.averaged_actor_state()},
+                       output / (stem + ".averaged.actor.pt"))
     checkpoint = output / (stem + ".pt")
     if final:
         state = dict(

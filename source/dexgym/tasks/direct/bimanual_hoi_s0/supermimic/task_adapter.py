@@ -7,6 +7,7 @@ import torch
 from torch import nn
 
 from ..assets.object_assets import graph_object
+from ..extremes import largest
 from ..mdp import (
     ACTION_DIM, DOMAIN_FACTORS, FINGER_STOP, OBSERVATION_DIM, TEACHER_OBS, WRIST_OBS, WRIST_OLDER_ACTIONS, ActionHistory, Command, GradedPenetrationProgress,
     GradedPenetrationTerminationConfig, V1GRewardConfig, RewardBreakdown,
@@ -264,7 +265,7 @@ class CubeTask:
         points = self.codec.decode(predicted).hand_points
         targets = self.codec.decode(measured).hand_points
         normalized = ((points - targets) / .004).square().sum(-1)
-        return .5 * (normalized.mean((-2, -1)) + normalized.amax((-2, -1)))
+        return .5 * (normalized.mean((-2, -1)) + largest(normalized, (-2, -1)))
 
     def context(self, x, memory, auxiliary, simulator_context):
         return observation(self.codec.decode(x), self.current_goal(memory), unpack_history(memory),
@@ -304,16 +305,16 @@ class CubeTask:
         command = self.commands.encode(self.decode(action, memory).issued)
         return command, command
 
-    def modeled_depth(self, state, previous=None, previous_command=None, issued=None):
+    def modeled_depth(self, state, previous=None, previous_command=None, issued=None, records=None):
         geometry = self._penetration_geometry
         if isinstance(geometry, CompoundDepth):
             if previous is None:
                 return geometry(state.finger_q, state.wrist_pose, state.object_pose)
-            return geometry.interval(previous, state, previous_command, issued)
+            return geometry.interval(previous, state, previous_command, issued, records)
         frames = self.codec.geometry.body_frames(state.finger_q, state.wrist_pose)
         return geometry(*frames, state.object_pose)
 
-    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None, previous=None):
+    def evaluate_transition(self, x1, memory, decoded, contacts=None, *, state=None, goal=None, previous=None, depth_records=None):
         state = self.codec.decode(x1) if state is None else state
         goal = self.current_goal(memory) if goal is None else goal
         history = unpack_history(memory)
@@ -327,9 +328,8 @@ class CubeTask:
         )
         if (contacts is None and isinstance(cfg.termination, GradedPenetrationTerminationConfig)
                 and (cfg.termination.terminate_on_penetration or penalizes_penetration)):
-            modeled_penetration = self.modeled_depth(
-                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose,
-            ).amax(dim=-1)
+            modeled_penetration = largest(self.modeled_depth(
+                state, previous, memory["previous_wrist_pose"], decoded.issued.wrist_pose, depth_records))
         progress = unpack_progress(memory)
         limit = self.physical.limit(progress.cursor)
         scores = reward(state, goal, contacts, decoded, history, self.reward_config,
