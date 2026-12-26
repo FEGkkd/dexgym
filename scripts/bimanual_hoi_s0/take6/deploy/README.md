@@ -15,7 +15,7 @@ One hand, two hands, the other hand, 40.4 s. The left hand holds the block from 
 
 ## Order of a run
 
-Prepare: both arms go to the start, both hands stay 15 deg wider open than the start shape. The block goes into the left hand, palm up, long side across the palm, and somebody keeps hold of it. Close. Let go. Start. After 2021 controls the last command stays until Stop; the right hand opens then, so catch the block first.
+Prepare: both arms go to the start, both hands stay 15 deg wider open than the start shape. The block goes into the left hand, palm up, long side across the palm, and somebody keeps hold of it. Close. Let go. Start. After 2021 controls the last command stays until Stop; the fingers lose their force then, so catch the block first.
 
 ## Tests (all without ROS: the platform may be open)
 
@@ -23,3 +23,16 @@ Prepare: both arms go to the start, both hands stay 15 deg wider open than the s
     flow_test.sh SIM2REAL_COPY POLICY_DIR ok|gap|lost                  about 80 s each, in real time
     TAKE6_DIR=POLICY_DIR python -B test_take6_frame0.py                in a patched copy of the platform folder
     sim_local.sh BUNDLE.npz OUT_DIR WORKERS CASES.json                 cases from ../twoarm_cases.py, new fields in sim_local.py
+
+## Results with take6_r21_long@20000 (2026-12-26, simulation only, never on the robot)
+
+48 runs each, exam hands sa1 and sa2, 24 of each; whole = 40.4 s without losing the block.
+
+| Before the start | Whole | Lost in the first 10 s (left hand alone) |
+|---|---|---|
+| held until the start, 5 mm / 5 deg off | 29 (17 + 12) | 0 |
+| platform order, let go 6 s before the start, 5 mm / 5 deg | 27 (18 + 9) | 1 |
+| the same, 10 mm / 10 deg | 24 (15 + 9) | 4 |
+| the same, 15 mm / 15 deg | 23 (15 + 8) | 15 |
+
+After closing the left hand alone held the block for 10 s in 160 of 160 tries, up to 20 mm / 20 deg off. Way from Home: 13.5 s, nothing refused, no contact, largest arm lag 2.3 deg; whole runs 4.64 deg (stop line 6).
