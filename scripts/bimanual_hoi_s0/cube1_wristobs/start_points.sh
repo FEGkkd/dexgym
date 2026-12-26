@@ -1,6 +1,7 @@
 # start_points.sh NAME POINTS [CARD]: does seeing the object's shape help?  (chris 2026-12-26 13:53-14:03: give the policy the mesh points, compare with and without.)
 # Both versions go on from new1_k10@33000 with the settings of start_clean.sh, the same seed, the same number of iterations and the same learning rates; only POINTS differs:
 #   start_points.sh p0 0     without          start_points.sh p256 256     with 256 points of the block's surface (supermimic/object_points.py)
+# p256 (12-26 14:23) hardly used its points (their numbers were too small, see object_points.py); p256b 256 is the same run with numbers of the right size, p0 stays its counterpart.
 # The actor learns at its full rate for the first iterations: at the quarter rate of the late training 3000 steps of 2.5e-5 could hardly bring the new inputs in.  The last ones at a quarter, as before.
 # Fingers up to 7 deg short and the left index finger with them, as in start_clean.sh: k10 had -5,1 without the index, and the exam's short hands (6 deg) made its results swing.
 P=${2:?0 or 256}; [ "$P" = 0 ] && P=; export POINTS=$P WARM=/DATA/dexgym/wristobs/code/artifacts/cube_new1/runs/new1_k10/checkpoint_33000.pt WM_ONLY_UNTIL=${WM_ONLY_UNTIL:-33150} DEXGYM_FRESH_RESETS=1
