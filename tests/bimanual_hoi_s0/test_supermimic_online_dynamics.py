@@ -197,3 +197,21 @@ def test_online_d0_eager_graph_parity_on_fresh_warp_transitions(tmp_path):
         for parameter_id, state in graph_engine.optimizers[name].state_dict()["state"].items():
             for field, value in state.items():
                 torch.testing.assert_close(value, eager_optimizer[parameter_id][field], rtol=2.e-4, atol=2.e-6)
+
+
+def test_a_hand_that_is_nominal_in_the_prefill_keeps_its_known_scale(monkeypatch):
+    """With DEXGYM_GAP_RAMP the prefill has no spread in the hand context; its inputs must not be divided by the floor later on."""
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic import online_dynamics as dynamics
+    from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.basic_dynamics.state_features import FEATURE_DIM, FEATURE_SLICES
+
+    monkeypatch.setattr(dynamics.HandContextFeatures, "feature_dim", FEATURE_DIM + 102)
+    wm = torch.nn.Module()
+    wm.features, wm.input_std_floor = dynamics.HandContextFeatures.__new__(dynamics.HandContextFeatures), .01
+    wm.input_mean, wm.input_std = torch.full((FEATURE_DIM + 102,), .3), torch.full((FEATURE_DIM + 102,), .01)
+    wm.input_std[:FEATURE_DIM] = .5
+    assert dynamics.fix_hand_context_scale(wm) == 102
+    assert torch.equal(wm.input_mean[:FEATURE_DIM], torch.full((FEATURE_DIM,), .3)) and not wm.input_mean[FEATURE_DIM:].any()
+    expected = torch.cat((torch.ones(60), wm.input_std[FEATURE_SLICES["finger_control"]], torch.ones(2)))
+    assert torch.equal(wm.input_std[FEATURE_DIM:], expected) and torch.equal(wm.input_std[:FEATURE_DIM], torch.full((FEATURE_DIM,), .5))
+    wm.features = _Features()
+    assert dynamics.fix_hand_context_scale(wm) == 0

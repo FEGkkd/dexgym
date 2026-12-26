@@ -8,6 +8,10 @@ case ${REF:-turn} in turn) export TRAJ=take6 ;; held) export TRAJ=take6held ;; p
 unset REF
 case $ARCH in one) unset DEXGYM_HAND_BRANCHES DEXGYM_ROLE_CREDIT DEXGYM_HAND_ENGAGEMENT ;; hands) export DEXGYM_HAND_BRANCHES=1 DEXGYM_ROLE_CREDIT=1 DEXGYM_HAND_ENGAGEMENT=1 ;; *) echo "ARCH?"; exit 1 ;; esac
 export CARD=1 DEXGYM_ACTOR_AVERAGE=0.998 DEXGYM_FRESH_RESETS=1 ROT_LIMIT=${ROT_LIMIT:-45}
+# Speed (chris, 2026-12-26: on in every task's own settings): the control step and the policy update compiled, 0.86 instead of 1.86 s per iteration, and the running average
+# of the policy above saved beside every checkpoint (average_N.actor.pt).  The first start on a new clip compiles for 5 to 10 min: never stop it during that time.
+export DEXGYM_FUSED_STEP=${DEXGYM_FUSED_STEP:-1} DEXGYM_FUSED_IMAGINATION=${DEXGYM_FUSED_IMAGINATION:-1}
+export TORCHINDUCTOR_CACHE_DIR=${TORCHINDUCTOR_CACHE_DIR:-/DATA/dexgym/take6/cache/inductor} TRITON_CACHE_DIR=${TRITON_CACHE_DIR:-/DATA/dexgym/take6/cache/triton}
 jitter="--cube1-start-jitter 8 10 0.8"
 if [ -n "${FROM:-}" ]; then
   export WARM=$runs/$FROM.pt; test -s $WARM || exit 2
