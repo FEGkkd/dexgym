@@ -167,6 +167,8 @@ class PerceptionConfig:
     # DEXGYM_HAND_REACH="LO,HI" (deg): middle, ring and little finger of one hand together stand this much more closed than they read, on top of their own zero error
     # (six robot runs of 2026-12-25: the right ones reach the block late or not at all, about 4 deg short).
     hand_reach_deg: tuple | None = _range("DEXGYM_HAND_REACH")
+    # DEXGYM_HAND_REACH_INDEX="left", "right" or "both": the index finger of that hand moves with the other three.
+    hand_reach_index: str | None = os.environ.get("DEXGYM_HAND_REACH_INDEX") or None
     # Random action masking (DEXGYM_ACTION_MASK="PROB,JOINTS,STEPS", training only; chris, 2026-12-24): at every control without a running
     # mask, with PROB, JOINTS random finger joints of both hands together keep the last command that reached them for 1..STEPS controls
     # (the upper end grows from 1 with DEXGYM_GAP_RAMP). Late, unequal and lost motor commands; the policy is not told. Wrists go on.
@@ -229,6 +231,8 @@ class PerceptionConfig:
             del values["finger_zero_deg"]
         if self.hand_reach_deg is None:
             del values["hand_reach_deg"]
+        if self.hand_reach_index is None:
+            del values["hand_reach_index"]
         if self.action_mask is None:
             del values["action_mask"]
         if self.arm_dead_steps is None:
@@ -322,6 +326,8 @@ class Perception:
             raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
         if config.hand_reach_deg is not None and config.finger_zero_deg is None:
             raise ValueError("DEXGYM_HAND_REACH needs DEXGYM_FINGER_ZERO")
+        if config.hand_reach_index is not None and (config.hand_reach_deg is None or config.hand_reach_index not in ("left", "right", "both")):
+            raise ValueError("DEXGYM_HAND_REACH_INDEX is left, right or both and needs DEXGYM_HAND_REACH")
         if config.action_mask is not None and (not WRIST_OBS or config.finger_lag_s is None):
             raise ValueError("DEXGYM_ACTION_MASK needs DEXGYM_WRIST_OBS=1 and the finger lag, which remembers the last command")
         self.config = config
@@ -497,7 +503,11 @@ class Perception:
         if self.config.hand_reach_deg is not None:
             lo, hi = (radians(x) for x in self.config.hand_reach_deg)
             hand = hash_uniform(state[:, _SEED].round(), constant, torch.arange(660, 662, device=state.device))
-            outer = torch.arange(10, device=state.device) % 5 >= 2  # middle, ring, little
+            finger = torch.arange(10, device=state.device)  # left thumb to little finger, then right
+            outer = finger % 5 >= 2  # middle, ring, little
+            for side, index in (("left", 1), ("right", 6)):
+                if self.config.hand_reach_index in (side, "both"):
+                    outer = outer | (finger == index)
             zero = zero + (lo + (hi - lo) * hand).repeat_interleave(5, dim=-1) * outer
         return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * zero).repeat_interleave(4, dim=-1) * bending
 

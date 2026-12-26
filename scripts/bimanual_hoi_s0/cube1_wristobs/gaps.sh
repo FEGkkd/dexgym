@@ -37,6 +37,7 @@ export DEXGYM_ACTION_MASK=${ACTION_MASK:-0.15,5,5}       # random action masking
 [ -z "${WRIST_NOISE:-}" ] || export DEXGYM_WRIST_NOISE=$WRIST_NOISE  # "MM,DEG" noise of one hand position; the robot has at most 0.3 mm, the default is 1,0.5
 [ -z "${GLOVE_MM:-}" ] || export DEXGYM_GLOVE_MM=$GLOVE_MM  # "LO,HI": contact begins this much earlier on every side of the block, per episode. Only with chris's yes (he took it out on 2026-12-23 23:06)
 [ -z "${HAND_REACH:-}" ] || export DEXGYM_HAND_REACH=$HAND_REACH  # "LO,HI" deg: middle, ring and little finger of a hand together reach this much further (+) or less far (-), per episode
+[ -z "${HAND_REACH_INDEX:-}" ] || export DEXGYM_HAND_REACH_INDEX=$HAND_REACH_INDEX  # left, right or both: that hand's index finger moves with those three (2026-12-26: the exam's short hands include the left one)
 [ -z "${SPRING_SPREAD:-}" ] || export DEXGYM_SPRING_SPREAD=$SPRING_SPREAD  # "F,DEG": spread of the glove springs of finger roots and little fingers
 [ -z "${WHOLE_HAND_STRENGTH:-}" ] || export DEXGYM_WHOLE_HAND_STRENGTH=$WHOLE_HAND_STRENGTH  # share of episodes whose fingers are all about equally strong or weak
 # ARM_DEAD="LO,HI" (whole controls of 20 ms): the arm answers a wrist command only after this time, then with a lag of 45 ms. 21 robot runs (2026-12-25): 80 ms dead time

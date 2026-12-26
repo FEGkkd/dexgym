@@ -56,7 +56,9 @@ args=(--finger-contact-weight 0.09 --finger-contact-min 3 --finger-contact-thres
  --abd-penalty 1.0 --training-rotation-termination-deg ${ROT_LIMIT:-45} --cube1-contact-transfer --cube1-start-jitter 4 3 0.8
  --static-starts 0.5 "${hits[@]}" --recovery-seconds 1e9)
 { echo "WARM=${WARM:-none} END=$end"; env | grep ^DEXGYM_ | sort; printf '%s\n' "${args[*]} $*"; } > "$out.args"
-exec bash scripts/supermimic/host.sh -m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train --object cube1 \
+# ENTRY=file.py: a script that starts like the training and does something else, e.g. ../speedup/check_speedup.py.
+if [ -n "${ENTRY:-}" ]; then entry=("$ENTRY"); else entry=(-m dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_train); fi
+exec bash scripts/supermimic/host.sh "${entry[@]}" --object cube1 \
   --library "$LIBRARY" --clip "$CLIP" --qualification "$Q" --output "$out" --iterations "$end" --evaluation-interval 1000 \
   --external-evaluation --wm-updates ${WM_UPDATES:-10} --wm-batch ${WM_BATCH:-2048} \
   --horizon ${HORIZON:-32} --num-envs ${ENVS:-12288} --buffer-steps ${BUFFER:-1000} "${start[@]}" "${args[@]}" "$@"
