@@ -567,7 +567,7 @@ def _start_transfer(jitter):
     if jitter is None:
         return ContactTransfer()
     mm, deg, p = jitter
-    if not (0 <= mm <= 10 and 0 <= deg <= 10 and 0 <= p <= 1):
+    if not (0 <= mm <= 15 and 0 <= deg <= 15 and 0 <= p <= 1):
         raise ValueError("Invalid Cube1 frame-zero jitter (mm, degrees, probability)")
     return ContactTransfer(start_translation_m=mm / 1000., start_rotation_deg=deg,
                            start_noise_probability=p)
