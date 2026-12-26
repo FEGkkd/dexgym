@@ -788,3 +788,23 @@ Ubuntu 证据目录为 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_202612
 另外，14 份旧 bimanual-hoi 工作树相对 cube1-gt 的 662 份文档和实验资料共约 6.65 GiB，其中 3.59 GiB 与先前的 I、J 盘点重合。仅核对对应路径的 Git 对象、索引、工作区差异及文件元数据，没有逐文件复读全部内容。排除 Actor 和 Replay。若以后需要，可逐工作树复核本地改动、独有提交及副本后，考虑可逆的稀疏检出。模型项另列，不建议删除。另有 280 份旧筛选 NPZ 在 results 和 verified 内容相同，保留两边实验路径。两个各约 1.31 GiB 的 26a53b51 单目缓存内容不同。Chrome 离线缓存约 10.00 GiB，浏览器在用，排除。
 
 重查原 200 GiB 清单，未清项目中 319,550 条仍匹配，共约 147.18 GiB，含软件环境和训练数据，不能视为可立即释放的空间。只读明细留在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_1303/`，SHA256SUMS 的 SHA-256 为 `cb3832999ebbb37f8a7173f3ffa1f5c92a0f9089ca634aa8293e743a9f6aa518`。matches.tsv 与 logs.tsv 对应 L1–L3。work.tsv、screen.tsv 仅作复核。
+
+## 2026-12-26 16:46 起 · 下载副本及闲置编译缓存
+
+16:46:32 至 16:54:01（UTC+8），根分区可用空间由 5,260,333,056 字节（4.90 GiB）增至 13,528,973,312 字节（12.60 GiB），净增 7.70 GiB。df 整数显示仍为 100%。移除的单链接文件原占 8,282,599,424 字节（7.71 GiB），与同期可用空间变化分别计量。
+
+|清理范围|数量|分配字节|核验|
+|---|---:|---:|---|
+|Downloads 下 mano_v1_2.zip、OneDrive_1_9-3-2026.zip|2|343,638,016|核对上次清单、身份、SHA-256、逐字节比较和占用，保留 dexgym/data/raw/mano 和 dexgym/data 中的完整副本。|
+|dexgym_speedup/inductor 下 fxgraph、aotautograd|271|4,574,625,792|仅旧的图编译缓存，保留调优配置、生成的 Python 代码及 Warp 缓存。|
+|dexgym_speedup/triton 下自动生成的缓存文件|138,676|3,364,335,616|限定缓存目录、散列子目录、产物后缀、文件归属及身份。后续首次运行可能重新编译。|
+
+清理前确认加速实验脚本的缓存指向，检查可见同用户进程的参数、工作目录、文件描述符、映射及缓存环境引用。使用该实验原有的互斥锁，非阻塞取得后才移除缓存，期间复查。部分进程权限受限。4,010 项保护记录元数据无变化，覆盖两处训练目录的 Actor、模型、Replay、结果等及 Warp 缓存。未操作相机、定位或遥操作服务。16:01 发生过 NVMe 介质读错，本次检查至清理后未发现新增匹配错误，仍没有看到第二块备份盘。
+
+### 暂留项目
+
+- Metric6D 的 runs/rec_keep 中单链接文件约 51.86 GiB。当前 live.py 的轮转目录为 runs/rec，另约 2.78 GiB，未触碰。ir 目录的原始传感数据约 6.58 GiB。
+- dexgym/artifacts 下 robot_video_20261224 和 robot_video_20261225 的 rec 合计 16.81 GiB，含视频源录制。连同 rec_keep 约 68.67 GiB，未验证有完整异盘副本。pen/live 另有约 6.14 GiB，先确认用途。没有将录制当作编译缓存。
+- 46 份旧日志仍匹配上次记录的元数据，预计无损压缩可省 2.43 GiB。按先前要求，等有可靠备份再替换原件。Chrome 正在运行，约 10 GiB 的离线站点数据保留。家目录扫描未能读取 Documents/Kit/shared/screenshots。
+
+Ubuntu 明细位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1646/`。downloads.jsonl 的 SHA-256 为 `f48d62d8cd8f477557763763bcd246e41d5b9d86c51da7edc5ce054b7b7db030`，removed_cache.tsv.gz 的 SHA-256 为 `80adbc45e4cdd8bac1238c911c33d315103d781f2175f3650cb542d481097c7b`。summary.json 与 protected.json.gz 对应编译缓存阶段。
