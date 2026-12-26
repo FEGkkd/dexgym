@@ -836,3 +836,11 @@ Ubuntu 明细位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/
 Chrome 正在运行，约 10 GiB 的站点离线缓存、定位服务使用的 robot 和轮转目录、旧训练保留的恢复点均不纳入建议清单。uv 缓存中约 0.599 GiB 为多链接文件。家目录大文件扫描未能读取 Documents/Kit/shared/screenshots。本轮未观察到新增匹配的介质错误。
 
 Ubuntu 本机清单保存在 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1717/`，包括 candidates.json、review.jsonl.gz、crash.json 和 journal.json。清理前需复核文件身份及占用。
+
+## 2026-12-26 17:24 · 旧崩溃报告精简
+
+依据 17:17 的清单，仅移除 /var/crash 下属于当前用户的 3 份 pytest、Python 3.12、ToDesk 历史崩溃报告，原占 614,895,616 字节（0.573 GiB）。可用空间从 35,917,606,912 增至 36,532,166,656 字节，约 34.02 GiB。复查时根分区使用率仍为 99%。
+
+移除前核对文件路径、身份、所有者、单链接和同用户可见进程占用，3 个进程访问受限。ROS 2、RealSense 崩溃报告保留。未操作录制、模型、Actor、Replay 或实验结果。相机、定位和遥操作进程仍在运行。
+
+系统日志核对发现部分 11 月启动的归档跨入 12 月。按 26 天边界筛出的 49 份旧归档约 2.37 GiB。自动审批认为本轮未明确授权以管理员权限永久清除诊断日志，拒绝了 journalctl 清理操作。复查 80 份归档文件元数据均保持不变，未计入释放量。明细保存在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1723/`。
