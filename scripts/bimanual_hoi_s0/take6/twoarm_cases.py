@@ -18,6 +18,7 @@ short = [float(x) for x in os.environ.get("SHORT", "0").split(",")]   # DEG or L
 less = np.zeros((2, 5, 4)); less[1, 2:], less[0, 1:4] = [1, 0, 1, 1], [1, 0, 1, 1]
 less *= np.array([short[0], short[-1]])[:, None, None]
 slip = [float(x) for x in os.environ["SLIP"].split(",")] if os.environ.get("SLIP") else None   # RATE,S,S,F,F as DEXGYM_FINGER_SLIP: every finger loses its hold RATE times a second; 0 = never.  Without it as fitted to the robot, if the hands have it (srate, slong, sleft: sa1)
+thick = float(os.environ.get("GLOVE") or 0.)   # mm added to the fitted glove of every finger: -1, 0 and 1 are the three thicknesses of the exam since 2026-12-26 (medians 0.4, 1.4, 2.4 with the hands sa2; chris cannot measure the soft glove)
 J = []
 for i in range(int((first or [0])[0]), int((first or [0])[0]) + int(n)):
     H, mu = float(h["hard"][i]), h["mu"][i]
@@ -32,7 +33,7 @@ for i in range(int((first or [0])[0]), int((first or [0])[0]) + int(n)):
     J.append(dict(
         name=f"h{i}", seed=int(os.environ.get("SEED") or 720) + i, mm=5, deg=5, kept=1, open=15, noise=1, age_ms=[30, 60], vel=30, slow="fit", bundle=bundle, size=[49.95, 49.95, 99.87], hbias=0, even=1, guard=1, truth=1,
         hkv=kv, amps=1.5, correct=K, zero=l(np.array(M["zero_deg"]) + h["zero"][i] - less.ravel(), 2), hkp=l(np.repeat(h["strength"][i], 4)), hfric=l(friction * h["kfr"][i], 2),
-        skin=[round(.1 + .8 * H, 3), round(3 - 2 * H, 2)], glove=[round(float(h["closer"][i]), 2)] * 2, spring=[l(slope, 4), l(rest, 1)], hlag=[late, late],
+        skin=[round(.1 + .8 * H, 3), round(3 - 2 * H, 2)], glove=[round(max(.1, float(h["closer"][i]) + thick), 2)] * 2, spring=[l(slope, 4), l(rest, 1)], hlag=[late, late],
         mu=float(np.round(mu.mean(), 3)), by_name={f"{s}_finger{k + 1}_": [float(np.round(mu[5 * j + k], 3)), 0] for j, s in enumerate("lr") for k in range(5)},
         arm_mm=l(h["offset"][i] + np.array(K["hands_mm"]), 2), **more))
 Path(out).write_text(json.dumps(J))

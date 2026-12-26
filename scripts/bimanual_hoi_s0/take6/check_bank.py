@@ -8,7 +8,7 @@ from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.config import make_physical_
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.online_observation import load_v1g_actor
 from dexgym.tasks.direct.bimanual_hoi_s0.supermimic.v1g_contract import action_scales_for_saved_contract
 from dexgym.tasks.direct.bimanual_hoi_s0.perception import Perception
-from dexgym.tasks.direct.bimanual_hoi_s0.domain import DomainRandomization
+from dexgym.tasks.direct.bimanual_hoi_s0.domain import DomainRandomization, finger_geoms
 from dexgym.tasks.direct.bimanual_hoi_s0.mdp import MonitoredPenetrationConfig
 
 n, dev, KEYS = 512, "cuda:0", ("frame", "q", "qd", "wrist", "wrist_twist", "obj", "obj_twist")
@@ -45,5 +45,17 @@ def fly(bank, controls=200):
           f" | block moved in 3 controls: median {jump.median():.1f}, most {jump.max():.1f} mm | constraint rows at most {peak}, overflow {over} | why {why}", flush=True)
 
 
+def settings():
+    """What the simulator's own arrays hold after a reset: the ranges a run asks for must arrive there."""
+    env.rng.manual_seed(5); env.reset(env.starts[torch.zeros(n, dtype=torch.long, device=env.starts.device)]); m, model = env.batch._model, env.batch.model
+    pct = lambda x: "%.2f to %.2f, median %.2f" % (float(x.min()), float(x.max()), float(x.median()))
+    names = [model.geom(g).name for g in range(model.ngeom)]; palms = [g for g, x in enumerate(names) if "palm" in x and model.geom_priority[g] == 1]; fingers = list(finger_geoms(model)[0])
+    f = wp.to_torch(m.geom_friction); print("palms", [names[g] for g in palms], "rows per contact", [int(model.geom_condim[g]) for g in palms], "| turning mm", pct(1e3 * f[:, palms, 1]), "| rolling mm", pct(1e3 * f[:, palms, 2]), "| fingers", sorted({int(model.geom_condim[g]) for g in fingers}), "turning mm", pct(1e3 * f[:, fingers, 1]), "| palms as the fingers in every world", bool((f[:, palms[:1], 1:] == f[:, fingers + palms, 1:]).all()))
+    k = env.domain.finger_stiffness; print("stiffness left", pct(k[:, :5]), "| right", pct(k[:, 5:])); print("springs on", int((wp.to_torch(m.jnt_stiffness)[0] > 0).sum()), "joints")
+    size = 1e3 * (wp.to_torch(m.geom_size)[:, env.batch.layout.object_geom_id, 0] - .025); print("block thicker per side mm (glove, block's own edges)", pct(size)); print("hand offset per axis: mm %.1f, deg %.2f" % (1e3 * env.perception.config.wrist_bias_position_m, np.degrees(env.perception.config.wrist_bias_rotation_rad) / 3 ** .5), flush=True)
+
+
+settings()
+if os.environ.get("ONLY_SETTINGS") == "1": sys.exit()
 print("starts from the reference"); fly(False)
 print("starts from the file", sys.argv[1], "" if len(sys.argv) < 4 else "kind " + sys.argv[3]); fly(True)
