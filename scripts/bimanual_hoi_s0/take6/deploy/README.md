@@ -35,4 +35,16 @@ Prepare: both arms go to the start, both hands stay 15 deg wider open than the s
 | the same, 10 mm / 10 deg | 24 (15 + 9) | 4 |
 | the same, 15 mm / 15 deg | 23 (15 + 8) | 15 |
 
+Start limit in `pose_input.json`: 15 mm / 15 deg refuses the start, 10 mm / 10 deg shows a hint. Measured on the 144 runs that let go first (offset as the localisation shows it at the start; 20 of them lost the block in the first 10 s):
+
+| Limit | Starts allowed | Early losses among them | Refused of the 48 placed within 5 mm / 5 deg |
+|---|---|---|---|
+| 10 mm / 10 deg | 32 | 2 (6 %) | 23 |
+| 12 mm / 12 deg | 64 | 3 (5 %) | 9 |
+| 15 mm / 15 deg | 92 | 6 (7 %) | 0 |
+| 20 mm / 20 deg | 129 | 12 (9 %) | 0 |
+| none | 144 | 20 (14 %) | 0 |
+
+When the start is refused after closing: catch the block, Stop, prepare again.
+
 After closing the left hand alone held the block for 10 s in 160 of 160 tries, up to 20 mm / 20 deg off. Way from Home: 13.5 s, nothing refused, no contact, largest arm lag 2.3 deg; whole runs 4.64 deg (stop line 6).

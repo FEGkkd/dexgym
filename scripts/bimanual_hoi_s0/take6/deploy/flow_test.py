@@ -61,6 +61,9 @@ with robot.lock: robot.cube = C.mat(O[0])
 tick(50); act('close'); check('closed on the block', tick(400, lambda: s.phase == 'grasped'), s.phase); check('fingers at the start', np.abs(robot.hand-D['q_ref'][0]).max() < 1e-3); st = robot.g.wrists(robot.arm); check('wrists at the start', max(np.linalg.norm(st[k][:3, 3]-Wr[0][k, :3]) for k in range(2)) < 1e-3)
 with robot.lock: robot.cube[:3, 3] += (0, 0, .15)
 tick(50); a, why = s.options(); check('no start without the block', 'start' not in a, why)
+for far, allowed in ((.020, False), (.012, True)):      # the start limit of pose_input.json, 15 mm / 15 deg
+    with robot.lock: robot.cube = C.mat(O[0]); robot.cube[:3, 3] += (0, 0, far)
+    tick(100); a, why = s.options(); check('%.0f mm off: start %s' % (1e3*far, 'offered' if allowed else 'refused'), ('start' in a) == allowed, why, policy.drive_state().get('warnings'))
 with robot.lock: robot.cube = C.mat(O[0])
 tick(100); a, why = s.options(); check('start offered', 'start' in a, why); act('start'); first = len(port.frames); late.clear(); t0 = time.monotonic(); inf, track, paused, gap = [], [], 0, dict(gap=[(5., 5.4), (9., 9.8), (31., 32.5)]).get(script, []); role = D['hand_role'][:, 0]; right = int(np.flatnonzero(role[:, 1] > .5)[0]) if role.ndim == 2 else 1000; lost = None
 while s.phase == 'running' and time.monotonic()-t0 < 60:
