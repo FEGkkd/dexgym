@@ -191,3 +191,5 @@
 - 2026-12-26 13:45 **新开关 `HAND_REACH_INDEX=left`（默认关）：** 这只手的食指和中指、无名指、小指一起少够。测试 `tests/bimanual_hoi_s0/test_hand_reach.py`。
 - 2026-12-26 13:45 **三项加速合进来（训练加速线程的 5bf75f9f，chris 13:36 同意引入并打开）：** `DEXGYM_FUSED_IMAGINATION=1`（策略更新编译）、`DEXGYM_FUSED_STEP=1`（采样编译）、`DEXGYM_AVERAGED_ACTOR=0.995`（同时存 `checkpoint_N.averaged.actor.pt`，训练本身不用它）。默认都关，转方块在自己的启动脚本 `start_clean.sh` 里打开。
 - 2026-12-26 13:45 **`start_clean.sh`：用最终设置从 0 一次练到底。** 设置等于 `new1_k10`，只改一处：`HAND_REACH=-7,1 HAND_REACH_INDEX=left`。学习率和原来那条线一样，20000 轮以后降到四分之一。考试用 `watch_clean.sh`，普通策略和平均策略都考。
+- 2026-12-26 13:43 **修掉世界模型手部输入的比例错误（take6 线程的 e47853b5）：** 从零练时比例在开头量一次，那时手的差别还没打开，102 列里有 91 列落在下限 0.01，打开后输入大了约 100 倍。`new1_k1` 到 `k10`、`n1` 的 `prefill.json` 都是这样。只影响从零开始的训练，已有存档和考题不变。修好后成绩会不会更好，还没有结果。
+- 2026-12-26 13:45 **`start_clean.sh` 还没有开练：** chris 13:44 要求 0 号卡先停。没做完的核对：用 `new1_k10@33000` 的真实设置比较编译版和原版（`ENTRY=scripts/bimanual_hoi_s0/speedup/check_speedup.py`）。前两次显存不够没有结果，第三次在编译时停掉。开练前要先跑完它。
