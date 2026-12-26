@@ -29,7 +29,7 @@ if OBJECT_POINTS and (not WRIST_OBS or not 16 <= OBJECT_POINTS <= 2048):
     raise ValueError("DEXGYM_OBJECT_POINTS=16..2048 needs DEXGYM_WRIST_OBS=1")
 SCALE_M = .05  # fixed, never measured in the training: a point 5 cm away reads 1
 HIDDEN, CHANNELS, WIDTH = 64, 128, 32
-ROWS_AT_ONCE = 4096  # observations per search for the largest values: 1 GB with 256 points
+ROWS_AT_ONCE = 1024  # observations per search for the largest values: 256 MB with 256 points
 
 
 def newest_object_columns():
@@ -113,7 +113,8 @@ class ObjectPointNet(nn.Module):
         largest = (self._largest(still) if len(rows) <= ROWS_AT_ONCE else
                    torch.cat(tuple(self._largest(part) for part in still.split(ROWS_AT_ONCE))))
         chosen = placed.gather(-2, largest.unsqueeze(-1).expand(*largest.shape, 3))  # (rows, 2, CHANNELS, 3): each channel's own point
-        value = F.elu((F.elu(self.first(chosen)) * self.second.weight).sum(-1) + self.second.bias)
+        hidden = F.elu(self.first(chosen), inplace=True)  # in place: one copy kept for the backward pass instead of two
+        value = F.elu((hidden * self.second.weight).sum(-1) + self.second.bias)
         hands = self.hands.expand(len(rows), 2, 2)
         return F.elu(self.squeeze(torch.cat((value, hands), dim=-1))).reshape(*obs.shape[:-1], 2 * WIDTH)
 

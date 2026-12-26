@@ -90,3 +90,11 @@ def enable_capture(device):
     arena = CaptureArena(device.default_allocator, size, capture_id)
     wp.set_device_allocator(device, arena)
     return arena
+
+
+def arena_used(device):
+    """Bytes of the arena handed out so far, or None without one: what DEXGYM_CAPTURE_ARENA_GB really has to hold."""
+    import warp as wp
+
+    arena = getattr(wp.get_device(str(device)), "_custom_allocator", None)
+    return arena.used if isinstance(arena, CaptureArena) else None

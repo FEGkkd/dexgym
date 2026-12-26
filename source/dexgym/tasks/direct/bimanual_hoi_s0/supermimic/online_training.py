@@ -605,6 +605,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
     from .stages import apply_stage, load_stages, refresh_replay_priority
 
     stages = load_stages()
+    from ..capture_memory import arena_used
     from .competence import attach
 
     competence = attach(engine.task.physical, engine)
@@ -678,7 +679,7 @@ def run_iterations(args, engine, asset, reference, starts, identity, prefill, to
                    wm_seconds=t_wm - t_collect, iteration_seconds=elapsed,
                    attempted_intervals_per_second=engine.env.num_envs * round(1/cfg.utd) / elapsed,
                    gpu=dict(used_bytes=total - free, peak_torch_bytes=torch.cuda.max_memory_allocated(),
-                            utilization_percent_sampled=latest_gpu),
+                            capture_arena_used_bytes=arena_used(engine.device), utilization_percent_sampled=latest_gpu),
                    wall_seconds=engine.wall_offset + perf_counter() - engine.started_at,
                    replay=engine.buffer.counts())
         perception = getattr(engine.task.physical, "perception", None)
