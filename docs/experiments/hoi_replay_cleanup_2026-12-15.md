@@ -844,3 +844,20 @@ Ubuntu 本机清单保存在 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_
 移除前核对文件路径、身份、所有者、单链接和同用户可见进程占用，3 个进程访问受限。ROS 2、RealSense 崩溃报告保留。未操作录制、模型、Actor、Replay 或实验结果。相机、定位和遥操作进程仍在运行。
 
 系统日志核对发现部分 11 月启动的归档跨入 12 月。按 26 天边界筛出的 49 份旧归档约 2.37 GiB。自动审批认为本轮未明确授权以管理员权限永久清除诊断日志，拒绝了 journalctl 清理操作。复查 80 份归档文件元数据均保持不变，未计入释放量。明细保存在 Ubuntu 的 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1723/`。
+
+## 2026-12-26 17:30 起 · 旧视觉权重与副本复核（仅盘点）
+
+根分区可用约 34.02 GiB，使用率 99%。本次未删除用户数据。只读复核上轮 88 份定位和 13 份视频候选的元数据，均未变更，仍按原始录制保护。
+
+|相对路径与范围|分配空间 GiB|恢复条件|
+|---|---:|---|
+|view_ablation_20261221/third_party/mirohand/.hf_home 中 4 份 ONNX 缓存|0.483|与该项目 weights 下 4 个独立工作副本的完整 SHA-256 一致。若清理应仅处理这个仓库对应的缓存快照及其独占数据，不要留下失效软链。|
+|同一 MiroHand 项目 weights/Wan2.2-Fun-5B-Control 的扩散模型和 VAE|11.942|保留 manifest.json、配置、下载脚本和任务权重。再次使用该主干需要恢复大文件。|
+|dual_mocap_9879f462/monocular_rgb_compare/weights/st2/model.safetensors|4.314|旧 SpatialTrackerV2 前端使用。|
+|同一单目实验 weights/moge/model.pt|1.171|旧 MoGe 深度实验使用。|
+
+路径从 ~/hoi_ws/hoi_mocap/outputs 起算。前一项 518,524,928 字节，后三项 18,710,908,928 字节，合计约 17.91 GiB。使用固定版本检查来自 manifest.json、st2_hf.json、moge1_hf.json 的下载记录。默认代理连接失败，仅对验证进程取消代理后，4 个文件的远端大小、LFS 哈希与清单一致，远端前 65,536 字节与本地分别相同。未完整重下或试恢复。当前筛查未见可见同用户进程使用这两处实验目录，3 个进程权限受限。旧的运行和重建脚本仍可能需要这些文件。不可直接删除整个目录，尤其要保留其他流程引用的 HaWoR、SAM、录像与结果。
+
+MiroHand 的 .uv_cache 单删只能释放约 0.02 GiB。与其 .venv 同时退役时按 inode 去重约 7.34 GiB，run_mirohand.sh 依赖该环境，暂不计入。家目录大文件扫描未能读取 Documents/Kit/shared/screenshots。未观察到新增匹配的磁盘介质错误。
+
+本机清单位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1730/review.json`，含版本地址、抽检结果与文件身份。SHA-256 为 `4fcf9244f22481c14797495fc3c6518777afffd27f22efb090a663fa5d3a8b1c`。
