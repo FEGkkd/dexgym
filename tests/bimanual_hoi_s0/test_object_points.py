@@ -27,7 +27,7 @@ def observe(n):
     history = mdp.ActionHistory(mdp.Command(torch.randn(n, 40), pose(n, 2)), torch.randn(n, 2, 6), torch.randn(n, 52), torch.randn(n, 52), torch.randn(n, 52 * mdp.WRIST_OLDER_ACTIONS))
     return state, mdp.observation(state, goal, history, torch.tensor([0., 0., -9.8]), include_surface_geometry=False)
 def acting(net):  # as after some training
-    net.object_points.points.copy_(torch.from_numpy(P)); torch.nn.init.normal_(net.object_points.enter.weight, std=.02); net.object_points.middle.normal_(); net.object_points.scale.uniform_(1., 9.); return net
+    net.object_points.points.copy_(torch.from_numpy(P)); torch.nn.init.normal_(net.object_points.enter.weight, std=.02); return net
 """
 CASES = {
     "points": """
@@ -43,6 +43,14 @@ seen = state.object_in_wrist[:, 0]  # the newest measurement, left and right wri
 want = (mdp.rotate(seen[:, :, None, 3:], torch.from_numpy(P).expand(5, 2, 256, 3)) + seen[:, :, None, :3]) / .05
 torch.testing.assert_close(net.object_points.placed(obs), want, rtol=0, atol=1e-5)
 """,
+    "from_zero": """
+for build in (lambda points: oo.V1GActor(points), None):
+    torch.manual_seed(3); seen = build(256) if build else oo.V1GCritic()
+    if build: torch.manual_seed(3); plain = build(0).state_dict(); assert all(torch.equal(v, seen.state_dict()[k]) for k, v in plain.items())  # the rest starts as without points
+    seen.object_points.points.copy_(torch.from_numpy(P)); w = seen.object_points.enter.weight
+    assert abs(w.std() * 8 * 3 ** .5 - 1) < .02  # the usual random start of a linear layer with 64 inputs
+    _, obs = observe(64); seen(obs).square().sum().backward(); assert all(q.grad is not None and q.grad.any() for q in seen.object_points.parameters())  # it learns from the first step
+""",
     "warm_start": """
 base = {k: v for k, v in oo.V1GActor(0).state_dict().items()}; critic = {k: v for k, v in oo.V1GCritic().state_dict().items() if not k.startswith("object_points.")}
 base["norm.mean"], base["norm.var"] = torch.randn(1199), torch.rand(1199) + .1; critic["norm.mean"] = torch.randn(1199)
@@ -53,9 +61,6 @@ for name, state, build in (("actor", base, lambda: oo.V1GActor(0)), ("critic", c
     opt = torch.optim.AdamW(plain.parameters(), lr=1e-4, weight_decay=0.); plain(torch.randn(8, 1199)).square().sum().backward(); opt.step(); old[name] = (plain, opt)
 modules = {k: copy.deepcopy(v[0].state_dict()) for k, v in old.items()}; optimizers = {k: copy.deepcopy(v[1].state_dict()) for k, v in old.items()}
 live = {"actor": oo.V1GActor(), "critic": oo.V1GCritic()}
-try: op.add_object_points(copy.deepcopy(modules), copy.deepcopy(optimizers), live); raise SystemExit("no object yet: must be refused")
-except ValueError: pass
-for net in live.values(): net.object_points.points.copy_(torch.from_numpy(P))
 assert op.add_object_points(modules, optimizers, live) and not op.add_object_points(modules, optimizers, live)
 _, obs = observe(64)
 for name, net in live.items():
@@ -68,7 +73,7 @@ for name, net in live.items():
     "gradient": """
 def plain(net, obs):  # all points kept for the backward pass
     p = net.placed(obs); v = F.elu(net.second(F.elu(net.first(p))).amax(-2)); hands = torch.eye(2).expand(len(obs), 2, 2)
-    return net.enter((F.elu(net.squeeze(torch.cat((v, hands), -1))).flatten(-2) - net.middle) * net.scale)
+    return net.enter(F.elu(net.squeeze(torch.cat((v, hands), -1))).flatten(-2))
 net = acting(oo.V1GCritic()).object_points.double(); net.hands = net.hands.double()
 _, obs = observe(40); obs = obs.double().requires_grad_(); weight = torch.randn(40, net.enter.out_features).double()
 torch.eye_, eye = None, torch.eye; torch.eye = lambda *a, **k: eye(*a, **k).double()
@@ -78,11 +83,6 @@ for x, y in zip(torch.autograd.grad((a * weight).sum(), wanted), torch.autograd.
     torch.testing.assert_close(x, y, rtol=1e-7, atol=1e-9)
 torch.eye = eye
 stacked = torch.stack((obs, obs + .01)); torch.testing.assert_close(net(stacked)[1], net(stacked[1]), rtol=0, atol=1e-12)
-""",
-    "spread": """
-net = oo.V1GActor().object_points; net.points.copy_(torch.from_numpy(P)); state, obs = observe(4000)
-net.spread_evenly(obs.mean(0), obs.std(0)); seen = (net.features(obs) - net.middle) * net.scale
-assert .6 * op.GAIN < seen.std(0).min() and seen.std(0).max() < 1.6 * op.GAIN and seen.mean(0).abs().max() < .5 * op.GAIN, (seen.std(0), seen.mean(0))
 """,
     "saved": """
 actor = acting(oo.V1GActor()); actor.norm.mean.normal_(); _, obs = observe(6)
@@ -103,7 +103,7 @@ for actor in (acting(oo.V1GActor()), oo.V1GActor(0)):
     data.update(norm_mean=actor.norm.mean.numpy(), norm_std=actor.norm.std().numpy()); point_arrays(actor, info, data)
     assert info["schema"] == ("pose-policy-1" if actor.object_points is None else "pose-policy-2")
     f = lambda k: data[k].astype(np.float32); p = C.Policy.__new__(C.Policy); p.b = SimpleNamespace(info=json.loads(json.dumps(info)))
-    p.nets = [([(f(f"w{k}"), f(f"b{k}")) for k in range(4)], f("norm_mean"), f("norm_std"), {k: f("p_" + k) for k in ("points", "w0", "b0", "w1", "b1", "w2", "b2", "enter", "middle", "scale")} if "p_points" in data else None)]
+    p.nets = [([(f(f"w{k}"), f(f"b{k}")) for k in range(4)], f("norm_mean"), f("norm_std"), {k: f("p_" + k) for k in ("points", "w0", "b0", "w1", "b1", "w2", "b2", "enter")} if "p_points" in data else None)]
     assert max(np.abs(p._net(0, o) - w).max() for o, w in zip(obs.numpy(), actor(obs).detach().numpy())) < 3e-6
     data.update(q_ref=np.zeros((3, 40)), info=json.dumps(info | {"observation": 1199, "total": 3, "run": "x", "iteration": 1}))
     np.savez(sys.argv[1], **data); C.Bundle(sys.argv[1])

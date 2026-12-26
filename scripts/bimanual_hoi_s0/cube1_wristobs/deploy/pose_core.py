@@ -120,7 +120,7 @@ class Policy:
         for n in range(1 if self.mix is None else self.mix.shape[1]):
             g = f'n{n}_' if n else ''; layers = []
             while f'{g}w{len(layers)}' in d: k = len(layers); layers.append((np.asfortranarray(f(f'{g}w{k}')), f(f'{g}b{k}')))
-            self.nets.append((layers, f(g+'norm_mean'), f(g+'norm_std'), {k: f(g+'p_'+k) for k in ('points', 'w0', 'b0', 'w1', 'b1', 'w2', 'b2', 'enter', 'middle', 'scale') if g+'p_'+k in d} if g+'p_points' in d else None))
+            self.nets.append((layers, f(g+'norm_mean'), f(g+'norm_std'), {k: f(g+'p_'+k) for k in ('points', 'w0', 'b0', 'w1', 'b1', 'w2', 'b2', 'enter')} if g+'p_points' in d else None))
         self.q_ref, self.wrist_ref, self.object_ref = f('q_ref'), f('wrist_ref'), f('object_ref'); self.squeeze = f('finger_squeeze')
         self.lower, self.upper, self.range = f('lower'), f('upper'), d['finger_range']; self.a = i['action']; self.dt = i['control_dt']; self.hold = i['start_hold']
         self.down = (d['gravity']/np.linalg.norm(d['gravity'])).astype(np.float32); self.ahead = np.arange(*i['future']); self.total = b.total; self.n = b.states; self.step_n = None
@@ -155,7 +155,7 @@ class Policy:
         layers, mean, std, shape = self.nets[n]; x = (obs-mean)/std
         for k, (w, b) in enumerate(layers):
             x = w@x+b
-            if k == 0 and shape is not None: x = x+shape['enter']@((self._shape(shape, obs)-shape.get('middle', 0))*shape.get('scale', 1))
+            if k == 0 and shape is not None: x = x+shape['enter']@self._shape(shape, obs)
             if k+1 < len(layers): x = self._elu(x)
         return np.tanh(x)
 

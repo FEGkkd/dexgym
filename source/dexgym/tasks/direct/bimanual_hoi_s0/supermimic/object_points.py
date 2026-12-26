@@ -5,12 +5,11 @@ marked) is placed where the policy believes the object to be: the newest measure
 observation, with its noise and delay, so the points are computed from those 2 x 9 columns inside the network.  Nothing is added to the
 observation, the replay or the world model, an imagined step moves the points with the imagined pose, and the robot needs no new sensor.
 Every point goes through one small network, the largest value per channel is kept (PointNet), and each hand gets WIDTH numbers; both hands
-share the weights and carry a left/right mark.  They enter the first layer of the policy beside the 1199 columns through weights that start
-at zero, so a policy trained without points acts exactly the same at first.
+share the weights and carry a left/right mark.  They enter the first layer of the policy beside the 1199 columns.
 
-A warm start brings the numbers to a spread of GAIN first, measured once on poses drawn from the observation's own running mean and
-spread.  Without that (run new1_p256, 2026-12-26) their spread was 0.01-0.06 against 1 for the other columns: after 5000 iterations holding the
-points still changed the fingers by 0.01 deg, so the policy had not used them and the comparison said nothing.
+From zero these weights start at random like all others (chris, 2026-12-26 18:19: one policy with points from iteration 0).  A policy
+trained without points gets zero weights there and acts exactly the same at first, but then it hardly learns to look: in new1_p256, 5000
+iterations on from new1_k10@33000, holding the points changed the fingers by 0.01 deg.  Scaling the numbers up was refused (chris 18:17).
 
 What to press and where is not told: chris, 2026-12-26, does not want distances to the surface, normals or edges in the observation.
 The points are a function of the pose while the object is always the same; for several objects they are what tells them apart.
@@ -33,7 +32,6 @@ if OBJECT_POINTS and (not WRIST_OBS or not 16 <= OBJECT_POINTS <= 2048):
     raise ValueError("DEXGYM_OBJECT_POINTS=16..2048 needs DEXGYM_WRIST_OBS=1")
 SCALE_M = .05  # fixed, never measured in the training: a point 5 cm away reads 1
 HIDDEN, CHANNELS, WIDTH = 64, 128, 32
-GAIN = 5.  # spread of the numbers that enter; the optimiser's step does not depend on it, so they also come in 5 times faster than a column of spread 1
 ROWS_AT_ONCE = 1024  # observations per search for the largest values: 256 MB with 256 points
 
 
@@ -50,7 +48,7 @@ def newest_object_columns():
 
 
 def architecture(count):
-    return {"count": count, "scale_m": SCALE_M, "layers": [3, HIDDEN, CHANNELS], "pooling": "max", "per_hand": WIDTH, "activation": "ELU", "spread": GAIN}
+    return {"count": count, "scale_m": SCALE_M, "layers": [3, HIDDEN, CHANNELS], "pooling": "max", "per_hand": WIDTH, "activation": "ELU"}
 
 
 def surface_points(vertices, faces, count, *, candidates=40000):
@@ -95,9 +93,6 @@ class ObjectPointNet(nn.Module):
             self.first, self.second = nn.Linear(3, HIDDEN), nn.Linear(HIDDEN, CHANNELS)
             self.squeeze = nn.Linear(CHANNELS + 2, WIDTH)
             self.enter = nn.Linear(2 * WIDTH, out, bias=False)
-        nn.init.zeros_(self.enter.weight)
-        self.register_buffer("middle", torch.zeros(2 * WIDTH))
-        self.register_buffer("scale", torch.ones(2 * WIDTH))
         self.register_buffer("hands", torch.eye(2), persistent=False)
 
     def placed(self, obs):
@@ -126,21 +121,7 @@ class ObjectPointNet(nn.Module):
         return F.elu(self.squeeze(torch.cat((value, hands), dim=-1))).reshape(*obs.shape[:-1], 2 * WIDTH)
 
     def forward(self, obs):
-        return self.enter((self.features(obs) - self.middle) * self.scale)
-
-    @torch.no_grad()
-    def spread_evenly(self, mean, std, *, poses=8192):
-        """Give every number the middle 0 and the spread GAIN over object poses as the running MEAN and STD of the observation describe them."""
-        generator = torch.Generator().manual_seed(20261226)
-        obs = torch.zeros(poses, len(mean))
-        for columns in self.columns:
-            seen = mean[columns].cpu() + std[columns].cpu() * torch.randn(poses, 9, generator=generator)
-            x = F.normalize(seen[:, 3:6], dim=-1)
-            y = F.normalize(seen[:, 6:9] - (seen[:, 6:9] * x).sum(-1, keepdim=True) * x, dim=-1)
-            obs[:, columns] = torch.cat((seen[:, :3], x, y), dim=-1)
-        found = self.features(obs.to(self.points))
-        self.middle.copy_(found.mean(0))
-        self.scale.copy_(GAIN / found.std(0).clamp_min(1e-3))
+        return self.enter(self.features(obs))
 
 
 def through(net, first):
@@ -151,16 +132,12 @@ def through(net, first):
 
 
 def add_object_points(modules, optimizers, live):
-    """Let a policy and a value network trained without points read them: fresh point networks behind zero weights, no optimizer history."""
+    """Let a policy and a value network trained without points read them: fresh point networks behind ZERO weights, no optimizer history."""
     if not OBJECT_POINTS or any(name.startswith("object_points.") for name in modules["actor"]):
         return False
     for name in ("actor", "critic"):
-        if not live[name].object_points.points.any():
-            raise ValueError(f"The {name} has no object yet")
-        live[name].object_points.spread_evenly(modules[name]["norm.mean"], modules[name]["norm.var"].sqrt())
         fresh = {key: value.detach().cpu().clone() for key, value in live[name].state_dict().items() if key.startswith("object_points.")}
-        if not fresh or fresh["object_points.enter.weight"].any():
-            raise ValueError(f"The {name} must be built with points that do not act yet")
+        fresh["object_points.enter.weight"].zero_()
         modules[name] = dict(modules[name]) | fresh
         (group,), count = optimizers[name]["param_groups"], sum(1 for _ in live[name].parameters())
         known = len(group["params"])
