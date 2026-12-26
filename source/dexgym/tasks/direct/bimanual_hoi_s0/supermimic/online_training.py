@@ -248,6 +248,11 @@ def applied_disturbances(env):
     return out
 
 
+def save_averaged_actor(output, stem, engine, metadata):
+    if engine.averaged_actor is not None:  # DEXGYM_AVERAGED_ACTOR
+        torch.save({"metadata": metadata, "actor_state_dict": engine.averaged_actor_state()}, output / (stem + ".averaged.actor.pt"))
+
+
 def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *, milestone, evaluation_pending=None):
     """DEXGYM_LIGHT_CKPT=1: no replay sidecar (not resumable, warm-startable); learner state only at the last
     iteration, actor bundle at every save. Saves take seconds instead of minutes and ~6 MB instead of ~10 GB."""
@@ -263,9 +268,7 @@ def save_light_checkpoint(output, engine, identity, prefill, totals, watchdog, h
         actor_state = {name: tensor.detach().cpu().clone()
                        for name, tensor in engine.state_dict()["modules"]["actor"].items()}
         torch.save({"metadata": metadata, "actor_state_dict": actor_state}, actor_bundle)
-        if engine.averaged_actor is not None:
-            torch.save({"metadata": metadata, "actor_state_dict": engine.averaged_actor_state()},
-                       output / (stem + ".averaged.actor.pt"))
+        save_averaged_actor(output, stem, engine, metadata)
     checkpoint = output / (stem + ".pt")
     if final:
         state = dict(
@@ -332,6 +335,7 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
         temp_checkpoint.replace(checkpoint)
         if actor_record:
             temp_actor.replace(actor_bundle)
+            save_averaged_actor(output, stem, engine, metadata)
         checkpoint_hash = hash_file(checkpoint)
         write_json(pointer, dict(iteration=iteration, checkpoint=checkpoint.name, sha256=checkpoint_hash,
                                  replay=replay_record, milestone=milestone, **actor_record))
@@ -340,6 +344,7 @@ def save_checkpoint(output, engine, identity, prefill, totals, watchdog, hold, *
             (output / previous["replay"]["file"]).unlink(missing_ok=True)
             if "actor" in previous:
                 (output / previous["actor"]["file"]).unlink(missing_ok=True)
+                (output / previous["checkpoint"]).with_suffix(".averaged.actor.pt").unlink(missing_ok=True)
     finally:
         temp_raw.unlink(missing_ok=True)
         temp_sidecar.unlink(missing_ok=True)

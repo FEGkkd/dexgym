@@ -99,7 +99,6 @@ class Offline:
         engine.wm = OnlineDynamics(model, device, geometry=HandObjectGeometry(model).to(device),  # as in the checkpoint
                                    mlp_bf16=False, batched_keypoints=False, assisted=False)
         engine.actor, engine.critic = OE.V1GActor().to(device), OE.V1GCritic().to(device)
-        engine.target_critic = engine.critic
         engine.action_owners = OE.ACTION_OWNERS.to(device)
         engine.fail_head = OE.FailureHead(self.task.command_dim, self.task.state_dim).to(device)
         for name, module in (("actor", engine.actor), ("wm", engine.wm), ("critic", engine.critic), ("fail_head", engine.fail_head)):

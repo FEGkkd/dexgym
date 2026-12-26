@@ -1,6 +1,5 @@
 """Frozen Cube1 physical task and configurable V1-E learner settings."""
 
-import os
 from dataclasses import replace
 from hashlib import sha256
 from pathlib import Path
@@ -39,9 +38,8 @@ def make_physical_env(model, reference, starts, *, num_envs=512, device="cuda:0"
                 env.batch._contacts = WarpContactReduction(env.batch)
     elif reference.object_asset_id == "cube1" and reference.sha256 != ROBOT_SHA:
         # A v3-library Cube1 clip under the V1-G contract; one box collider needs fewer constraint rows.
-        contacts, constraints = (int(x) for x in os.environ.get("DEXGYM_SIM_LIMITS", "128,512").split(","))
         config = EnvConfig(num_envs=num_envs, device=device, seed=seed, horizon=horizon,
-                           gravity=R0_GRAVITY, contacts_per_world=contacts, constraints_per_world=constraints,
+                           gravity=R0_GRAVITY, contacts_per_world=128, constraints_per_world=512,
                            reward=reward_config, action=action_config, termination=termination_config)
         env = TrackingEnv(config, model=model, reference=reference, qualified_frames=starts)
         if fused_remote_contacts and env.device.type == "cuda":

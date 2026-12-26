@@ -629,8 +629,6 @@ def train(args):
         cfg = replace(cfg, horizon=args.horizon)
     if args.buffer_steps is not None:
         cfg = replace(cfg, buffer_steps=args.buffer_steps)
-    if os.environ.get("DEXGYM_PI_BATCH"):  # speed studies: imagined starts per actor update (1024)
-        cfg = replace(cfg, pi_batch=int(os.environ["DEXGYM_PI_BATCH"]))
     milestones = formal_schedule(cfg.max_iterations, args.evaluation_interval)
     if args.remote_collision is None and args.resume and args.object == "remote":
         saved = json.loads((args.output / "manifest.json").read_text(encoding="utf-8"))["identity"]["physical"]
