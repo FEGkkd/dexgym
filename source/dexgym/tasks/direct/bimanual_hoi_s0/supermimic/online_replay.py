@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from collections import deque
-from concurrent.futures import ThreadPoolExecutor
 from itertools import accumulate, pairwise
 from pathlib import Path
 import os
@@ -42,10 +41,6 @@ _DYNAMICS_FIELDS = ("x", "x1", "u", "aux")
 _WINDOW_FIELDS = (*_DYNAMICS_FIELDS, "reward", "done", "terminated", "truncated", "safety_failure",
                   "episode_id", "reference_cursor", "next_reference_cursor")
 _FORMAT_VERSION = 2
-_CHAIN_FIELDS = ("valid", "episode_id", "reference_cursor", "next_reference_cursor", "done", "terminated", "truncated")
-# DEXGYM_REPLAY_THREADS=4: with the ring in host memory, read the fields of a world-model batch with that many threads, each field once and
-# straight into pinned memory. The same batches, only sooner.
-READ_THREADS = int(os.environ.get("DEXGYM_REPLAY_THREADS", 0))
 
 
 class _ArchiveAlias(NamedTuple):
@@ -227,7 +222,6 @@ class OnlineReplay:
         on_gpu = os.environ.get("DEXGYM_REPLAY_DEVICE") == "cuda" and self.device.type == "cuda"
         self.storage_device = self.device if on_gpu else torch.device("cpu")
         self._storage = self._allocate(capacity, num_envs, device=self.storage_device)
-        self._readers = ThreadPoolExecutor(READ_THREADS, "replay") if READ_THREADS and self.storage_device.type == "cpu" else None
         self._free_staging = deque()
         self._pending = deque()
         if self.device.type == "cuda" and not on_gpu:
@@ -324,35 +318,15 @@ class OnlineReplay:
     def _transfer(self, batch):
         if self.device == self.storage_device:
             return batch
-        return {name: (value if value.is_pinned() else value.pin_memory()).to(self.device, non_blocking=True)
-                for name, value in batch.items()}
-
-    def _read_window(self, fields, indices, available):
-        """The mask and the fields of `sample`, read by several threads (the copies run outside Python's lock)."""
-        flat, pinned = indices.flatten(), self.device.type == "cuda"
-
-        def read(name):
-            storage = self._storage[name].flatten(0, 1)
-            value = torch.empty((len(flat), *storage.shape[1:]), dtype=storage.dtype, pin_memory=pinned)
-            return torch.index_select(storage, 0, flat, out=value).reshape(*indices.shape, *storage.shape[1:])
-
-        def read_masked(name):
-            value = chain[name] if name in chain else read(name)
-            width, dtype = self._fields[name]
-            return value.masked_fill_(~mask.unsqueeze(-1) if width else ~mask, -1 if dtype in (torch.int32, torch.int64) else 0)
-
-        chain = dict(zip(_CHAIN_FIELDS, self._readers.map(read, _CHAIN_FIELDS)))
-        mask = self._chain_mask(chain, available)
-        return {"mask": mask, **dict(zip(fields, self._readers.map(read_masked, fields)))}
+        return {name: value.pin_memory().to(self.device, non_blocking=True) for name, value in batch.items()}
 
     def _clip_window(self, indices, available):
-        return self._chain_mask({name: self._take(name, indices) for name in _CHAIN_FIELDS}, available)
-
-    @staticmethod
-    def _chain_mask(row, available):
-        mask = row["valid"] & available
-        episode, cursor, next_cursor = row["episode_id"], row["reference_cursor"], row["next_reference_cursor"]
-        stopped = row["done"] | row["terminated"] | row["truncated"]
+        mask = self._take("valid", indices) & available
+        episode = self._take("episode_id", indices)
+        cursor = self._take("reference_cursor", indices)
+        next_cursor = self._take("next_reference_cursor", indices)
+        stopped = (self._take("done", indices) | self._take("terminated", indices)
+                   | self._take("truncated", indices))
         mask[:, 1:] &= ((episode[:, 1:] == episode[:, :1]) & ~stopped[:, :-1]
                         & (cursor[:, 1:] == next_cursor[:, :-1]))
         return mask.cumprod(dim=1, dtype=torch.int8).bool()
@@ -416,24 +390,21 @@ class OnlineReplay:
         if timing is not None:
             timing.mark_cpu_index(started_ns)
             started_ns = perf_counter_ns()
-        result = {"env": anchors.remainder(self.num_envs)}
+        mask = self._clip_window(indices, available)
+        result = {"env": anchors.remainder(self.num_envs), "mask": mask}
         fields = (*_WINDOW_FIELDS, "support_wrench") if self.assisted else _WINDOW_FIELDS
         if self.domain:
             fields = (*fields, "sim")
-        if self._readers is not None:
-            result.update(self._read_window(fields, indices, available))
-        else:
-            result["mask"] = mask = self._clip_window(indices, available)
-            for name in fields:
-                value = self._take(name, indices)
-                width, dtype = self._fields[name]
-                missing = -1 if dtype in (torch.int32, torch.int64) else 0
-                result[name] = torch.where(mask.unsqueeze(-1) if width else mask, value, value.new_full((), missing))
+        for name in fields:
+            value = self._take(name, indices)
+            width, dtype = self._fields[name]
+            missing = -1 if dtype in (torch.int32, torch.int64) else 0
+            result[name] = torch.where(mask.unsqueeze(-1) if width else mask, value, value.new_full((), missing))
         if self.gravity_ramp is not None:
             result["gravity_z"] = self.gravity_ramp.replay_z(
                 chronological, first_control=self.steps_added - self.size, num_envs=self.num_envs)
         self.sampled_wm_sequences += batch
-        self.sampled_wm_positions += int(result["mask"].sum())
+        self.sampled_wm_positions += int(mask.sum())
         if timing is None:
             return self._transfer(result)
         timing.mark_cpu_gather_mask(started_ns)
