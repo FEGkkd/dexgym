@@ -808,3 +808,14 @@ Ubuntu 证据目录为 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_202612
 - 46 份旧日志仍匹配上次记录的元数据，预计无损压缩可省 2.43 GiB。按先前要求，等有可靠备份再替换原件。Chrome 正在运行，约 10 GiB 的离线站点数据保留。家目录扫描未能读取 Documents/Kit/shared/screenshots。
 
 Ubuntu 明细位于 `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1646/`。downloads.jsonl 的 SHA-256 为 `f48d62d8cd8f477557763763bcd246e41d5b9d86c51da7edc5ce054b7b7db030`，removed_cache.tsv.gz 的 SHA-256 为 `80adbc45e4cdd8bac1238c911c33d315103d781f2175f3650cb542d481097c7b`。summary.json 与 protected.json.gz 对应编译缓存阶段。
+
+## 2026-12-26 17:12 · 清理部分方块定位夜间调试录制
+
+按用户对方块定位旧调试录制的授权，仅删除 Metric6D 的 `runs/rec_keep` 中 667 份原始分片，原占 22,399,180,800 字节（20.86 GiB）。17:12:27 至 17:13:03（UTC+8）根分区可用空间从 13,517,627,392 增至 35,916,537,856 字节（12.59 → 33.45 GiB），df 仍为 99%。未确认另有这些分片的完整备份，已经删除的图像及深度数据无法依靠清单恢复。
+
+- `metric6d_eval_20261223/code/live.py` 录制时间戳、帧号、彩色 JPEG、可选深度 PNG 和方块位姿，用于离线排查跟踪问题。活动轮转目录为 `runs/rec`，跟踪丢失时另存事件片段到 `runs/loss`。
+- 删除范围按分片起始时间计，为 12 月 24 日 00:35:19 至 02:47:54 的子集。用 pickletools 检查记录结构，不执行反序列化。133,303 帧的 pose 均为 None。抽取各片段首尾及每隔 60 帧的 JPEG，合计 3,335 张。48×27 灰度缩略图均值最高 5.094/255，峰值 21/255，与片首相比平均绝对灰度变化至多 1.597。只抽查了画面，不能由此断定深度帧完全没有信息。
+- 排除失跟及实机留样起点前后各 150 秒，按每 5 分钟开头 12 秒留样。保留 rec_keep 中 1,056 份（31.49 GiB，含四次实机实验的 16 份硬链接）、106 份 loss、robot、标定、IR、正常定位片段及 12 月 24、25 日 robot_video 的全部原片和成片。
+- 检查可见进程、引用和各分片身份，有 3 个同用户进程受权限限制。第一批 120 份后，复查列表仍引用已删除路径，程序中止。核对删除清单与剩余文件身份后，仅续做其余 547 份。最终清单与 667 个不同删除记录匹配。保留的 1,056 个分片与另 4,702 项受保护文件的元数据无变化，后者涵盖两处训练产物、模型、Actor、恢复数据及定位、视频资产。相机、定位和遥操作进程持续运行。检查期间未观察到新增匹配的 NVMe 读错，历史介质错误尚未解决。
+
+明细保存在 Ubuntu `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1711/`。selection.json 的 SHA-256 为 `7a57ea53a9e30f2a0102d546ccc7a495e7a53a1a3e1cd1e1acf1991cf8beb46b`。同目录保留 removed.txt、retained.json.gz、protected.json.gz 和 summary.json。
