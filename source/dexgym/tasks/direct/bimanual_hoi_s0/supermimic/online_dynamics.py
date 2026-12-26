@@ -51,6 +51,25 @@ class HandContextFeatures(StateFeatures):
         return torch.cat((ordinary, hand[..., :60], missing, hand[..., 60:]), dim=-1)
 
 
+def hand_context_std(std):
+    """The scale of the inputs after the FEATURE_DIM ordinary ones: they are built to be about 0 to 2 in size (DomainRandomization.context)."""
+    return torch.cat((std.new_ones(60), std[FEATURE_SLICES["finger_control"]], std.new_ones(HandContextFeatures.feature_dim - FEATURE_DIM - 100)))
+
+
+def fix_hand_context_scale(wm):
+    """Give a world model that starts from zero the known scale of the hand context instead of the one measured in the prefill.
+
+    With DEXGYM_GAP_RAMP the prefill has the nominal hand: finger strength, joint friction and skin hardness are 0 in every episode, so their
+    measured spread is the floor of .01, and once the ramp begins these 91 inputs arrive a hundred times too large. take6_z1 and the block runs
+    new1_k1 to new1_k10 were trained like that (2026-12-26): the error of the world model tripled during the ramp."""
+    if not isinstance(wm.features, HandContextFeatures):
+        return 0
+    measured = wm.input_std[FEATURE_DIM:].clone()
+    wm.input_mean[FEATURE_DIM:] = 0.
+    wm.input_std[FEATURE_DIM:] = hand_context_std(wm.input_std)
+    return int((measured <= wm.input_std_floor * 1.001).sum())
+
+
 def widen_for_hand_context(modules, optimizers):
     """Let a world model trained without the hand context read it: zero weights, so the same function at the start."""
     from ..domain import WM_HAND_CONTEXT
@@ -65,8 +84,7 @@ def widen_for_hand_context(modules, optimizers):
     wider = lambda value: torch.cat((value, value.new_zeros(len(value), extra)), dim=-1)
     std = state["input_std"]
     state["input_mean"] = torch.cat((state["input_mean"], std.new_zeros(extra)))
-    added = torch.cat((std.new_ones(60), std[FEATURE_SLICES["finger_control"]], std.new_ones(HandContextFeatures.feature_dim - FEATURE_DIM - 100)))
-    state["input_std"] = torch.cat((std, added[known - FEATURE_DIM:]))
+    state["input_std"] = torch.cat((std, hand_context_std(std)[known - FEATURE_DIM:]))
     state["net.0.weight"] = wider(state["net.0.weight"])
     optimizer = optimizers["wm"]
     slots = optimizer["state"].get(optimizer["param_groups"][0]["params"][0], {})
@@ -170,6 +188,8 @@ def fit_prefill_normalizers(wm, fail_head, replay, sim_context, *, batch_size=81
         report = dict(split="train", fitted_transitions=inherited_count, source="warm_start_world_model")
     else:
         report = fit_normalizers(wm, batches())
+        report["hand_context_inputs_without_spread"] = fix_hand_context_scale(wm)
+        report.update(input_mean=wm.input_mean.tolist(), input_std=wm.input_std.tolist())
         report["source"] = "scratch_physical_prefill"
     failure_count = int(fail_head.norm.count)
     if not failure_count:

@@ -43,7 +43,9 @@ def check(args, engine, *_, **__):
     physical = engine.task.physical
     print("GAP", float(physical.domain.gap), "iteration", engine.iteration, "switches",
           {k: os.environ[k] for k in ("DEXGYM_FINGER_PADS", "DEXGYM_FINGER_SLIP", "DEXGYM_HAND_REACH", "DEXGYM_HAND_REACH_INDEX", "DEXGYM_FINGER_ROOM", "DEXGYM_SKIN_DRAW") if k in os.environ})
+    captured, physical.batch.capture_physics = physical.batch.capture_physics, False  # the original substeps without a graph of their own: two graphs do not fit the arena
     compare_intervals(physical.batch)
+    physical.batch.capture_physics = captured
     parts = {name: getattr(physical.fused, name) for name in physical.fused.names}
     for part in parts.values():
         part.checks = {}
