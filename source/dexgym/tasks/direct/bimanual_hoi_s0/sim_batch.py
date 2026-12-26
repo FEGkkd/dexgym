@@ -474,7 +474,8 @@ class WarpBatch:
                 (self._overflow.reshape(n, -1) != 0).any(-1), bad.bool())
 
     def _solve(self):
-        if not self.capture_physics or not self._warmed_solver:
+        # With an interval graph only the first interval passes here: a graph of its own would hold its memory for nothing.
+        if not self.capture_physics or not self._warmed_solver or (self.interval is not None and not self.interval_captured):
             self.mjw.step(self._model, self.data)
             self._warmed_solver = True
             return
