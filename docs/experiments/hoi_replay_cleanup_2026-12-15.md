@@ -888,3 +888,11 @@ MiroHand 两目录合计 50,500 个文件路径，去重后 27,560 个 inode，�
 旧实验的 run_mirohand.sh 依赖 .venv。已记录 Python 3.11 环境中 74 个发行包版本。12,044 份带安装记录的 .py、.pyi、.sh、.pth 文件与 RECORD 摘要相符。decord 的 top_level.txt 长度与安装记录不一致。检查镜像索引可见 torch 2.7.1+cu128、torchvision 0.22.1+cu128、chumpy、decord 和 onnxruntime-gpu 对应发布项，未完整下载或试装。实际复建仍需准备首批已清理的对应模型依赖。未运行 setup_mirohand.sh 或启动 GPU 作业。
 
 明细位于 Ubuntu `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/review_20261226_1755_zgqg/`。mirohand-py311-freeze.txt 的 SHA-256 为 `3698caecd60db00b1526e82c86a67418f266146c8c06c7d301e0ed41f0b1d809`。镜像索引初次未解析 HTML 编码的加号，复查结果见 mirror_verified.json。
+
+## 2026-12-26 18:05 · 退役 MiroHand 旧环境及专用缓存
+
+按用户授权，仅删除 `~/hoi_ws/hoi_mocap/outputs/view_ablation_20261221/third_party/mirohand/` 下的 `.uv_cache` 和 `.venv`。50,500 个普通文件路径按硬链接去重后占 27,560 个 inode，共 7,881,744,384 字节（7.340 GiB）。另移除 78 条环境内软链接和 5,007 个空目录。仅移除链接本身，未跟随到外部解释器。18:05:15 至 18:05:47（UTC+8）可用空间从 55,762,419,712 增至 63,665,274,880 字节（59.29 GiB），根分区使用率降至 97%。同期净变化与普通文件分配量分别统计。
+
+- 逐项复核 17:55 清单、文件身份、链接数及任务占用。未发现可见进程使用目标环境，3 个同用户进程受权限限制。以空闲优先级分批清理。删除记录与清单一致。保留 MiroHand 权重、源码、MANO 资产、实验结果、原始录制及训练恢复文件。
+- 首次事后检查误从本次清理目录读取旧依赖清单，核验中断。按原路径独立复查，74 包版本清单摘要匹配，6,368 项保护文件元数据未变。相机、方块定位与遥操作进程的 PID 和启动时间一致，5 个 take6 测试进程在清理后仍运行。未对机器人发指令，未观测到新增匹配的介质错误。
+- 恢复旧实验前需重建 Python 3.11 环境，版本清单位置见上节。未试装。清理记录位于 Ubuntu `~/dexgym/artifacts/bimanual_hoi_s0/inventory_200g_20261222/cleanup_20261226_1804/`，含 before.json、after.json、removed.txt.gz、structure.json.gz 和 protected.json.gz。
