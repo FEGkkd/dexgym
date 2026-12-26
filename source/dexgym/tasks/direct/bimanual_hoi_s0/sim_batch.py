@@ -9,7 +9,7 @@ import torch
 import warp as wp
 
 from .capture_memory import enable_capture
-from .domain import finger_geoms
+from .domain import finger_geoms, pad_geoms
 from .mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, ContactSummary, TrackingState
 from .physics.contract import InitialState, Layout
 from .physics.native import NativePhysics
@@ -157,7 +157,7 @@ class NativeBatch:
             geoms, finger = (np.asarray(x) for x in finger_geoms(model))
             model.geom_friction[geoms] = base["geom_friction"][geoms] * finger_friction[0].numpy()[finger][:, None]
         if pads is not None:
-            model.geom_friction[np.asarray(finger_geoms(model)[0]), 1:] = pads[0].numpy()
+            model.geom_friction[np.asarray(pad_geoms(model)), 1:] = pads[0].numpy()
         if skin is not None:
             geoms = np.asarray(finger_geoms(model)[0])
             model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = (float(x) for x in skin[0])
@@ -371,9 +371,9 @@ class WarpBatch:
             tensor[:, geoms] = base[geoms] * finger_friction[:, finger, None]
         self._pads = pads
         if pads is not None:
-            if not hasattr(self, "_finger_geoms"):
-                self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
-            field("geom_friction")[0][:, self._finger_geoms[0], 1:] = pads[:, None]
+            if not hasattr(self, "_pad_geoms"):
+                self._pad_geoms = torch.as_tensor(pad_geoms(self.model), dtype=torch.long, device=self.device)
+            field("geom_friction")[0][:, self._pad_geoms, 1:] = pads[:, None]
         if skin is not None:
             if not hasattr(self, "_finger_geoms"):
                 self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))

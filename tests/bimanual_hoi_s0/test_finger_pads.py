@@ -66,3 +66,20 @@ def test_warp_columns():
     batch._pads = torch.full((4, 2), .003)
     WarpBatch.set_finger_friction(batch, .5 * factors)  # a slip changes the sliding only
     assert torch.allclose(batch._domain["geom_friction"][0][:, 1:], torch.tensor([.15, .003, .004]))
+
+
+def test_palms(monkeypatch):
+    mujoco = pytest.importorskip("mujoco")
+    names = [f"{s}_finger{i}_tip" for s in "lr" for i in range(1, 6)] + ["l_palm_collision", "r_palm_collision"]
+    bodies = "".join(f'<body pos="0 {.1 * k} 1"><freejoint/><geom name="{n}" size=".01" priority="1" friction=".6 .005 .0001"/></body>' for k, n in enumerate(names))
+    model = mujoco.MjModel.from_xml_string(f'<mujoco><worldbody><geom name="table" type="plane" size="1 1 .1"/>{bodies}</worldbody></mujoco>')
+    for name in ("finger_skin", "finger_spring", "little_spring", "finger_damping"):
+        monkeypatch.setattr(domain, name, lambda: None)
+    monkeypatch.setattr(domain, "DomainConfig", lambda: SimpleNamespace(joint_friction_deg=None))
+    monkeypatch.setattr(domain, "FINGER_PADS", (0., 8., 0., 8.))
+    layout = lambda m: SimpleNamespace(actuator_ids=[], finger_qvel=[])
+    for on in (False, True):
+        monkeypatch.setattr(domain, "PALM_PADS", on)
+        new = domain.apply_hand_gaps(model, layout)
+        assert (new.geom_condim[1:11] == 6).all() and (new.geom_condim[11:] == (6 if on else 3)).all() and new.geom_condim[0] == 3
+        assert np.allclose(new.geom_friction[11:], [.6, .004, .004] if on else [.6, .005, .0001])

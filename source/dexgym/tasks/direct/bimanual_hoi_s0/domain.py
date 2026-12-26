@@ -70,6 +70,12 @@ FINGER_PADS = _range("DEXGYM_FINGER_PADS")
 if FINGER_PADS is not None and not (len(FINGER_PADS) == 4 and 0. <= FINGER_PADS[0] <= FINGER_PADS[1] <= 20. and 0. <= FINGER_PADS[2] <= FINGER_PADS[3] <= 20. and FINGER_PADS[1] > 0.
                                     and _range("DEXGYM_FINGER_FRICTION")):
     raise ValueError('DEXGYM_FINGER_PADS="S,S,R,R" needs ranges within 0 to 20 mm, turning above 0 and DEXGYM_FINGER_FRICTION')
+# DEXGYM_PALM_PADS=1: the two palms resist turning and rolling like the fingers, with the same draw.  The two-arm exam gives it to every hand geom, the training
+# gave it to the fingers only: at 3.7-4.3 s of take6 the left palm carries the block, and with a slipping thumb it turned 29.1 deg here against 22.4 in the exam,
+# 22.5 with the palms' resistance (dexgym-c6, 2026-12-26).  Which of the two the robot's palm does has not been measured.
+PALM_PADS = os.environ.get("DEXGYM_PALM_PADS", "0") == "1"
+if PALM_PADS and FINGER_PADS is None:
+    raise ValueError("DEXGYM_PALM_PADS needs DEXGYM_FINGER_PADS")
 # With DEXGYM_SKIN_RANGE the world model's hand context also has the hardness of the skin (0 to 1) and how much closer to the block the contact begins (mm per side).
 HAND_CONTEXT_DIM = (62 if SKIN_RANGE is not None else 60) if WM_HAND_CONTEXT else 0
 
@@ -115,6 +121,17 @@ def finger_geoms(model):
     return tuple(zip(*pairs))
 
 
+def pad_geoms(model):
+    """Geom ids that resist turning and rolling: the fingers, with DEXGYM_PALM_PADS also the two palms."""
+    geoms = list(finger_geoms(model)[0])
+    if PALM_PADS:
+        palms = [g for g in range(model.ngeom) if "palm" in model.geom(g).name and (model.geom_contype[g] or model.geom_conaffinity[g])]
+        if sorted(model.geom(g).name[0] for g in palms) != ["l", "r"]:
+            raise ValueError("The model does not have one colliding palm per hand")
+        geoms += palms
+    return geoms
+
+
 def apply_hand_gaps(model, layout_of):
     """A copy of the model with the soft skin and room for joint friction; the model itself when neither is on."""
     skin, friction, spring = finger_skin(), DomainConfig().joint_friction_deg, finger_spring()
@@ -131,7 +148,7 @@ def apply_hand_gaps(model, layout_of):
             raise ValueError("The finger geoms do not decide the contact softness")
         model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = surface, .001 * depth_mm
     if FINGER_PADS is not None:  # more rows per contact; the values per world are set by set_domain
-        geoms = list(finger_geoms(model)[0])
+        geoms = pad_geoms(model)
         if not (model.geom_priority[geoms] == 1).all():
             raise ValueError("The finger geoms do not decide the contact friction")
         model.geom_condim[geoms] = 6 if FINGER_PADS[3] > 0. else 4
@@ -212,6 +229,8 @@ class DomainConfig:
             values["skin_draw"] = list(SKIN_DRAW)
         if WHOLE_HAND_STRENGTH > 0.:
             values["whole_hand_strength"] = WHOLE_HAND_STRENGTH
+        if PALM_PADS:
+            values["palm_pads"] = True
         if WM_HAND_CONTEXT:
             values["world_model_hand_context"] = True
         return values
