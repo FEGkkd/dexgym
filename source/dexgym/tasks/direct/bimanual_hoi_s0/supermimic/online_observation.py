@@ -10,6 +10,7 @@ from dexgym.algorithms.supermimic.dex_reference.networks import Actor, Critic
 
 from ..mdp import (ACTION_DIM, CAMERA_HISTORY, CAMERA_OBS, HAND_BRANCHES, HAND_ROLE_AHEAD, OBSERVATION_DIM, OBSERVATION_DIM_WITHOUT_SURFACE,
                    PREVIEW_FRAME_WIDTH, PREVIEW_WIDTH, TEACHER_OBS, without_surface_geometry)
+from .object_points import OBJECT_POINTS, ObjectPointNet, architecture, through
 
 # The privileged Teacher keeps the surface distances; the deployable layout drops them.
 V1G_INPUT_DIM = OBSERVATION_DIM if TEACHER_OBS else OBSERVATION_DIM_WITHOUT_SURFACE
@@ -20,6 +21,7 @@ class V1GCritic(Critic):
 
     def __init__(self):
         super().__init__(V1G_INPUT_DIM, amp=False)
+        self.object_points = ObjectPointNet(OBJECT_POINTS, self.net[0].out_features) if OBJECT_POINTS else None
 
     @staticmethod
     def simulation_input(obs):
@@ -28,7 +30,10 @@ class V1GCritic(Critic):
         return without_surface_geometry(obs)
 
     def forward(self, obs):
-        return super().forward(self.simulation_input(obs))
+        if self.object_points is None:
+            return super().forward(self.simulation_input(obs))
+        obs = self.simulation_input(obs)
+        return through(self.net, self.net[0](self.norm(obs)) + self.object_points(obs)).squeeze(-1)
 
 
 def module_digest(state):
@@ -187,21 +192,32 @@ V1G_ACTOR_ARCHITECTURE = {
 if HAND_BRANCHES:
     V1G_ACTOR_ARCHITECTURE |= {"hidden_dims": [768, 512, 256], "branches": "one per hand", "message_dim": 64,
                                "role_controls_ahead": list(HAND_ROLE_AHEAD)}
+PLAIN_ACTOR_ARCHITECTURE = V1G_ACTOR_ARCHITECTURE
+if OBJECT_POINTS:
+    V1G_ACTOR_ARCHITECTURE = PLAIN_ACTOR_ARCHITECTURE | {"object_points": architecture(OBJECT_POINTS)}
 
 
 class V1GActor(OnlineActor):
     """One remote-controller policy with one normalizer shared across the reference."""
 
-    def __init__(self):
+    def __init__(self, object_points=OBJECT_POINTS):
         super().__init__(V1G_INPUT_DIM, hidden=(1024, 512, 256))
         if HAND_BRANCHES:
             from .hand_branches import two_hand_network
 
             self.net = two_hand_network(include_surface=TEACHER_OBS)
+        self.object_points = ObjectPointNet(object_points, self.net[0].out_features) if object_points else None
+
+    def forward(self, obs):
+        if self.object_points is None:
+            return super().forward(obs)
+        return torch.tanh(through(self.net, self.net[0](self.norm(obs)) + self.object_points(obs)))
 
     @classmethod
     def from_state_dict(cls, state):
-        actor = cls()
+        """A saved policy brings its object's points along, whatever DEXGYM_OBJECT_POINTS says."""
+        points = state.get("object_points.points") if isinstance(state, dict) else None
+        actor = cls(0 if points is None else len(points))
         expected = actor.state_dict()
         if not isinstance(state, dict) or set(state) != set(expected):
             raise ValueError("V1-G actor state must contain exactly the MLP and RunningNorm")
@@ -211,6 +227,8 @@ class V1GActor(OnlineActor):
                 raise ValueError(f"Invalid V1-G actor tensor {name}")
         if (state["norm.var"] < 0).any() or state["norm.count"] < 0:
             raise ValueError("V1-G RunningNorm variance and count must be nonnegative")
+        if points is not None and not points.any():
+            raise ValueError("The policy has no object points")
         actor.load_state_dict(state)
         return actor
 
@@ -234,6 +252,11 @@ def v1g_actor_metadata(identity, iteration):
     return metadata
 
 
+def _saved_architecture(state):
+    points = state.get("object_points.points") if isinstance(state, dict) else None
+    return PLAIN_ACTOR_ARCHITECTURE if points is None else PLAIN_ACTOR_ARCHITECTURE | {"object_points": architecture(len(points))}
+
+
 def load_v1g_actor(path):
     """Load just a V1-G policy and its immutable training task identity on CPU."""
     from .v1g_contract import STUDY_TASKS, TASK_VERSION
@@ -245,7 +268,7 @@ def load_v1g_actor(path):
     task_versions = (TASK_VERSION, *STUDY_TASKS.values())
     registered = (*task_versions, *(f"{name}-G1500" for name in task_versions))
     if (not isinstance(metadata, dict) or metadata.get("task_version") not in registered
-            or metadata.get("actor_architecture") != V1G_ACTOR_ARCHITECTURE
+            or metadata.get("actor_architecture") != _saved_architecture(bundle["actor_state_dict"])
             or type(metadata.get("training_smoke")) is not bool
             or type(metadata.get("iteration")) is not int or metadata["iteration"] < 0):
         raise ValueError("Invalid V1-G checkpoint task version, actor architecture, or iteration")

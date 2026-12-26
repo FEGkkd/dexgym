@@ -21,6 +21,7 @@ from .online_observation import (
     V1G_ACTOR_LR, V1G_INPUT_DIM, OnlineActor, V1GActor, V1GCritic, migrate_actor_optimizer,
     migrate_actor_state, module_digest,
 )
+from .object_points import OBJECT_POINTS, object_surface_points
 from .task_adapter import domain_columns
 from .replay import PhysicalReplayEnv
 from .online_task_version import critic_recalibration_fraction
@@ -136,6 +137,10 @@ class OnlineCubeEngine(SuperMimicEngine):
             self.actor = OnlineActor(actor_observation_dim).to(self.device)
         self.critic = (V1GCritic() if v1g else Critic(self.task.context_dim, amp=False)).to(self.device)
         self.critic_calibration_source = None
+        self.object_points = None
+        if v1g and OBJECT_POINTS:
+            self.object_points = torch.from_numpy(object_surface_points(physical_env.model, OBJECT_POINTS))
+            self._place_object_points()
         self.fail_head = FailureHead(self.task.command_dim, self.task.state_dim).to(self.device)
         with torch.no_grad():
             self.fail_head.net[-1].bias.fill_(-4.0)
@@ -178,6 +183,12 @@ class OnlineCubeEngine(SuperMimicEngine):
         self.critic_gradient_graph = _PolicyGradientGraph(self, self._critic_gradient) if graph else None
         self.compiled_world_model = False
         self._wm_update_graph = None
+
+    def _place_object_points(self):
+        """DEXGYM_OBJECT_POINTS: both networks look at the object of this task, also after loading a checkpoint of another object."""
+        if self.object_points is not None:
+            for module in (self.actor, self.critic):
+                module.object_points.points.copy_(self.object_points)
 
     def use_compiled_world_model(self):
         """Fuse the FP32 WM rollout loss with TorchInductor.
@@ -767,6 +778,7 @@ class OnlineCubeEngine(SuperMimicEngine):
                 graph.reset()
         for name, module in self.modules().items():
             module.load_state_dict(modules[name])
+        self._place_object_points()
         for name, optimizer in self.optimizers.items():
             optimizer.load_state_dict(optimizers[name])
         # Fused Adam keeps its step and moments on CUDA in either mode. The

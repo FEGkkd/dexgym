@@ -453,6 +453,10 @@ def _warm_start(args, engine, identity, milestones, performance_metadata):
 
     if widen_for_hand_context(payload["engine"]["modules"], payload["engine"]["optimizers"]):
         print(json.dumps({"event": "hand_context_migration"}), flush=True)
+    from .object_points import add_object_points
+
+    if add_object_points(payload["engine"]["modules"], payload["engine"]["optimizers"], engine.modules()):
+        print(json.dumps({"event": "object_points_migration"}), flush=True)
     from ..mdp import GT_OBS
 
     saved_perception = (payload["identity"].get("sim2real_robustness") or {}).get("perception") or {}
