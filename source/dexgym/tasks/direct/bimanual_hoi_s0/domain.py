@@ -71,6 +71,18 @@ FINGER_PADS = _range("DEXGYM_FINGER_PADS")
 if FINGER_PADS is not None and not (len(FINGER_PADS) == 4 and 0. <= FINGER_PADS[0] <= FINGER_PADS[1] <= 20. and 0. <= FINGER_PADS[2] <= FINGER_PADS[3] <= 20. and FINGER_PADS[1] > 0.
                                     and _range("DEXGYM_FINGER_FRICTION")):
     raise ValueError('DEXGYM_FINGER_PADS="S,S,R,R" needs ranges within 0 to 20 mm, turning above 0 and DEXGYM_FINGER_FRICTION')
+# DEXGYM_SKIN_TIME="LO,HI" (s): contact time constant of the fingers' pads (solref), one draw per world and episode; without it the model's 0.02.  The two-arm exam's
+# hands have 0.0136 to 0.0205.  DEXGYM_PALM_SKIN=1: the palms get the fingers' draw of the skin (DEXGYM_SKIN_RANGE) and of this time; without it the model's own.
+SKIN_TIME = _range("DEXGYM_SKIN_TIME")
+if SKIN_TIME is not None and not (len(SKIN_TIME) == 2 and .005 <= SKIN_TIME[0] <= SKIN_TIME[1] <= .05):
+    raise ValueError('DEXGYM_SKIN_TIME="LO,HI" needs 0.005 to 0.05 s')
+PALM_SKIN = os.environ.get("DEXGYM_PALM_SKIN", "0") == "1"
+if PALM_SKIN and SKIN_RANGE is None:
+    raise ValueError("DEXGYM_PALM_SKIN needs DEXGYM_SKIN_RANGE")
+# DEXGYM_SPREAD_ALL=1: DEXGYM_SPRING_SPREAD also varies the springs of DEXGYM_SPRING_TABLE, not only the 12 of the root and little fingers' sideways joints.
+SPREAD_ALL = os.environ.get("DEXGYM_SPREAD_ALL", "0") == "1"
+if SPREAD_ALL and not (SPRING_SPREAD is not None and os.environ.get("DEXGYM_SPRING_TABLE")):
+    raise ValueError("DEXGYM_SPREAD_ALL needs DEXGYM_SPRING_SPREAD and DEXGYM_SPRING_TABLE")
 # DEXGYM_PALM_PADS=1: the two palms resist turning and rolling like the fingers, with the same draw.  The two-arm exam gives it to every hand geom, the training
 # gave it to the fingers only: at 3.7-4.3 s of take6 the left palm carries the block, and with a slipping thumb it turned 29.1 deg here against 22.4 in the exam,
 # 22.5 with the palms' resistance (dexgym-c6, 2026-12-26).  Which of the two the robot's palm does has not been measured.
@@ -136,10 +148,21 @@ def finger_geoms(model):
     return tuple(zip(*pairs))
 
 
-def pad_geoms(model):
+def spring_order():
+    """The finger joints (0-39) whose springs vary per episode, in the order of the draws: ten root joints, two sideways joints of the little fingers, the rest."""
+    first = [*range(0, 40, 4), 17, 37]
+    return first + [j for j in range(40) if j not in first] if SPREAD_ALL else first
+
+
+def skin_geoms(model):
+    """Geom ids with the drawn skin: the fingers, with DEXGYM_PALM_SKIN also the two palms."""
+    return pad_geoms(model, PALM_SKIN)
+
+
+def pad_geoms(model, palms=None):
     """Geom ids that resist turning and rolling: the fingers, with DEXGYM_PALM_PADS also the two palms."""
     geoms = list(finger_geoms(model)[0])
-    if PALM_PADS:
+    if PALM_PADS if palms is None else palms:
         palms = [g for g in range(model.ngeom) if "palm" in model.geom(g).name and (model.geom_contype[g] or model.geom_conaffinity[g])]
         if sorted(model.geom(g).name[0] for g in palms) != ["l", "r"]:
             raise ValueError("The model does not have one colliding palm per hand")
@@ -255,6 +278,11 @@ class DomainConfig:
             values["whole_hand_strength"] = WHOLE_HAND_STRENGTH
         if PALM_PADS:
             values["palm_pads"] = True
+        if SKIN_TIME is not None:
+            values["skin_time"] = list(SKIN_TIME)
+        for name, on in (("palm_skin", PALM_SKIN), ("spread_all", SPREAD_ALL)):
+            if on:
+                values[name] = True
         if (table := spring_table()) is not None:
             values["spring_table"] = [x.tolist() for x in table]
         if WM_HAND_CONTEXT:
@@ -277,6 +305,7 @@ class DomainRandomization:
         self.gap = gap_level(0)  # finger friction, joint friction and finger stiffness go from what was trained before (0) to their ranges (1)
         self.finger_stiffness = None  # factor of every finger per world, with DEXGYM_FINGER_STIFFNESS
         self.finger_friction = None  # friction factor of every finger per world, with DEXGYM_FINGER_FRICTION
+        self.skin_time = None        # contact time constant of the pads in s per world, with DEXGYM_SKIN_TIME
         self.skin_hardness = None    # 0 (soft) to 1 (hard) per world, with DEXGYM_SKIN_RANGE
         self.pads = None             # (worlds, 2): resistance to turning and rolling in m, with DEXGYM_FINGER_PADS
         self.spring = None           # (worlds, 24): spread of the glove springs of ten root and two little-finger joints, with DEXGYM_SPRING_SPREAD
@@ -337,11 +366,14 @@ class DomainRandomization:
             draw = 1. + self.gap * (draw - 1.)
             self.finger_stiffness = draw if self.finger_stiffness is None else torch.where(mask[:, None], draw, self.finger_stiffness)
         if SPRING_SPREAD is not None:
-            draw = self.gap * (2. * torch.rand((n, 24), generator=env.rng, device=env.device) - 1.)
+            draw = self.gap * (2. * torch.rand((n, 2 * len(spring_order())), generator=env.rng, device=env.device) - 1.)
             self.spring = draw if self.spring is None else torch.where(mask[:, None], draw, self.spring)
         if SKIN_RANGE is not None:
             draw = self.gap * (SKIN_DRAW[0] + (SKIN_DRAW[1] - SKIN_DRAW[0]) * torch.rand(n, generator=env.rng, device=env.device))
             self.skin_hardness = draw if self.skin_hardness is None else torch.where(mask, draw, self.skin_hardness)
+        if SKIN_TIME is not None:
+            draw = .02 + self.gap * (SKIN_TIME[0] + (SKIN_TIME[1] - SKIN_TIME[0]) * torch.rand(n, generator=env.rng, device=env.device) - .02)
+            self.skin_time = draw if self.skin_time is None else torch.where(mask, draw, self.skin_time)
         if FINGER_PADS is not None:
             lo, hi = (torch.tensor(FINGER_PADS[i::2], device=env.device) for i in (0, 1))
             u = .5 if self.fixed is not None else torch.rand((n, 2), generator=env.rng, device=env.device)
@@ -397,7 +429,10 @@ class DomainRandomization:
             out["pads"] = self.pads
         if self.spring is not None:
             factor, degrees = SPRING_SPREAD
-            out["spring"] = (1. + factor * self.spring[:, :12], torch.deg2rad(degrees * self.spring[:, 12:]))
+            half = self.spring.shape[1] // 2
+            out["spring"] = (1. + factor * self.spring[:, :half], torch.deg2rad(degrees * self.spring[:, half:]))
+        if self.skin_time is not None:
+            out["skin_time"] = self.skin_time
         if self.skin_hardness is not None:
             soft, hard = (torch.tensor((d, .001 * mm), device=self.factors.device) for d, mm in (SKIN_RANGE[:2], SKIN_RANGE[2:]))
             out["skin"] = torch.lerp(soft, hard, self.skin_hardness[:, None])

@@ -9,7 +9,7 @@ import torch
 import warp as wp
 
 from .capture_memory import enable_capture
-from .domain import finger_geoms, pad_geoms
+from .domain import finger_geoms, pad_geoms, skin_geoms, spring_order
 from .mdp import CONTACT_MAX_DISTANCE_M, CONTACT_MIN_REGION_LOAD_N, ContactSummary, TrackingState
 from .physics.contract import InitialState, Layout
 from .physics.native import NativePhysics
@@ -134,7 +134,7 @@ class NativeBatch:
     def stream(self):
         return nullcontext()
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None, skin_time=None):
         """Apply one (friction, mass, stiffness, damping) factor set to the shared native model."""
         if not bool((factors == factors[:1]).all()):
             raise ValueError("Native worlds share one model and need identical domain factors")
@@ -159,12 +159,14 @@ class NativeBatch:
         if pads is not None:
             model.geom_friction[np.asarray(pad_geoms(model)), 1:] = pads[0].numpy()
         if skin is not None:
-            geoms = np.asarray(finger_geoms(model)[0])
+            geoms = np.asarray(skin_geoms(model))
             model.geom_solimp[geoms, 0], model.geom_solimp[geoms, 2] = (float(x) for x in skin[0])
+        if skin_time is not None:
+            model.geom_solref[np.asarray(skin_geoms(model)), 0] = float(skin_time[0])
         if spring is not None:
             if "jnt_stiffness" not in base:
                 base.update({name: getattr(model, name).copy() for name in ("jnt_stiffness", "qpos_spring")})
-            joints = model.dof_jntid[np.concatenate((dofs[::4], dofs[17::20]))]
+            joints = model.dof_jntid[dofs[spring_order()]]
             address = model.jnt_qposadr[joints]
             model.jnt_stiffness[joints] = base["jnt_stiffness"][joints] * spring[0][0].numpy()
             model.qpos_spring[address] = base["qpos_spring"][address] + spring[1][0].numpy()
@@ -322,19 +324,20 @@ class WarpBatch:
     def gravity(self):
         return self._gravity.reshape(-1, 3).expand(self.num_envs, 3)
 
-    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None):
+    def set_domain(self, factors, finger_friction=None, joint_friction=None, finger_stiffness=None, motor_rad=None, skin=None, spring=None, pads=None, skin_time=None):
         """Per-world (friction, mass, stiffness, damping) factors on world-batched model fields; optionally another friction factor
         for every finger, (worlds, 10), dry friction of the finger joints as the command error in rad that moves them, (worlds, 40),
         a stiffness factor for every finger, (worlds, 10), and the command error in rad at which a finger motor reaches its limit, (40,);
         and the impedance at the surface and the depth in m of the fingers' skin, (worlds, 2),
         and factors on the slopes and shifts in rad of the rest angles of the 12 glove springs, two times (worlds, 12);
-        and the fingers' resistance to turning and rolling in m, (worlds, 2)."""
+        and the fingers' resistance to turning and rolling in m, (worlds, 2);
+        and the contact time constant of the pads in s, (worlds,)."""
         if not hasattr(self, "_domain"):
             if self._solve_graph is not None or self.interval_captured:
                 raise RuntimeError("Enable domain randomization before the physics graph is captured")
             self._domain = {}
             for name in _DOMAIN_FIELDS + (() if joint_friction is None else ("dof_frictionloss",)) + (
-                    () if motor_rad is None else ("actuator_forcerange",)) + (() if skin is None else ("geom_solimp",)) + (() if spring is None else ("jnt_stiffness", "qpos_spring")):
+                    () if motor_rad is None else ("actuator_forcerange",)) + (() if skin is None else ("geom_solimp",)) + (() if skin_time is None else ("geom_solref",)) + (() if spring is None else ("jnt_stiffness", "qpos_spring")):
                 array = getattr(self._model, name)
                 single = wp.to_torch(array)
                 if single.shape[0] != 1:
@@ -375,14 +378,14 @@ class WarpBatch:
                 self._pad_geoms = torch.as_tensor(pad_geoms(self.model), dtype=torch.long, device=self.device)
             field("geom_friction")[0][:, self._pad_geoms, 1:] = pads[:, None]
         if skin is not None:
-            if not hasattr(self, "_finger_geoms"):
-                self._finger_geoms = tuple(torch.as_tensor(x, dtype=torch.long, device=self.device) for x in finger_geoms(self.model))
-            geoms = self._finger_geoms[0]
+            geoms = self._skin_ids()
             field("geom_solimp")[0][:, geoms[:, None], torch.tensor((0, 2), device=self.device)] = skin[:, None].expand(-1, len(geoms), -1)
+        if skin_time is not None:
+            field("geom_solref")[0][:, self._skin_ids(), 0] = skin_time[:, None]
         if spring is not None:
             if not hasattr(self, "_spring_joints"):
                 qvel = np.asarray(self.layout.finger_qvel)
-                joints = self.model.dof_jntid[np.concatenate((qvel[::4], qvel[17::20]))]
+                joints = self.model.dof_jntid[qvel[spring_order()]]
                 self._spring_joints = tuple(torch.as_tensor(np.asarray(x), dtype=torch.long, device=self.device)
                                             for x in (joints, self.model.jnt_qposadr[joints]))
             joints, address = self._spring_joints
@@ -397,6 +400,11 @@ class WarpBatch:
             tensor, base = field("actuator_forcerange")
             torque = (field("actuator_gainprm")[0][:, actuators, 0] * motor_rad)[..., None]
             tensor[:, actuators] = torch.minimum(torch.maximum(base[actuators][None], -torque), torque)
+
+    def _skin_ids(self):
+        if not hasattr(self, "_skin_geoms"):
+            self._skin_geoms = torch.as_tensor(skin_geoms(self.model), dtype=torch.long, device=self.device)
+        return self._skin_geoms
 
     def set_finger_friction(self, factors):
         """Another friction factor for every finger, (worlds, 10), between two controls; set_domain comes first."""

@@ -164,6 +164,8 @@ class PerceptionConfig:
     # three bending joints. Commands and readings shift together, so the policy cannot see it (training only). Not measured on the robot:
     # six robot runs replayed in the lab stick like the robot at +1 to +3 deg and do not at 0 (2026-12-23).
     finger_zero_deg: tuple | None = _range("DEXGYM_FINGER_ZERO")
+    # DEXGYM_SIDE_ZERO=DEG: the same error of the ten sideways joints, each on its own within +- DEG (the two-arm exam's hands: 95 % within 3.0, at most 3.8).
+    side_zero_deg: float = float(os.environ.get("DEXGYM_SIDE_ZERO") or 0.)
     # DEXGYM_HAND_REACH="LO,HI" (deg): middle, ring and little finger of one hand together stand this much more closed than they read, on top of their own zero error
     # (six robot runs of 2026-12-25: the right ones reach the block late or not at all, about 4 deg short).
     # A third number INNER (0 to 1): the share of hands in which it is index, middle and ring finger instead (take6, 2026-12-25: with these three 6 deg short the
@@ -229,6 +231,8 @@ class PerceptionConfig:
             del values["finger_offset_rad"]
         if self.finger_zero_deg is None:
             del values["finger_zero_deg"]
+        if not self.side_zero_deg:
+            del values["side_zero_deg"]
         if self.hand_reach_deg is None:
             del values["hand_reach_deg"]
         if self.action_mask is None:
@@ -324,6 +328,8 @@ class Perception:
             raise ValueError("DEXGYM_FINGER_ZERO needs DEXGYM_WRIST_OBS=1")
         if config.hand_reach_deg is not None and config.finger_zero_deg is None:
             raise ValueError("DEXGYM_HAND_REACH needs DEXGYM_FINGER_ZERO")
+        if config.side_zero_deg and (config.finger_zero_deg is None or not 0. < config.side_zero_deg <= 10.):
+            raise ValueError("DEXGYM_SIDE_ZERO needs DEXGYM_FINGER_ZERO and at most 10 deg")
         if config.hand_reach_deg is not None and not (len(config.hand_reach_deg) in (2, 3) and config.hand_reach_deg[0] <= config.hand_reach_deg[1]
                                                       and (len(config.hand_reach_deg) == 2 or 0. <= config.hand_reach_deg[2] <= 1.)):
             raise ValueError('DEXGYM_HAND_REACH="LO,HI[,INNER]" needs LO <= HI and INNER from 0 to 1')
@@ -508,7 +514,11 @@ class Perception:
                 inner = hash_uniform(state[:, _SEED].round(), constant, torch.arange(662, 664, device=state.device)) < self.config.hand_reach_deg[2]
                 which = torch.where(inner.repeat_interleave(5, dim=-1), (finger >= 1) & (finger <= 3), which)
             zero = zero + (lo + (hi - lo) * hand).repeat_interleave(5, dim=-1) * which
-        return (self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * zero).repeat_interleave(4, dim=-1) * bending
+        zero = zero.repeat_interleave(4, dim=-1) * bending
+        if self.config.side_zero_deg:
+            side = hash_uniform(state[:, _SEED].round(), constant, torch.arange(670, 680, device=state.device))
+            zero = zero + (radians(self.config.side_zero_deg) * (2. * side - 1.)).repeat_interleave(4, dim=-1) * ~bending
+        return self.gap * state[:, _ARM_SCALE:_ARM_SCALE + 1] * zero
 
     def sent_finger(self, state, issued_finger):
         """The finger command that actually reaches the hand this control."""
